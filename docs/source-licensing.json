@@ -2183,7 +2183,107 @@
       }
     },
     {
+      "file": "rules-ubo-filters-204.json",
+      "license": "GPL-3.0-or-later",
+      "provenance": "uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters",
+      "builtBy": "tools/build-filter-lists-dnr.js",
+      "modifications": "Network filters converted to Chrome DNR with their request hosts, sites, party, request types and methods kept. Filters whose scope cannot be kept are left out. Redirects use WardenOne's own empty files and surrogates. Change notice added 2026-11-27.",
+      "sourceFiles": [
+        "docs/filter-lists-snapshot.txt",
+        "tools/build-filter-lists-dnr.js"
+      ],
+      "compliance": {
+        "status": "implemented",
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html",
+          "LICENSE"
+        ],
+        "issueIds": []
+      }
+    },
+    {
+      "file": "rules-ubo-filters-240.json",
+      "license": "GPL-3.0-or-later",
+      "provenance": "uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters",
+      "builtBy": "tools/build-filter-lists-dnr.js",
+      "modifications": "Network filters converted to Chrome DNR with their request hosts, sites, party, request types and methods kept. Filters whose scope cannot be kept are left out. Redirects use WardenOne's own empty files and surrogates. Change notice added 2026-11-27.",
+      "sourceFiles": [
+        "docs/filter-lists-snapshot.txt",
+        "tools/build-filter-lists-dnr.js"
+      ],
+      "compliance": {
+        "status": "implemented",
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html",
+          "LICENSE"
+        ],
+        "issueIds": []
+      }
+    },
+    {
       "file": "rules-privacy-filters.json",
+      "license": "GPL-3.0-or-later",
+      "provenance": "The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt)",
+      "builtBy": "tools/build-filter-lists-dnr.js",
+      "modifications": "EasyPrivacy filters other than plain tracker hosts, and uBlock Privacy network filters, converted to Chrome DNR with their full scope kept. Payment, checkout, bot check and PerimeterX sensor rules are left out. Change notice added 2026-11-27.",
+      "sourceFiles": [
+        "docs/filter-lists-snapshot.txt",
+        "tools/build-filter-lists-dnr.js"
+      ],
+      "compliance": {
+        "status": "implemented",
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html",
+          "LICENSE"
+        ],
+        "issueIds": []
+      }
+    },
+    {
+      "file": "rules-privacy-filters-2.json",
+      "license": "GPL-3.0-or-later",
+      "provenance": "The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt)",
+      "builtBy": "tools/build-filter-lists-dnr.js",
+      "modifications": "EasyPrivacy filters other than plain tracker hosts, and uBlock Privacy network filters, converted to Chrome DNR with their full scope kept. Payment, checkout, bot check and PerimeterX sensor rules are left out. Change notice added 2026-11-27.",
+      "sourceFiles": [
+        "docs/filter-lists-snapshot.txt",
+        "tools/build-filter-lists-dnr.js"
+      ],
+      "compliance": {
+        "status": "implemented",
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html",
+          "LICENSE"
+        ],
+        "issueIds": []
+      }
+    },
+    {
+      "file": "rules-privacy-filters-12.json",
+      "license": "GPL-3.0-or-later",
+      "provenance": "The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt)",
+      "builtBy": "tools/build-filter-lists-dnr.js",
+      "modifications": "EasyPrivacy filters other than plain tracker hosts, and uBlock Privacy network filters, converted to Chrome DNR with their full scope kept. Payment, checkout, bot check and PerimeterX sensor rules are left out. Change notice added 2026-11-27.",
+      "sourceFiles": [
+        "docs/filter-lists-snapshot.txt",
+        "tools/build-filter-lists-dnr.js"
+      ],
+      "compliance": {
+        "status": "implemented",
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html",
+          "LICENSE"
+        ],
+        "issueIds": []
+      }
+    },
+    {
+      "file": "rules-privacy-filters-14.json",
       "license": "GPL-3.0-or-later",
       "provenance": "The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt)",
       "builtBy": "tools/build-filter-lists-dnr.js",

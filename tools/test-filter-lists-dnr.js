@@ -81,6 +81,31 @@ test('precedence bands sit between the list blocks and WardenOne compatibility a
   assert(PRIORITY.scopedAllow < 1900 && PRIORITY.scopedAllow < policy.securityMin);
 });
 
+test('a typed path exception can override a downloaded block when its own list explicitly pairs it with a site block', () => {
+  const pathFilter = '||cdn.example.net/assets/widget.js';
+  const exception = '@@' + pathFilter + '$script';
+  const paired = pathFilter + '$script,domain=publisher.example,important';
+  const priority = (lists) => B.compile(lists, 'ubo_filters').rules.find((r) => r.action.type === 'allow').priority;
+  const rules = B.compile({ 'ubo-unbreak': [exception, paired] }, 'ubo_filters').rules;
+  const { pairedAllow, allow, important, redirect } = B.PRIORITY;
+
+  assert.strictEqual(rules[0].priority, pairedAllow);
+  assert.deepStrictEqual(rules[0].condition, { urlFilter: pathFilter, resourceTypes: ['script'] });
+  assert.strictEqual(rules[1].priority, important);
+  assert.deepStrictEqual(rules[1].condition.initiatorDomains, ['publisher.example']);
+  assert(pairedAllow > 1100 && pairedAllow < redirect && pairedAllow < important && pairedAllow < policy.securityMin);
+  assert.strictEqual(priority({ 'ubo-unbreak': [exception], 'ubo-filters': [paired] }), allow);
+  for (const block of [paired.replace('$script', '$image'), paired.replace(',important', ''),
+    paired.replace('domain=publisher.example', 'domain=~publisher.example')]) {
+    assert.strictEqual(priority({ 'ubo-unbreak': [exception, block] }), allow, block);
+  }
+  for (const broadFilter of ['||cdn.example.net^', '||cdn.example.net/assets/*']) {
+    assert.strictEqual(priority({ 'ubo-unbreak': [
+      '@@' + broadFilter + '$script', broadFilter + '$script,domain=publisher.example,important',
+    ] }), allow, broadFilter);
+  }
+});
+
 test('redirects only serve resources WardenOne ships, and keep the filter types', () => {
   assert.deepStrictEqual(rule('||google-analytics.com/analytics.js$script,redirect=google-analytics_analytics.js').action,
     { type: 'redirect', redirect: { extensionPath: '/surrogates/analytics.js' } });
@@ -203,10 +228,22 @@ test('WardenOne engine sites, payments and bot checks are left alone', () => {
 
 test('the shipped rulesets match their snapshot and stay inside their limits', () => {
   const lists = B.readSnapshot(read('docs/filter-lists-snapshot.txt'));
+  const membership = JSON.parse(read('filter-source-rulesets.json'));
+  const ruleKeys = rules => [...new Set(B.splitHostRules(rules).map(rule => JSON.stringify(rule)))].sort();
   for (const [id, out] of Object.entries(B.OUTPUTS)) {
-    const shipped = JSON.parse(read(out.file));
-    assert.strictEqual(JSON.stringify(B.compile(lists, id).rules), JSON.stringify(shipped), out.file + ' is stale');
-    policy.validate({ addRules: shipped }, 'static');
+    const packs = membership[id].packs.map(([pack, selections]) => {
+      const entry = manifest.declarative_net_request.rule_resources.find(resource => resource.id === pack);
+      assert(entry && entry.enabled === !!(selections & (1 << ((1 << out.sources.length) - 1))), pack);
+      const rules = JSON.parse(read(entry.path));
+      policy.validate({ addRules: rules }, 'static');
+      return { selections, rules };
+    });
+    const shipped = packs.flatMap(pack => pack.rules);
+    for (let selection = 0; selection < (1 << out.sources.length); selection++) {
+      const selected = Object.fromEntries(out.sources.filter((_, index) => selection & (1 << index)).map(key => [key, lists[key]]));
+      const active = packs.filter(pack => pack.selections & (1 << selection)).flatMap(pack => pack.rules);
+      assert.deepStrictEqual(ruleKeys(active), ruleKeys(B.compile(selected, id).rules), out.file + ' selection ' + selection);
+    }
     const regex = shipped.filter((r) => r.condition.regexFilter);
     assert(regex.length <= 900, out.file + ' has ' + regex.length + ' regex rules');
     for (const r of regex) new RegExp(r.condition.regexFilter);
@@ -231,9 +268,10 @@ test('the shipped rulesets match their snapshot and stay inside their limits', (
 test('the rulesets follow the AdShield and tracker switches', () => {
   assert(BG.includes("const UBO_FILTERS_STATIC_RULESET_ID = 'ubo_filters';"));
   assert(BG.includes("const PRIVACY_FILTERS_STATIC_RULESET_ID = 'privacy_filters';"));
-  assert(BG.includes('(adshieldOn ? enableRulesetIds : disableRulesetIds).push(UBO_FILTERS_STATIC_RULESET_ID);'));
-  assert(BG.includes('(trackersOn ? enableRulesetIds : disableRulesetIds).push(PRIVACY_FILTERS_STATIC_RULESET_ID);'));
-  assert(BG.includes('(grabberSitesOn ? enableRulesetIds : disableRulesetIds).push(BADWARE_FILTERS_STATIC_RULESET_ID);'));
+  assert(BG.includes('[UBO_FILTERS_STATIC_RULESET_ID]: adshieldOn'));
+  assert(BG.includes('[PRIVACY_FILTERS_STATIC_RULESET_ID]: trackersOn'));
+  assert(BG.includes('[BADWARE_FILTERS_STATIC_RULESET_ID]: malwareOn'));
+  assert(BG.includes('selectStaticListPacks(disabled, adshieldOn, trackersOn, grabberSitesOn, enableRulesetIds, disableRulesetIds)'));
 });
 
 test('Badware rules are security blocks that no list exception can undo', () => {

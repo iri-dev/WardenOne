@@ -137,6 +137,8 @@ async function run() {
     assert(await value(settings, "[...document.querySelectorAll('#pane a.info-link:not([href^=\"mailto:\"])')].every(a => a.target === '_blank' && a.rel.includes('noopener'))"));
     assert.equal(await value(settings, "document.querySelector('#pane a[href^=\"mailto:\"]').href"), 'mailto:iri.devsupport@gmail.com');
     assert.equal(await value(settings, "document.querySelector('[data-copy-discord]').dataset.copyDiscord"), 'iri.dev');
+    assert.deepEqual(await value(settings, "[...document.querySelectorAll('#pane h3 a')].map(a => [a.textContent, a.href])"),
+      [['iri-dev', 'https://github.com/iri-dev']]);
     if (process.env.WARDENONE_SETTINGS_INFO_DIR) {
       const shot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, settings.sessionId);
       fs.writeFileSync(path.join(process.env.WARDENONE_SETTINGS_INFO_DIR, 'help-preview.png'), Buffer.from(shot.data, 'base64'));
@@ -150,7 +152,7 @@ async function run() {
     await until(reopened, "document.readyState === 'complete' && document.querySelector('#nav [aria-current=page]')?.dataset.go === 'about'", 'new Settings tab restores About');
     await cdp.send('Target.closeTarget', { targetId: reopened.targetId });
     assert.equal(await value(settings, "document.querySelector('.about-version').textContent"), `Version ${version}`);
-    assert(await value(settings, "document.querySelector('.about-maker').textContent.includes('Built by iri.dev')"));
+    assert.equal(await value(settings, "document.querySelector('.about-maker a').textContent"), 'iri-dev');
     const aboutLinks = await value(settings, "[...document.querySelectorAll('#pane .info-link')].map(a => a.href)");
     for (const file of ['PRIVACY.md', 'LICENSE', 'THIRD_PARTY_NOTICES.html']) assert(aboutLinks.some((href) => href.endsWith('/' + file)), file + ' link');
     assert(aboutLinks.includes(`chrome-extension://${extension.id}/THIRD_PARTY_NOTICES.html`), 'credits open from the installed package');

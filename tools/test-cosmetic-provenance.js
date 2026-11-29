@@ -13,6 +13,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { compileCosmeticsWithSources, makeParser, sourceSnapshot } = require('./build-cosmetics.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
@@ -50,6 +51,33 @@ if (doc) {
     (doc.sources || []).length + ' sources');
   check('every source has a URL and a hash',
     (doc.sources || []).every((s) => s && typeof s.url === 'string' && /^[0-9a-f]{64}$/.test(s.sha256 || '')));
+
+  const snapshot = sourceSnapshot();
+  const omitted = snapshot.sources.findIndex(source => source.url.endsWith('/fanboy-social.txt'));
+  check('the packaged attribution covers the Fanboy source in the pinned inputs', omitted >= 0);
+  const withoutFanboy = makeParser().compilePackagedCosmetics(snapshot.sources.filter((_, index) => index !== omitted).map(source => source.text));
+  for (const kind of ['scriptlets', 'procedural']) {
+    const indices = doc.sourceIndices?.[kind] || [];
+    let index = 0;
+    const selected = Object.fromEntries(Object.entries(doc[kind]).map(([host, rules]) => [host,
+      rules.filter(() => indices[index++] !== omitted),
+    ]).filter(([, rules]) => rules.length));
+    check('every ' + kind + ' rule carries an in-range source index', indices.length === index
+      && indices.every(source => Number.isInteger(source) && source >= 0 && source < doc.sources.length));
+    check('removing Fanboy ' + kind + ' rules matches rebuilding the remaining sources',
+      JSON.stringify(selected) === JSON.stringify(withoutFanboy[kind]));
+  }
+}
+
+{
+  const shared = 'shared.example##+js(set-constant, ready, false)';
+  const compiled = compileCosmeticsWithSources([
+    'first.example##+js(set-constant, ready, false)\n' + shared,
+    shared + '\nsecond.example##+js(set-constant, ready, false)',
+  ]);
+  check('identical commands from two sources retain their individual origins',
+    compiled.scriptlets['shared.example'].length === 2
+    && JSON.stringify(compiled.sourceIndices.scriptlets) === '[0,0,1,1]');
 }
 
 // ---------------------------------------------------------------------------
@@ -164,7 +192,8 @@ if (doc) {
     __cosmeticGeneration: 0,
   };
   vm.createContext(sandbox);
-  vm.runInContext(lifted + '\nthis.__get = getCosmeticMem;', sandbox, { filename: 'background.js:cosmetic-mem' });
+  const prefs = BG.match(/function disabledListSources\(cfg\) \{[\s\S]*?\n\}/)[0];
+  vm.runInContext(prefs + '\n' + lifted + '\nthis.__get = getCosmeticMem;', sandbox, { filename: 'background.js:cosmetic-mem' });
 
   return sandbox.__get().then((mem) => {
     check('passive selectors still come from the stored cache',

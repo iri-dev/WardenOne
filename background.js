@@ -2265,9 +2265,14 @@ function noteOpenedFrom(details) {
   OPENED_FROM[details.tabId] = { url: String(LAST_TOP_URL[details.sourceTabId] || ''), clickAt };
 }
 
-// Attribute a cross-site top-level hop to a real tab gesture instead of a
-// rotating tracker URL. Federated login remains exempt, and a mistaken match
-// raises a continue-able interstitial rather than cancelling navigation.
+function knownMozillaAddonsVerificationReturn(from, to) {
+  return from.origin === 'https://accounts.firefox.com' && to.origin === 'https://addons.mozilla.org'
+    && !from.username && !from.password && !to.username && !to.password
+    && /^\/post_verify(?:\/|$)/.test(from.pathname)
+    && /^\/(?:[a-z]{2,3}(?:-[a-z0-9]{2,8})*\/)?(?:firefox\/)?users\/edit\/?$/i.test(to.pathname);
+}
+
+// Attribute a cross-site top-level hop to a real tab gesture. A mistaken match raises a recoverable warning.
 async function maybeBlockForcedTopRedirect(details) {
   const tabId = details && details.tabId;
   if (tabId == null || tabId < 0) return;
@@ -2295,6 +2300,7 @@ async function maybeBlockForcedTopRedirect(details) {
   if (!fromHost || !toHost || fromHost === toHost) return;
   if (knownInviteRedirect(fromUrl, details.url) || knownRegionalRedirect(fromUrl, details.url)
       || knownAmpUnwrap(fromUrl, details.url)) return;
+  if (knownMozillaAddonsVerificationReturn(fromParsed, toUrl)) return;
   /* Before the first await: the commit listener forgets this tab's click right after calling us, so a read
      after the await always found nothing, and no click (even one carried over a redirector) could count. */
   const now = Date.now();
@@ -2500,10 +2506,14 @@ function frameDrivenRedirectContext(details) {
   if (now - gestureAt > FRAME_REDIRECT_WINDOW_MS) return null;
   const fromUrl = LAST_TOP_URL[tabId] || '';
   if (!fromUrl) return null;
-  let fromHost = '';
-  let toHost = '';
-  try { fromHost = siteIdentityBg(new URL(fromUrl).hostname); } catch (_) { return null; }
-  try { toHost = siteIdentityBg(new URL(String(details.url || '')).hostname); } catch (_) { return null; }
+  let fromHost, toHost;
+  try {
+    const from = new URL(fromUrl);
+    const to = new URL(String(details.url || ''));
+    if (knownMozillaAddonsVerificationReturn(from, to)) return null;
+    fromHost = siteIdentityBg(from.hostname);
+    toHost = siteIdentityBg(to.hostname);
+  } catch (_) { return null; }
   if (!fromHost || !toHost || fromHost === toHost) return null;
   // Federated sign-in can navigate from a frame without a top-frame announcement.
   if (isLoginCompatibilityUrl(details.url) || isLoginCompatibilityUrl(fromUrl)) return null;
@@ -3871,12 +3881,19 @@ function parseCosmeticFilters(text) {
 
 // Fetch + parse the cosmetic lists, store the result. Errors are non-fatal: a
 // cosmetic-list outage must never break the extension.
-async function updateAdShieldCosmetics() {
+let cosmeticRefreshTask;
+function updateAdShieldCosmetics(disabled = [], selection) {
+  cosmeticRefreshTask = Promise.resolve(cosmeticRefreshTask).then(() => refreshAdShieldCosmetics(disabled, selection));
+  return cosmeticRefreshTask;
+}
+
+async function refreshAdShieldCosmetics(disabled, selection) {
   LIST_BROKER.retain();
   try {
     // Every source is requested at once; the broker sends four at a time behind the network batch. Each fails on its
     // own (one outage never blocks the rest), and texts join in list order.
-    const fetchedSources = await Promise.all(ADSHIELD_COSMETIC_LISTS.map(async (url) => {
+    const sources = ADSHIELD_COSMETIC_LISTS.filter(url => !disabled.includes(url));
+    const fetchedSources = await Promise.all(sources.map(async (url) => {
       try {
         const fetched = await fetchValidatedRemoteListText(url, true, LIST_FETCH_TIMEOUT_MS);
         return { url, text: fetched && fetched.ok ? fetched.text : '' };
@@ -3893,17 +3910,20 @@ async function updateAdShieldCosmetics() {
         if (source.text) records[source.url] = { publisherUpdatedAt: parseListPublisherDate(source.text), acceptedAt: Date.now() };
       }
       const failed = fetchedSources.filter((source) => !source.text).map((source) => ({ url: source.url }));
-      await localSet({ wardenone_adshield_cosmetic_publishers: listSourcePublications(ADSHIELD_COSMETIC_LISTS, records, failed) });
+      if (selection?.cosmetic && failed.some(({ url }) => records[url]?.acceptedAt || selection.enabled.includes(url))) return false;
+      await localSet({ wardenone_adshield_cosmetic_publishers: listSourcePublications(sources, records, failed) });
     } catch (e) { console.warn('[WardenOne] cosmetic publisher metadata save failed', e); }
     const texts = fetchedSources.map((source) => source.text).filter(Boolean);
-    if (!texts.some((source) => source.trim())) return; // keep whatever we had
+    if (sources.length && !texts.some((source) => source.trim())) return false;
     const parsed = parseCosmeticFilters(texts);
     const hash = await sha256TextHex(JSON.stringify(parsed));
     const old = await localGet(['wardenone_adshield_cosmetic_hash']);
+    const latest = await localGet('wardenone_config');
+    if (disabled.join('\n') !== disabledListSources(latest.wardenone_config).join('\n')) return false;
     if (hash && old && old.wardenone_adshield_cosmetic_hash === hash) {
       await localSet({ wardenone_adshield_cosmetic_checked_at: Date.now() });
       await writeStorageTelemetry('adshield-cosmetic-unchanged', { cosmeticHash: hash });
-      return;
+      return true;
     }
     // Remote lists cannot supply commands. Project passive fields before storage;
     // procedural rules and scriptlets come exclusively from the package.
@@ -3924,8 +3944,10 @@ async function updateAdShieldCosmetics() {
     }
     invalidateCosmeticCache(); // fresh blob written -- drop the in-memory copy so the next request reloads it
     await pruneStorageIfNeeded('adshield-cosmetic');
+    return true;
   } catch (e) {
     console.warn('[WardenOne] AdShield cosmetic update failed', e);
+    return false;
   } finally {
     LIST_BROKER.release();
   }
@@ -3954,22 +3976,27 @@ function invalidateCosmeticCache() {
 // Load the blob, config and allowlist together, once, and invalidate them as a unit. The command rules ship in the
 // package (tools/build-cosmetics.js) and are read once for the worker's life.
 let __packagedCosmetics = null;
-async function getPackagedCosmetics() {
-  if (__packagedCosmetics) return __packagedCosmetics;
+async function getPackagedCosmetics(disabled = []) {
   try {
-    const res = await fetch(chrome.runtime.getURL('cosmetic-rules.json'));
-    const doc = await res.json();
-    __packagedCosmetics = {
-      scriptlets: doc && doc.scriptlets ? doc.scriptlets : {},
-      procedural: doc && doc.procedural ? doc.procedural : {},
+    if (!__packagedCosmetics) {
+      const res = await fetch(chrome.runtime.getURL('cosmetic-rules.json'));
+      __packagedCosmetics = await res.json();
+    }
+    const { sources, sourceIndices, scriptlets = {}, procedural = {} } = __packagedCosmetics;
+    const unwanted = new Set((sources || []).flatMap(({ url }, index) => disabled.includes(url) ? [index] : []));
+    if (!unwanted.size) return { scriptlets, procedural };
+    const project = (table, indices) => {
+      let offset = 0;
+      return Object.fromEntries(Object.entries(table).flatMap(([host, commands]) => {
+        const kept = commands.filter(() => !unwanted.has(indices[offset++]));
+        return kept.length ? [[host, kept]] : [];
+      }));
     };
+    return { scriptlets: project(scriptlets, sourceIndices.scriptlets), procedural: project(procedural, sourceIndices.procedural) };
   } catch (e) {
-    // Missing cosmetics fail open with a runtime warning; never substitute downloaded code. Package checks also require
-    // this asset.
     console.warn('[WardenOne] packaged cosmetics unavailable -- scriptlet and procedural rules are off', e);
-    __packagedCosmetics = { scriptlets: {}, procedural: {} };
+    return { scriptlets: {}, procedural: {} };
   }
-  return __packagedCosmetics;
 }
 
 async function getCosmeticMem() {
@@ -3977,10 +4004,8 @@ async function getCosmeticMem() {
   if (!__cosmeticLoad) {
     const generation = __cosmeticGeneration;
     const load = (async () => {
-      const [store, packaged] = await Promise.all([
-        chrome.storage.local.get(['wardenone_adshield_cosmetic', 'wardenone_config']),
-        getPackagedCosmetics(),
-      ]);
+      const store = await chrome.storage.local.get(['wardenone_adshield_cosmetic', 'wardenone_config']);
+      const packaged = await getPackagedCosmetics(disabledListSources(store.wardenone_config));
       const stored = store.wardenone_adshield_cosmetic || null;
       const mem = {
         // Selectors come from the daily refresh; commands come only from the package. The packaged
@@ -4235,6 +4260,7 @@ async function packagedRulesetDomainStats(merged) {
 /* The widened band contains the old 600000 range so refresh and shutdown still remove it. */
 const OPTION_RULE_BASE = 590000;
 const OPTION_RULES_MAX = 20000;
+const OPTION_RULES_BUDGET = 20000;
 const OPTION_RULES_PER_SOURCE_CAP = 8000;
 const ACTIVE_OPTION_RULE_BUDGETS = {
   adshield: 15500,
@@ -4302,7 +4328,7 @@ const FIREWALL_SESSION_RULES_BUDGET = 50;
 // Sites the reader blocked by hand. One rule per entry, so this is also the cap on
 // how many things the list can hold -- it is a hand-written list, not a feed.
 const USER_BLOCKLIST_RULES_BUDGET = 64;
-const TOTAL_DYNAMIC_BUDGET = LIST_RULES_BUDGET + OPTION_RULES_MAX + REDIRECT_RULES_BUDGET + CSP_RULES_BUDGET
+const TOTAL_DYNAMIC_BUDGET = LIST_RULES_BUDGET + OPTION_RULES_BUDGET + REDIRECT_RULES_BUDGET + CSP_RULES_BUDGET
   + LEARNED_RULES_BUDGET + TRACKER_RULES_BUDGET + CNAME_RULES_BUDGET
   + GRABBER_FEED_RULES_BUDGET + MINER_FEED_RULES_BUDGET + NEVER_BLOCK_ALLOW_RULES_BUDGET
   + FINGERPRINT_SCRIPT_RULES_BUDGET + GOOGLE_SEARCH_ALLOW_RULES_BUDGET
@@ -4360,6 +4386,10 @@ const LIST_REVIEWED_SOURCE_MAX_BYTES = Object.freeze({
 const LIST_AUTO_MIN_INTERVAL_MS = 12 * 60 * 60 * 1000;
 const LIST_STALE_WARN_MS = 72 * 60 * 60 * 1000;
 const LIST_STALE_CRITICAL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function disabledListSources(cfg) {
+  return Array.isArray(cfg?.disabledListSources) ? cfg.disabledListSources : [];
+}
 
 function expectedRemoteListSources(includeCosmetic) {
   const urls = []
@@ -5760,8 +5790,12 @@ async function masterSwitchOn() {
   } catch (_) { return true; }
 }
 const USER_RULE_BASE = 750000;
-// Custom lists share this cap, so their growth cannot consume another feature's allocation.
-const USER_RULE_MAX = USER_RULES_BUDGET;  // one source of truth: the band declared with the budget
+const USER_RULE_MAX = USER_RULES_BUDGET;
+const STANDARD_USER_RULE_LIMIT = 500;
+// An older phone browser can still use the standard limit. The larger ID range remains available for cleanup.
+const USER_RULE_LIMIT = USER_RULE_MAX > STANDARD_USER_RULE_LIMIT
+  && !(globalThis.chrome?.declarativeNetRequest?.MAX_NUMBER_OF_DYNAMIC_RULES >= TOTAL_DYNAMIC_BUDGET + DNR_MIN_RULE_HEADROOM)
+  ? STANDARD_USER_RULE_LIMIT : USER_RULE_MAX;
 const USER_RULES_KEY = 'wardenone_user_rules';
 const CUSTOM_LISTS_KEY = 'wardenone_custom_lists';
 const CUSTOM_LIST_MAX = 20;          // subscriptions
@@ -5854,11 +5888,13 @@ function parseUserFilterText(text, startId, policy) {
   const overflowLines = [];
   let id = Number(startId) || USER_RULE_BASE;
   let cosmetic = 0;
+  let skipped = 0;
   let overflow = 0;
   for (let i = 0; i < lines.length; i++) {
     const parsed = parseUserFilterLine(lines[i]);
     if (parsed.kind === 'blank' || parsed.kind === 'comment') continue;
     if (parsed.kind === 'error') {
+      skipped++;
       if (errors.length < 100) errors.push({ line: i + 1, text: lines[i].trim().slice(0, 120), why: parsed.why });
       continue;
     }
@@ -5868,7 +5904,7 @@ function parseUserFilterText(text, startId, policy) {
       else for (const d of parsed.domains) (cosmeticByDomain[d] = cosmeticByDomain[d] || []).push(parsed.selector);
       continue;
     }
-    if (network.length >= USER_RULE_MAX) {
+    if (network.length >= USER_RULE_LIMIT) {
       overflow++;
       if (overflowLines.length < 100) overflowLines.push({ line: i + 1, text: lines[i].trim().slice(0, 120) });
       continue;
@@ -5882,32 +5918,32 @@ function parseUserFilterText(text, startId, policy) {
       condition: Object.assign({ urlFilter: parsed.pattern }, parsed.exception ? { requestDomains: [parsed.exceptionHost] } : {}),
     });
   }
-  return { network, cosmeticByDomain, genericCosmetic, errors, cosmetic, overflow, overflowLines, count: network.length + cosmetic, nextId: id };
+  return { network, cosmeticByDomain, genericCosmetic, errors, cosmetic, skipped, overflow, overflowLines, count: network.length + cosmetic, nextId: id };
 }
 
 /* Allocate the network band to user text first, then enabled subscriptions in stored order. Report each source's admitted
    share consistently across restarts. */
 function userFilterAllocation(own, lists) {
-  let left = USER_RULE_MAX;
+  let left = USER_RULE_LIMIT;
   const share = (text) => {
     const parsed = parseUserFilterText(String(text || ''), USER_RULE_BASE);
     const wanted = parsed.network.length + parsed.overflow;
     const applied = Math.min(wanted, left);
     left -= applied;
-    return { network: wanted, applied, overflow: wanted - applied, cosmetic: parsed.cosmetic, skipped: parsed.errors.length };
+    return { network: wanted, applied, overflow: wanted - applied, cosmetic: parsed.cosmetic, skipped: parsed.skipped };
   };
   const out = { own: share(own), lists: {} };
   for (const l of (lists || [])) {
     if (!l || !l.id) continue;
     if (l.enabled === false || typeof l.text !== 'string' || !customListTransportOk(l)) {
       const parsed = parseUserFilterText(String(l.text || ''), USER_RULE_BASE);
-      out.lists[l.id] = { network: parsed.network.length + parsed.overflow, applied: 0, overflow: 0, cosmetic: parsed.cosmetic, skipped: parsed.errors.length, off: true };
+      out.lists[l.id] = { network: parsed.network.length + parsed.overflow, applied: 0, overflow: 0, cosmetic: parsed.cosmetic, skipped: parsed.skipped, off: true };
       continue;
     }
     out.lists[l.id] = share(l.text);
   }
-  out.limit = USER_RULE_MAX;
-  out.used = USER_RULE_MAX - left;
+  out.limit = USER_RULE_LIMIT;
+  out.used = USER_RULE_LIMIT - left;
   return out;
 }
 /* The list rows as the page shows them: no text, and each with its share of the band. */
@@ -6080,7 +6116,7 @@ async function refreshCustomList(id) {
       text: got.text,
       title: lists[idx].title || customListTitleFrom(got.text, lists[idx].url),
       ruleCount: parsed.count,
-      skipped: parsed.errors.length,
+      skipped: parsed.skipped,
       updatedAt: now,
       checkedAt: now,
       publisherUpdatedAt: parseListPublisherDate(got.text),
@@ -6400,7 +6436,7 @@ function logQueue(entry) {
 }
 
 function logOnBeforeRequest(d) {
-  if (!d || !d.url || /^chrome-extension:/i.test(d.url)) return;
+  if (!d || !d.url || /^(?:chrome|moz)-extension:/i.test(d.url)) return;
   const red = logRedactUrl(d.url);
   const entry = {
     id: ++LOG_SEQ,
@@ -10114,7 +10150,7 @@ async function openPhishLookupUrl(url, opts) {
   const normalized = normalizeSafeBrowsingUrl(url);
   if (!normalized) return { provider: 'OpenPhish', ok: false, enabled: false, error: 'Unsupported URL', url: String(url || '') };
   const cfg = (opts && opts.cfg) || {};
-  if (!(cfg.enabled !== false && cfg.openPhish === true)) return { provider: 'OpenPhish', ok: false, enabled: false, url: normalized };
+  if (!(cfg.enabled !== false && cfg.openPhish === true) || disabledListSources(cfg).includes(OPENPHISH_FEED_URL)) return { provider: 'OpenPhish', ok: false, enabled: false, url: normalized };
 
   const feedResult = await getOpenPhishFeed(false);
   if (!feedResult || !feedResult.ok || !feedResult.feed) {
@@ -10203,7 +10239,7 @@ let phishingUrlIndexLoad = null;
 let phishingUrlFeedInflight = null;
 
 function phishingUrlFeedWanted(cfg) {
-  return !!cfg && cfg.enabled !== false && cfg.blockMalwareSites !== false;
+  return !!cfg && cfg.enabled !== false && cfg.blockMalwareSites !== false && !disabledListSources(cfg).includes(PHISHING_URL_FEED_URL);
 }
 
 async function fetchPhishingUrlFeed() {
@@ -10311,7 +10347,7 @@ async function localPhishingUrlVerdict(url, cfg) {
   if (target) candidates.push(target);
   const index = await getPhishingUrlIndex(cfg);
   let feed = null;
-  if (cfg && cfg.enabled !== false && cfg.openPhish === true) {
+  if (cfg && cfg.enabled !== false && cfg.openPhish === true && !disabledListSources(cfg).includes(OPENPHISH_FEED_URL)) {
     try {
       const r = await getOpenPhishFeed(false);
       feed = r && r.ok && r.feed && r.feed.keys ? r.feed : null;
@@ -13035,6 +13071,26 @@ function refreshLoginCompatibilityRules() {
 let __blocklistRulesetStateKey = '';
 // A failed or partial transition remains visible to health reporting and eligible for retry.
 let __blocklistRulesetError = '';
+let staticListSourcePacks;
+async function selectStaticListPacks(disabled, adshieldOn, trackersOn, malwareOn, enable, disable) {
+  if (!staticListSourcePacks) {
+    const response = await fetch(chrome.runtime.getURL('filter-source-rulesets.json'));
+    if (!response.ok) throw new Error('Packaged filter sources could not be read');
+    staticListSourcePacks = await response.json();
+  }
+  const groups = {
+    [UBO_FILTERS_STATIC_RULESET_ID]: adshieldOn,
+    [PRIVACY_FILTERS_STATIC_RULESET_ID]: trackersOn,
+    [BADWARE_FILTERS_STATIC_RULESET_ID]: malwareOn,
+  };
+  for (const [group, { urls, packs }] of Object.entries(staticListSourcePacks)) {
+    const mask = urls.reduce((value, url, i) => disabled.includes(url) ? value : value | (1 << i), 0);
+    for (const [id, selections] of packs) {
+      (groups[group] && (selections & (1 << mask)) ? enable : disable).push(id);
+    }
+  }
+}
+
 async function refreshBlocklistRuleset(cfgOverride) {
   try {
     const cfg = (cfgOverride && typeof cfgOverride === 'object')
@@ -13048,8 +13104,11 @@ async function refreshBlocklistRuleset(cfgOverride) {
     const adshieldOn = on && cfg.adShield !== false;
     const trackersOn = on && cfg.blockTrackers !== false;
     const cnameOn = on && cfg.blockCnameTrackers !== false;
+    const disabled = disabledListSources(cfg);
+    const easyListOn = adshieldOn && !disabled.includes('https://easylist.to/easylist/easylist.txt');
+    const easyPrivacyOn = trackersOn && !disabled.includes('https://easylist.to/easylist/easyprivacy.txt');
     const stateKey = [on, grabberResourcesOn, grabberWarningsOn, grabberSitesOn,
-      adshieldOn, trackersOn, cnameOn, cfg.trackerLearner !== false, cfg.trackerLearnerAuto === true].map(Number).join('|');
+      adshieldOn, trackersOn, cnameOn, cfg.trackerLearner !== false, cfg.trackerLearnerAuto === true].map(Number).concat(disabled).join('|');
     if (stateKey === __blocklistRulesetStateKey) return;
     const enableRulesetIds = [];
     const disableRulesetIds = [];
@@ -13057,22 +13116,19 @@ async function refreshBlocklistRuleset(cfgOverride) {
     (grabberWarningsOn ? enableRulesetIds : disableRulesetIds).push('grabber_navigation');
     (grabberSitesOn ? enableRulesetIds : disableRulesetIds).push('grabber_malware_navigation');
     (grabberSitesOn ? enableRulesetIds : disableRulesetIds).push('download_landings');
-    (grabberSitesOn ? enableRulesetIds : disableRulesetIds).push(BADWARE_FILTERS_STATIC_RULESET_ID);
     (on ? enableRulesetIds : disableRulesetIds).push('grabber_compat');
-    STATIC_RULESET_ACTIVE[ADSHIELD_STATIC_RULESET_ID] = adshieldOn;
+    STATIC_RULESET_ACTIVE[ADSHIELD_STATIC_RULESET_ID] = easyListOn;
     STATIC_RULESET_ACTIVE[TRACKERS_STATIC_RULESET_ID] = trackersOn;
-    STATIC_RULESET_ACTIVE[EASYPRIVACY_STATIC_RULESET_ID] = trackersOn;
+    STATIC_RULESET_ACTIVE[EASYPRIVACY_STATIC_RULESET_ID] = easyPrivacyOn;
     STATIC_RULESET_ACTIVE[BADGER_STATIC_RULESET_ID] = trackersOn;
     STATIC_RULESET_ACTIVE[CNAME_STATIC_RULESET_ID] = cnameOn;
-    (adshieldOn ? enableRulesetIds : disableRulesetIds).push(ADSHIELD_STATIC_RULESET_ID);
-    (adshieldOn ? enableRulesetIds : disableRulesetIds).push(UBO_FILTERS_STATIC_RULESET_ID);
+    (easyListOn ? enableRulesetIds : disableRulesetIds).push(ADSHIELD_STATIC_RULESET_ID);
     (adshieldOn ? enableRulesetIds : disableRulesetIds).push(SPOTIFY_MEDIA_RULESET_ID);
     (trackersOn ? enableRulesetIds : disableRulesetIds).push(TRACKERS_STATIC_RULESET_ID);
-    (trackersOn ? enableRulesetIds : disableRulesetIds).push(EASYPRIVACY_STATIC_RULESET_ID);
-    (trackersOn ? enableRulesetIds : disableRulesetIds).push(EASYPRIVACY_GENERAL_STATIC_RULESET_ID);
-    (trackersOn ? enableRulesetIds : disableRulesetIds).push(PRIVACY_FILTERS_STATIC_RULESET_ID);
+    (easyPrivacyOn ? enableRulesetIds : disableRulesetIds).push(EASYPRIVACY_STATIC_RULESET_ID, EASYPRIVACY_GENERAL_STATIC_RULESET_ID);
     (trackersOn ? enableRulesetIds : disableRulesetIds).push(BADGER_STATIC_RULESET_ID);
     (cnameOn ? enableRulesetIds : disableRulesetIds).push(CNAME_STATIC_RULESET_ID);
+    await selectStaticListPacks(disabled, adshieldOn, trackersOn, grabberSitesOn, enableRulesetIds, disableRulesetIds);
     await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds, disableRulesetIds });
     // The master switch suspends the DYNAMIC rules as well as the static ones, or "off" still blocks. Lists are
     // refetched by install, startup, alarms, repair and list changes; this path runs on popup toggles and stays cheap.
@@ -13675,6 +13731,7 @@ function refreshExtensionState() {
         cfg.stripTrackingParams !== false ? 1 : 0,
         cfg.unshimLinks !== false ? 1 : 0,
         cfg.adShield !== false ? 1 : 0,
+        JSON.stringify(cfg.disabledListSources || []),
         cfg.antiAdblockShield !== false ? 1 : 0,
         cfg.blockTrackers !== false ? 1 : 0,
         cfg.blockCnameTrackers !== false ? 1 : 0,
@@ -20098,7 +20155,7 @@ function getSupplementalListMeta() {
   });
 }
 
-async function updateSupplementalLists(reason) {
+async function updateSupplementalLists(reason, selection) {
   const store = await localGet('wardenone_config');
   const cfg = (store && store.wardenone_config) || {};
   const previousMeta = await getSupplementalListMeta();
@@ -20106,13 +20163,19 @@ async function updateSupplementalLists(reason) {
   if (cfg.enabled === false) return { ok: false, skipped: true, error: 'WardenOne is disabled', meta: previousMeta };
   if (cfg.autoUpdateLists === false && !forcedUpdate) return { ok: false, skipped: true, error: 'Auto-update is disabled', meta: previousMeta };
 
-  const sources = SUPPLEMENTAL_LIST_SOURCES.concat(SUPPLEMENTAL_MANIFEST_SOURCES).filter((s) => s && s.url);
+  const disabled = disabledListSources(cfg);
+  const sources = SUPPLEMENTAL_LIST_SOURCES.concat(SUPPLEMENTAL_MANIFEST_SOURCES).filter(s => s && s.url && !disabled.includes(s.url));
   if (!sources.length) return { ok: false, skipped: true, error: 'No supplemental list sources configured', meta: previousMeta };
 
   const prevStore = await localGet(SUPPLEMENTAL_LIST_STORAGE_KEY);
   const previousLists = sanitizeSupplementalLists(prevStore && prevStore[SUPPLEMENTAL_LIST_STORAGE_KEY]);
   const candidate = emptySupplementalLists();
   const touchedBuckets = {};
+  for (const { url, bucket } of SUPPLEMENTAL_LIST_SOURCES) {
+    if (!disabled.includes(url)) continue;
+    previousLists[bucket] = [];
+    touchedBuckets[bucket] = true;
+  }
   const previousRecords = (previousMeta && previousMeta.sourceRecords) || {};
   const semanticSeed = listIntegritySeed(previousMeta && previousMeta.sourceIntegritySeed);
   const acceptedRecords = Object.assign({}, previousRecords);
@@ -20160,6 +20223,9 @@ async function updateSupplementalLists(reason) {
     return { ok: false, error: 'No supplemental list sources reachable', meta };
   }
 
+  if (selection?.supplemental && failures.some(({ url }) => selection.enabled.includes(url))) {
+    return { ok: false, error: 'A page list could not be reached', meta: previousMeta };
+  }
   const merged = mergeSupplementalLists(previousLists, candidate, touchedBuckets);
   const lists = Object.assign({ version: SUPPLEMENTAL_LIST_VERSION, updated: Date.now() }, merged.lists);
   const meta = {
@@ -20181,9 +20247,9 @@ async function updateSupplementalLists(reason) {
   return { ok: true, meta };
 }
 
-async function attachSupplementalListUpdate(result, reason) {
+async function attachSupplementalListUpdate(result, reason, selection) {
   try {
-    const supplemental = await updateSupplementalLists(reason);
+    const supplemental = await updateSupplementalLists(reason, selection);
     return Object.assign({}, result || {}, { supplemental });
   } catch (e) {
     return Object.assign({}, result || {}, { supplemental: { ok: false, error: String(e) } });
@@ -20403,7 +20469,10 @@ async function listDomainRuleCoverage(listRules, buckets, merged, sourceCounts) 
   return counts;
 }
 
-function prioritizedOptionRuleCandidates(buckets, coveredHost = () => false) {
+function prioritizedOptionRuleCandidates(buckets, coveredHost = () => false, capacity = OPTION_RULES_MAX, budget = OPTION_RULES_MAX) {
+  capacity = Math.max(0, capacity);
+  const selectionLimit = capacity === budget && budget < OPTION_RULES_MAX ? OPTION_RULES_MAX : capacity;
+  const share = Math.min(1, selectionLimit / OPTION_RULES_MAX);
   const kinds = ['security', 'tracker', 'adshield'];
   const unique = new Set();
   const spare = [[], [], [], []];
@@ -20424,18 +20493,40 @@ function prioritizedOptionRuleCandidates(buckets, coveredHost = () => false) {
       ranked[rank].push({ ...rule, __woSourceKind: kind });
       eligible++;
     }
-    let available = ACTIVE_OPTION_RULE_BUDGETS[kind];
+    let available = Math.floor(ACTIVE_OPTION_RULE_BUDGETS[kind] * share);
     for (let rank = 0; rank < ranked.length; rank++) {
       const rules = ranked[rank];
       const take = Math.min(available, rules.length);
       selected.push(...rules.slice(0, take));
       available -= take;
-      const remaining = OPTION_RULES_MAX - spare[rank].length;
+      const remaining = Math.max(0, selectionLimit - spare[rank].length);
       spare[rank].push(...rules.slice(take, take + remaining));
     }
   }
-  for (const rules of spare) selected.push(...rules.slice(0, OPTION_RULES_MAX - selected.length));
-  return { rules: selected, eligible, redundant };
+  for (const rules of spare) selected.push(...rules.slice(0, Math.max(0, selectionLimit - selected.length)));
+  if (selected.length <= capacity) return { rules: selected, eligible, redundant };
+
+  // Keep the security and tracker rules admitted from spare slots. Trim optional ad blocks first.
+  const discard = Array.from({ length: kinds.length * 8 }, () => []);
+  for (let index = selected.length - 1; index >= 0; index--) {
+    const rule = selected[index];
+    const source = kinds.length - 1 - kinds.indexOf(rule.__woSourceKind);
+    const action = rule.action.type === 'allow' ? 4 : 0;
+    discard[source * 8 + action + 3 - rule.__woRank].push(rule);
+  }
+  const dropped = new Set(discard.flat().slice(0, selected.length - capacity));
+  return { rules: selected.filter((rule) => !dropped.has(rule)), eligible, redundant };
+}
+
+/* Firefox allows 5,000 dynamic rules where Chrome allows 30,000. Chrome has room for every band at once, so this
+   returns null there; on a smaller quota the downloaded option and modifier rules get what the other bands leave. */
+async function remoteListRuleRoom(listRuleCount) {
+  const dnr = chrome.declarativeNetRequest;
+  const limit = Number(dnr && dnr.MAX_NUMBER_OF_DYNAMIC_RULES);
+  if (!(limit > 0) || limit >= TOTAL_DYNAMIC_BUDGET + DNR_MIN_RULE_HEADROOM) return null;
+  /* The other bands, read by id: an unfiltered read would carry the lists' millions of domains back too. */
+  const others = (await readOwnDynamicRules()).length;
+  return Math.max(0, limit - DNR_MIN_RULE_HEADROOM - others - listRuleCount);
 }
 
 function remoteDomainRuleSourceKind(domain, buckets) {
@@ -20505,10 +20596,63 @@ async function commitRemoteListRules(removeRuleIds, addRules, unchanged) {
 
 let __remoteListUpdateInFlight = null;
 let __remoteListUpdateQueuedReason = '';
-async function updateRemoteListsCore(reason) {
+const LIST_SOURCE_STATUS_KEY = 'wardenone_list_source_status';
+let listSourceChangeInFlight = false;
+
+async function changeListSource(msg) {
+  const known = expectedRemoteListSources(true);
+  known.add(OPENPHISH_FEED_URL);
+  known.add(PHISHING_URL_FEED_URL);
+  const valid = url => typeof url === 'string' && url.startsWith('https://') && known.has(url);
+  if (msg.retry !== true && (!valid(msg.url) || typeof msg.enabled !== 'boolean')) {
+    return { ok: false, error: 'Choose a source from the list.' };
+  }
+  if (listSourceChangeInFlight) return { ok: false, error: 'Another source change is still running.' };
+  listSourceChangeInFlight = true;
+  try {
+    const store = await localGetStrict(['wardenone_config', LIST_SOURCE_STATUS_KEY]);
+    const previous = store[LIST_SOURCE_STATUS_KEY];
+    const prefs = new Set((Array.isArray(previous?.desired) ? previous.desired : disabledListSources(store.wardenone_config)).filter(valid));
+    const pending = new Set(Array.isArray(previous?.pending) ? previous.pending.filter(valid) : []);
+    if (msg.retry !== true) {
+      pending.add(msg.url);
+      if (msg.enabled) prefs.delete(msg.url);
+      else prefs.add(msg.url);
+    }
+    if (!pending.size) return { ok: true };
+    const disabled = [...prefs].sort();
+    await localSet({ [LIST_SOURCE_STATUS_KEY]: { pending: [...pending], desired: disabled } });
+    while (__remoteListUpdateInFlight) await __remoteListUpdateInFlight.catch(() => {});
+    const cfg = await updateStoredConfig(current => Object.assign(current || {}, { disabledListSources: disabled }));
+    if (cfg.enabled === false) return { ok: false, skipped: true, error: 'Resume WardenOne, then retry the source change.' };
+
+    const network = [REMOTE_LIST_URL, ...REMOTE_LISTS, ...MALWARE_LISTS, ...TOKEN_AND_SCAM_LISTS,
+      ...TRACKER_LISTS, ...ADSHIELD_NET_LISTS].some(url => pending.has(url));
+    const selection = {
+      network,
+      cosmetic: ADSHIELD_COSMETIC_LISTS.some(url => pending.has(url)),
+      supplemental: SUPPLEMENTAL_SOURCE_URLS.some(url => pending.has(url)),
+      download: DOWNLOAD_THREAT_LIST_URLS.some(url => pending.has(url)),
+      enabled: [...pending].filter(url => !prefs.has(url)),
+      disabled,
+    };
+    if (await refreshBlocklistRuleset(cfg) === false) return { ok: false, error: 'The browser could not apply the packaged rules.' };
+    const result = await updateRemoteLists('manual', selection);
+    if (selection.network && !result.ok) return result;
+    if (selection.cosmetic && !selection.cosmeticApplied) return { ok: false, error: 'A page hiding list could not be updated.' };
+    if (selection.supplemental && !result.supplemental?.ok) return result.supplemental;
+    if (selection.download && !result.downloadFeeds?.ok) return result.downloadFeeds;
+    await localSet({ [LIST_SOURCE_STATUS_KEY]: { pending: [] } });
+    return { ok: true };
+  } finally {
+    listSourceChangeInFlight = false;
+  }
+}
+async function updateRemoteListsCore(reason, selection) {
   // respect the user's toggle
   const store = await localGet('wardenone_config');
   const cfg = (store && store.wardenone_config) || {};
+  const disabled = disabledListSources(cfg);
   const previousMeta = await getListMeta();
   const forcedUpdate = /^(manual|settings-change|master-reenable|repair)$/i.test(String(reason || ''));
   if (cfg.enabled === false) {
@@ -20535,7 +20679,7 @@ async function updateRemoteListsCore(reason) {
   const sourceKinds = new Map();
   const addSources = (list, kind) => {
     for (const url of list || []) {
-      if (!url) continue;
+      if (!url || disabled.includes(url)) continue;
       if (!sourceKinds.has(url)) sources.push(url);
       sourceKinds.set(url, strongestRemoteListSourceKind(sourceKinds.get(url), kind));
     }
@@ -20548,17 +20692,14 @@ async function updateRemoteListsCore(reason) {
   if (cfg.blockTrackers !== false) addSources(TRACKER_LISTS, 'tracker');
   // AdShield ad-server feeds (on by default) -- its own toggle
   if (cfg.adShield !== false) addSources(ADSHIELD_NET_LISTS, 'adshield');
-  if (!sources.length) {
-    return { ok: false, error: 'No list sources configured', meta: await getListMeta() };
-  }
   const sourceSetId = await sha256TextHex(sources.join('\n'));
 
   // Tell the broker who will read what, so a source two pipelines share is downloaded once and
   // kept exactly until the second has it (PERF-07): the network sources here, the cosmetic set if
   // that pass will run, and the supplemental sources the pass after this one reads.
   const planned = sources.slice();
-  if (cfg.adShield !== false) planned.push(...ADSHIELD_COSMETIC_LISTS);
-  planned.push(...SUPPLEMENTAL_LIST_SOURCES.map((s) => s.url));
+  if (selection?.cosmetic || (!selection && cfg.adShield !== false)) planned.push(...ADSHIELD_COSMETIC_LISTS.filter(url => !disabled.includes(url)));
+  planned.push(...SUPPLEMENTAL_LIST_SOURCES.map(s => s.url).filter(url => !disabled.includes(url)));
   LIST_BROKER.plan(planned);
 
   const merged = new Set();
@@ -20663,14 +20804,21 @@ async function updateRemoteListsCore(reason) {
   // AdShield cosmetic filters refresh once the network batch is in: fire-and-forget, it stores its
   // own result and never blocks the network-list update -- but it no longer runs beside the batch,
   // so its parse is not competing with this one and its downloads share the one queue (PERF-07).
-  if (cfg.adShield !== false) { updateAdShieldCosmetics(); }
+  if (selection?.cosmetic || (!selection && cfg.adShield !== false)) {
+    const cosmetics = updateAdShieldCosmetics(disabled, selection);
+    if (selection?.cosmetic) selection.cosmeticApplied = await cosmetics;
+  }
 
   /* A refused feed was set aside in the loop above, the same as one that could not be reached: its new copy never
      lands and its baseline stays the last accepted one. It no longer holds the other feeds back. Refusing the whole
      refresh froze all 32 from 20 to 26 November 2026, while threatview and TweetFeed took turns being refused. */
 
   // Fail safe: if EVERY source failed, keep existing dynamic rules untouched.
-  if (!anySucceeded || !merged.size) {
+  if (selection?.network && sourceFailures.some(({ url }) => selection.enabled.includes(url)
+    || previousMeta?.publisherSources?.some(entry => entry.url === url && entry.fetchedAt))) {
+    return { ok: false, error: 'A blocking list could not be reached', meta: previousMeta };
+  }
+  if (sources.length && (!anySucceeded || !merged.size)) {
     console.warn('[WardenOne] no sources reachable; keeping existing rules');
     await saveListIntegrity(integrity, {}, integrityAlerts, reason);
     await warnIfRemoteListsStale(previousMeta, 'No list sources reachable');
@@ -20697,10 +20845,15 @@ async function updateRemoteListsCore(reason) {
 
   const listRules = await listDomainRules(domainBuckets, merged, feedDomainCounts);
   const addRules = listRules.rules;
+  const listRoom = await remoteListRuleRoom(addRules.length);
+  const modifierRoom = listRoom === null ? REDIRECT_RULES_BUDGET + CSP_RULES_BUDGET
+    : Math.min(REDIRECT_RULES_BUDGET + CSP_RULES_BUDGET, listRoom);
+  const optionBudget = USER_RULE_LIMIT === USER_RULE_MAX ? OPTION_RULES_BUDGET : OPTION_RULES_MAX;
+  const optionCapacity = listRoom === null ? optionBudget : Math.min(optionBudget, listRoom - modifierRoom);
 
   const optionSelection = prioritizedOptionRuleCandidates(optionRuleBuckets, (host, kind) =>
     listRules.complete && domainCoveredBy(host, (domain) =>
-      kind === 'security' ? domainBuckets.security.has(domain) : merged.has(domain)));
+      kind === 'security' ? domainBuckets.security.has(domain) : merged.has(domain)), optionCapacity, optionBudget);
   const optionRules = optionSelection.rules.map((rule, index) =>
     finalizeOptionRule(rule, OPTION_RULE_BASE + index, rule.__woSourceKind));
 
@@ -20708,10 +20861,13 @@ async function updateRemoteListsCore(reason) {
      block band is using. Deduplicated by condition and action for the same reason the option
      rules are: the same line appears in several feeds. */
   const modifierRules = [];
-  for (const [kind, base, limit] of [
+  let modifierLeft = modifierRoom;
+  for (const [kind, base, budget] of [
     ['redirect', REDIRECT_RULE_BASE, REDIRECT_RULES_BUDGET],
     ['csp', CSP_RULE_BASE, CSP_RULES_BUDGET],
   ]) {
+    const limit = Math.min(budget, modifierLeft);
+    modifierLeft -= Math.min(limit, modifierRuleBuckets[kind].length);
     modifierRuleBuckets[kind].slice(0, limit).forEach((rule, index) =>
       modifierRules.push(finalizeModifierRule(rule, base + index)));
   }
@@ -20776,7 +20932,7 @@ async function updateRemoteListsCore(reason) {
       ruleSources: listRules.sources,
       optionSources: optionRuleProvenance(optionSelection.rules),
       optionRuleCount: optionRules.length,
-      optionRuleSelection: { eligible: optionSelection.eligible, redundant: optionSelection.redundant, capacity: OPTION_RULES_MAX },
+      optionRuleSelection: { eligible: optionSelection.eligible, redundant: optionSelection.redundant, capacity: optionCapacity },
       sourceDomainCounts: {
         security: domainBuckets.security.size,
         adshield: domainBuckets.adshield.size,
@@ -20814,8 +20970,14 @@ async function updateRemoteListsCore(reason) {
   }
 }
 
-async function updateRemoteLists(reason) {
+async function updateRemoteLists(reason, selection) {
   const requestedReason = String(reason || '');
+  if (!selection) {
+    const stored = await localGet(LIST_SOURCE_STATUS_KEY);
+    if (listSourceChangeInFlight) return { ok: false, skipped: true, error: 'A source change is still running.' };
+    const pending = stored?.[LIST_SOURCE_STATUS_KEY]?.pending;
+    if (Array.isArray(pending) && pending.length) return changeListSource({ retry: true });
+  }
   if (__remoteListUpdateInFlight) {
     if (/^(manual|settings-change|master-reenable|repair)$/i.test(requestedReason)) {
       __remoteListUpdateQueuedReason = requestedReason;
@@ -20830,9 +20992,14 @@ async function updateRemoteLists(reason) {
   // Held for the whole refresh -- network batch and supplemental pass -- so a body one of them
   // downloaded is still there for the other; the cosmetic pass holds it for itself.
   LIST_BROKER.retain();
-  const run = updateRemoteListsCore(reason)
-    .then((result) => attachSupplementalListUpdate(result, reason))
-    .then((result) => attachDownloadThreatFeedUpdate(result, reason));
+  const run = (async () => {
+    let result = { ok: true };
+    if (!selection || selection.network) result = await updateRemoteListsCore(reason, selection);
+    else if (selection.cosmetic) selection.cosmeticApplied = await updateAdShieldCosmetics(selection.disabled, selection);
+    if (!selection || selection.supplemental) result = await attachSupplementalListUpdate(result, reason, selection);
+    if (!selection || selection.download) result = await attachDownloadThreatFeedUpdate(result, reason, selection);
+    return result;
+  })();
   __remoteListUpdateInFlight = run;
   try {
     return await run;
@@ -22959,7 +23126,7 @@ function scriptDriftNoteFailedScript(details) {
 }
 
 function scriptDriftNoteReplacement(details) {
-  if (details.redirectUrl.startsWith('chrome-extension://')) scriptDriftNoteFailedScript(details);
+  if (/^(?:chrome|moz)-extension:\/\//.test(details.redirectUrl)) scriptDriftNoteFailedScript(details);
 }
 
 registerListener('script drift page navigations', () => {
@@ -25199,7 +25366,7 @@ const PRIVACY_STORE_POLICY = Object.freeze([
     'wardenone_cryptominer_domains', 'wardenone_grabber_domains', 'wardenone_search_junk_domains',
     'wardenone_malware_hashes', 'wardenone_openphish_feed_cache', 'wardenone_phishing_url_feed', 'wardenone_list_integrity',
     'wardenone_download_threat_feeds', 'wardenone_download_threat_meta',
-    'wardenone_list_meta', 'wardenone_list_retry_n', 'wardenone_storage_meta',
+    'wardenone_list_meta', 'wardenone_list_source_status', 'wardenone_list_retry_n', 'wardenone_storage_meta',
   ] },
   { owner: 'Temporary operation state', sensitivity: 'session state', area: 'session', maxAgeDays: null, maxItems: null, retention: 'Browser or extension session', siteErase: 'prune', keys: [
     '__wardenone_badge_counts', '__wardenone_ext_scan_done', '__wardenone_hist_buffer',
@@ -26311,6 +26478,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .then((result) => sendResponse(result || { ok: false, error: 'Update did not return a result', meta: null }))
       .catch((e) => sendResponse({ ok: false, error: String(e), meta: null }));
     return true; // async response
+  }
+
+  if (msg && msg.kind === 'list-source-change' && messageSenderIsExtensionPath(sender, 'settings.html')) {
+    respond(changeListSource(msg), sendResponse);
+    return true;
   }
 
   if (msg && msg.kind === 'download-review-get') {
@@ -27676,7 +27848,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         cosmetic: parsed.cosmetic,
         overflow: parsed.overflow,
         overflowLines: parsed.overflowLines,
-        limit: USER_RULE_MAX,
+        limit: USER_RULE_LIMIT,
         errors: parsed.errors,
       });
     })();
@@ -27718,7 +27890,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           cosmetic: parsed.cosmetic,
           overflow: parsed.overflow,
           overflowLines: parsed.overflowLines,
-          limit: USER_RULE_MAX,
+          limit: USER_RULE_LIMIT,
           errors: parsed.errors,
           applied: commit.applied,
           rejected: [],
@@ -27759,7 +27931,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           enabled: true,
           text: got.text,
           ruleCount: parsed.count,
-          skipped: parsed.errors.length,
+          skipped: parsed.skipped,
           addedAt: now,
           updatedAt: now,
           checkedAt: now,
@@ -28237,7 +28409,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const CORE_FILES = ['engine-compat.js', 'content.min.js', 'google-cleanup.css', 'search-ai-cleanup.css', 'search-sponsored-cleanup.css', 'theme.css', 'guide-shell.css', 'theme.js', 'permission-chain.js', 'oauth-guard.js', 'anti-redirect.js', 'fingerprint-realm.js', 'fingerprint-early-on.js', 'fingerprint-early-standard.js', 'fingerprint-early-off.js', 'engine-early-off.js', 'eyeshield.js', 'eyeshield-bootstrap.js', 'eyeshield-profiles.js', 'eyeshield-preload-dark.js', 'eyeshield-preload-ultra.js', 'eyeshield-preload-light.js', 'consent-reject.js', 'consent-wall.js', 'mail-shield.js', 'yt-adblock.js', 'resource-saver.js', 'animated-image-saver.js', 'twitch-adblock.js', 'spotify-adblock.js', 'twitch-rewind.js', 'bridge.js', 'element-picker.js', 'hidden-elements.html', 'hidden-elements.js', 'background.js', 'background-startup.js', 'background-extension-watch.js', 'background-extension-reputation.js', 'background-memory.js', 'background-downloads.js', 'domain-utils.js', 'domain-utils-isolated.js', 'idn-utils.js', 'psl-private.js', 'build-profile.js', 'notification-schema.js', 'protection-event-settings.js', 'badge-controls.js', 'notification-manager.js', 'offscreen.html', 'offscreen.js', 'popup.html', 'popup-health.js', 'popup.js', 'popup-settings-search.js', 'notifications.html', 'notifications.js', 'extensions.html', 'extensions.js', 'extension-reputation.json', 'history.html', 'history.js', 'network.html', 'network.js', 'firewall.html', 'firewall.js', 'file-shield.html', 'file-shield.js', 'privacy-test.html', 'privacy-test.js', 'privacy-probe.js', 'command-palette.js', 'permissions.html', 'api-keys.html', 'onboarding.html', 'onboarding.js', 'download-review.html', 'download-review.js', 'cert-error.html', 'cert-error.js', 'safe-browsing-block.html', 'safe-browsing-block.js', 'redirect-warning.html', 'redirect-warning.js', 'ip-logger-warning.html', 'ip-logger-warning.css', 'ip-logger-warning.js', 'rules.json', 'rules-trackers.json', 'rules-adshield.json', 'rules-easyprivacy.json', 'rules-easyprivacy-general.json', 'rules-ubo-filters.json', 'rules-privacy-filters.json', 'rules-badware-filters.json', 'curated-host-scopes.json', 'malware-hashes.json', 'grabber-extra.json', 'supplemental-manifest.json', 'search-junk.js', 'search-loggers.js', 'search-junk-domains.json', 'manifest.json'];
           CORE_FILES.push('background-link-check.js', 'link-check.html', 'link-check.js', 'rules-grabber-resources.json', 'rules-grabber-navigation.json',
             'rules-grabber-malware-navigation.json', 'rules-grabber-compat.json',
-            'rules-spotify-media.json', 'spotify-silent-1s.mp4', 'filter-list-catalog.json',
+            'rules-spotify-media.json', 'spotify-silent-1s.mp4', 'filter-list-catalog.json', 'filter-source-rulesets.json',
             'redirect-resources/noop.js', 'redirect-resources/noop.txt', 'redirect-resources/noop.css',
             'redirect-resources/noop.json', 'redirect-resources/noop.html',
             'redirect-resources/noop-1x1.gif', 'redirect-resources/noop-2x2.png',

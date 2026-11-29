@@ -14,6 +14,7 @@ const vm = require('vm');
 const SRC = fs.readFileSync('src/content.js', 'utf8');
 const MIN = fs.readFileSync('content.min.js', 'utf8');
 const POPUP = fs.readFileSync('popup.js', 'utf8');
+const CONSENT = fs.readFileSync('consent-reject.js', 'utf8');
 const MANIFEST = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 let failed = 0;
 let checks = 0;
@@ -39,16 +40,15 @@ const HOST = box.H;
 check('it is a non-empty list of names', Array.isArray(PAUSED) && PAUSED.length > 0);
 check('no name is listed twice', new Set(PAUSED).size === PAUSED.length);
 
-/* ---- every name is a real setting the engine reads ------------------------------ */
 const region = SRC.slice(SRC.indexOf('enabled:!0'), SRC.indexOf('enabled:!0') + 14000);
 const defaults = {};
 for (const m of region.matchAll(/^\s*([A-Za-z_][A-Za-z0-9_]*):(!0|!1),?$/gm)) defaults[m[1]] = m[2] === '!0';
 check('the defaults block was found', Object.keys(defaults).length > 50, Object.keys(defaults).length + ' keys');
 const unknown = PAUSED.filter((k) => typeof defaults[k] !== 'boolean');
 check('every paused name is a real boolean setting', unknown.length === 0, 'unknown: ' + unknown.join(', '));
-const unread = PAUSED.filter((k) => !new RegExp('WO\\.' + k + '\\b|WO\\["' + k + '"\\]').test(SRC));
-check('every paused name is one the engine reads, so pausing it does something', unread.length === 0,
-  'not read by the engine (another script runs it, so listing it would claim a pause that is not there): ' + unread.join(', '));
+const unread = PAUSED.filter((k) => k !== 'autoRejectConsent'
+  && !new RegExp('WO\\.' + k + '\\b|WO\\["' + k + '"\\]').test(SRC));
+check('every pause owned by the engine is read by the engine', unread.length === 0, unread.join(', '));
 const defaultOn = PAUSED.filter((k) => defaults[k] === true);
 check('the list is not padding: most of it is on by default', defaultOn.length >= PAUSED.length - 2,
   defaultOn.length + ' of ' + PAUSED.length);
@@ -59,12 +59,25 @@ for (const k of ['detectPhishing', 'detectSkimmers', 'paymentCardGuard', 'formTr
   check(k + ' still runs on university sites', survivors.includes(k));
 }
 
-/* ---- the host test ------------------------------------------------------------- */
-for (const host of ['ox.ac.uk', 'cs.stanford.edu', 'unimelb.edu.au', 'auckland.ac.nz', 'uct.ac.za', 'iitb.ac.in', 'nus.edu.sg', 'hku.edu.hk', 'ucas.com', 'www.ucas.com']) {
+const educationHosts = ['ox.ac.uk', 'cs.stanford.edu', 'unimelb.edu.au', 'auckland.ac.nz', 'uct.ac.za', 'iitb.ac.in', 'nus.edu.sg', 'hku.edu.hk', 'ucas.com', 'www.ucas.com'];
+const otherHosts = ['edu.example.com', 'ac.uk.example.com', 'notedu', 'example.education', 'stanford.edu.attacker.net', 'myedu.com', 'ucas.com.evil.net'];
+for (const host of educationHosts) {
   check(host + ' is a university site', HOST.test(host));
 }
-for (const host of ['edu.example.com', 'ac.uk.example.com', 'notedu', 'example.education', 'stanford.edu.attacker.net', 'myedu.com', 'ucas.com.evil.net']) {
+for (const host of otherHosts) {
   check(host + ' is not', !HOST.test(host));
+}
+const consentStart = CONSENT.indexOf('  const compatibilityHost =');
+const consentEnd = CONSENT.indexOf('  if (!isTopFrame', consentStart);
+check('the consent script owns the education pause', PAUSED.includes('autoRejectConsent')
+  && consentStart >= 0 && consentEnd > consentStart);
+const consentAllowed = new vm.Script(`(() => {
+  ${CONSENT.slice(consentStart, consentEnd)}
+  return true;
+})()`);
+for (const host of [...educationHosts, ...otherHosts]) {
+  check('consent scanning agrees with the education pause on ' + host,
+    (consentAllowed.runInNewContext({ location: { hostname: host } }) === true) === !HOST.test(host));
 }
 
 /* ---- the popup says what is paused, from the same list -------------------------- */

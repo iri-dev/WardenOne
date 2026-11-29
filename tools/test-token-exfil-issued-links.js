@@ -36,8 +36,12 @@ function engine(stored, media) {
     getItem: (k) => { const e = entries.find((x) => x[0] === k); return e ? e[1] : null; },
   });
   const sandbox = {
-    URL, URLSearchParams, Headers, TextDecoder, ArrayBuffer, Blob, JSON, String, Object, Array, Set, Map,
+    URL, URLSearchParams, Headers, TextDecoder, ArrayBuffer, Blob, FormData, JSON, String, Object, Array, Set, Map,
     btoa: (t) => Buffer.from(String(t), 'binary').toString('base64'),
+    atob: (t) => {
+      if (!/^[A-Za-z0-9+/]*={0,2}$/.test(String(t))) throw new Error('InvalidCharacterError');
+      return Buffer.from(String(t), 'base64').toString('binary');
+    },
     location: { href: 'https://player.stream.example/embed/31629', hostname: 'player.stream.example' },
     localStorage: store(stored || []),
     sessionStorage: store([]),
@@ -179,6 +183,73 @@ const sources = 'https://player.stream.example/stream/getSources?id=31629';
   check('nor one carrying a token the page stores', p.bodyHasToken(undefined, 'https://cdn.enc-example.top/v/x.m3u8?session=' + storedToken, '', 'GET'));
   check('and a page with no video gets no such exception', leaves(enc));
 
+  console.log('an S3 upload form the site signed (Reddit avatar upload)');
+  /* Reddit's lease: a temporary AWS key in x-amz-security-token, bound by the form's signed policy. */
+  const bucket = 'reddit-subreddit-uploaded-media';
+  const s3 = 'https://' + bucket + '.s3-accelerate.amazonaws.com';
+  const sts = 'IQoJb3JpZ2luX2VjE' + Buffer.from(Array.from({ length: 720 }, (_, i) => (i * 73 + 41) % 256)).toString('base64');
+  const credential = 'ASIAQX4EXAMPLE7KEY2Z/20261129/us-east-1/s3/aws4_request';
+  const policyOf = (conditions) => Buffer.from(JSON.stringify({ expiration: '2026-11-29T05:00:00.000Z', conditions })).toString('base64');
+  const leaseConditions = (token, bucketName) => [
+    { bucket: bucketName || bucket }, { key: 't5_abc123/styles/profileIcon_k2x9.png' }, { acl: 'public-read' },
+    { success_action_status: '201' }, { 'content-type': 'image/png' }, { 'x-amz-storage-class': 'STANDARD' },
+    { 'x-amz-meta-ext': 'png' }, { 'x-amz-security-token': token }, { 'x-amz-credential': credential },
+    { 'x-amz-algorithm': 'AWS4-HMAC-SHA256' }, { 'x-amz-date': '20261129T043800Z' },
+  ];
+  const uploadForm = (opts) => {
+    const o = opts || {};
+    const token = o.token || sts;
+    const form = new FormData();
+    const fields = [
+      ['acl', 'public-read'], ['key', 't5_abc123/styles/profileIcon_k2x9.png'], ['X-Amz-Credential', credential],
+      ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'], ['X-Amz-Date', '20261129T043800Z'], ['success_action_status', '201'],
+      ['content-type', 'image/png'], ['x-amz-storage-class', 'STANDARD'], ['x-amz-meta-ext', 'png'],
+      ['policy', o.policy || policyOf(leaseConditions(token))],
+      ['X-Amz-Signature', 'a3f1c0de9b8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a392817060f5e'],
+      [o.tokenField || 'x-amz-security-token', token],
+    ].concat(o.extra || []);
+    for (const [k, v] of fields) form.append(k, v);
+    form.append('file', new File([Buffer.from('\x89PNG\r\n\x1a\n')], 'avatar.png', { type: 'image/png' }));
+    return form;
+  };
+  const longStored = 'Zx9' + 'aB3dE5gH7jK9mN1pQ3sT5vW7yZ0bC2eF4hJ6kL8nP0rS2uV4xY6'.repeat(3);
+  const up = engine([['blob', storedToken], ['upload', longStored]]);
+  const upBlocked = (url, form, headers) => up.bodyHasToken(form, url, headers || '', 'POST');
+  check('the signed Reddit upload form goes to its own S3 bucket', !upBlocked(s3, uploadForm()));
+  check('including through the protocol-relative action Reddit hands out', !upBlocked('//' + bucket + '.s3-accelerate.amazonaws.com', uploadForm()));
+  check('and to the same bucket addressed by path', !upBlocked('https://s3.us-east-1.amazonaws.com/' + bucket, uploadForm()));
+  check('and from an SDK that writes X-Amz-Security-Token and eq conditions', !upBlocked(s3, uploadForm({
+    tokenField: 'X-Amz-Security-Token',
+    policy: policyOf([['eq', '$bucket', bucket], ['eq', '$X-Amz-Security-Token', sts], ['starts-with', '$key', 't5_abc123/']]),
+  })));
+  for (const [label, url] of [
+    ['an unrelated collector', 'https://collector.evil.test/upload'],
+    ['a lookalike S3 host', s3.replace('amazonaws.com', 'amazonaws.com.evil.test')],
+    ['a host that only ends in s3', 'https://evils3.amazonaws.com/' + bucket],
+    ['an S3 website endpoint', 'https://' + bucket + '.s3-website-us-east-1.amazonaws.com'],
+    ['an API gateway on AWS', 'https://' + bucket + '.execute-api.us-east-1.amazonaws.com'],
+    ['plain http', s3.replace('https:', 'http:')],
+    ['another bucket', 'https://collector-bucket.s3.amazonaws.com'],
+  ]) check('the same signed form to ' + label + ' still counts', upBlocked(url, uploadForm()));
+  check('a policy naming another bucket still counts', upBlocked(s3, uploadForm({ policy: policyOf(leaseConditions(sts, 'collector-bucket')) })));
+  check('a policy that does not bind the token still counts', upBlocked(s3, uploadForm({
+    policy: policyOf(leaseConditions(sts).filter((c) => !('x-amz-security-token' in c))),
+  })));
+  check('a policy binding a different token still counts', upBlocked(s3, uploadForm({ policy: policyOf(leaseConditions(sts.replace('IQoJ', 'IQoK'))) })));
+  check('a starts-with condition is no binding', upBlocked(s3, uploadForm({
+    policy: policyOf([{ bucket }, ['starts-with', '$x-amz-security-token', '']]),
+  })));
+  check('a policy that is not base64 JSON still counts', upBlocked(s3, uploadForm({ policy: 'not-a-policy' })));
+  check('another credential in the form still counts', upBlocked(s3, uploadForm({ extra: [['access_token', storedToken]] })));
+  check('a stored credential dressed as the AWS key still counts', upBlocked(s3, uploadForm({ token: longStored })));
+  check('a JWT dressed as the AWS key still counts', upBlocked(s3, uploadForm({ token: jwt })));
+  check('two AWS key fields still count', upBlocked(s3, uploadForm({ extra: [['x-amz-security-token', sts]] })));
+  check('an authorization header beside the form still counts', upBlocked(s3, uploadForm(), 'Authorization: Bearer ' + storedToken));
+  check('a stored credential in the upload URL still counts', upBlocked(s3 + '/?session=' + storedToken, uploadForm()));
+  const flat = new URLSearchParams();
+  uploadForm().forEach((v, k) => typeof v === 'string' && flat.append(k, v));
+  check('the same fields sent as text, not an upload form, still count', upBlocked(s3, flat));
+
   console.log('wiring');
   check('fetch, XHR and sendBeacon pass the method',
     /method=init&&init\.method\|\|input&&"object"==typeof input&&input\.method\|\|"GET";/.test(SRC)
@@ -191,6 +262,8 @@ const sources = 'https://player.stream.example/stream/getSources?id=31629';
   check('the looser media-path rule is gone', SRC.indexOf('MEDIA_LOAD_PATH') < 0 && SRC.indexOf('isMediaLoad') < 0);
   const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
   check('and the built engine carries it', MIN.indexOf('linkWasIssued=') >= 0 && MIN.indexOf('MEDIA_LOAD_PATH') < 0);
+  check('the body is scanned through the S3 upload rule', /stringHasToken\(dataToString\(s3UploadScanData\(data,url\)\)\)/.test(SRC)
+    && MIN.indexOf('stringHasToken(dataToString(s3UploadScanData(data,url)))') >= 0);
 
   if (failed) { console.error('\n' + failed + ' issued-link check(s) failed'); process.exit(1); }
   console.log('\nall issued-link checks passed');

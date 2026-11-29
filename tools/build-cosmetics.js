@@ -105,6 +105,38 @@ function makeParser(source = BG) {
   return sandbox.__api;
 }
 
+function compileCosmeticsWithSources(texts, compile = makeParser().compilePackagedCosmetics) {
+  const sources = { scriptlets: new Map(), procedural: new Map() };
+  const rules = compile(texts);
+  texts.forEach((text, sourceIndex) => {
+    const contribution = compile([text]);
+    for (const kind of Object.keys(sources)) {
+      const byDomain = sources[kind];
+      for (const [domain, commands] of Object.entries(contribution[kind])) {
+        const compiled = rules[kind][domain];
+        if (!compiled) continue;
+        if (!byDomain.has(domain)) byDomain.set(domain, []);
+        const indices = byDomain.get(domain);
+        for (const command of commands) {
+          if (indices.length >= compiled.length) break;
+          if (JSON.stringify(command) !== JSON.stringify(compiled[indices.length])) {
+            throw new Error('Packaged cosmetic command order does not match its sources: ' + domain);
+          }
+          indices.push(sourceIndex);
+        }
+      }
+    }
+  });
+  const sourceIndices = Object.fromEntries(Object.keys(sources).map(kind => [kind,
+    Object.entries(rules[kind]).flatMap(([domain, commands]) => {
+      const indices = sources[kind].get(domain);
+      if (indices?.length !== commands.length) throw new Error('Packaged cosmetic rules have missing sources: ' + domain);
+      return indices;
+    }),
+  ]));
+  return { ...rules, sourceIndices };
+}
+
 // ---------------------------------------------------------------------------
 // --check: the release invariant. Does not touch the network.
 // ---------------------------------------------------------------------------
@@ -132,10 +164,11 @@ function check() {
   }
   const snapshot = sourceSnapshot();
   const inputRecords = snapshot.sources.map(({ text, textSha256, ...record }) => record);
-  const rebuilt = makeParser().compilePackagedCosmetics(snapshot.sources.map((source) => source.text));
+  const rebuilt = compileCosmeticsWithSources(snapshot.sources.map((source) => source.text));
   if (snapshot.builtAt !== doc.builtAt || JSON.stringify(inputRecords) !== JSON.stringify(doc.sources)
     || JSON.stringify(rebuilt.scriptlets) !== JSON.stringify(doc.scriptlets)
-    || JSON.stringify(rebuilt.procedural) !== JSON.stringify(doc.procedural)) {
+    || JSON.stringify(rebuilt.procedural) !== JSON.stringify(doc.procedural)
+    || JSON.stringify(rebuilt.sourceIndices) !== JSON.stringify(doc.sourceIndices)) {
     throw new Error('Packaged cosmetic rules disagree with their supplied corresponding source');
   }
   // Bundled rules no longer refresh at runtime. Ordinary checks warn on aging data; abandoned data fails, and --release
@@ -224,17 +257,19 @@ async function build() {
     process.exit(1);
   }
 
-  const parsed = compilePackagedCosmetics(texts);
+  const parsed = compileCosmeticsWithSources(texts, compilePackagedCosmetics);
 
   // Only the command-bearing halves are packaged. Passive selectors keep coming from the daily
   // refresh, which is what the policy permits and what keeps ordinary hiding rules fresh.
   const doc = {
     builtAt: snapshot ? snapshot.builtAt : new Date().toISOString().slice(0, 10),
     note: 'Compiled at release time from the feeds listed below. The runtime does not accept '
-      + 'scriptlet or procedural records from network refreshes; it reads them only from here.',
+      + 'scriptlet or procedural records from network refreshes; it reads them only from here. '
+      + 'Source indices follow each command table in order and refer to the sources array.',
     sources,
     scriptlets: parsed.scriptlets || {},
     procedural: parsed.procedural || {},
+    sourceIndices: parsed.sourceIndices,
   };
 
   const scriptletDomains = Object.keys(doc.scriptlets).length;
@@ -259,7 +294,7 @@ async function build() {
     + Math.round(fs.statSync(OUT).size / 1024) + ' KB)');
 }
 
-module.exports = { makeParser, sourceSnapshot, cosmeticSource };
+module.exports = { makeParser, sourceSnapshot, cosmeticSource, compileCosmeticsWithSources };
 if (require.main === module) {
   if (process.argv.includes('--check')) check();
   else build().catch((e) => {

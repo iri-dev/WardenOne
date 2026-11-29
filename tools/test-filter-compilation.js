@@ -198,7 +198,8 @@ async function run() {
   const start = background.indexOf('const ADSHIELD_COSMETIC_MAX');
   const end = background.indexOf('// ======================= Cosmetic serving cache', start);
   assert(start >= 0 && end > start);
-  vm.runInContext(background.slice(start, end) + '\nthis.refresh = updateAdShieldCosmetics;', box);
+  const prefs = background.match(/function disabledListSources\(cfg\) \{[\s\S]*?\n\}/)[0];
+  vm.runInContext(prefs + '\n' + background.slice(start, end) + '\nthis.refresh = updateAdShieldCosmetics;', box);
   await box.refresh();
   assert.deepStrictEqual(storage.wardenone_adshield_cosmetic, plain(api.passiveCosmeticRules(api.parseCosmeticFilters(remoteText))));
   assert(!('scriptlets' in storage.wardenone_adshield_cosmetic) && !('procedural' in storage.wardenone_adshield_cosmetic));

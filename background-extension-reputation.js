@@ -333,7 +333,7 @@ async function loadExtensionReputationDatabase(options) {
     extensionReputationBundledPromise = (async () => {
       try {
         const localUrl = chrome.runtime.getURL('extension-reputation.json');
-        if (!String(localUrl).startsWith('chrome-extension://')) throw new Error('Unexpected database URL scheme.');
+        if (!/^(?:chrome|moz)-extension:\/\//.test(String(localUrl))) throw new Error('Unexpected database URL scheme.');
         const response = await fetch(localUrl, { cache: 'no-store', credentials: 'omit' });
         if (!response || !response.ok) throw new Error('Bundled database could not be read.');
         const raw = await response.json();

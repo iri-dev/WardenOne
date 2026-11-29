@@ -208,7 +208,7 @@ check('firewall-get names the cells stored but not in effect', /omitted: site \?
 check('the firewall page draws an inert cell as not in effect', /is-inert/.test(FW_JS) && /stored but NOT in effect/.test(FW_JS) && /\.fw-btn\.is-inert \{[^}]*line-through/.test(FW_HTML) && /stored but not in effect \(over the decision limit\)/.test(FW_JS));
 check('the firewall page uses the page\'s own warning token', /outline: 1px dashed var\(--guide-warning\)/.test(FW_HTML));
 check('user-rules responses carry cosmetic and overflow as their own numbers',
-  (BG.match(/cosmetic: parsed\.cosmetic,\s*overflow: parsed\.overflow,\s*overflowLines: parsed\.overflowLines,\s*limit: USER_RULE_MAX,/g) || []).length === 2
+  (BG.match(/cosmetic: parsed\.cosmetic,\s*overflow: parsed\.overflow,\s*overflowLines: parsed\.overflowLines,\s*limit: USER_RULE_LIMIT,/g) || []).length === 2
     && !/parsed\.count - parsed\.network\.length/.test(BG));
 check('the popup never derives hiding rules by subtraction', /const over = Number\(res\.overflow \|\| 0\);/.test(POPUP) && !/count - /.test(POPUP.slice(POPUP.indexOf('function describeRuleCounts'), POPUP.indexOf('function loadUserRules'))));
 check('the popup does not say Saved without qualification over overflow', /'Saved, but not all of it is in use\. '/.test(POPUP));

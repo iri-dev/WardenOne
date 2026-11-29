@@ -186,10 +186,8 @@ function runConsentDialog(dialogText, labels, scheduled, options = {}) {
   return clicks;
 }
 
-check('legacy main-world auto-reject block is disabled in source',
-  src.includes('if(!1&&WO.autoRejectConsent&&'));
-check('legacy main-world auto-reject block is disabled in runtime',
-  min.includes('if(!1&&WO.autoRejectConsent&&'));
+check('the shared page engine leaves auto rejection to the consent script',
+  [src, min].every(engine => !/\b(?:REJECT_TEXT|releaseConsentLock)\b/.test(engine)));
 check('legacy remove-overlays consent click helper no-ops in source',
   src.includes('clickConsentReject=root=>') && src.includes('try{\n          return!1;'));
 check('legacy remove-overlays consent click helper no-ops in runtime',

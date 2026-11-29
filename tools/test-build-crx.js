@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-/* The phone CRX: Chromium's format byte for byte, one pinned key and extension ID, the release ZIP carried
-   unchanged, the key kept out of the repository and handed to one workflow step only. */
+/* The phone CRX: verified payload, stable extension ID, and the signing key confined to one workflow step. */
 
 const assert = require('assert');
 const crypto = require('crypto');
@@ -13,6 +12,7 @@ const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const tool = require('./build-crx.js');
+const { readZip, writeZip } = require('./lib/review-archive.js');
 let checks = 0;
 const ok = (cond, msg) => { assert(cond, msg); checks++; };
 const throwsWith = (fn, re, msg) => { let e = null; try { fn(); } catch (err) { e = err; } ok(e && re.test(String(e.message)), msg + (e ? ' (' + e.message + ')' : ' (did not throw)')); };
@@ -93,6 +93,26 @@ try {
   if (pinned) ok(/^[a-p]{32}$/.test(pinned.extensionId), 'tools/crx-identity.json pins a well formed extension ID');
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
   ok(!/WardenOne-phone\.crx\b/.test(readme) || !!pinned, 'the README links the CRX only after tools/crx-identity.json is committed');
+  const background = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const original = readZip(edge.archive);
+  original.set('background.js', Buffer.from(background));
+  const releaseZip = writeZip(original);
+  const phoneZip = tool.phoneZip(releaseZip);
+  const phoneFiles = readZip(phoneZip);
+  const phoneWorker = phoneFiles.get('background.js').toString('utf8');
+  ok(phoneWorker.includes('const USER_RULES_BUDGET = 2750;') && phoneWorker.includes('const OPTION_RULES_BUDGET = 19129;'),
+    'the phone build has both sides of the fixed budget');
+  ok(phoneWorker.replace('const USER_RULES_BUDGET = 2750;', 'const USER_RULES_BUDGET = 500;')
+    .replace('const OPTION_RULES_BUDGET = 19129;', 'const OPTION_RULES_BUDGET = 20000;') === background,
+  'only the two budget declarations change in the worker');
+  ok(phoneFiles.size === original.size && phoneFiles.get('manifest.json').equals(original.get('manifest.json')),
+    'the phone ZIP retains all input paths and the manifest');
+  ok(tool.phoneZip(releaseZip).equals(phoneZip), 'the phone payload is reproducible');
+  const signedPhone = tool.pack(phoneZip, crypto.createPrivateKey(fs.readFileSync(made.privatePath)));
+  ok(tool.verify(signedPhone, { extensionId: identity.extensionId, zip: phoneZip }).archive.equals(phoneZip),
+    'the existing extension ID signs and verifies the exact phone payload');
+  throwsWith(() => tool.phoneZip(edge.archive), /no background\.js/, 'a ZIP with no worker cannot become a phone ZIP');
+  throwsWith(() => tool.phoneZip(phoneZip), /review the phone budget/, 'the input must carry the reviewed desktop limits');
   /* .gitignore is local only, so ask git what it actually tracks. */
   const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n');
   ok(tracked.length > 100 && !tracked.some((f) => /\.(pem|key|crx)$/i.test(f)), 'no key file or built CRX is tracked');
@@ -104,14 +124,18 @@ try {
   const rolling = gate.split(/\n  rolling-build:\n/)[1] || '';
   const steps = rolling.split(/\n      - /);
   const step = (name) => steps.find((s) => s.startsWith('name: ' + name + '\n')) || '';
-  const order = ['Write and verify the ZIP checksum', 'Pack the CRX for phone browsers', 'Attest the ZIP build provenance',
+  const order = ['Write and verify the ZIP checksum', 'Prepare and verify the phone ZIP', 'Pack the CRX for phone browsers', 'Attest the ZIP build provenance',
     'Attest the CRX build provenance', 'Write the notes', 'Prepare the commit release as a draft', 'Verify both assets before publication',
     'Make the complete release Latest'].map((n) => steps.findIndex((s) => s.startsWith('name: ' + n + '\n')));
   ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), 'the CRX is packed and attested after the ZIP checks and before anything is uploaded');
+  const phoneStep = step('Prepare and verify the phone ZIP');
+  ok(phoneStep.includes('node tools/build-crx.js phone-zip WardenOne-latest.zip --out "$RUNNER_TEMP/WardenOne-phone.zip"\n')
+    && phoneStep.includes('node tools/check-package-archive.js "$RUNNER_TEMP/WardenOne-phone.zip"\n'),
+  'the release converts the checked ZIP to a phone payload and checks its inventory before signing');
   const packStep = step('Pack the CRX for phone browsers');
   ok(/if \[ ! -f tools\/crx-identity\.json \]; then[\s\S]*?exit 0\n\s*fi\n/.test(packStep)
-    && /node tools\/build-crx\.js pack WardenOne-latest\.zip --out WardenOne-phone\.crx\n/.test(packStep)
-    && /node tools\/build-crx\.js verify WardenOne-phone\.crx --zip WardenOne-latest\.zip\n/.test(packStep)
+    && packStep.includes('node tools/build-crx.js pack "$RUNNER_TEMP/WardenOne-phone.zip" --out WardenOne-phone.crx\n')
+    && packStep.includes('node tools/build-crx.js verify WardenOne-phone.crx --zip "$RUNNER_TEMP/WardenOne-phone.zip"\n')
     && /sha256sum WardenOne-phone\.crx > WardenOne-phone\.crx\.sha256\n\s*sha256sum --check WardenOne-phone\.crx\.sha256/.test(packStep),
   'the CRX is packed from the checked ZIP, verified against it and given a checksum');
   const secretUses = workflows.match(/secrets\.WARDENONE_CRX_KEY/g) || [];

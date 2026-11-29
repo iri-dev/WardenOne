@@ -157,6 +157,46 @@ function runDynamic() {
   assert.equal(numberConstant(bg, 'LIST_RULES_BUDGET'), numberConstant(bg, 'LIST_DOMAIN_RULES_MAX'),
     'LIST_RULES_BUDGET must equal LIST_DOMAIN_RULES_MAX');
   const budgets = assertQuotas(bg, true);
+  const phone = require('./build-crx.js').phoneBackground(bg);
+  const phoneBudgets = assertQuotas(phone);
+  const downloads = numberConstant(phone, 'OPTION_RULES_BUDGET');
+  const optionIds = numberConstant(phone, 'OPTION_RULES_MAX');
+  assert(downloads <= optionIds, 'the phone filter budget must fit the downloaded filter ID range');
+  assert(phoneBudgets.TOTAL_DYNAMIC_BUDGET.total + optionIds - downloads <= MAX_DYNAMIC_RULES,
+    'an upgrade with the previous downloaded filter cap must still fit the browser quota');
+  assert.equal(phoneBudgets.TOTAL_UNSAFE_DYNAMIC_BUDGET.total, budgets.TOTAL_UNSAFE_DYNAMIC_BUDGET.total,
+    'the phone split must not change the unsafe rule allocation');
+  const selector = bg.slice(bg.indexOf('function prioritizedOptionRuleCandidates('), bg.indexOf('/* Firefox allows 5,000'));
+  const reserves = bg.match(/^const ACTIVE_OPTION_RULE_BUDGETS = \{[\s\S]*?\};/m)[0];
+  const select = require('vm').runInNewContext(reserves + '\n' + selector + '\nprioritizedOptionRuleCandidates',
+    { OPTION_RULES_MAX: optionIds });
+  const buckets = {};
+  for (const kind of ['security', 'tracker', 'adshield']) {
+    buckets[kind] = Array.from({ length: optionIds }, (_, i) => ({
+      condition: { urlFilter: kind + i }, action: { type: 'block' }, __woRank: i % 4,
+    }));
+  }
+  const desktopSelection = select(buckets).rules;
+  const phoneSelection = select(buckets, undefined, downloads, downloads).rules;
+  const filters = (rules, kind) => Array.from(rules.filter((rule) => rule.__woSourceKind === kind), (rule) => rule.condition.urlFilter);
+  assert.equal(phoneSelection.length, downloads, 'the phone uses its full downloaded filter budget');
+  for (const kind of ['security', 'tracker']) {
+    assert.deepEqual(filters(phoneSelection, kind), filters(desktopSelection, kind), 'the phone split keeps the existing ' + kind + ' reserve');
+  }
+  const spareUsedForSecurity = {
+    security: buckets.security.slice(0, 4000),
+    tracker: buckets.tracker.slice(0, 2500),
+    adshield: buckets.adshield.slice(0, 14000),
+  };
+  spareUsedForSecurity.adshield[0] = { ...spareUsedForSecurity.adshield[0], action: { type: 'allow' } };
+  const desktopWithSpare = select(spareUsedForSecurity).rules;
+  const phoneWithSpare = select(spareUsedForSecurity, undefined, downloads, downloads).rules;
+  assert.equal(phoneWithSpare.length, downloads);
+  assert.deepEqual(filters(phoneWithSpare, 'security'), filters(desktopWithSpare, 'security'),
+    'the phone leaves security rules admitted from unused ad slots active when optional ad rules can make room');
+  assert.deepEqual(filters(phoneWithSpare, 'tracker'), filters(desktopWithSpare, 'tracker'));
+  assert(phoneWithSpare.some((rule) => rule.action.type === 'allow' && rule.condition.urlFilter === 'adshield0'),
+    'the phone keeps scoped compatibility exceptions when there are enough ads to drop');
   const dynamicBands = budgets.TOTAL_DYNAMIC_BUDGET.bands;
   const sessionBands = budgets.TOTAL_SESSION_BUDGET.bands;
   const bands = dynamicBands.concat(sessionBands);
@@ -191,7 +231,7 @@ function runDynamic() {
     'rule ranges missing a quota allocation: ' + unbudgeted.map((p) => p + '_RULE_BASE').join(', '));
 
   // A new feature must fail the gate before it can spend the last spare rules.
-  for (const name of ['LIST_RULES_BUDGET', 'OPTION_RULES_MAX', 'ALLOWLIST_RULES_BUDGET', 'FIREWALL_RULES_BUDGET']) {
+  for (const name of ['LIST_RULES_BUDGET', 'OPTION_RULES_BUDGET', 'ALLOWLIST_RULES_BUDGET', 'FIREWALL_RULES_BUDGET']) {
     const oversized = bg.replace(new RegExp('const ' + name + ' = \\d+;'), 'const ' + name + ' = 30000;');
     assert.throws(() => assertQuotas(oversized), /quota|headroom/, name + ' growth escaped the gate');
   }

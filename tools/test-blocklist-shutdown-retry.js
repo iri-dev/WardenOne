@@ -58,8 +58,9 @@ function world(options = {}) {
   };
   const box = {
     state, setTimeout, clearTimeout,
+    fetch: async () => ({ ok: true, json: async () => require('../filter-source-rulesets.json') }),
     console: { warn: (...args) => state.warnings.push(args.map(String).join(' ')) },
-    chrome: { declarativeNetRequest: {
+    chrome: { runtime: { getURL: name => name }, declarativeNetRequest: {
       async updateEnabledRulesets({ enableRulesetIds, disableRulesetIds }) {
         state.staticWrites++;
         if (state.failStatic-- > 0) throw new Error('static update rejected');
@@ -97,7 +98,7 @@ function world(options = {}) {
   vm.createContext(box);
   vm.runInContext(constants.map(constant).join('\n') + '\n'
     + dynamicIo.prelude(background) + '\n'
-    + ['isWardenOneDynamicRuleId', 'remoteListRuleIds', 'removeWardenOneDynamicRules', 'serializeSubsystem'].map(lift).join('\n') + '\n'
+    + ['isWardenOneDynamicRuleId', 'remoteListRuleIds', 'removeWardenOneDynamicRules', 'serializeSubsystem', 'disabledListSources'].map(lift).join('\n') + '\n'
     + between('let __blocklistRulesetStateKey = ', '\nconst ALL_COOKIES_BACKUP_KEY') + '\n' + orchestrator
     + '\nconst originalRefresh=refreshBlocklistRuleset;'
     + '\nrefreshBlocklistRuleset=(...args)=>serializeSubsystem("refreshBlocklistRuleset",()=>originalRefresh(...args));'

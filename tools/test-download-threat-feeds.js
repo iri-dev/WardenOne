@@ -68,7 +68,8 @@ function world() {
   const start = BG.indexOf('const DOWNLOAD_THREAT_LIST_SOURCES = [');
   const end = BG.indexOf('\n', BG.indexOf('const DOWNLOAD_THREAT_LIST_URLS ='));
   assert(start > 0 && end > start, 'the feed declaration is where the suite expects it');
-  vm.runInContext(BG.slice(start, end), sandbox);
+  const prefs = BG.match(/function disabledListSources\(cfg\) \{[\s\S]*?\n\}/)[0];
+  vm.runInContext(BG.slice(start, end) + '\n' + prefs, sandbox);
   const api = vm.runInContext(`({
     entryKey: downloadPayloadUrlEntryKey, candidates: downloadPayloadUrlCandidates,
     pack: packSortedHex, valid: packedHexValid, has: packedHexHas, packFeed: packDownloadThreatFeed,
@@ -432,7 +433,7 @@ async function main() {
     };
     assert(/DOWNLOAD_THREAT_LIST_URLS\.includes\(url\)\) return DOWNLOAD_THREAT_SOURCE_MAX_BYTES/.test(fn('function listSourceByteLimit(')));
     assert(/DOWNLOAD_THREAT_LIST_URLS/.test(fn('function expectedRemoteListSources(')), 'feed URLs pass source validation');
-    assert(/attachSupplementalListUpdate\(result, reason\)\)\s*\.then\(\(result\) => attachDownloadThreatFeedUpdate\(result, reason\)\)/.test(BG),
+    assert(/LIST_BROKER\.retain\(\);[\s\S]{0,850}await attachSupplementalListUpdate\(result, reason, selection\);\s*if \(!selection \|\| selection\.download\) result = await attachDownloadThreatFeedUpdate\(result, reason, selection\)/.test(BG),
       'the feeds refresh with the daily list update, inside the broker hold');
     assert(/changes\[DOWNLOAD_THREAT_FEED_KEY\]\) resetDownloadThreatFeedCache\(\)/.test(BG), 'a store change drops the lookup cache');
     const ladder = fn('function storagePruneLadder(');

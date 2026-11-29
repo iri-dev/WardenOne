@@ -2,9 +2,24 @@
 
 ## Unreleased
 
-- Every new build now comes as WardenOne-phone.crx too, next to the ZIP, for Android browsers that install .crx files, like Aerium. It's the same build, packed so those browsers can install it. Load unpacked can't run WardenOne in Aerium, because Aerium can't save WardenOne's block lists into a folder on your phone. I only test WardenOne on computers, so please treat the phone build as an experiment.
+- I added a switch for each list under Settings → Blocklists & filters → Sources. Turning a source off removes its downloaded and bundled rules. Rules still supplied by another list stay in use.
+
+- I fixed a filter conflict where a downloaded list could block a specific file even though a bundled list explicitly allowed it outside the sites named in its matching block.
+
+- My name in the setup guide, Settings and tool pages now shows as `iri-dev` and links to my GitHub profile.
+- Fixed a redirect warning that interrupted the return to Firefox Add-ons after verifying a Mozilla account.
+
+- I gave the phone build more room for rules from My Rules and Custom Lists. On browsers with enough room, they can now share 2,750 blocking rules, up from 500. I set aside fewer slots for downloaded URL filters to make room.
+
+- Custom lists now show the full number of rules WardenOne skipped, even when there are more than 100.
+
+- Every new build now comes as WardenOne-phone.crx too, next to the ZIP, for Android browsers that install .crx files, like Aerium. Load unpacked can't run WardenOne in Aerium, because Aerium can't save WardenOne's block lists into a folder on your phone. Please treat the phone build as an experiment.
 
 - On pages with video, I made AdShield check groups of ad hiding rules together and wait until the browser has read the page before measuring the player. This cuts down on layout work while the page loads.
+
+- I made the page engine about 22 KB smaller by removing old copies of the Twitch and cookie banner code. It also skips searching inside page elements that have no child elements.
+
+- Changing your avatar on Reddit works again. Reddit sends your picture straight to its own Amazon storage with a temporary upload key, and WardenOne took that key for a password leaving the page, so Reddit said something went wrong. Now that key may go to Amazon when the upload form Reddit signed names that exact storage space. Everything else in the form is still checked, and the same key sent anywhere else is still blocked. Other sites that upload files to Amazon the same way work again too.
 
 - Kwai loads its feed and images again at kslawin.com. I let that site load its own CDN while keeping the tracker rules for other Kwai addresses and other sites.
 

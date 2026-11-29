@@ -113,6 +113,7 @@ function imageRig(blockKnown) {
     location: { href: 'https://site.example/page', hostname: 'site.example' },
     regDomain(host) { return String(host).split('.').slice(-2).join('.'); },
     HTMLImageElement: ImageElement,
+    __woFirstElementChild(root) { return root.firstElementChild || null; },
     document: { querySelectorAll: () => [] },
     woOn(_target, type, fn) { listeners.set(type, fn); },
     woObserve(fn, imageSources) { observe = fn; observesImageSources = !!imageSources; },
@@ -140,12 +141,19 @@ function imageRig(blockKnown) {
   assert.equal(r.events[1].detail.matched, 'iplogger.suspect.test');
   assert.equal(r.events[1].detail.quiet, true);
   assert(!JSON.stringify(r.events).includes('TOPSECRET'), 'tokens never enter the event');
-  r.observe([], [], [{ querySelectorAll: () => [{ tagName: 'IMG',
+  const leaf = new r.ImageElement();
+  leaf.attrs.src = 'https://iplogger.leaf.test/pixel.gif';
+  let leafQueries = 0;
+  leaf.querySelectorAll = () => { leafQueries++; return []; };
+  r.observe([], [leaf], [leaf]);
+  assert.equal(r.events.length, 3, 'a leaf image still receives the node check');
+  assert.equal(leafQueries, 0, 'leaf images skip the descendant query');
+  r.observe([], [], [{ firstElementChild: {}, querySelectorAll: () => [{ tagName: 'IMG',
     getAttribute: (name) => name === 'src' ? 'https://other.test/iplogger/abc1234567' : null }] }]);
-  assert.equal(r.events.length, 3, 'parser-inserted images are checked too');
-  r.observe([], [], [{ querySelectorAll: () => [{ tagName: 'IMG',
+  assert.equal(r.events.length, 4, 'parser-inserted images are checked too');
+  r.observe([], [], [{ firstElementChild: {}, querySelectorAll: () => [{ tagName: 'IMG',
     getAttribute: (name) => name === 'src' ? 'https://other.test/iplogger/explanation.jpg' : null }] }]);
-  assert.equal(r.events.length, 3, 'ordinary explanatory image names do not trigger');
+  assert.equal(r.events.length, 4, 'ordinary explanatory image names do not trigger');
 }
 {
   const r = imageRig(true);

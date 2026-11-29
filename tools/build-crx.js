@@ -5,17 +5,18 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* Packs the release ZIP as a CRX3 file for phone browsers that install .crx files, such as Aerium.
-   The CRX wraps the ZIP's exact bytes, so both downloads carry the same build.
+/* Packs a ZIP as a CRX3 file for phone browsers such as Aerium.
 
      node tools/build-crx.js keygen --out <folder outside this repository>
-     node tools/build-crx.js pack WardenOne-latest.zip --out WardenOne-phone.crx   (key from WARDENONE_CRX_KEY or --key)
-     node tools/build-crx.js verify WardenOne-phone.crx [--zip WardenOne-latest.zip] */
+     node tools/build-crx.js phone-zip WardenOne-latest.zip --out WardenOne-phone.zip
+     node tools/build-crx.js pack WardenOne-phone.zip --out WardenOne-phone.crx   (key from WARDENONE_CRX_KEY or --key)
+     node tools/build-crx.js verify WardenOne-phone.crx [--zip WardenOne-phone.zip] */
 'use strict';
 
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { readZip, writeZip } = require('./lib/review-archive.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const IDENTITY_PATH = path.join(ROOT, 'tools', 'crx-identity.json');
@@ -27,6 +28,27 @@ const KEY_BITS = 2048;
 
 class CrxError extends Error {}
 const fail = (message) => { throw new CrxError(message); };
+
+function phoneBackground(source) {
+  for (const [name, standard, phone] of [
+    ['USER_RULES_BUDGET', 500, 2750],
+    ['OPTION_RULES_BUDGET', 20000, 19129],
+  ]) {
+    const declaration = new RegExp('^const ' + name + ' = (\\d+);(?=\\r?$)', 'gm');
+    const matches = [...source.matchAll(declaration)];
+    if (matches.length !== 1 || Number(matches[0][1]) !== standard) fail('review the phone budget for ' + name);
+    source = source.replace(declaration, 'const ' + name + ' = ' + phone + ';');
+  }
+  return source;
+}
+
+function phoneZip(archive) {
+  const files = readZip(archive);
+  const background = files.get('background.js');
+  if (!background) fail('the release ZIP has no background.js');
+  files.set('background.js', Buffer.from(phoneBackground(background.toString('utf8'))));
+  return writeZip(files);
+}
 
 function inside(child, parent) {
   const rel = path.relative(path.resolve(parent), path.resolve(child));
@@ -238,6 +260,13 @@ if (require.main === module) {
       console.log('Private key: ' + made.privatePath);
       console.log('Extension ID: ' + made.extensionId + ' (written to ' + shown(made.identityPath) + ')');
       console.log('Add the key as the GitHub secret ' + KEY_ENV + ', keep a private backup, and never put it in this folder.');
+    } else if (command === 'phone-zip') {
+      if (!rest[0] || !flag('out')) fail('usage: phone-zip <release-zip> --out <phone-zip>');
+      const input = path.resolve(rest[0]);
+      const output = path.resolve(flag('out'));
+      if (input === output) fail('write the phone ZIP to a different file');
+      fs.writeFileSync(output, phoneZip(fs.readFileSync(input)));
+      console.log('[build-crx] wrote ' + flag('out'));
     } else if (command === 'pack') {
       if (!rest[0] || !flag('out')) fail('usage: pack <zip> --out <crx> [--key <file>] [--identity <file>]');
       const done = packFile(path.resolve(rest[0]), path.resolve(flag('out')), { keyFile: flag('key'), identityPath });
@@ -248,9 +277,9 @@ if (require.main === module) {
       const zip = flag('zip') ? fs.readFileSync(path.resolve(flag('zip'))) : undefined;
       const done = verify(fs.readFileSync(path.resolve(rest[0])), Object.assign({ zip }, identity || {}));
       console.log('[build-crx] ' + path.basename(rest[0]) + ' is a valid CRX3 for extension ' + done.extensionId
-        + (identity ? ', signed with WardenOne\'s key' : '') + (zip ? ', carrying the release ZIP unchanged' : ''));
+        + (identity ? ', signed with WardenOne\'s key' : '') + (zip ? ', carrying the supplied ZIP unchanged' : ''));
     } else {
-      fail('usage: keygen --out <folder> | pack <zip> --out <crx> | verify <crx> [--zip <zip>]');
+      fail('usage: keygen --out <folder> | phone-zip <release-zip> --out <phone-zip> | pack <zip> --out <crx> | verify <crx> [--zip <zip>]');
     }
   } catch (error) {
     console.error('[build-crx] ' + (error instanceof CrxError ? error.message : String(error && error.message || error)));
@@ -259,6 +288,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  pack, parse, verify, packFile, keygen, readIdentity, loadPrivateKey, encodeHeader, extensionId,
+  pack, parse, verify, packFile, keygen, readIdentity, loadPrivateKey, encodeHeader, extensionId, phoneBackground, phoneZip,
   IDENTITY_PATH, KEY_ENV, CrxError,
 };

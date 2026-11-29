@@ -3,6 +3,7 @@
 const fs=require('fs'),path=require('path');
 const NOT_A_DESTINATION=Object.freeze({
   'myaccount.google.com':'OAuth review link','account.live.com':'OAuth review link',
+  'accounts.firefox.com':'Mozilla account navigation check','addons.mozilla.org':'Mozilla account navigation check',
   'github.com':'repository and release links','iri-dev.github.io':'project website link',
   'discord.com':'OAuth review link','appleid.apple.com':'OAuth review link',
   'www.facebook.com':'OAuth review link','www.spotify.com':'OAuth review link',

@@ -80,8 +80,9 @@ const manifest = JSON.parse(read('manifest.json'));
 const entry = manifest.declarative_net_request.rule_resources.find(r => r.id === 'easyprivacy_general');
 check('the manifest ships the ruleset, on by default', entry && entry.enabled === true && entry.path === 'rules-easyprivacy-general.json');
 const BG = read('background.js');
-check('the ruleset follows the tracker switch and the master switch',
-  /\(trackersOn \? enableRulesetIds : disableRulesetIds\)\.push\(EASYPRIVACY_GENERAL_STATIC_RULESET_ID\);/.test(BG));
+check('the ruleset follows the master, tracker and EasyPrivacy source switches',
+  /const easyPrivacyOn = trackersOn && !disabled\.includes\('https:\/\/easylist\.to\/easylist\/easyprivacy\.txt'\);/.test(BG)
+  && /\(easyPrivacyOn \? enableRulesetIds : disableRulesetIds\)\.push\(EASYPRIVACY_STATIC_RULESET_ID, EASYPRIVACY_GENERAL_STATIC_RULESET_ID\);/.test(BG));
 check('the Network Logger names it', /easyprivacy_general: 'EasyPrivacy collector paths'/.test(BG));
 check('the package and the repair check include it', JSON.parse(read('tools/package-allowlist.json')).includes('rules-easyprivacy-general.json')
   && BG.includes("'rules-easyprivacy-general.json'"));

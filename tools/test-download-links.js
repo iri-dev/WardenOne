@@ -162,7 +162,20 @@ function oddReleaseLinks(text) {
   check('the publish job is serialised and never cancelled once started',
     /concurrency:\s*\n\s*group: publish-latest-build\s*\n\s*cancel-in-progress: false/.test(rolling));
   check('each test job still cancels its own stale run',
-    ['gate', 'browser-popup', 'browser-settings', 'browser-minimum'].every((id) => /concurrency:\s*\n\s*group: gate-\$\{\{ github\.ref \}\}-[a-z]+\s*\n\s*cancel-in-progress: true/.test(job(id))));
+    ['gate', 'browser-popup', 'browser-settings', 'browser-minimum'].every((id) => /concurrency:\s*\n\s*group: gate-\$\{\{ github\.ref \}\}-[a-z]+(?:-\$\{\{ matrix\.shard \}\})?\s*\n\s*cancel-in-progress: true/.test(job(id))));
+  /* The browser jobs split their suites across matrix runners. A suite tagged for a shard the matrix never
+     starts would quietly never run, so every suite must name exactly one shard that exists. */
+  for (const id of ['browser-settings', 'browser-minimum']) {
+    const text = job(id);
+    const shards = ((/matrix:\s*\n\s*shard: \[([\d, ]+)\]/.exec(text) || [])[1] || '').split(',').map((s) => Number(s.trim())).filter(Boolean);
+    const suiteSteps = text.split(/\n      - /).filter((step) => /run: node tools\/browser-/.test(step) && !/browser-runtime-smoke\.js/.test(step));
+    const tags = suiteSteps.map((step) => (step.match(/matrix\.shard == (\d+)/g) || []).map((m) => Number(m.split('== ')[1])));
+    const used = new Set(tags.flat());
+    check(id + ' runs every suite on exactly one runner the matrix starts, and never cancels its other runners',
+      shards.length > 1 && /fail-fast: false/.test(text) && /group: gate-\$\{\{ github\.ref \}\}-[a-z]+-\$\{\{ matrix\.shard \}\}/.test(text)
+        && tags.every((t) => t.length === 1 && shards.includes(t[0])) && shards.every((s) => used.has(s)),
+      JSON.stringify({ shards, tags }));
+  }
   /* The manifest's minimum Chrome, proven in that Chrome. */
   const minimum = job('browser-minimum');
   const MANIFEST = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));

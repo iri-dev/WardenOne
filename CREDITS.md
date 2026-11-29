@@ -319,7 +319,12 @@ Bundled and derived material:
 | `rules-easyprivacy.json` | The EasyList authors; EasyPrivacy plus WardenOne tracker rules | CC-BY-SA-3.0 |
 | `rules-easyprivacy-general.json` | The EasyList authors; EasyPrivacy general collector rules | CC-BY-SA-3.0 |
 | `rules-ubo-filters.json` | uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters | GPL-3.0-or-later |
+| `rules-ubo-filters-204.json` | uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters | GPL-3.0-or-later |
+| `rules-ubo-filters-240.json` | uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters | GPL-3.0-or-later |
 | `rules-privacy-filters.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
+| `rules-privacy-filters-2.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
+| `rules-privacy-filters-12.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
+| `rules-privacy-filters-14.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
 | `curated-host-scopes.json` | Host names from the EasyList, EasyPrivacy and uBlock Origin filters already packaged in WardenOne's rule files | GPL-3.0-or-later |
 | `rules-badware-filters.json` | uBlock Origin contributors; uAssets badware.txt network filters other than plain hosts | GPL-3.0-or-later |
 | `cosmetic-rules.json` | EasyList, EasyPrivacy, uAssets, AdGuard and Fanboy Social | GPL-3.0; Fanboy CC-BY-3.0 attribution retained |

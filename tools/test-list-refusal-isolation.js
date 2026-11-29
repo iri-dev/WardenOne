@@ -35,6 +35,7 @@ async function run() {
       return new Response(fs.readFileSync(path.join(ROOT, address.slice(h.chrome.runtime.getURL('').length))), { status: 200 });
     }
     const body = serve.has(address) ? serve.get(address) : hosts('steady-' + slug(address), 60);
+    if (!body) return new Response('', { status: 503 });
     return new Response(body.map((host) => '0.0.0.0 ' + host).join('\n'), { status: 200 });
   };
   await h.ctx.updateStoredConfig((cfg) => Object.assign(cfg, { enabled: true, autoUpdateLists: true, blockMalwareSites: true, blockTrackers: false, adShield: false }));
@@ -81,6 +82,28 @@ async function run() {
   assert.equal(third.ok, true, third.error);
   assert.equal(third.meta.sources.rejected, 0);
   assert(installed('tv-real-0.feed-fixture.net') && installed('scam-fresh.feed-fixture.net'));
+
+  const shared = 'shared-feed.feed-fixture.net';
+  serve.set(THREATVIEW, hosts('tv-real', 60).concat(shared));
+  serve.set(SCAM, hosts('scam', 60).concat(shared, 'scam-fresh.feed-fixture.net'));
+  assert.equal((await refresh('updateRemoteListsCore')).ok, true);
+  serve.set(THREATVIEW, null);
+  const change = h.ctx.changeListSource({ url: SCAM, enabled: false });
+  assert.equal((await h.ctx.updateRemoteLists('manual')).skipped, true, 'ordinary refreshes wait for a source change');
+  const interrupted = await change;
+  assert.equal(interrupted.ok, false);
+  assert(installed('scam-fresh.feed-fixture.net') && installed(shared));
+  const status = async () => (await h.ctx.localGet('wardenone_list_source_status')).wardenone_list_source_status;
+  assert.equal((await status()).pending[0], SCAM);
+  serve.set(THREATVIEW, hosts('tv-real', 60).concat(shared));
+  const retried = await h.ctx.updateRemoteLists('manual');
+  assert.equal(retried.ok, true, retried.error);
+  assert(!installed('scam-fresh.feed-fixture.net') && installed(shared));
+  assert.equal((await status()).pending.length, 0);
+  assert.equal((await h.ctx.changeListSource({ url: 'https://unreviewed.example/list.txt', enabled: false })).ok, false);
+  const restored = await h.ctx.changeListSource({ url: SCAM, enabled: true });
+  assert.equal(restored.ok, true, restored.error);
+  assert(installed('scam-fresh.feed-fixture.net') && installed(shared));
 
   /* 4. Everything refused at once still keeps the installed lists: the combined drop guard is the backstop. */
   for (const url of vm.runInContext('REMOTE_LISTS.concat(TOKEN_AND_SCAM_LISTS, MALWARE_LISTS)', h.ctx)) serve.set(url, hosts('swap-' + slug(url), 60));
