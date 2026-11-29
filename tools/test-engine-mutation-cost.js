@@ -92,15 +92,16 @@ check('and at the same 250ms the other branch uses',
     return this.nativeQuerySelector ? this.nativeQuerySelector(selector)
       : this.querySelector ? this.querySelector(selector) : null;
   };
+  box.__woFirstElementChild = node => node.child || null;
   vm.runInContext('const ' + SRC.slice(batchStart, batchEnd)
     + ';this.__batchAddsPlayer=adBatchAddsPlayer;', box,
   { filename: 'content.js:added-player' });
-  const nestedPlayer = { matches: () => false, querySelector: () => ({ tagName: 'VIDEO' }) };
+  const nestedPlayer = { child: true, matches: () => false, querySelector: () => ({ tagName: 'VIDEO' }) };
   box.nestedPlayer = nestedPlayer;
   check('a player nested in a newly added subtree is detected',
     vm.runInContext('__batchAddsPlayer([nestedPlayer], [nestedPlayer])', box) === true);
   let redundantMatches = 0;
-  const plainRoot = { isConnected: true, matches: () => false, querySelector: () => null };
+  const plainRoot = { child: true, isConnected: true, matches: () => false, querySelector: () => null };
   const connectedChildren = Array.from({ length: 1000 }, () => ({
     isConnected: true, matches: () => { redundantMatches++; return false; },
   }));
@@ -117,7 +118,7 @@ check('and at the same 250ms the other branch uses',
   box.playerRoot = playerRoot;
   check('a player added as the root enters safe mode',
     vm.runInContext('__batchAddsPlayer([playerRoot], [playerRoot])', box) === true);
-  const patchedRoot = { isConnected: true, matches: () => false,
+  const patchedRoot = { child: true, isConnected: true, matches: () => false,
     querySelector: () => { throw new Error('page-patched selector'); } };
   const connectedPlayer = { isConnected: true, matches: () => true };
   box.patchedRoot = patchedRoot;
@@ -173,6 +174,7 @@ check('and at the same 250ms the other branch uses',
       } },
       __woNativeMatches: function () { state.nodeMatches++; return !!this.player; },
       __woNativeQuerySelector: function () { state.rootQueries++; return this.nestedPlayer || null; },
+      __woFirstElementChild: node => node.nestedPlayer || null,
       scheduleProcedural: () => state.scheduled++,
       setTimeout: (callback, delay) => state.timeouts.push({ callback, delay }),
       __woOnFrame: (callback) => state.frames.push(callback),
@@ -247,7 +249,7 @@ check('and at the same 250ms the other branch uses',
   detached.__observe([], [plain, { isConnected: false, player: true }], [plain], true);
   frame(detached);
   check('an added player detached before delivery still bypasses the negative cache',
-    detached.documentQueries === 1 && detached.rootQueries === 1
+    detached.documentQueries === 1 && detached.rootQueries === 0 && detached.nodeMatches === 2
       && detached.styleEl.textContent === '' && detached.procRules.length === 0);
 
   for (const remains of [false, true]) {
@@ -737,8 +739,20 @@ check('the dispatcher computes it once and shares it with every consumer',
 check('the shared observer limits source attributes to the image warning mode',
   /attributeFilter:__woMoImageSources\?\["type","src","srcset"\]:\["type"\]/.test(MIN),
   'ordinary UI attributes must stay outside the shared observer');
+{
+  const capture = SRC.match(/^  (__woFirstElementChild=.*),$/m);
+  check('the child check captures the browser getter before page scripts run', capture && vm.runInNewContext(
+    `class Element { get firstElementChild() { return this.child; } }
+     const ${capture[1]};
+     Object.defineProperty(Element.prototype, 'firstElementChild', { value: null });
+     Function.prototype.call = () => null;
+     const leaf = new Element();
+     const parent = new Element();
+     parent.child = leaf;
+     __woFirstElementChild(parent) === leaf && !__woFirstElementChild(leaf)`));
+}
 check('the intranet guard still sees every added node',
-  /for\(let i=0;i<added\.length;i\+\+\)guardLocalNode\(added\[i\]\);for\(let i=0;i<roots\.length;i\+\+\)sweepLocal\(roots\[i\]\)/.test(MIN),
+  /for\(let i=0;i<added\.length;i\+\+\)guardLocalNode\(added\[i\]\);for\(let i=0;i<roots\.length;i\+\+\)if\(__woFirstElementChild\(roots\[i\]\)\)sweepLocal\(roots\[i\]\)/.test(MIN),
   'it has to neuter a script pointing at a private address before it loads');
 check('the grabber src test still sees every added node',
   /for\(let i=0;i<added\.length;i\+\+\)\{const n=added\[i\],src=n\.getAttribute&&n\.getAttribute\("src"\),hit=!!src&&isGrabberURL\(src\)/.test(MIN),

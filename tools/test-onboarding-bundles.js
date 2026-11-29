@@ -63,6 +63,9 @@ ok('max handler uses shared constant', src.includes('DEFAULT_CONFIG, cfg, ONBOAR
 {
   const popupHtml = require('fs').readFileSync(require('path').join(__dirname, '..', 'popup.html'), 'utf8');
   ok('the popup links the set-up guide durably', /<a id="wo-setup-link" href="onboarding\.html"/.test(popupHtml));
+  const onboardingHtml = fs.readFileSync(path.join(__dirname, '..', 'onboarding.html'), 'utf8');
+  ok('both onboarding credits link iri-dev to the GitHub profile',
+    (onboardingHtml.match(/<a href="https:\/\/github\.com\/iri-dev"[^>]*>iri-dev<\/a>/g) || []).length === 2);
   /* A setting a bundle switches on that the popup cannot switch off is a one-way door. The one
      exception is a watch-only log that is on for everyone already. */
   const DEFAULT_ON_WATCH_ONLY = new Set(['logThirdPartyBeacons']);

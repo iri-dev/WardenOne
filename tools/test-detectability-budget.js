@@ -41,7 +41,6 @@ const GLOBALS = {
   __wardenOneReadyVersion: 'engine "the script ran" flag, stamped unconditionally so the watchdog never loops on a paused site',
   __wardenOneAntiRedirectHardener: 'redirect guard install-once flag; its disposer is private, reachable only by signed message',
   __wardenOnePermissionChainInstalled: 'permission-chain guard install-once flag; disposer private',
-  __woTwDisplayGuard: 'Twitch display guard install-once flag',
   /* Host-scoped ad blockers, on sites whose MAIN world only that site shares. */
   __wardenOneSpotifyAdblockReady: 'Spotify ad handling install-once flag',
   __wardenOneTwitchAdblockReady: 'Twitch ad blocker version flag; a newer copy replaces an older one',

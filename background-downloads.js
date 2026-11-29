@@ -1431,12 +1431,12 @@ async function enrichDownloadWithPayloadUrlFeed(rep, urls) {
   return applyDownloadMeta(rep);
 }
 
-async function updateDownloadThreatFeeds(reason) {
+async function updateDownloadThreatFeeds(reason, selection) {
   if (privateDownloadContext()) return { ok: false, skipped: true, error: 'Private-window worker' };
   const cfgStore = await localGet('wardenone_config');
   const cfg = (cfgStore && cfgStore.wardenone_config) || {};
   const forced = /^(manual|settings-change|master-reenable|repair)$/i.test(String(reason || ''));
-  if (cfg.enabled === false || cfg.downloadReputation === false) return { ok: false, skipped: true, error: 'Download Guard is off' };
+  if (cfg.enabled === false || (cfg.downloadReputation === false && !selection?.download)) return { ok: false, skipped: true, error: 'Download Guard is off' };
   if (cfg.autoUpdateLists === false && !forced) return { ok: false, skipped: true, error: 'Auto-update is disabled' };
 
   const held = await localGet([DOWNLOAD_THREAT_FEED_KEY, DOWNLOAD_THREAT_META_KEY]);
@@ -1445,8 +1445,10 @@ async function updateDownloadThreatFeeds(reason) {
   const previousMeta = (held && held[DOWNLOAD_THREAT_META_KEY]) || {};
   const packed = { sha256: previous.hashes, 'payload-urls': previous.urls };
   let urlDirDepths = previous.urlDirDepths;
-  const hashSourceCount = DOWNLOAD_THREAT_LIST_SOURCES.filter((source) => source.kind === 'sha256').length;
-  const results = await Promise.all(DOWNLOAD_THREAT_LIST_SOURCES.map(async (source) => {
+  const disabled = disabledListSources(cfg);
+  const sources = DOWNLOAD_THREAT_LIST_SOURCES.filter(source => !disabled.includes(source.url));
+  const hashSourceCount = sources.filter((source) => source.kind === 'sha256').length;
+  const results = await Promise.all(sources.map(async (source) => {
     const fetched = await fetchValidatedRemoteListText(source.url, false, LIST_FETCH_TIMEOUT_MS);
     if (!fetched || !fetched.ok) {
       return { url: source.url, kind: source.kind, ok: false, error: String((fetched && fetched.error) || 'failed').slice(0, 180) };
@@ -1465,6 +1467,9 @@ async function updateDownloadThreatFeeds(reason) {
   }));
 
   const hashResults = results.filter((result) => result.kind === 'sha256');
+  if (selection?.download && results.some(result => !result.ok && (result.kind === 'sha256' || selection.enabled.includes(result.url)))) {
+    return { ok: false, error: 'A Download Guard list could not be reached', meta: previousMeta };
+  }
   const hashesReady = hashResults.length === hashSourceCount && hashResults.every((result) => result.ok);
   const hashesAvailable = hashesReady || (!previous.hashCount && hashResults.some((result) => result.ok));
   if (hashesAvailable) {
@@ -1481,11 +1486,14 @@ async function updateDownloadThreatFeeds(reason) {
   if (urlResult) {
     packed['payload-urls'] = urlResult.next.packed;
     urlDirDepths = urlResult.next.dirDepths;
+  } else if (!sources.some(source => source.kind === 'payload-urls')) {
+    packed['payload-urls'] = '';
+    urlDirDepths = [];
   }
 
   const now = Date.now();
   const succeeded = results.filter((r) => r.ok).length;
-  const updated = hashesAvailable || !!urlResult;
+  const updated = hashesAvailable || !!urlResult || !sources.some(source => source.kind === 'payload-urls');
   const store = { version: 3, updatedAt: updated ? now : previous.updatedAt, sha256Bytes: btoa(packed.sha256),
     payloadUrlKeys: packed['payload-urls'], payloadUrlDirDepths: urlDirDepths };
   const meta = {
@@ -1507,9 +1515,9 @@ async function updateDownloadThreatFeeds(reason) {
   return { ok: updated, meta };
 }
 
-async function attachDownloadThreatFeedUpdate(result, reason) {
+async function attachDownloadThreatFeedUpdate(result, reason, selection) {
   try {
-    return Object.assign({}, result || {}, { downloadFeeds: await updateDownloadThreatFeeds(reason) });
+    return Object.assign({}, result || {}, { downloadFeeds: await updateDownloadThreatFeeds(reason, selection) });
   } catch (e) {
     return Object.assign({}, result || {}, { downloadFeeds: { ok: false, error: String(e).slice(0, 180) } });
   }

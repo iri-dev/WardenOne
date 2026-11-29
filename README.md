@@ -90,9 +90,10 @@ protecting you, even after a restart, until you turn Developer mode back on.
 
 **On an Android phone?** Some phone browsers, such as Aerium, can install a packed extension file.
 [WardenOne-phone.crx](https://github.com/iri-dev/WardenOne/releases/latest/download/WardenOne-phone.crx)
-is the same build as the ZIP, packed for them. Load unpacked can't run WardenOne in Aerium, because
-Aerium can't save WardenOne's block lists into a folder on your phone. I only test WardenOne on
-computers, so please treat the phone build as an experiment.
+is packed for them. On browsers with enough rule capacity, the phone build gives My Rules and Custom
+Lists 2,750 blocking rule slots to share and reserves fewer slots for downloaded URL filters.
+Load unpacked can't run WardenOne in Aerium, because Aerium can't save WardenOne's block lists into
+a folder on your phone. Please still treat the phone build as an experiment.
 
 The About page in Settings shows both the version and the GitHub build ID. Include both when
 reporting a problem; the version stays the same between rolling builds.
@@ -1589,6 +1590,11 @@ date the publisher put in it. Open **Publisher dates** to see them one by one. A
 over 30 days old gets flagged even if the download worked, and a feed without a reliable date says
 **publisher date unknown**. Lists you subscribed to yourself show the same thing in **My filters**.
 These dates are only about list health. They don't turn any rules off.
+
+To choose which lists run, open **Settings → Blocklists & filters → Sources** and expand a group.
+Use **Turn off** to remove a list’s downloaded and bundled rules. Another list can still supply the
+same rule. If a refresh can’t finish, the source shows as pending and you can retry there. Reload
+open pages to see the updated hiding rules.
 
 To check every source's live header yourself run `node tools/check-feed-publishers.js`. An old date
 means a source is worth a look, not that it gets deleted. WardenOne keeps the last rules it

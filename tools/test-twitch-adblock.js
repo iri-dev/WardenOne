@@ -900,13 +900,10 @@ test('manifest injects the dedicated Twitch module in MAIN at document_start', (
   assert(entry.match_origin_as_fallback === true, 'Twitch module must cover Twitch-origin fallback frames');
 });
 
-test('legacy worker hook and watchdog remain hard-disabled', () => {
-  const sourceGates = LEGACY_SOURCE.match(/if\(!1&&WO\.twitchAdBlock/g) || [];
-  const runtimeGates = LEGACY_RUNTIME.match(/if\(!1&&WO\.twitchAdBlock/g) || [];
-  assert(sourceGates.length === 2,
-    'src/content.js must hard-disable both the legacy worker hook and legacy watchdog');
-  assert(runtimeGates.length === 2,
-    'content.min.js must ship both legacy Twitch blocks behind constant-false gates');
+test('the shared engine does not carry a second Twitch worker or watchdog', () => {
+  const legacyHook = /\b(?:installTwitchHook|__woTwDisplayGuard|__woTwWatch)\b/;
+  assert(!legacyHook.test(LEGACY_SOURCE) && !legacyHook.test(LEGACY_RUNTIME),
+    'the shared page engine contains a legacy Twitch hook or watchdog');
   assert(MODULE_SOURCE.includes('function twitchWorkerRuntime('),
     'dedicated module no longer contains the current worker runtime');
   assert(!MODULE_SOURCE.includes('__woTwWatch') && !MODULE_SOURCE.includes('installTwitchHook'),

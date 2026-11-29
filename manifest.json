@@ -127,6 +127,16 @@
         "path": "rules-ubo-filters.json"
       },
       {
+        "id": "ubo_filters_204",
+        "enabled": true,
+        "path": "rules-ubo-filters-204.json"
+      },
+      {
+        "id": "ubo_filters_240",
+        "enabled": true,
+        "path": "rules-ubo-filters-240.json"
+      },
+      {
         "id": "spotify_media",
         "enabled": true,
         "path": "rules-spotify-media.json"
@@ -147,9 +157,24 @@
         "path": "rules-easyprivacy-general.json"
       },
       {
+        "id": "privacy_filters_2",
+        "enabled": false,
+        "path": "rules-privacy-filters-2.json"
+      },
+      {
         "id": "privacy_filters",
         "enabled": true,
         "path": "rules-privacy-filters.json"
+      },
+      {
+        "id": "privacy_filters_12",
+        "enabled": true,
+        "path": "rules-privacy-filters-12.json"
+      },
+      {
+        "id": "privacy_filters_14",
+        "enabled": true,
+        "path": "rules-privacy-filters-14.json"
       },
       {
         "id": "badware_filters",

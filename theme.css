@@ -50,6 +50,12 @@
 
 }
 
+a.creator-profile {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 :root[data-wardenone-theme-resolved="dark"] {
   color-scheme: dark;
   --wo-bg: #160d1d;

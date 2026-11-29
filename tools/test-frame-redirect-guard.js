@@ -117,6 +117,29 @@ function world(options) {
 /* The shape yomi.to used: a click that landed on the player and targeted nothing,
    then the tab leaves for another site with no top-frame hook claiming it. */
 async function main() {
+  const verification = 'https://accounts.firefox.com/post_verify/password/complete?service=fixture';
+  const addonsEdit = 'https://addons.mozilla.org/en-US/firefox/users/edit?fixture=1';
+  for (const [label, source, target, allowed] of [
+    ['Mozilla verification return', verification, addonsEdit, true],
+    ['Mozilla verification return without a locale', verification, 'https://addons.mozilla.org/users/edit', true],
+    ['unrelated Add-ons page', verification, 'https://addons.mozilla.org/en-US/firefox/addon/example/', false],
+    ['unrelated Mozilla account page', 'https://accounts.firefox.com/settings', addonsEdit, false],
+    ['lookalike verification path', 'https://accounts.firefox.com/post_verify_fake', addonsEdit, false],
+    ['different source', 'https://account.example/post_verify/complete', addonsEdit, false],
+    ['lookalike Add-ons host', verification, 'https://addons.mozilla.org.example/en-US/firefox/users/edit', false],
+    ['insecure Add-ons destination', verification, 'http://addons.mozilla.org/en-US/firefox/users/edit', false],
+    ['Add-ons destination on a different port', verification, 'https://addons.mozilla.org:444/en-US/firefox/users/edit', false],
+  ]) {
+    for (const guard of ['forced', 'navigate']) {
+      const w = world();
+      w.committed(1, source);
+      if (guard === 'navigate') w.signal(1, 'player-gesture');
+      await w[guard](1, target, ['client_redirect']);
+      check(label + ' is ' + (allowed ? 'allowed' : 'reviewed') + ' by the ' + guard + ' guard',
+        w.updates.length === (allowed ? 0 : 1), w.updates);
+    }
+  }
+
   for (const [label, source, target] of [
     ['Copilot Microsoft sign-in', 'https://copilot.com/', 'https://login.live.com/oauth20_authorize.srf?client_id=test&response_type=code'],
     ['Copilot Microsoft organisation sign-in', 'https://copilot.com/', 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=test'],

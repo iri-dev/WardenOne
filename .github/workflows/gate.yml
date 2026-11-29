@@ -72,8 +72,13 @@ jobs:
     name: real-settings-regression
     runs-on: windows-2025
     timeout-minutes: 15
+    # Three runners share the suites side by side; each step names its runner with matrix.shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     concurrency:
-      group: gate-${{ github.ref }}-settings
+      group: gate-${{ github.ref }}-settings-${{ matrix.shard }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,138 +88,139 @@ jobs:
           node-version-file: .node-version
 
       - name: Test Settings data, search and reset in Edge
+        if: matrix.shard == 2 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-settings-data.js
 
       - name: Test Settings arrangement, sites, Help and About in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-settings-arrange.js
 
       - name: Test simultaneous config writes from Settings, the popup and the worker in Edge
-        if: success() || failure()
+        if: matrix.shard == 2 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-config-race.js
 
       - name: Test audit High regressions with delayed saves and native media in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-audit-highs.js
 
       - name: Test cookie and WebRTC diagnostic audit regressions in Edge
-        if: success() || failure()
+        if: matrix.shard == 2 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-audit-mediums.js
 
       - name: Test delayed DNR batching near quota in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-dnr-reconcile.js
 
       - name: Test Element Zapper selection, finishing and undo in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-element-zapper.js
 
       - name: Test the page engine, the bridge and a network rule on a real page in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-engine-smoke.js
 
       - name: Test redirected download hashing and private-network boundaries in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-download-hash-redirects.js
 
       - name: Test one-use reputation warning grants in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-reputation-bypass.js
 
       - name: Test image logger navigation, image blocks and Activity in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-image-logger-loads.js
 
       - name: Test media compatibility security boundaries and playback in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-media-security.js
 
       - name: Test badge styling and playback under strict page policies in Edge
-        if: success() || failure()
+        if: matrix.shard == 1 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-badge-csp.js
 
       - name: Test IP-logger switches against live requests in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-grabber-switches.js
 
       - name: Test EyeShield site profiles in cross-origin frames in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-eyeshield-frames.js
 
       - name: Test Memory Shield iframe drafts in Edge
-        if: success() || failure()
+        if: matrix.shard == 2 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-memory-frames.js
 
       - name: Test Resource Saver previews and YouTube playback in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-resource-saver.js
 
       - name: Test an embedded player's ad layers and frame hijack in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-player-ad-layers.js
 
       - name: Lift an ad-block wall without touching an access gate in Edge
-        if: success() || failure()
+        if: matrix.shard == 2 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-anti-adblock.js
 
       - name: Refuse requests signed with an overheard bridge key in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-key-handoff.js
 
       - name: Test the context menu actions in Edge
-        if: success() || failure()
+        if: matrix.shard == 1 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-context-menu.js
 
       - name: Test EyeShield on Spotify in Edge
-        if: success() || failure()
+        if: matrix.shard == 3 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-eyeshield-spotify.js
 
       - name: Test the link check page in Edge
-        if: success() || failure()
+        if: matrix.shard == 1 && (success() || failure())
         env:
           WARDENONE_HEADLESS: '1'
         run: node tools/browser-link-check.js
@@ -228,8 +234,13 @@ jobs:
     name: minimum-chrome-regression
     runs-on: windows-2022
     timeout-minutes: 20
+    # Three runners share the suites side by side; each step names its runner with matrix.shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     concurrency:
-      group: gate-${{ github.ref }}-minimum
+      group: gate-${{ github.ref }}-minimum-${{ matrix.shard }}
       cancel-in-progress: true
     env:
       CHROME_MINIMUM_VERSION: '121.0.6167.184'
@@ -265,79 +276,79 @@ jobs:
         run: node tools/browser-runtime-smoke.js
 
       - name: Test the popup in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 2 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-popup-regression.js
 
       - name: Test Settings data, search and reset in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 1 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-settings-data.js
 
       - name: Test Settings arrangement, sites, Help and About in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 2 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-settings-arrange.js
 
       - name: Test simultaneous config writes in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 1 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         env:
           WARDENONE_HEADLESS: '0'
         run: node tools/browser-config-race.js
 
       - name: Test audit High regressions in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 3 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         env:
           WARDENONE_HEADLESS: '0'
         run: node tools/browser-audit-highs.js
 
       - name: Test cookie and WebRTC diagnostic audit regressions in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 2 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-audit-mediums.js
 
       - name: Test delayed DNR batching near quota in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 1 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-dnr-reconcile.js
 
       - name: Test Element Zapper selection, finishing and undo in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 3 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-element-zapper.js
 
       - name: Test the page engine, the bridge and a network rule in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 2 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-engine-smoke.js
 
       - name: Test redirected download hashing and private-network boundaries in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 2 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-download-hash-redirects.js
 
       - name: Test one-use reputation warning grants in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 3 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-reputation-bypass.js
 
       - name: Test image logger navigation, image blocks and Activity in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 3 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-image-logger-loads.js
 
       - name: Test media compatibility security boundaries and playback in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 2 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-media-security.js
 
       - name: Test badge styling and playback under strict page policies in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 3 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-badge-csp.js
 
       - name: Test IP-logger switches against live requests in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 3 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-grabber-switches.js
 
       - name: Test EyeShield site profiles in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 3 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-eyeshield-frames.js
 
       - name: Test Memory Shield iframe drafts in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 3 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-memory-frames.js
 
       - name: Test Resource Saver previews and YouTube playback in Chrome at the minimum version
-        if: (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
+        if: matrix.shard == 3 && (success() || failure()) && steps.chrome.outcome == 'success' && steps.runtime.outcome == 'success'
         run: node tools/browser-resource-saver.js
 
   browser-upgrade:
@@ -405,6 +416,13 @@ jobs:
           sha256sum WardenOne-latest.zip > WardenOne-latest.zip.sha256
           sha256sum --check WardenOne-latest.zip.sha256
 
+      - name: Prepare and verify the phone ZIP
+        run: |
+          if [ -f tools/crx-identity.json ]; then
+            node tools/build-crx.js phone-zip WardenOne-latest.zip --out "$RUNNER_TEMP/WardenOne-phone.zip"
+            node tools/check-package-archive.js "$RUNNER_TEMP/WardenOne-phone.zip"
+          fi
+
       - name: Pack the CRX for phone browsers
         # Skipped until tools/crx-identity.json is committed; after that a missing or wrong key fails the job.
         # The key reaches only this step, through the environment and never on a command line.
@@ -415,8 +433,8 @@ jobs:
             echo 'No tools/crx-identity.json yet, so no CRX is built'
             exit 0
           fi
-          node tools/build-crx.js pack WardenOne-latest.zip --out WardenOne-phone.crx
-          node tools/build-crx.js verify WardenOne-phone.crx --zip WardenOne-latest.zip
+          node tools/build-crx.js pack "$RUNNER_TEMP/WardenOne-phone.zip" --out WardenOne-phone.crx
+          node tools/build-crx.js verify WardenOne-phone.crx --zip "$RUNNER_TEMP/WardenOne-phone.zip"
           sha256sum WardenOne-phone.crx > WardenOne-phone.crx.sha256
           sha256sum --check WardenOne-phone.crx.sha256
 
@@ -457,7 +475,7 @@ jobs:
             echo 'Please leave **Developer mode** on afterwards. Chrome switches unpacked extensions off without it, and WardenOne would stop protecting you until you turned it back on.'
             echo
             if [ -f WardenOne-phone.crx ]; then
-              echo '**On an Android phone?** **WardenOne-phone.crx** is the same build, packed for phone browsers that install .crx files, such as Aerium. I only test WardenOne on computers, so please treat the phone build as an experiment.'
+              echo '**On an Android phone?** **WardenOne-phone.crx** is packed for browsers like Aerium. It gives custom lists more room on browsers that support the larger rule budget. Please still treat the phone build as an experiment.'
               echo
             fi
             echo '---'

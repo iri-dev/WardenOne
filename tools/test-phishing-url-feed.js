@@ -50,6 +50,7 @@ function constBlock(name, open, close) {
 const NEVER_BLOCK = new Set(['facebook.com', 'google.com', 'microsoft.com', 'office.com', 'booking.com', 'zoom.us', 'bsky.app']);
 const code = [
   constLine('OPENPHISH_MAX_URLS'), constLine('OPENPHISH_RETAIN_MS'), constLine('PHISHING_URL_FEED_MAX_ENTRIES'),
+  constLine('OPENPHISH_FEED_URL'), constLine('PHISHING_URL_FEED_URL'), grabFn('disabledListSources'), grabFn('phishingUrlFeedWanted'),
   constLine('PHISHING_URL_FEED_PROVIDER'), constLine('PHISHING_URL_FEED_TTL_MS'), constLine('PHISHING_URL_FEED_STALE_TTL_MS'),
   'const LIST_PARSE_SLICE_LINES = 4000;',
   constBlock('PATH_TENANT_HOSTS', '(', ')'), constLine('PATH_TENANT_HOST_RE'), grabFn('isPathTenantHost'),
@@ -183,7 +184,7 @@ function sandbox(overrides) {
     const index = s.buildPhishingUrlIndex(entries, Date.now());
     const op = s.buildOpenPhishFeed(['https://kit.example.net/login'], Date.now(), false);
     const v = sandbox({
-      getPhishingUrlIndex: async (cfg) => (cfg && cfg.blockMalwareSites !== false ? index : null),
+      getPhishingUrlIndex: async (cfg) => (s.phishingUrlFeedWanted(cfg) ? index : null),
       getOpenPhishFeed: async () => ({ ok: true, feed: op }),
       locallyBlockedReputationHost: async (h) => (h === 'listed-host.example.org' ? 'security' : ''),
     });
@@ -202,6 +203,11 @@ function sandbox(overrides) {
     check('clean destination passes', r === null);
     r = await v.localPhishingUrlVerdict('https://qrco.de/bfQv1c', { enabled: false, blockMalwareSites: true, openPhish: true });
     check('master switch off stops OpenPhish lookups', !r || r.provider !== 'OpenPhish');
+    for (const [key, url] of [['OPENPHISH_FEED_URL', 'https://kit.example.net/login'], ['PHISHING_URL_FEED_URL', 'https://qrco.de/bfQv1c']]) {
+      const disabledListSources = [vm.runInContext(key, v)];
+      r = await v.localPhishingUrlVerdict(url, { ...cfg, disabledListSources });
+      check(key + ' source off ignores its cached entries', r === null);
+    }
   }
   /* 8. Wiring in the page visit check. */
   {

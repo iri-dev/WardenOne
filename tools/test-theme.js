@@ -97,8 +97,8 @@ for (const page of shellPages) {
   /* One headline per page, in the hero, the way every guide does it. */
   assert((html.match(/<h1[\s>]/g) || []).length === 1,
     page + ' should have exactly one <h1>, in its hero');
-  assert(/guide-credit">Developer <strong>iri\.dev<\/strong>/.test(html),
-    page + ' is missing the shared developer credit');
+  assert(/guide-credit">Developer <strong><a class="creator-profile" href="https:\/\/github\.com\/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev<\/a><\/strong>/.test(html),
+    page + ' is missing the shared developer credit and profile link');
   /* The pieces that were missing and made these read as a different product:
      no buttons in the hero at all, and a hero that stopped at a hard line
      instead of fading into the page. */

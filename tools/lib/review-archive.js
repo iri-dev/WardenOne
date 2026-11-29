@@ -53,6 +53,47 @@ function readZip(bytes, { maxTotal = 512 * 1024 * 1024, maxFile = 64 * 1024 * 10
   if (cursor !== start + size) throw Error('ZIP directory size mismatch');
   return files;
 }
+function writeZip(files) {
+  const local = [], directory = [];
+  let offset = 0;
+  const names = [...files.keys()].sort();
+  const manifest = names.indexOf('manifest.json');
+  if (manifest >= 0) names.unshift(...names.splice(manifest, 1));
+  for (const name of names) {
+    const data = files.get(name);
+    const filename = Buffer.from(name, 'utf8');
+    const deflated = zlib.deflateRawSync(data, { level: 9 });
+    const compressed = deflated.length < data.length;
+    const body = compressed ? deflated : data;
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0);
+    header.writeUInt16LE(20, 4);
+    header.writeUInt16LE(0x800, 6);
+    header.writeUInt16LE(compressed ? 8 : 0, 8);
+    header.writeUInt16LE(0x21, 12); // 1980-01-01, independent of the build clock.
+    header.writeUInt32LE(crc32(data), 14);
+    header.writeUInt32LE(body.length, 18);
+    header.writeUInt32LE(data.length, 22);
+    header.writeUInt16LE(filename.length, 26);
+    local.push(header, filename, body);
+
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50, 0);
+    entry.writeUInt16LE(20, 4);
+    header.copy(entry, 6, 4, 30);
+    entry.writeUInt32LE(offset, 42);
+    directory.push(entry, filename);
+    offset += header.length + filename.length + body.length;
+  }
+  const catalog = Buffer.concat(directory);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(files.size, 8);
+  end.writeUInt16LE(files.size, 10);
+  end.writeUInt32LE(catalog.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...local, catalog, end]);
+}
 function extract(files, directory) {
   const root = path.resolve(directory);
   if (fs.existsSync(root)) throw Error('Preserve existing snapshot: ' + root);
@@ -63,4 +104,4 @@ function extract(files, directory) {
     fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, content);
   }
 }
-module.exports = { crc32, crxZip, readZip, extract };
+module.exports = { crc32, crxZip, readZip, writeZip, extract };

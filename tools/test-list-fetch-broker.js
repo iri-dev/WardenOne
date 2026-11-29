@@ -259,14 +259,15 @@ async function refresh(r) {
   /* ---- the wiring ----------------------------------------------------------------------------- */
   check('every consumer goes through the one validated fetch', (BG.match(/fetchValidatedRemoteListText\(/g) || []).length >= 4 && !/\bfetchRemoteListTextRaw\(policy, timeoutMs\)[\s\S]{0,40}\bfunction fetchListSource/.test(BG));
   check('the refresh plans its reads for the broker before the first request', /LIST_BROKER\.plan\(planned\);/.test(BG));
-  check('the refresh holds the broker for its whole run, including the supplemental pass', /LIST_BROKER\.retain\(\);\s*const run = updateRemoteListsCore\(reason\)/.test(BG) && /LIST_BROKER\.release\(\);[\s\S]{0,400}__remoteListUpdateInFlight = null;/.test(BG));
-  check('the cosmetic pipeline holds it for as long as it runs', /async function updateAdShieldCosmetics\(\) \{\s*LIST_BROKER\.retain\(\);/.test(BG) && /finally \{\s*LIST_BROKER\.release\(\);\s*\}\s*\}\s*\n/.test(BG.slice(BG.indexOf('async function updateAdShieldCosmetics'), BG.indexOf('async function updateAdShieldCosmetics') + 5000)));
+  check('the refresh holds the broker for its whole run, including the supplemental pass', /LIST_BROKER\.retain\(\);\s*const run = \(async \(\) =>/.test(BG) && /LIST_BROKER\.release\(\);[\s\S]{0,400}__remoteListUpdateInFlight = null;/.test(BG));
+  const cosmeticRefresh = BG.slice(BG.indexOf('async function refreshAdShieldCosmetics'), BG.indexOf('// ======================= Cosmetic serving cache'));
+  check('the cosmetic pipeline holds it for as long as it runs', /async function refreshAdShieldCosmetics\(disabled, selection\) \{\s*LIST_BROKER\.retain\(\);/.test(cosmeticRefresh) && /finally \{\s*LIST_BROKER\.release\(\);\s*\}\s*\}/.test(cosmeticRefresh));
   {
-    const core = BG.slice(BG.indexOf('async function updateRemoteListsCore'), BG.indexOf('async function updateRemoteLists(reason)'));
+    const core = BG.slice(BG.indexOf('async function updateRemoteListsCore'), BG.indexOf('async function updateRemoteLists(reason, selection)'));
     const loop = core.indexOf('fetchListSource(url, reason, integrity)');
-    const cosmetic = core.indexOf('updateAdShieldCosmetics();');
+    const cosmetic = core.indexOf('updateAdShieldCosmetics(disabled, selection)');
     check('the cosmetic pipeline starts after the network batch, not beside it', loop >= 0 && cosmetic > loop, 'cosmetic at ' + cosmetic + ', loop at ' + loop);
-    check('and still before the refresh can return early', cosmetic < core.indexOf('if (!anySucceeded || !merged.size) {'));
+    check('and still before the refresh can return early', cosmetic < core.indexOf('if (sources.length && (!anySucceeded || !merged.size)) {'));
   }
 
   finished = true;

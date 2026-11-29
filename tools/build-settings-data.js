@@ -94,6 +94,13 @@ function popupSections(html, popupJs) {
 
 function sourceSummary(inventory) {
   const sources = Array.isArray(inventory.sources) ? inventory.sources : [];
+  const titles = {
+    'easylist.txt': 'EasyList', 'easyprivacy.txt': 'EasyPrivacy',
+    'fanboy-annoyance.txt': 'Fanboy’s Annoyance List', 'fanboy-social.txt': 'Fanboy’s Social Blocking List',
+    'filters.txt': 'uBlock filters', 'privacy.txt': 'uBlock filters – Privacy',
+    'quick-fixes.txt': 'uBlock filters – Quick fixes', 'unbreak.txt': 'uBlock filters – Unbreak',
+    'badware.txt': 'uBlock filters – Badware risks',
+  };
   const byPurpose = new Map();
   sources.forEach((source) => (Array.isArray(source.purposes) ? source.purposes : []).forEach((purpose) => {
     if (!byPurpose.has(purpose)) byPurpose.set(purpose, []);
@@ -106,7 +113,13 @@ function sourceSummary(inventory) {
     const toggles = new Map();
     list.forEach((s) => s.toggles.forEach((t) => toggles.set(t, (toggles.get(t) || 0) + 1)));
     const toggle = Array.from(toggles).sort((a, b) => b[1] - a[1])[0][0];
-    return { purpose, count: list.length, owners: named.length > 4 ? named.slice(0, 4).concat('and ' + (named.length - 4) + ' more') : named, toggle };
+    return { purpose, count: list.length, owners: named.length > 4 ? named.slice(0, 4).concat('and ' + (named.length - 4) + ' more') : named, toggle,
+      sources: list.filter(source => source.purposes[0] === purpose).map(source => {
+        const file = source.url.split('/').pop().split('?')[0];
+        const label = titles[file] || source.name || source.publisher;
+        const shared = !titles[file] && sources.some(other => other !== source && other.name === source.name);
+        return { url: source.url, label: shared ? label + ' (' + file + ')' : label, toggles: source.toggles };
+      }) };
   });
   feeds.sort((a, b) => b.count - a.count || a.purpose.localeCompare(b.purpose));
   return { feeds, feedTotal: sources.length };

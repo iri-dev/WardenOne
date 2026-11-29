@@ -108,6 +108,11 @@
   .r-label { min-width: 0; }
   .r-desc { color: var(--ink-soft); font-size: 12.5px; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--desc-lines); overflow: hidden; }
   .r-desc em { font-style: normal; color: var(--ink-faint); font-weight: 500; }
+  .sec .list-source-group > summary { position: static; height: auto; padding: 8px 0; background: transparent; font-weight: 600; }
+  .list-source-group > summary::before { content: '▸'; color: var(--ink-faint); }
+  .list-source-group[open] > summary::before { content: '▾'; }
+  .list-source-group > .row { padding-inline-start: 16px; }
+  .list-source-group .r-label { overflow-wrap: anywhere; }
   .r-more { width: 26px; height: 26px; border-radius: 50%; border: 0; background: none; color: var(--ink-faint); display: grid; place-items: center; cursor: pointer; }
   .r-more .i { width: 16px; height: 16px; }
   .r-more:hover, .row.open .r-more { background: var(--wash); color: var(--plum); }
@@ -333,7 +338,7 @@
   .about-version { margin-top: 5px; color: var(--plum); font-weight: 800; font-size: 12px; }
   .about-tagline { margin-top: 11px; font-size: 14px; line-height: 1.4; }
   .about-maker { margin-top: 11px; color: var(--ink-soft); font-weight: 700; }
-  .about-maker a { color: var(--plum); text-underline-offset: 2px; }
+  .about-maker a, .info-card h3 .creator-profile { color: var(--plum); text-underline-offset: 2px; }
   .about-build-status { font-weight: 700; }
   .about-build-status[data-state="update"] { color: var(--warn); }
   .about-build-steps { margin: 12px 0; padding-left: 20px; line-height: 1.5; }
@@ -507,7 +512,7 @@
   @media (max-width: 860px) {
     .wrap { grid-template-columns: minmax(0, 1fr); background: none; }
     .brand { width: auto; } .brand span { display: none; }
-    .side { position: static; height: auto; display: flex; gap: 2px; overflow-x: auto; padding: 8px 12px; background: var(--side); border-bottom: 1px solid var(--line); }
+    .side { position: relative; top: auto; height: auto; display: flex; gap: 2px; overflow-x: auto; padding: 8px 12px; background: var(--side); border-bottom: 1px solid var(--line); }
     .nav-label { display: none; }
     .nav-group, .nav-group.closed { display: contents; }
     .nav { width: auto; flex: none; }

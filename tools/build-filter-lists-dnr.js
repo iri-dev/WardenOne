@@ -16,10 +16,11 @@
    Precedence, matching the runtime list compiler in background.js:
      block 1, redirect 1150          ad and tracker verdicts, below every WardenOne compatibility or security band
      allow 2                         an exception with no site scope undoes only these packaged list blocks
+     allow 1110                      a path exception paired with a site scoped important block also beats downloaded list blocks
      allow 1890                      an exception naming both its sites and its request also undoes WardenOne's other ad and tracker
                                      lists (1000 to 1160), and stays below compatibility (1900), OneTrust (1950) and
                                      security (2000 and up)
-     important 1895                  beats both kinds of exception, still below compatibility and security
+     important 1895                  beats list exceptions, still below compatibility and security
 
    Usage:
      node tools/build-filter-lists-dnr.js                    rebuild both rulesets from docs/filter-lists-snapshot.txt
@@ -52,7 +53,7 @@ const SOURCES = {
 /* scopedStandIn: a redirect to one of WardenOne's stand ins on the sites a list names. It outranks the broad 1900
    compatibility allows (never-block lets all of googleapis.com load, Google's IMA ad kit included), because the stand in
    keeps the script's API working there; it stays under OneTrust's answer (1950) and every security band. */
-const PRIORITY = { block: 1, redirect: 1150, allow: 2, scopedAllow: 1890, important: 1895, scopedStandIn: 1905, security: 2000 };
+const PRIORITY = { block: 1, allow: 2, pairedAllow: 1110, redirect: 1150, scopedAllow: 1890, important: 1895, scopedStandIn: 1905, security: 2000 };
 const MAX_RULES = { ubo_filters: 9000, privacy_filters: 12000, badware_filters: 2000 };
 const MAX_REGEX_RULES = 900;
 const MAX_REGEX_LENGTH = 180;
@@ -364,6 +365,21 @@ function packHosts(rules) {
   return out;
 }
 
+function applyPairedExceptions(rules) {
+  const scopedBlocks = new Set();
+  for (const rule of rules) {
+    if (rule.action.type !== 'block' || rule.priority !== PRIORITY.important) continue;
+    const { initiatorDomains, ...request } = rule.condition;
+    if (initiatorDomains?.length) scopedBlocks.add(JSON.stringify(request));
+  }
+  for (const rule of rules) {
+    if (rule.action.type !== 'allow' || rule.priority !== PRIORITY.allow) continue;
+    const condition = rule.condition;
+    if (!/^\|\|[a-z0-9.-]+\/[^*^|]+$/i.test(condition.urlFilter || '') || !condition.resourceTypes?.length) continue;
+    if (scopedBlocks.has(JSON.stringify(condition))) rule.priority = PRIORITY.pairedAllow;
+  }
+}
+
 function compile(listsByName, outputName) {
   const stats = { lines: 0, converted: 0, badfiltered: 0, duplicate: 0, skipped: {}, options: {} };
   const allLines = Object.values(listsByName).flat();
@@ -371,6 +387,7 @@ function compile(listsByName, outputName) {
   const seen = new Set();
   const converted = [];
   for (const name of OUTPUTS[outputName].sources) {
+    const rules = [];
     for (const line of listsByName[name] || []) {
       stats.lines++;
       if (bad.has(badfilterKey(line))) { stats.badfiltered++; continue; }
@@ -381,10 +398,14 @@ function compile(listsByName, outputName) {
         else r.rule.priority = PRIORITY.security;
       }
       if (r.skip) { stats.skipped[r.skip] = (stats.skipped[r.skip] || 0) + 1; continue; }
-      const sig = JSON.stringify([r.rule.priority, r.rule.action, r.rule.condition]);
+      rules.push(r.rule);
+    }
+    applyPairedExceptions(rules);
+    for (const rule of rules) {
+      const sig = JSON.stringify([rule.priority, rule.action, rule.condition]);
       if (seen.has(sig)) { stats.duplicate++; continue; }
       seen.add(sig);
-      converted.push(r.rule);
+      converted.push(rule);
       stats.converted++;
     }
   }
@@ -398,6 +419,41 @@ function compile(listsByName, outputName) {
   stats.rules = rules.length;
   stats.regex = rules.filter((r) => r.condition.regexFilter).length;
   return { rules, stats };
+}
+
+function splitHostRules(rules) {
+  return rules.flatMap(({ id, condition, ...rule }) => {
+    if (!condition.requestDomains || condition.urlFilter || condition.regexFilter) return [{ ...rule, condition }];
+    return condition.requestDomains.map(host => ({ ...rule, condition: { ...condition, requestDomains: [host] } }));
+  });
+}
+
+function compileSourcePacks(lists, name) {
+  const { sources, file } = OUTPUTS[name];
+  const all = (1 << sources.length) - 1;
+  const memberships = new Map();
+  for (let selection = 1; selection <= all; selection++) {
+    const selected = Object.fromEntries(sources.filter((_, index) => selection & (1 << index)).map(key => [key, lists[key]]));
+    for (const rule of splitHostRules(compile(selected, name).rules)) {
+      const key = JSON.stringify(rule);
+      if (!memberships.has(key)) memberships.set(key, { rule, selections: 0 });
+      memberships.get(key).selections |= 1 << selection;
+    }
+  }
+  const groups = new Map();
+  for (const { rule, selections } of memberships.values()) {
+    if (!groups.has(selections)) groups.set(selections, []);
+    groups.get(selections).push(rule);
+  }
+  const sorted = [...groups].sort(([a], [b]) => a - b);
+  const base = sorted.find(([selections]) => selections & (1 << all))?.[0];
+  return sorted.map(([selections, members]) => ({
+    id: selections === base ? name : name + '_' + selections,
+    path: selections === base ? file : file.replace('.json', '-' + selections + '.json'),
+    enabled: !!(selections & (1 << all)),
+    selections,
+    rules: packHosts(members).map((rule, index) => ({ id: index + 1, ...rule })),
+  }));
 }
 
 /* Hosts the curated filter lists block only for some request types, on named sites or at named paths, and that no
@@ -481,34 +537,37 @@ function main() {
   if (refresh > 0) refreshSnapshot(process.argv[refresh + 1]);
   const lists = readSnapshot(fs.readFileSync(SNAPSHOT, 'utf8'));
   const policy = require('./lib/network-policy.js');
-  for (const name of Object.keys(OUTPUTS)) {
-    const { rules, stats } = compile(lists, name);
-    policy.validate({ addRules: rules }, 'static');
-    const out = path.join(ROOT, OUTPUTS[name].file);
-    if (check) {
-      if (fs.readFileSync(out, 'utf8') !== JSON.stringify(rules)) {
-        console.error('[fail] ' + OUTPUTS[name].file + ' does not match docs/filter-lists-snapshot.txt; rerun tools/build-filter-lists-dnr.js');
-        process.exitCode = 1;
-      } else console.log('[ok] ' + OUTPUTS[name].file + ' matches its pinned source (' + rules.length + ' rules)');
-      continue;
+  const curated = new Map();
+  const sourcePacks = {};
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const emit = (file, data) => {
+    const out = path.join(ROOT, file);
+    const expected = JSON.stringify(data);
+    if (!check) fs.writeFileSync(out, expected);
+    else if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8') !== expected) {
+      console.error('[fail] ' + file + ' is stale; rerun tools/build-filter-lists-dnr.js');
+      process.exitCode = 1;
     }
-    fs.writeFileSync(out, JSON.stringify(rules));
-    console.log('[ok] ' + OUTPUTS[name].file + ': ' + rules.length + ' rules (' + stats.regex + ' regex) from ' + stats.lines
-      + ' filters; converted ' + stats.converted + ', badfilter ' + stats.badfiltered + ', duplicate ' + stats.duplicate
-      + ', dropped ' + stats.dropped);
-    console.log('     skipped ' + JSON.stringify(stats.skipped) + ' options ' + JSON.stringify(stats.options));
+  };
+  for (const name of Object.keys(OUTPUTS)) {
+    const { file, sources } = OUTPUTS[name];
+    const packs = compileSourcePacks(lists, name);
+    sourcePacks[name] = { urls: sources.map(key => SOURCES[key]), packs: packs.map(pack => [pack.id, pack.selections]) };
+    curated.set(file, packs.filter(pack => pack.enabled).flatMap(pack => pack.rules));
+    for (const { id, path: file, enabled, rules } of packs) {
+      policy.validate({ addRules: rules }, 'static');
+      emit(file, rules);
+      const declared = manifest.declarative_net_request.rule_resources.find(resource => resource.id === id);
+      if (check && (!declared || declared.path !== file || declared.enabled !== enabled)) {
+        console.error('[fail] Manifest ruleset mismatch for ' + id);
+        process.exitCode = 1;
+      } else console.log('[ok] ' + file + ': ' + rules.length + ' rules');
+    }
   }
-  const scopes = JSON.stringify(curatedScopedHosts((file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'))));
-  const scopeOut = path.join(ROOT, SCOPE_FILE);
-  if (check) {
-    if (fs.readFileSync(scopeOut, 'utf8') !== scopes) { console.error('[fail] ' + SCOPE_FILE + ' is stale; rerun tools/build-filter-lists-dnr.js'); process.exitCode = 1; }
-    else console.log('[ok] ' + SCOPE_FILE + ' matches the packaged rules');
-  } else {
-    fs.writeFileSync(scopeOut, scopes);
-    console.log('[ok] ' + SCOPE_FILE + ': ' + JSON.parse(scopes).length + ' hosts the curated lists scope narrowly');
-  }
+  emit('filter-source-rulesets.json', sourcePacks);
+  emit(SCOPE_FILE, curatedScopedHosts(file => curated.get(file) || JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'))));
 }
 
 if (require.main === module) main();
 module.exports = { convert, compile, packHosts, networkLines, activeLines, evaluateCondition, regexForDnr, readSnapshot,
-  badfilterKey, curatedScopedHosts, protectionWholeHosts, PRIORITY, REDIRECTS, ENGINE_SITES, ENGINE_PAGES, OUTPUTS, SCOPE_FILE };
+  badfilterKey, splitHostRules, compileSourcePacks, curatedScopedHosts, protectionWholeHosts, PRIORITY, REDIRECTS, ENGINE_SITES, ENGINE_PAGES, OUTPUTS, SCOPE_FILE };

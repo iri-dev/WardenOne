@@ -163,7 +163,8 @@ function loadCosmeticCache() {
     },
   };
   vm.createContext(sandbox);
-  vm.runInContext(lift('let __cosmeticMem = null;', '// Compute the cosmetic payload for a hostname')
+  vm.runInContext(lift('function disabledListSources(cfg)', 'function expectedRemoteListSources')
+    + lift('let __cosmeticMem = null;', '// Compute the cosmetic payload for a hostname')
     + '\nthis.__api = { getCosmeticMem, invalidateCosmeticCache,'
     + ' mem: () => __cosmeticMem, gen: () => __cosmeticGeneration, hostCache: () => __cosmeticHostCache };',
   sandbox, { filename: 'background.js' });

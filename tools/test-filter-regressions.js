@@ -31,37 +31,96 @@ function filterRegex(filter, sensitive) {
   }
   return cache.get(key);
 }
-const under = (host, list) => list.some((d) => host === d || host.endsWith('.' + d));
+/* Section 1 checks each request against every packaged rule, so each request is parsed once and each rule's
+   regexes and domain sets are built once, then reused. */
+const suffixesOf = (host) => {
+  const out = [host];
+  for (let at = host.indexOf('.'); at >= 0; at = host.indexOf('.', at + 1)) out.push(host.slice(at + 1));
+  return out;
+};
+const requestInfo = new WeakMap();
+function infoOf(req) {
+  if (!requestInfo.has(req)) {
+    const url = new URL(req.url);
+    const initiator = req.initiator || '';
+    requestInfo.set(req, { href: url.href, lower: url.href.toLowerCase(), host: url.hostname, hostUp: suffixesOf(url.hostname),
+      initiator, initiatorUp: initiator ? suffixesOf(initiator) : [] });
+  }
+  return requestInfo.get(req);
+}
+/* Same answer as list.some(d => host === d || host.endsWith('.' + d)): the host or one of its parents is listed. */
+const domainSets = new WeakMap();
+function under(hostUp, list) {
+  if (!domainSets.has(list)) domainSets.set(list, new Set(list));
+  const set = domainSets.get(list);
+  return hostUp.some((h) => set.has(h));
+}
+const siteCache = new Map();
+function site(host) {
+  if (!siteCache.has(host)) siteCache.set(host, registrable(host));
+  return siteCache.get(host);
+}
+/* Any URL a filter matches contains the filter's longest plain stretch, so a cheap search can rule a filter out
+   before its regex runs. Only plain ASCII stretches are used, where lower casing agrees with the regex's i flag. */
+const preparedRules = new WeakMap();
+function prepared(c) {
+  if (!preparedRules.has(c)) {
+    const p = {};
+    if (c.urlFilter) {
+      const longest = c.urlFilter.replace(/^\|\|?/, '').replace(/\|$/, '').split(/[*^]/).reduce((a, b) => (b.length > a.length ? b : a), '');
+      p.literal = /^[\x20-\x7e]+$/.test(longest) ? (c.isUrlFilterCaseSensitive ? longest : longest.toLowerCase()) : '';
+      p.urlRegex = filterRegex(c.urlFilter, c.isUrlFilterCaseSensitive);
+    }
+    if (c.regexFilter) p.regex = new RegExp(c.regexFilter, c.isUrlFilterCaseSensitive ? '' : 'i');
+    preparedRules.set(c, p);
+  }
+  return preparedRules.get(c);
+}
+function typeMatches(c, type) {
+  if (c.resourceTypes ? !c.resourceTypes.includes(type) : type === 'main_frame') return false;
+  return !(c.excludedResourceTypes || []).includes(type);
+}
 function matches(rule, req) {
   const c = rule.condition;
-  const url = new URL(req.url);
-  const host = url.hostname;
-  const initiator = req.initiator || '';
-  if (c.resourceTypes ? !c.resourceTypes.includes(req.type) : req.type === 'main_frame') return false;
-  if ((c.excludedResourceTypes || []).includes(req.type)) return false;
+  if (!typeMatches(c, req.type)) return false;
+  const r = infoOf(req);
   if (c.requestMethods && !c.requestMethods.includes('get')) return false;
-  if (c.requestDomains && !under(host, c.requestDomains)) return false;
-  if (c.excludedRequestDomains && under(host, c.excludedRequestDomains)) return false;
-  if (c.initiatorDomains && !(initiator && under(initiator, c.initiatorDomains))) return false;
-  if (c.excludedInitiatorDomains && initiator && under(initiator, c.excludedInitiatorDomains)) return false;
-  if (c.domainType && ((c.domainType === 'thirdParty') !== (!!initiator && registrable(initiator) !== registrable(host)))) return false;
-  if (c.urlFilter && !filterRegex(c.urlFilter, c.isUrlFilterCaseSensitive).test(url.href)) return false;
-  if (c.regexFilter && !new RegExp(c.regexFilter, c.isUrlFilterCaseSensitive ? '' : 'i').test(url.href)) return false;
+  if (c.requestDomains && !under(r.hostUp, c.requestDomains)) return false;
+  if (c.excludedRequestDomains && under(r.hostUp, c.excludedRequestDomains)) return false;
+  if (c.initiatorDomains && !(r.initiator && under(r.initiatorUp, c.initiatorDomains))) return false;
+  if (c.excludedInitiatorDomains && r.initiator && under(r.initiatorUp, c.excludedInitiatorDomains)) return false;
+  if (c.domainType && ((c.domainType === 'thirdParty') !== (!!r.initiator && site(r.initiator) !== site(r.host)))) return false;
+  const p = prepared(c);
+  if (c.urlFilter && p.literal && !(c.isUrlFilterCaseSensitive ? r.href : r.lower).includes(p.literal)) return false;
+  if (c.urlFilter && !p.urlRegex.test(r.href)) return false;
+  if (c.regexFilter && !p.regex.test(r.href)) return false;
   return true;
+}
+/* The packaged rules that can apply to each resource type, kept in pack and rule order so ties resolve as before. */
+const byType = new Map();
+function packagedFor(type) {
+  if (!byType.has(type)) {
+    const list = [];
+    for (const pack of PACKS) for (const rule of pack.rules) {
+      if (rule.action.type !== 'modifyHeaders' && typeMatches(rule.condition, type)) list.push([pack.id, rule]);
+    }
+    byType.set(type, list);
+  }
+  return byType.get(type);
 }
 /* Highest priority wins; at equal priority allow beats block beats redirect, as in Chrome. */
 const ORDER = ['allow', 'allowAllRequests', 'block', 'upgradeScheme', 'redirect'];
 function decide(req, extra = []) {
   let best = null;
-  for (const pack of PACKS.concat([{ id: 'dynamic', rules: extra }])) {
-    for (const rule of pack.rules) {
-      if (rule.action.type === 'modifyHeaders' || !matches(rule, req)) continue;
-      const p = rule.priority || 1;
-      if (!best || p > best.priority || (p === best.priority && ORDER.indexOf(rule.action.type) < ORDER.indexOf(best.action))) {
-        best = { priority: p, action: rule.action.type, pack: pack.id, id: rule.id };
-      }
+  const consider = (packId, rule) => {
+    if (rule.action.type === 'modifyHeaders' || !matches(rule, req)) return;
+    const p = rule.priority || 1;
+    if (!best || p > best.priority || (p === best.priority && ORDER.indexOf(rule.action.type) < ORDER.indexOf(best.action))) {
+      best = { priority: p, action: rule.action.type, pack: packId, id: rule.id };
     }
-  }
+  };
+  for (const [packId, rule] of packagedFor(req.type)) consider(packId, rule);
+  for (const rule of extra) consider('dynamic', rule);
   return best || { action: 'none' };
 }
 const req = (url, type, page) => ({ url, type, initiator: page });

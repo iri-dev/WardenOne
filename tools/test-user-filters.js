@@ -60,6 +60,42 @@ vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8') + NL + fs.readFileSyn
 const line = box.line;
 const parse = box.parse;
 
+{
+  const unsupported = Array.from({ length: 125 }, (_, i) => '||unsupported' + i + '.example^$script');
+  const body = ['||supported.example^', ...unsupported].join(NL);
+  const lists = [{ id: 'on', url: 'https://on.example/list.txt', text: body },
+    { id: 'off', url: 'https://off.example/list.txt', text: body, enabled: false }];
+  const parsed = parse(body, box.BASE);
+  const allocation = box.allocate('', lists);
+  check('the full skip count is independent of the diagnostic sample',
+    parsed.skipped === 125 && parsed.errors.length === 100 && parsed.network.length === 1 && parsed.overflow === 0);
+  check('the custom list summaries count skips on enabled and disabled lists',
+    allocation.lists.on.skipped === 125 && allocation.lists.off.skipped === 125 && allocation.lists.on.applied === 1);
+}
+
+{
+  const phone = require('./build-crx.js').phoneBackground(BG);
+  const readBudget = (name) => Number(phone.match(new RegExp('^const ' + name + ' = (\\d+);', 'm'))[1]);
+  const totalBudget = phone.match(/^const TOTAL_DYNAMIC_BUDGET = ([\s\S]*?);/m)[1]
+    .split('+').map((name) => readBudget(name.trim())).reduce((total, count) => total + count, 0);
+  const hosts = (prefix, count) => Array.from({ length: count }, (_, i) => '||' + prefix + i + '.example^').join(NL);
+  const lists = [['fanboy', 2584], ['cookies', 13], ['annoyances', 99]].map(([id, count]) => ({
+    id, url: 'https://' + id + '.example/list.txt', text: hosts(id, count),
+  }));
+  for (const [quota, expected] of [[30000, [2584, 13, 99]], [5000, [499, 0, 0]], [undefined, [499, 0, 0]]]) {
+    const context = {
+      URL, USER_RULES_BUDGET: readBudget('USER_RULES_BUDGET'), TOTAL_DYNAMIC_BUDGET: totalBudget,
+      DNR_MIN_RULE_HEADROOM: readBudget('DNR_MIN_RULE_HEADROOM'),
+      chrome: { declarativeNetRequest: { MAX_NUMBER_OF_DYNAMIC_RULES: quota } },
+    };
+    vm.runInNewContext(consts + NL + lineFn + NL + 'globalThis.allocate = userFilterAllocation;', context);
+    const allocation = context.allocate(hosts('own', 1), lists);
+    check('phone allocation matches available browser quota ' + quota,
+      JSON.stringify(lists.map((list) => allocation.lists[list.id].applied)) === JSON.stringify(expected)
+      && allocation.own.applied === 1 && allocation.limit === (quota === 30000 ? 2750 : 500));
+  }
+}
+
 for (const pattern of ['|http', '.com', '||com^', 'https', '://', '||co.uk^', '||k12.ca.us^',
   '||github.io^', '||foo.ck^', '||*.example.com^', '||example.com*', '|https://example.com@evil.test/']) {
   check('broad exception is refused: @@' + pattern, line('@@' + pattern).kind === 'error');

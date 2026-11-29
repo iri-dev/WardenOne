@@ -250,8 +250,29 @@ function sitesGroups() {
   return OMITTED_FEATURES.has('memoryShield') ? groups.filter((g) => g.title !== 'Tabs that never sleep') : groups;
 }
 
-function feedGroups() {
-  return DATA.feeds.map((f) => ({ type: 'feed', ...f }));
+const stockListSources = DATA.feeds.flatMap(group => group.sources || []);
+const openListSourceGroups = new Set();
+let listSourceBusy = false;
+function listSourcesHTML() {
+  const pending = listState.pendingSources || [];
+  const disabled = Array.isArray(config.disabledListSources) ? config.disabledListSources : [];
+  return resultHTML('list-sources') + (listSourceBusy || pending.length
+    ? '<div class="row wide"><span role="status">' + (listSourceBusy ? 'Applying source choices…' : 'Some source changes are pending.') + '</span>'
+      + (listSourceBusy ? '' : '<div class="r-act"><button class="btn" data-act="list-source-retry">Retry</button></div>') + '</div>' : '')
+    + DATA.feeds.map((group, index) => {
+      if (!group.sources?.length) return '';
+      return '<details class="list-source-group" data-list-source-group="' + index + '"' + (openListSourceGroups.has(index) ? ' open' : '') + '>'
+        + '<summary class="row wide"><span class="r-label">' + esc(group.purpose) + '</span><span class="r-desc">' + esc(group.owners.join(', ')) + '</span></summary>'
+        + group.sources.map(source => {
+          const id = stockListSources.indexOf(source);
+          const on = !disabled.includes(source.url);
+          const action = on ? 'Turn off' : 'Turn on';
+          const status = pending.includes(source.url) ? 'Pending' : on ? 'On' : 'Off';
+          return '<div class="row wide"><span class="r-label">' + esc(source.label) + '</span><span class="r-desc">' + esc(status) + '</span>'
+            + '<div class="r-act"><button class="btn" data-act="list-source-change" data-source-index="' + id + '" aria-label="'
+            + esc(action + ' ' + source.label) + '"' + (listSourceBusy || listState.loading ? ' disabled' : '') + '>' + action + '</button></div></div>';
+        }).join('') + '</details>';
+    }).join('');
 }
 
 const PAGES = [
@@ -402,9 +423,10 @@ const PAGES = [
     G('i-shield', 'Protection lists', 'The switches that use the lists.', ['blockMalwareSites', 'blockCryptominers', 'cryptominerCpuWatch', 'autoUpdateLists']),
     G('i-refresh', 'Update status', 'When WardenOne last refreshed its lists, and how that went.', [
       custom('list-status', 'list update status last successful update fresh stale feeds', listStatusHTML),
-      action('Update now', 'Fetches every source again. The lists you already have stay in use if a source is down.', [{ label: 'Update now', icon: 'i-refresh', act: 'lists-update' }]),
+      action('Update now', 'Fetches the sources you’ve turned on. The lists you already have stay in use if a source is down.', [{ label: 'Update now', icon: 'i-refresh', act: 'lists-update' }]),
       custom('result-lists', '', () => resultHTML('lists')) ]),
-    G('i-server', 'Sources', DATA.feedTotal + ' public sources, checked once a day while auto-update is on.', feedGroups()),
+    G('i-server', 'Sources', DATA.feedTotal + ' public sources. Expand a group to choose which lists to use.', [
+      custom('list-sources', 'sources built in blocklist filters Fanboy EasyList uBlock', listSourcesHTML) ]),
     G('i-code', 'My filters', 'Adblock filter syntax, the format uBlock Origin and AdGuard use.', [
       custom('subscriptions', 'filter lists you subscribe to subscription country niche list', subscriptionsHTML),
       action('Network logger', 'Every request and the rule that decided it. Open it when a site breaks.', [{ label: 'Open', icon: 'i-external', act: 'open-logger' }]),
@@ -504,13 +526,6 @@ function itemHTML(it, opts) {
       '<div class="r-act"><button class="btn" data-site-action="' + (it.source === 'firewall' ? 'edit' : 'remove') + '" data-site-source="' + esc(it.source) + '" data-site-id="' + esc(it.id) + '">' + esc(it.button || (it.source === 'firewall' ? 'Edit' : 'Remove')) + '</button></div>' + crumb + '</div>';
   }
   if (it.type === 'note') return '<div class="row block"><div class="r-desc">' + esc(it.label) + '</div></div>';
-  if (it.type === 'feed') {
-    const always = it.toggle === 'always';
-    const on = always || !!state[it.toggle];
-    const ctl = always ? 'nothing; always in use' : ROWS[it.toggle] ? info(it.toggle).name : it.toggle;
-    return '<div class="row wide"><div class="r-name"><span class="r-label">' + esc(it.purpose) + '</span></div><div class="r-desc">' + it.count + ' source' + (it.count === 1 ? '' : 's') + ': ' + esc(it.owners.join(', ')) + '</div>' +
-      '<div class="r-act"><span class="pill-state' + (on ? '' : ' off') + '" title="Follows ' + esc(ctl) + '">' + (on ? 'In use' : 'Off') + '</span></div>' + crumb + '</div>';
-  }
   if (it.type === 'chips') {
     const picked = (value, n) => (it.id === 'clean' ? cleanPicks.has(value) : (it.on || []).includes(n));
     const values = it.id === 'clean' ? CLEAN_TYPES.map((t) => t[0]) : [];
@@ -624,12 +639,12 @@ function infoLink(url, label, description, symbol) {
 }
 function helpPage() {
   return headHTML('Help & feedback', 'Find answers and get a message to the WardenOne project.') +
-    '<div class="info-page"><section class="info-card"><h3>How can I help?</h3><p>Use the project’s guided GitHub forms so the right details reach iri.dev.</p>' +
+    '<div class="info-page"><section class="info-card"><h3>How can I help?</h3><p>Use the guided GitHub forms to send me the details.</p>' +
     '<div class="info-links">' +
     infoLink(PROJECT_LINKS.bug, 'Report a problem', 'A broken site or a feature that is not working.', 'i-alert') +
     infoLink(PROJECT_LINKS.feature, 'Request a feature', 'Suggest a protection or an improvement.', 'i-bulb') +
     '</div></section>' +
-    '<section class="info-card"><h3>Contact iri.dev</h3><p>For a question or a hello, reach Iri directly.</p><div class="info-links">' +
+    '<section class="info-card"><h3>Contact <a class="creator-profile" href="' + PROJECT_LINKS.maker + '" target="_blank" rel="noopener noreferrer">iri-dev</a></h3><p>You can reach me by email or Discord.</p><div class="info-links">' +
     infoLink('mailto:iri.devsupport@gmail.com', 'Email Iri', 'iri.devsupport@gmail.com', 'i-user') +
     '<button class="info-link" type="button" data-copy-discord="iri.dev">' + icon('i-user') +
     '<span><b>Discord</b><small>iri.dev · select to copy the username</small></span>' + icon('i-clipboard', 'info-link-arrow') + '</button>' +
@@ -872,7 +887,7 @@ function aboutPage() {
     '<div><span class="about-eyebrow">ABOUT</span><h2>WardenOne</h2><p class="about-version">Version ' + esc(extensionVersion()) +
     (commit ? ' · Build ' + esc(commit.slice(0, 7)) : '') + '</p>' +
     '<p class="about-tagline">A browser extension that helps block ads and trackers, warns about phishing and scams, checks risky downloads, and gives you control over privacy and page behaviour.</p>' +
-    '<p class="about-maker">Built by <a href="' + PROJECT_LINKS.maker + '" target="_blank" rel="noopener noreferrer">iri.dev</a> 💜</p></div></section>' +
+    '<p class="about-maker">Built by <a href="' + PROJECT_LINKS.maker + '" target="_blank" rel="noopener noreferrer">iri-dev</a> 💜</p></div></section>' +
     '<section class="info-card"><h3>WardenOne updates</h3><p class="about-build-status" id="wo-build-status" role="status" aria-live="polite">Checking the official WardenOne release…</p>' +
     '<p id="wo-build-detail"></p><div id="wo-build-manual">' +
     '<div class="about-build-actions"><a class="btn primary" id="wo-build-release" href="https://github.com/iri-dev/WardenOne/releases/latest" target="_blank" rel="noopener noreferrer">Open official release</a>' +
@@ -1768,6 +1783,13 @@ function goTo(id) {
   window.scrollTo(0, 0);
 }
 
+document.addEventListener('toggle', (event) => {
+  const group = event.target;
+  if (!group.matches?.('.list-source-group')) return;
+  const index = Number(group.dataset.listSourceGroup);
+  if (group.open) openListSourceGroups.add(index);
+  else openListSourceGroups.delete(index);
+}, true);
 document.addEventListener('click', (e) => {
   const t = e.target;
   const railFold = t.closest('[data-rail-fold]');
@@ -2006,7 +2028,9 @@ function refreshCustom(only) {
     if ($$('input:not([type="radio"]):not([type="checkbox"]), textarea', el).some((field) => field === document.activeElement || field.value)) return;
     const active = el.contains(document.activeElement) ? document.activeElement : null;
     let again = '';
-    if (active && active.dataset.act) again = '[data-act="' + active.dataset.act + '"]' + (active.dataset.provider ? '[data-provider="' + active.dataset.provider + '"]' : '');
+    if (active && active.dataset.act) again = '[data-act="' + active.dataset.act + '"]'
+      + (active.dataset.provider ? '[data-provider="' + active.dataset.provider + '"]' : '')
+      + (active.dataset.sourceIndex ? '[data-source-index="' + active.dataset.sourceIndex + '"]' : '');
     else if (active && active.name) again = 'input[name="' + active.name + '"][value="' + active.value + '"]';
     el.innerHTML = render();
     const target = again && $(again, el);
@@ -2048,6 +2072,7 @@ function runAction(act, el) {
   else if (act === 'open-extension-page') { try { chrome.tabs.create({ url: 'chrome://extensions/?id=' + chrome.runtime.id }); } catch (_) {} }
   else if (act === 'revoke-history') void revokeHistory();
   else if (act === 'lists-update') void updateLists(el);
+  else if (act === 'list-source-change' || act === 'list-source-retry') void changeStockListSource(el, act === 'list-source-retry');
   else if (act === 'clear-recent') void clearRecent();
   else if (act === 'resume') void setSwitch('__master', true);
   else if (act === 'privacy-test') openPrivacyTest();
@@ -2608,14 +2633,35 @@ async function removeKey(p) {
 async function loadListStatus() {
   if (!hasChrome) return;
   try {
-    const stored = await localRead(['wardenone_list_meta', 'wardenone_aux_list_meta']);
+    const stored = await localRead(['wardenone_list_meta', 'wardenone_aux_list_meta', 'wardenone_list_source_status']);
     let alarm = null;
     try { alarm = chrome.alarms ? await chrome.alarms.get('wardenone-list-update') : null; } catch (_) {}
-    listState = { loading: false, meta: isObj(stored.wardenone_list_meta) ? stored.wardenone_list_meta : null, aux: isObj(stored.wardenone_aux_list_meta) ? stored.wardenone_aux_list_meta : null, alarm };
+    const pending = stored.wardenone_list_source_status?.pending;
+    listState = { loading: false, meta: isObj(stored.wardenone_list_meta) ? stored.wardenone_list_meta : null,
+      aux: isObj(stored.wardenone_aux_list_meta) ? stored.wardenone_aux_list_meta : null,
+      pendingSources: Array.isArray(pending) ? pending : [], alarm };
   } catch (error) {
     listState = { loading: false, error: error.message };
   }
-  refreshCustom(['list-status']);
+  refreshCustom(['list-status', 'list-sources']);
+}
+
+async function changeStockListSource(button, retry) {
+  const source = stockListSources[Number(button.dataset.sourceIndex)];
+  if ((!retry && !source) || listSourceBusy) return;
+  listSourceBusy = true;
+  delete results['list-sources'];
+  refreshCustom(['list-sources']);
+  const disabled = Array.isArray(config.disabledListSources) ? config.disabledListSources : [];
+  const request = retry ? { retry: true } : { url: source.url, enabled: disabled.includes(source.url) };
+  try {
+    const res = await ask({ kind: 'list-source-change', ...request });
+    setResult('list-sources', res.ok ? 'Source choices applied. Reload any open pages to see changes there.'
+      : (res.error || 'The source change could not finish.') + ' You can retry here.', res.ok ? 'ok' : 'warn');
+  } finally {
+    listSourceBusy = false;
+    await loadListStatus();
+  }
 }
 const fmtCount = (n) => Number(n || 0).toLocaleString();
 const stamp = (at) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -2664,7 +2710,7 @@ async function updateLists(button) {
   const label = button.innerHTML;
   button.disabled = true;
   button.textContent = 'Updating…';
-  setResult('lists', 'Fetching every source. This can take up to a minute.', '');
+  setResult('lists', 'Fetching enabled sources. This can take up to a minute.', '');
   const res = await Promise.race([ask({ kind: 'force-list-update' }), new Promise((resolve) => setTimeout(() => resolve({ ok: false, timeout: true }), 75000))]);
   button.disabled = false;
   button.innerHTML = label;
@@ -2673,7 +2719,8 @@ async function updateLists(button) {
   else if (res.ok) setResult('lists', coverage
     ? 'Updated. ' + fmtCount(coverage.coveredDomains) + ' feed hostnames covered.'
     : 'Updated.', 'ok');
-  else if (res.skipped) setResult('lists', res.error === 'WardenOne is disabled' ? 'WardenOne is paused, so nothing was fetched.' : 'Nothing was fetched because “' + info('autoUpdateLists').name + '” is off.', 'warn');
+  else if (res.skipped) setResult('lists', res.error === 'WardenOne is disabled' ? 'WardenOne is paused, so nothing was fetched.'
+    : res.error === 'Auto-update is disabled' ? 'Nothing was fetched because “' + info('autoUpdateLists').name + '” is off.' : res.error, 'warn');
   else setResult('lists', 'No new lists could be fetched' + (res.error ? ' (' + trimStop(res.error) + ')' : '') + '. The lists you already have stay in use.', 'err');
   void loadListStatus();
 }
@@ -2714,7 +2761,7 @@ function followStorage(changes, area) {
     paintStars();
     paintNavCounts();
   }
-  if (changes.wardenone_list_meta || changes.wardenone_aux_list_meta) void loadListStatus();
+  if (changes.wardenone_list_meta || changes.wardenone_aux_list_meta || changes.wardenone_list_source_status) void loadListStatus();
   if (['wardenone_config', 'wardenone_list_meta', 'wardenone_aux_list_meta', 'wardenone_ext_alerts', 'wardenone_ext_watch_status', 'wardenone_startup_report', 'wardenone_reconcile_degraded'].some((key) => changes[key])) scheduleHealth();
   if (changes.wardenone_history) void loadActivityCount();
   if (changes.wardenone_theme) { setTheme(THEME_LABEL[changes.wardenone_theme.newValue] || 'Light'); paintChoices(); }

@@ -6,6 +6,7 @@
    with the date, and to keep these notices intact. */
 const fs = require('fs');
 const { spawnSync } = require('child_process');
+const { runSuites, defaultJobs } = require('./gate-runner.js');
 
 const ROOT = process.cwd();
 const failures = [];
@@ -55,13 +56,25 @@ function checkSyntax(file) {
   console.log('[ok] syntax ' + file);
 }
 
+/* Suites queue here and run several at a time once the in-process checks are done (tools/gate-runner.js).
+   Suites that compare a measured time with a limit run alone afterwards, because other suites' load slows them. */
+const ALONE_SUITES = new Set([
+  'tools/test-xss-sink-cost.js',
+  'tools/test-twitch-playlist-compatibility.js',
+  'tools/test-list-domain-rules.js',
+]);
+/* The slowest suites start first, so the run does not wait on one of them at the end. */
+const FIRST_SUITES = new Set([
+  'tools/test-store-candidate.js',
+  'tools/test-filter-regressions.js',
+  'tools/test-ip-program-guard.js',
+  'tools/test-store-profile.js',
+  'tools/test-tracker-learner-auto.js',
+  'tools/build-cname-data.js',
+]);
+const queuedSuites = [];
 function checkCommand(label, args) {
-  const res = spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8' });
-  if (res.status !== 0) {
-    fail(label + ' failed: ' + (res.stderr || res.stdout || '').trim());
-    return;
-  }
-  console.log('[ok] ' + label);
+  queuedSuites.push({ label, args, alone: ALONE_SUITES.has(args[0]), first: FIRST_SUITES.has(args[0]) });
 }
 
 function extractImportScripts(file) {
@@ -845,6 +858,7 @@ checkCommand('feed provenance tests', ['tools/test-feed-provenance.js']);
 checkCommand('CNN stream tests', ['tools/test-cnn-stream.js']);
 checkCommand('release signing tests', ['tools/test-release-signing.js']);
 checkCommand('CRX packing tests', ['tools/test-build-crx.js']);
+checkCommand('gate runner tests', ['tools/test-gate-runner.js']);
 checkCommand('download review cleanup tests', ['tools/test-download-review-cleanup.js']);
 checkCommand('download trust decision tests', ['tools/test-download-trust-decision.js']);
 checkCommand('download hash redirect tests', ['tools/test-download-hash-redirects.js']);
@@ -1269,11 +1283,32 @@ console.log('[info] background-startup.js lines=' + lineCount('background-startu
 console.log('[info] background-memory.js lines=' + lineCount('background-memory.js'));
 console.log('[info] background-downloads.js lines=' + lineCount('background-downloads.js'));
 
-warnings.forEach((message) => console.warn('[warn] ' + message));
-
-if (failures.length) {
-  failures.forEach((message) => console.error('[fail] ' + message));
-  process.exit(1);
+{
+  const missing = [...ALONE_SUITES, ...FIRST_SUITES].filter((file) => !queuedSuites.some((suite) => suite.args[0] === file));
+  if (missing.length) fail('suites scheduled alone or first that the gate no longer runs: ' + missing.join(', '));
 }
 
-console.log('[ok] maintainability checks passed');
+const gateJobs = defaultJobs();
+console.log('[info] running ' + queuedSuites.length + ' suites, ' + gateJobs + ' at a time, then '
+  + queuedSuites.filter((suite) => suite.alone).length + ' timing suites on their own');
+runSuites(queuedSuites, { cwd: ROOT, jobs: gateJobs }).then((results) => {
+  queuedSuites.forEach((suite, i) => {
+    const res = results[i];
+    if (res.code !== 0) fail(suite.label + ' failed: ' + (res.stderr || res.stdout || '').trim());
+    else console.log('[ok] ' + suite.label);
+  });
+
+  warnings.forEach((message) => console.warn('[warn] ' + message));
+
+  /* exitCode rather than exit(), so piped output is never cut short. */
+  if (failures.length) {
+    failures.forEach((message) => console.error('[fail] ' + message));
+    process.exitCode = 1;
+    return;
+  }
+
+  console.log('[ok] maintainability checks passed');
+}).catch((error) => {
+  console.error('[fail] the suite runner stopped: ' + String((error && error.stack) || error));
+  process.exitCode = 1;
+});

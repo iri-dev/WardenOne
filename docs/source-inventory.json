@@ -10,7 +10,7 @@
     "resolvedFeeds": 45,
     "unresolvedFeeds": 2,
     "buildOnlyInputs": 8,
-    "redistributedArtifacts": 32
+    "redistributedArtifacts": 37
   },
   "sources": [
     {
@@ -3281,7 +3281,51 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "52137ee85935e23ef55c7a1a3bf504dbfdc00bb2eb19d54714e2036065881a0f"
+      "sha256": "b475cba5d09d6f3b00be4b1267d20f3afc6cee53b2d7de9daacb8b9a0fabf03f"
+    },
+    {
+      "file": "rules-ubo-filters-204.json",
+      "license": "GPL-3.0-or-later",
+      "provenance": "uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters",
+      "builtBy": "tools/build-filter-lists-dnr.js",
+      "modifications": "Network filters converted to Chrome DNR with their request hosts, sites, party, request types and methods kept. Filters whose scope cannot be kept are left out. Redirects use WardenOne's own empty files and surrogates. Change notice added 2026-11-27.",
+      "sourceFiles": [
+        "docs/filter-lists-snapshot.txt",
+        "tools/build-filter-lists-dnr.js"
+      ],
+      "compliance": {
+        "status": "implemented",
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html",
+          "LICENSE"
+        ],
+        "issueIds": []
+      },
+      "kind": "redistributed",
+      "sha256": "4b97bc6a8e6e8296b4b527e1353aa187bfe36ddbc20a4bf1804d6083b47c25d4"
+    },
+    {
+      "file": "rules-ubo-filters-240.json",
+      "license": "GPL-3.0-or-later",
+      "provenance": "uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters",
+      "builtBy": "tools/build-filter-lists-dnr.js",
+      "modifications": "Network filters converted to Chrome DNR with their request hosts, sites, party, request types and methods kept. Filters whose scope cannot be kept are left out. Redirects use WardenOne's own empty files and surrogates. Change notice added 2026-11-27.",
+      "sourceFiles": [
+        "docs/filter-lists-snapshot.txt",
+        "tools/build-filter-lists-dnr.js"
+      ],
+      "compliance": {
+        "status": "implemented",
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html",
+          "LICENSE"
+        ],
+        "issueIds": []
+      },
+      "kind": "redistributed",
+      "sha256": "eaef0b63de26fb5fdc1b385e4facd6a2bd716cb6caf680b3f009d456e5dbda63"
     },
     {
       "file": "rules-privacy-filters.json",
@@ -3303,7 +3347,73 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "9364c7abd41aa7ef91149569c819810d081112ed4a45e0411935c7172f3bc4cd"
+      "sha256": "136c04a5c32631a66bc8c0de631874976ee3fedf2d9739ee070b3d41a8a4394d"
+    },
+    {
+      "file": "rules-privacy-filters-2.json",
+      "license": "GPL-3.0-or-later",
+      "provenance": "The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt)",
+      "builtBy": "tools/build-filter-lists-dnr.js",
+      "modifications": "EasyPrivacy filters other than plain tracker hosts, and uBlock Privacy network filters, converted to Chrome DNR with their full scope kept. Payment, checkout, bot check and PerimeterX sensor rules are left out. Change notice added 2026-11-27.",
+      "sourceFiles": [
+        "docs/filter-lists-snapshot.txt",
+        "tools/build-filter-lists-dnr.js"
+      ],
+      "compliance": {
+        "status": "implemented",
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html",
+          "LICENSE"
+        ],
+        "issueIds": []
+      },
+      "kind": "redistributed",
+      "sha256": "ee619501c765d976e1c766c0f65157127d452018eb495b201036e87f0ff2a49b"
+    },
+    {
+      "file": "rules-privacy-filters-12.json",
+      "license": "GPL-3.0-or-later",
+      "provenance": "The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt)",
+      "builtBy": "tools/build-filter-lists-dnr.js",
+      "modifications": "EasyPrivacy filters other than plain tracker hosts, and uBlock Privacy network filters, converted to Chrome DNR with their full scope kept. Payment, checkout, bot check and PerimeterX sensor rules are left out. Change notice added 2026-11-27.",
+      "sourceFiles": [
+        "docs/filter-lists-snapshot.txt",
+        "tools/build-filter-lists-dnr.js"
+      ],
+      "compliance": {
+        "status": "implemented",
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html",
+          "LICENSE"
+        ],
+        "issueIds": []
+      },
+      "kind": "redistributed",
+      "sha256": "821e4202afdc0e7c7f02535cdddf964e7bfdfa44fd8257596d0b2d13517cc37f"
+    },
+    {
+      "file": "rules-privacy-filters-14.json",
+      "license": "GPL-3.0-or-later",
+      "provenance": "The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt)",
+      "builtBy": "tools/build-filter-lists-dnr.js",
+      "modifications": "EasyPrivacy filters other than plain tracker hosts, and uBlock Privacy network filters, converted to Chrome DNR with their full scope kept. Payment, checkout, bot check and PerimeterX sensor rules are left out. Change notice added 2026-11-27.",
+      "sourceFiles": [
+        "docs/filter-lists-snapshot.txt",
+        "tools/build-filter-lists-dnr.js"
+      ],
+      "compliance": {
+        "status": "implemented",
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html",
+          "LICENSE"
+        ],
+        "issueIds": []
+      },
+      "kind": "redistributed",
+      "sha256": "65815a1eac8153ca75b1666a4c0025ea1f1876fa6a651656b7dac2daf8e14528"
     },
     {
       "file": "curated-host-scopes.json",
@@ -3325,7 +3435,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "e9b4e56ff0869948edb49e6067a1cc2ccfa6f3b46f4449b2e9a4cea9e46e54d1"
+      "sha256": "a3b38d73d1f3525826147d770eefc928a74e6382828fb0450eea381008033671"
     },
     {
       "file": "rules-badware-filters.json",
@@ -3368,7 +3478,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "86b84a2de48c0a96f511046b1d375083df2450fc1804bb2b1c58777c9defd92b"
+      "sha256": "5b690e97fe0b79e893486901d5e643cbcb3fa08276b3b16c8ca8a46748738299"
     },
     {
       "file": "psl-private.js",

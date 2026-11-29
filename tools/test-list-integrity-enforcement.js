@@ -112,7 +112,7 @@ check('a source read a new way is re-baselined on bytes, then judged normally', 
    set aside alone; tools/test-list-refusal-isolation.js runs that end to end. These pin the two halves of it. */
 check('a refused feed is set aside before it can give a domain or a baseline, and the refresh goes on', () => {
   const from = BG.indexOf('async function updateRemoteListsCore');
-  const to = BG.indexOf('async function updateRemoteLists(reason)', from);
+  const to = BG.indexOf('async function updateRemoteLists(reason, selection)', from);
   const body = BG.slice(from, to);
   assert(!/if \(rejectedSources\) \{/.test(body), 'a refusal must not end the whole refresh');
   const refused = body.indexOf('if (!result.ok) {');
@@ -129,7 +129,7 @@ check('a refused page list keeps its previous copy while the others update', () 
   assert(!/if \(rejectedSources\) \{/.test(body), 'a refusal must not end the whole page list update');
   const refused = body.indexOf('if (!result.ok) {');
   const skip = body.indexOf('continue;', refused);
-  assert(refused > 0 && skip > refused && skip < body.indexOf('touchedBuckets[bucket] = true'),
+  assert(refused > 0 && skip > refused && skip < body.indexOf('touchedBuckets[bucket] = true', refused),
     'a refused list never touches its bucket, so the merge keeps the previous copy');
   assert(/const acceptedRecords = Object\.assign\(\{\}, previousRecords\);/.test(body), 'and its last accepted record stays');
 });

@@ -24,7 +24,7 @@ const packs = Object.fromEntries(manifest.declarative_net_request.rule_resources
   .map((entry) => [entry.id, JSON.parse(fs.readFileSync(path.join(root, entry.path), 'utf8'))]));
 
 function lift(name) {
-  const start = bg.search(new RegExp('^async function ' + name + '\\(', 'm'));
+  const start = bg.search(new RegExp('^(?:async )?function ' + name + '\\(', 'm'));
   assert(start >= 0, name + ' is missing');
   let depth = 0;
   for (let i = bg.indexOf('{', start); i < bg.length; i++) {
@@ -56,7 +56,7 @@ async function check(master, resources, warnings, malware) {
   const enabled = new Set();
   const dynamic = new Map();
   const hosts = new Map();
-  const chrome = { declarativeNetRequest: {
+  const chrome = { runtime: { getURL: name => name }, declarativeNetRequest: {
     updateEnabledRulesets: async ({ enableRulesetIds, disableRulesetIds }) => {
       for (const id of disableRulesetIds) enabled.delete(id);
       for (const id of enableRulesetIds) enabled.add(id);
@@ -68,6 +68,7 @@ async function check(master, resources, warnings, malware) {
     },
   } };
   const context = { chrome, console, Map, Set, Date, Number, Object, Array, String, Promise,
+    fetch: async () => ({ ok: true, json: async () => require('../filter-source-rulesets.json') }),
     ADSHIELD_STATIC_RULESET_ID: 'adshield_easylist', SPOTIFY_MEDIA_RULESET_ID: 'spotify_media',
     TRACKERS_STATIC_RULESET_ID: 'trackers', EASYPRIVACY_STATIC_RULESET_ID: 'easyprivacy', EASYPRIVACY_GENERAL_STATIC_RULESET_ID: 'easyprivacy_general', CNAME_STATIC_RULESET_ID: 'cname_trackers',
     UBO_FILTERS_STATIC_RULESET_ID: 'ubo_filters', PRIVACY_FILTERS_STATIC_RULESET_ID: 'privacy_filters',
@@ -86,8 +87,9 @@ async function check(master, resources, warnings, malware) {
       && value.warnGrabberDomains === false && value.blockMalwareSites === false),
     removeWardenOneDynamicRules: async () => {}, applyLearnedRules() {}, applyTrackerLearnerRules() {},
   };
-  vm.runInNewContext("let __blocklistRulesetStateKey = ''; let __blocklistRulesetError = '';"
-    + ' const STATIC_RULESET_ACTIVE = Object.create(null);\n' + lift('refreshBlocklistRuleset') + '\n'
+  vm.runInNewContext("let __blocklistRulesetStateKey = ''; let __blocklistRulesetError = ''; let staticListSourcePacks;"
+    + ' const STATIC_RULESET_ACTIVE = Object.create(null);\n'
+    + ['disabledListSources', 'selectStaticListPacks', 'refreshBlocklistRuleset'].map(lift).join('\n') + '\n'
     + lift('applyGrabberFeedRules')
     + '\nthis.api = { staticRules: refreshBlocklistRuleset, feedRules: applyGrabberFeedRules };', context);
 
