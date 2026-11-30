@@ -12,7 +12,7 @@ const { installSessionIo } = require('./lib/dynamic-rule-io.js');
 
 const background = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
 const start = background.indexOf('function createReconcileDnrBatch(kind) {');
-const end = background.indexOf('\nfunction refreshExtensionState() {', start);
+const end = background.indexOf('\nfunction refreshExtensionState(', start);
 assert(start >= 0 && end > start, 'DNR batch helper exists');
 const source = background.slice(start, end);
 

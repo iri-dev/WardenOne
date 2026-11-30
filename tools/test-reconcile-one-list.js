@@ -44,7 +44,7 @@ const DYNAMIC_BANDS = { fingerprintScripts: [931500, 80], searchSponsoredAllow: 
 /* The worker's band read, with both bands in the one read they share. */
 const BAND_READ = dynamicRuleIo.prelude(BG, Object.values(DYNAMIC_BANDS));
 const ORCHESTRATOR = between('const RECONCILE_DEGRADED_KEY = ', '\nfunction searchAiCleanupActive', 'the reconciler');
-const REFRESH = balancedFrom(ORCHESTRATOR, ORCHESTRATOR.indexOf('function refreshExtensionState() {'));
+const REFRESH = balancedFrom(ORCHESTRATOR, ORCHESTRATOR.indexOf('function refreshExtensionState('));
 
 /* Include thunks receiving the batch's submit callback and the older direct calls. */
 const RUN_CALLS = [...REFRESH.matchAll(/run\('([A-Za-z]+)', (?:\((?:submitRules)?\) => )?([A-Za-z]+)\(/g)].map((m) => ({ name: m[1], fn: m[2] }));

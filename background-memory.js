@@ -77,7 +77,7 @@ try {
 async function getMemoryConfig() {
   const store = await localGet('wardenone_config');
   const cfg = (store && store.wardenone_config) || {};
-  const m = {};
+  const m = { enabled: cfg.enabled !== false };
   for (const k in MEMORY_DEFAULTS) m[k] = (cfg[k] === undefined ? MEMORY_DEFAULTS[k] : cfg[k]);
   // resolve threshold minutes
   const mode = MEMORY_MODES[m.memoryMode] ? m.memoryMode : 'balanced';
@@ -289,7 +289,7 @@ async function mapLimited(items, limit, worker) {
 async function runMemoryMaintenance(cfgArg) {
   try {
     const cfg = cfgArg || await getMemoryConfig();
-    if (!cfg.memoryShield) return { ok: false, disabled: true };
+    if (cfg.enabled === false || !cfg.memoryShield) return { ok: false, disabled: true };
     const tabs = await chrome.tabs.query({});
     const now = Date.now();
     const states = new Map();
@@ -314,7 +314,7 @@ function snapshotLiveState(snapshot, tabId) {
 async function memorySweep(reason, cfgArg, snapshot) {
   try {
     const cfg = cfgArg || await getMemoryConfig();
-    if (!cfg.memoryShield) return { ok: false, disabled: true };
+    if (cfg.enabled === false || !cfg.memoryShield) return { ok: false, disabled: true };
     const tabs = snapshot ? snapshot.tabs : await chrome.tabs.query({});
     const now = snapshot ? snapshot.now : Date.now();
     const thresholdMs = cfg._minutes * 60000;
@@ -507,7 +507,7 @@ async function reconcileMemorySweepAlarm(cfgArg) {
   let wanted = true;
   try {
     const cfg = cfgArg || await getMemoryConfig();
-    wanted = !!(cfg && cfg.memoryShield);
+    wanted = !!(cfg && cfg.enabled !== false && cfg.memoryShield);
   } catch (_) {}
   try {
     if (!wanted) {
@@ -572,7 +572,7 @@ function scheduleTabLimitCheck(windowId) {
 
 async function enforceTabLimit(windowId) {
   const cfg = await getMemoryConfig();
-  if (!cfg.tabLimitGuard) return;
+  if (cfg.enabled === false || !cfg.tabLimitGuard) return;
   const max = Math.max(2, parseInt(cfg.tabLimitMax, 10) || 0);
   if (!max) return;
   const close = !!cfg.tabLimitClose;
@@ -909,7 +909,7 @@ async function sleepIdleGroups(cfgArg, snapshot) {
     // Read groupId through chrome.tabs; no chrome.tabGroups API is used here.
     // No grouped tabs is a successful zero-result action, not an unsupported feature.
     const cfg = cfgArg || await getMemoryConfig();
-    if (!cfg.memoryShield) return { ok: false, disabled: true };
+    if (cfg.enabled === false || !cfg.memoryShield) return { ok: false, disabled: true };
     const tabs = snapshot ? snapshot.tabs : await chrome.tabs.query({});
     const now = snapshot ? snapshot.now : Date.now();
     const thresholdMs = cfg._minutes * 60000;

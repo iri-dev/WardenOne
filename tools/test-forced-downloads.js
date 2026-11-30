@@ -414,6 +414,22 @@ async function run() {
     assert.notEqual(reason({ ...save, url: 'https://moodle.example.ac.uk/other.exe', finalUrl: 'https://moodle.example.ac.uk/other.exe', filename: 'other.exe' },
       { ...context, url: pdf, pdfViewer: true }), '', 'a PDF document cannot cover a different file');
   }
+  /* Cross-origin downloads carry an origin-only referrer under strict-origin-when-cross-origin,
+     and same-origin pages with #hash strip the fragment from the referrer. */
+  {
+    const h = worker();
+    const getCtx = vm.runInContext('forcedDownloadContext', h.sandbox);
+    h.sandbox.tabsQuery = async () => [{ id: 7, url: 'https://shop.example/viewer#step2' }];
+    h.sandbox.chrome.tabs.sendMessage = (_id, _message, _options, callback) => callback({
+      ...context, url: 'https://shop.example/viewer#step2',
+    });
+    const crossOrigin = await getCtx({ ...item, id: 701, referrer: 'https://shop.example/' });
+    assert(crossOrigin && crossOrigin.host === 'shop.example', 'origin-only referrer still resolves forced download context');
+    const hashed = await getCtx({ ...item, id: 702, referrer: 'https://shop.example/viewer' });
+    assert(hashed && hashed.host === 'shop.example', 'fragment-stripped referrer still resolves forced download context');
+    const otherPath = await getCtx({ ...item, id: 703, referrer: 'https://shop.example/other' });
+    assert.equal(otherPath, null, 'a different path on the same origin does not match');
+  }
   console.log('[ok] forced download intent, page interception, independent switches, review continuation and source boundaries');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

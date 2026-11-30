@@ -139,7 +139,8 @@ var WO_CLEANER = (() => {
       if (!await activeTabMatchesOrigin(target)) throw Error('Open the selected website first.');
       if (Object.keys(selected).some(key => selected[key] && !definitions[key].site)) throw Error('This category can only be cleaned across the browser.');
       const targetHost = new URL(target).hostname;
-      if (config.protectedOrigins.some(site => site === target || (selected.cookies && regDomainBg(new URL(site).hostname) === regDomainBg(targetHost)))) throw Error('This website is protected. Remove its protection before cleaning it.');
+      const regHost = typeof registrableDomainBg === 'function' ? registrableDomainBg : regDomainBg;
+      if (config.protectedOrigins.some(site => site === target || (selected.cookies && regHost(new URL(site).hostname) === regHost(targetHost)))) throw Error('This website is protected. Remove its protection before cleaning it.');
     }
     const warnings = [];
     if (selected.cookies) warnings.push('Cookie deletion may sign you out. Site cookie deletion affects the whole registered domain, including sibling subdomains.');

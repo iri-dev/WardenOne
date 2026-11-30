@@ -1350,7 +1350,9 @@ function allowlistCurrent() {
     const note = $('note');
     if (idx >= 0) {
       // already allowlisted -> remove (re-enable protection here)
+      const prevUntil = config.allowlistUntil && config.allowlistUntil[host];
       config.allowlist.splice(idx, 1);
+      if (config.allowlistUntil && prevUntil) delete config.allowlistUntil[host];
       persistConfig((adopted) => {
         if (adopted.length) repaintExternalConfigKeys(adopted);
         setNote(note, [
@@ -1362,6 +1364,7 @@ function allowlistCurrent() {
       }, (err) => {
         setNote(note, [{ t: 'Could not save allowlist change: ' + (err.message || String(err)) }]);
         config.allowlist.push(host);
+        if (prevUntil) { config.allowlistUntil = config.allowlistUntil || {}; config.allowlistUntil[host] = prevUntil; }
         updateAllowlistBtn();
       });
     } else {
@@ -1709,8 +1712,8 @@ function renderCustomLists(lists) {
     const toggle = mk(l.enabled === false ? 'Turn on' : 'Turn off', (b) => {
       chrome.runtime.sendMessage({ kind: 'custom-list-toggle', id: l.id, enabled: l.enabled === false }, (res) => {
         void chrome.runtime.lastError;
-        if (res && !res.ok) { b.disabled = false; b.textContent = l.enabled === false ? 'Turn on' : 'Turn off'; }
-        renderCustomLists(res && res.lists);
+        if (res && Array.isArray(res.lists)) { renderCustomLists(res.lists); return; }
+        b.disabled = false; b.textContent = l.enabled === false ? 'Turn on' : 'Turn off';
       });
     });
     if (l.insecure) { toggle.disabled = true; toggle.title = 'Move this list to an https:// address first.'; }
@@ -1718,13 +1721,15 @@ function renderCustomLists(lists) {
       b.textContent = 'Updating...';
       chrome.runtime.sendMessage({ kind: 'custom-list-update', id: l.id }, (res) => {
         void chrome.runtime.lastError;
-        renderCustomLists(res && res.lists);
+        if (res && Array.isArray(res.lists)) { renderCustomLists(res.lists); return; }
+        b.disabled = false; b.textContent = 'Update';
       });
     });
-    mk('Remove', () => {
+    mk('Remove', (b) => {
       chrome.runtime.sendMessage({ kind: 'custom-list-remove', id: l.id }, (res) => {
         void chrome.runtime.lastError;
-        renderCustomLists(res && res.lists);
+        if (res && Array.isArray(res.lists)) { renderCustomLists(res.lists); return; }
+        b.disabled = false;
       });
     });
     row.appendChild(left);
@@ -2003,6 +2008,7 @@ function pauseSite(minutes) {
     if (!host) return;
     prunePausedSites();
     config.allowlistUntil = config.allowlistUntil || {};
+    const prevUntil = config.allowlistUntil[host];
     config.allowlistUntil[host] = Date.now() + Math.max(1, Number(minutes) || 0) * 60000;
     const note = $('note');
     persistConfig((adopted) => {
@@ -2013,7 +2019,8 @@ function pauseSite(minutes) {
       ]);
       paintSiteControls();
     }, (err) => {
-      delete config.allowlistUntil[host];
+      if (prevUntil) config.allowlistUntil[host] = prevUntil;
+      else delete config.allowlistUntil[host];
       setNote(note, [{ t: 'Could not pause this site: ' + (err.message || String(err)) }]);
       paintSiteControls();
     });
@@ -3102,9 +3109,7 @@ $('update-now').addEventListener('click', () => {
 
   const slowTimer = setTimeout(() => {
     if (settled) return;
-    settled = true;
-    resetButton();
-    updEl.textContent = 'Update is taking longer than expected. Try again in a moment.';
+    renderListMeta();
   }, 70000);
 
   chrome.runtime.sendMessage({ kind: 'force-list-update' }, (result) => {
@@ -3135,7 +3140,9 @@ $('update-now').addEventListener('click', () => {
       const auxTotal = Number(auxCounts.adultDomainsExtra || 0) + Number(auxCounts.grabberDomainsExtra || 0) + Number(auxCounts.trustedPaymentHostsExtra || 0);
       if (auxTotal) updEl.appendChild(document.createTextNode(' - page lists +' + fmtCount(auxTotal)));
     } else if (result && result.skipped) {
-      updEl.textContent = 'Auto-update is off. Turn it on to fetch remote lists.';
+      updEl.textContent = result.error === 'WardenOne is disabled'
+        ? 'WardenOne is paused, so nothing was fetched.'
+        : (result.error || 'Update skipped.');
     } else if (meta?.updated) {
       updEl.textContent = 'Kept existing blocklist (' + listStatusText(meta).replace(/^Blocking/, 'blocking') + ').';
     } else {
@@ -3148,7 +3155,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   // Adopt changes from other surfaces while this popup remains open.
   if (area === 'local' && changes.wardenone_config) adoptExternalConfigChange(changes.wardenone_config.newValue);
   if (area === 'local' && changes.wardenone_config) { renderTrackerLearner(); renderTrackerProposals(); }
-  if (area === 'local' && (changes.wardenone_list_meta || changes.wardenone_aux_list_meta || changes.wardenone_adshield_cosmetic_publishers || changes.wardenone_download_threat_meta)) renderListMeta();
+  if (area === 'local' && (changes.wardenone_list_meta || changes.wardenone_aux_list_meta || changes.wardenone_adshield_cosmetic_publishers
+      || changes.wardenone_download_threat_meta || changes.wardenone_manual_list_update)) renderListMeta();
   if (area === 'local' && (changes.wardenone_config || changes.wardenone_history || changes.wardenone_list_meta || changes.wardenone_aux_list_meta || changes.wardenone_adshield_cosmetic_publishers || changes.wardenone_ext_alerts || changes.wardenone_startup_report)) renderProtectionHealth();
   if (area === 'local' && (changes.wardenone_ext_alerts || changes.wardenone_ext_reviews
       || changes.wardenone_ext_reputation_custom)) loadExtensionAlerts();
@@ -4970,7 +4978,7 @@ function reconcileForgetHistoryPermission() {
     if (!answer.ok) erase.disabled = false;
   });
   if (eraseSite) eraseSite.addEventListener('click', () => {
-    currentHost(async (host) => {
+    activeTabHost(async (host) => {
       if (!host) { result.textContent = 'Open a website to erase its WardenOne records.'; return; }
       eraseSite.disabled = true;
       result.textContent = 'Inspecting this site’s records…';
@@ -5400,11 +5408,25 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
           const sleep = document.createElement('button');
           sleep.className = 'btn'; sleep.style.cssText = 'padding:4px 8px;font-size:10px;';
           sleep.textContent = 'Sleep';
-          sleep.addEventListener('click', () => { sleep.disabled = true; chrome.runtime.sendMessage({ kind: 'memory-sleep-tab', tabId: z.id }, () => { void chrome.runtime.lastError; row.style.opacity = '0.4'; sleep.textContent = 'Slept'; }); });
+          sleep.addEventListener('click', () => {
+            sleep.disabled = true;
+            chrome.runtime.sendMessage({ kind: 'memory-sleep-tab', tabId: z.id }, (res) => {
+              const failed = !!chrome.runtime.lastError || !res || !res.ok;
+              if (failed) { sleep.disabled = false; return; }
+              row.style.opacity = '0.4'; sleep.textContent = 'Slept';
+            });
+          });
           const close = document.createElement('button');
           close.className = 'btn'; close.style.cssText = 'padding:4px 8px;font-size:10px;border:1px solid var(--wo-popup-soft-danger-line);color:var(--wo-popup-soft-danger);';
           close.textContent = 'Close';
-          close.addEventListener('click', () => { close.disabled = true; chrome.runtime.sendMessage({ kind: 'memory-close-tab', tabId: z.id }, () => { void chrome.runtime.lastError; row.style.opacity = '0.4'; close.textContent = 'Closed'; }); });
+          close.addEventListener('click', () => {
+            close.disabled = true;
+            chrome.runtime.sendMessage({ kind: 'memory-close-tab', tabId: z.id }, (res) => {
+              const failed = !!chrome.runtime.lastError || !res || !res.ok;
+              if (failed) { close.disabled = false; return; }
+              row.style.opacity = '0.4'; close.textContent = 'Closed';
+            });
+          });
           btns.appendChild(sleep); btns.appendChild(close);
           row.appendChild(btns);
         }

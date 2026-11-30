@@ -363,7 +363,7 @@ function testCoverage() {
     /__scriptShieldRuleUpdate/.test(BACKGROUND));
 
   // The refresh key: claimed by generation, committed only on success.
-  const refresh = BACKGROUND.slice(BACKGROUND.indexOf('function refreshExtensionState()'),
+  const refresh = BACKGROUND.slice(BACKGROUND.indexOf('function refreshExtensionState('),
     BACKGROUND.indexOf('let __refreshExtensionStateTimer'));
   check('the refresh claims a generation instead of the key',
     /const generation = \+\+__refreshExtensionStateGeneration;/.test(refresh));
@@ -375,9 +375,108 @@ function testCoverage() {
   // a resolved false counts as a failure too, and the failed run records what failed (MV3-01).
   check('a failed refresh leaves the key alone so it is retried',
     /r\.status === 'rejected' \|\| r\.value === false/.test(refresh)
-      && /if \(failed\.length\) \{[\s\S]*noteReconcileDegraded\(failed, stateKey\);[\s\S]*return;/.test(refresh));
+      && /if \(failed\.length\) \{[\s\S]*noteReconcileDegraded\(failed, stateKey\);[\s\S]*return failed;/.test(refresh));
   check('the key is not committed anywhere before the work',
     (refresh.match(/__refreshExtensionStateLastKey = stateKey/g) || []).length === 1);
+}
+
+async function testBulkListSources() {
+  const urls = ['https://a.example/list', 'https://b.example/list'];
+  const cfg = { disabledListSources: [urls[0]], adShield: true };
+  let pending = {};
+  let calls = [];
+  let unavailable = true;
+  const box = {
+    expectedRemoteListSources: () => new Set(urls),
+    disabledListSources: (config) => config.disabledListSources,
+    localGetStrict: async () => ({ wardenone_config: cfg, wardenone_list_source_status: pending }),
+    localSet: async (changes) => { pending = changes.wardenone_list_source_status; },
+    updateStoredConfig: async (update) => Object.assign(cfg, update(cfg)),
+    refreshBlocklistRuleset: async () => true,
+    updateRemoteLists: async (_reason, selection) => {
+      calls.push(selection);
+      return unavailable ? { ok: false, error: 'offline' } : { ok: true };
+    },
+    OPENPHISH_FEED_URL: urls[0], PHISHING_URL_FEED_URL: urls[1], REMOTE_LIST_URL: urls[0],
+    REMOTE_LISTS: urls, MALWARE_LISTS: [], TOKEN_AND_SCAM_LISTS: [], TRACKER_LISTS: [],
+    ADSHIELD_NET_LISTS: [], ADSHIELD_COSMETIC_LISTS: [], SUPPLEMENTAL_SOURCE_URLS: [], DOWNLOAD_THREAT_LIST_URLS: [],
+  };
+  const change = vm.runInNewContext(lift('let __remoteListUpdateInFlight = null;', 'async function updateRemoteListsCore(')
+    + '\nchangeListSource;', box);
+  check('bulk list changes require a boolean direction', !(await change({ all: true, enabled: 'false' })).ok && !calls.length);
+  check('bulk off changes source preferences and keeps the protection enabled',
+    !(await change({ all: true, enabled: false })).ok && cfg.adShield && cfg.disabledListSources.length === 2
+    && calls.length === 1 && pending.pending.length === 1 && pending.pending[0] === urls[1]);
+  unavailable = false;
+  check('a failed bulk change can be retried', (await change({ retry: true })).ok && pending.pending.length === 0);
+  check('bulk on restores every source in one update',
+    (await change({ all: true, enabled: true })).ok && cfg.disabledListSources.length === 0
+    && calls.length === 3 && calls[2].enabled.length === 2);
+}
+
+async function testRepairReconcile() {
+  const inFlight = deferred();
+  let attempts = 0;
+  const box = {
+    __refreshExtensionStateWork: inFlight.promise,
+    __refreshExtensionStateLastKey: 'cached',
+    __reconcileComponentKeys: new Map([['privacyHeaders', 'cached']]),
+    refreshExtensionState: async (updateOpenTabs) => {
+      attempts++;
+      return updateOpenTabs === false && box.__refreshExtensionStateLastKey === '' && !box.__reconcileComponentKeys.size
+        ? ['privacyHeaders'] : [];
+    },
+  };
+  const repair = vm.runInNewContext(lift('async function repairProtectionSettings()', 'let __refreshExtensionStateTimer')
+    + '\nrepairProtectionSettings;', box);
+  const result = repair();
+  await settle();
+  check('Repair waits for the current protection update', attempts === 0);
+  inFlight.resolve();
+  check('Repair bypasses cached results and reports a browser failure',
+    (await result).join() === 'privacyHeaders' && attempts === 1);
+}
+
+async function testManualListUpdate() {
+  const source = lift("const MANUAL_LIST_UPDATE_KEY =", 'async function changeListSource(');
+  const gate = deferred();
+  const state = {};
+  let alarm = false;
+  let runs = 0;
+  const load = (update) => vm.runInNewContext(source + '\ncontinueManualListUpdate;', {
+    localGetStrict: async () => state,
+    localSet: async (changes) => Object.assign(state, changes),
+    chrome: { alarms: {
+      create: async () => { alarm = true; },
+      clear: async () => { alarm = false; },
+    } },
+    updateRemoteLists: async () => { runs++; return update(); },
+  });
+  const start = load(() => gate.promise);
+  const first = start(true);
+  await settle();
+  const key = 'wardenone_manual_list_update';
+  check('manual refresh is recorded before fetches and owns a recovery alarm',
+    state[key].running && state[key].attempts === 1 && alarm && runs === 1);
+  const reopened = start(true);
+  check('a reopened popup joins the existing manual refresh', runs === 1);
+  const recovered = load(async () => ({ ok: true }));
+  check('a fresh worker can finish the update without the popup',
+    (await recovered()).ok && state[key].ok && !state[key].running && runs === 2 && !alarm);
+  gate.resolve({ ok: true });
+  await first;
+  check('the joined request gets the same successful result', (await reopened).ok && runs === 2);
+  state[key] = { running: true, attempts: 3 };
+  check('repeated worker interruptions stop after the bounded retries',
+    !(await recovered()).ok && !state[key].running && runs === 2 && !alarm);
+  const idleAlarm = recovered();
+  const clicked = recovered(true);
+  await idleAlarm;
+  check('an idle alarm cannot swallow a concurrent manual request', (await clicked).ok && runs === 3);
+  const skipped = load(async () => ({ ok: false, skipped: true, error: 'WardenOne is disabled' }));
+  const skippedRes = await skipped(true);
+  check('a skipped manual refresh records skipped so it does not leave a failed notice',
+    skippedRes.skipped && !state[key].running && state[key].skipped === true && !alarm);
 }
 
 /* MV3-07: the wrappers are installed when evaluation reaches SERIALIZED_STATE_APPLIERS.forEach, so
@@ -401,6 +500,9 @@ async function main() {
   await testCosmeticCache();
   await testSerializer();
   await testWrapping();
+  await testBulkListSources();
+  await testRepairReconcile();
+  await testManualListUpdate();
   testCoverage();
   testBootOrder();
 

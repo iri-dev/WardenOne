@@ -159,6 +159,8 @@ function run(options) {
     conversationHost: !!opts.conversationHost,
     /* Likewise, false unless a test asks for a search engine's results page. */
     searchResultsHost: !!opts.searchResultsHost,
+    /* Likewise, false unless a test asks for a trusted video/media platform. */
+    trustedMediaHost: !!opts.trustedMediaHost,
     /* The engine's own host reducer, declared above the slice. */
     regDomain: (h) => String(h || '').replace(/^www\./, '').toLowerCase(),
     URL,
@@ -266,6 +268,28 @@ async function check(name, fn) {
       assert.strictEqual(runtime.activities().length, 0, 'reported a tutorial: ' + page + ' ' + JSON.stringify(runtime.activities()));
       assert.strictEqual(runtime.body.children.length, 0, 'raised a panel over a tutorial: ' + page);
     }
+  });
+  await check('warnings against pasting into a terminal or console are not reported as ClickFix', () => {
+    for (const body of [
+      'Never Paste These Into Your Terminal (I Did)',
+      'Do not paste commands into a terminal or the Run dialog.',
+      "Don't paste unknown scripts into your terminal",
+      'Why you should never paste into PowerShell',
+    ]) {
+      const runtime = run({ page: 'https://blog.example/security', body });
+      assert.strictEqual(runtime.activities().length, 0, 'reported a warning against pasting: ' + body);
+      assert.strictEqual(runtime.body.children.length, 0, 'raised a panel over a warning: ' + body);
+    }
+    const bypass = run({ page: 'https://evil.example/lure', body: cmd('Never fail verification!\nPress ', WIN_RUN(), PASTE_STEP) });
+    assert(bypass.activities().some((entry) => entry.type === 'warned_clickfix_instruction'),
+      'negation on an earlier clause must not hide a real ClickFix step');
+  });
+  await check('trusted video feeds skip text-only ClickFix heuristics while keeping clipboard protection', async () => {
+    const body = cmd('Paste this into your terminal to fix Linux\n', FAKE_VERIFY_FLOW());
+    const media = run({ page: 'https://www.youtube.com/', body, trustedMediaHost: true });
+    assert.strictEqual(media.activities().length, 0, 'raised ClickFix on a trusted media feed');
+    assert.strictEqual(media.body.children.length, 0, 'raised a ClickFix panel on YouTube');
+    await assert.rejects(media.navigator.clipboard.writeText(ENCODED_PS()), /Blocked by WardenOne/);
   });
   await check('the same steps with a paste in them are still the lure', () => {
     const lures = [

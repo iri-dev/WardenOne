@@ -2932,10 +2932,12 @@
     if (style?.getAttribute('data-wo-eyeshield-mode') === mode) return;
     const p = paletteFor(mode);
     if (!style) {
+      const parent = document.head || document.documentElement;
+      if (!parent) return;
       style = document.createElement('style');
       style.id = THEME_ID;
       style.setAttribute('data-wo-eyeshield', '1');
-      (document.head || document.documentElement).appendChild(style);
+      parent.appendChild(style);
     }
     style.setAttribute('data-wo-eyeshield-mode', mode);
     /* Feed and TUX controls use different palettes. Leave media overlay tokens to the player. */
@@ -2983,6 +2985,7 @@
       removePreload();
       applyTikTokTheme(enabled ? mode : 'off');
       if (enabled && brightness < 100) ensureScrim(brightness); else removeScrim();
+      if (enabled) applyAdjustFilter(); else removeAdjustFilter();
       return;
     }
 

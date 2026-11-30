@@ -230,6 +230,19 @@ function forcedDownloadSettingApplies(cfg, host) {
   }
   return true;
 }
+function forcedDownloadReferrerMatches(sourceUrl, referrer) {
+  if (!referrer) return true;
+  try {
+    const source = new URL(sourceUrl);
+    const ref = new URL(referrer);
+    if (source.origin !== ref.origin) return false;
+    const noHash = source.origin + source.pathname + source.search;
+    return referrer === source.href || referrer === noHash || (ref.pathname === '/' && !ref.search && !ref.hash);
+  } catch (_) {
+    return sourceUrl === referrer;
+  }
+}
+
 async function forcedDownloadContext(item) {
   if (!item || item.byExtensionId || !chrome.tabs || !chrome.tabs.sendMessage) return null;
   let owner = FORCED_DOWNLOAD_REQUESTS.get(item.url) || FORCED_DOWNLOAD_REQUESTS.get(item.finalUrl);
@@ -239,7 +252,7 @@ async function forcedDownloadContext(item) {
   if (!item.referrer && (!owner || !/^https?:/i.test(owner.initiator))) return null;
   if (!owner) {
     const tabs = await tabsQuery({});
-    const matches = tabs.filter(tab => tab.url === item.referrer);
+    const matches = tabs.filter(tab => tab.url && forcedDownloadReferrerMatches(tab.url, item.referrer));
     if (matches.length !== 1) return null;
     owner = { tabId: matches[0].id, frameId: 0 };
   }
@@ -254,7 +267,7 @@ async function forcedDownloadContext(item) {
           if (chrome.runtime.lastError || !response || response.ok !== true || response.enabled !== true) return done(null);
           try {
             const source = new URL(response.url);
-            if (!/^https?:$/.test(source.protocol) || (item.referrer && response.url !== item.referrer)
+            if (!/^https?:$/.test(source.protocol) || (item.referrer && !forcedDownloadReferrerMatches(response.url, item.referrer))
               || (!item.referrer && source.origin !== owner.initiator)) return done(null);
             const started = Date.parse(item.startTime || '') || Date.now();
             if (!Number.isFinite(response.startedAt) || response.startedAt > started + 100 || Date.now() - started > 60000) return done(null);
@@ -373,7 +386,7 @@ function noteFlaggedDownloadPage(pageUrl, type) {
   const kind = flaggedPageKind(type);
   if (!kind) return false;
   let host = '';
-  try { host = regDomainBg(new URL(String(pageUrl || '')).hostname); } catch (_) { return false; }
+  try { host = (typeof registrableDomainBg === 'function' ? registrableDomainBg : regDomainBg)(new URL(String(pageUrl || '')).hostname); } catch (_) { return false; }
   if (!host) return false;
   FLAGGED_DOWNLOAD_PAGES.delete(host);
   FLAGGED_DOWNLOAD_PAGES.set(host, { kind, at: Date.now() });
@@ -387,7 +400,7 @@ function flaggedDownloadPage(item) {
   let found = '';
   for (const raw of [item.referrer, item.url, item.finalUrl]) {
     let host = '';
-    try { host = regDomainBg(new URL(/^blob:https?:/i.test(String(raw || '')) ? String(raw).slice(5) : String(raw || '')).hostname); } catch (_) { continue; }
+    try { host = (typeof registrableDomainBg === 'function' ? registrableDomainBg : regDomainBg)(new URL(/^blob:https?:/i.test(String(raw || '')) ? String(raw).slice(5) : String(raw || '')).hostname); } catch (_) { continue; }
     const entry = host && FLAGGED_DOWNLOAD_PAGES.get(host);
     if (!entry) continue;
     if (now - entry.at > FLAGGED_PAGE_TTL_MS) { FLAGGED_DOWNLOAD_PAGES.delete(host); continue; }
@@ -441,7 +454,7 @@ function downloadHostBlocklisted(urls) {
   for (const raw of urls) {
     try {
       const host = new URL(/^blob:https?:/i.test(raw) ? raw.slice(5) : raw).hostname;
-      const rd = regDomainBg(host);
+      const rd = (typeof registrableDomainBg === 'function' ? registrableDomainBg : regDomainBg)(host);
       if (rd && (BLOCKED_DOMAINS.has(rd) || BLOCKED_DOMAINS.has(host))) return true;
     } catch (_) {}
   }
@@ -745,7 +758,8 @@ function downloadTrustTarget(host) {
   const h = String(host || '');
   if (!h) return '';
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return h;
-  const rd = regDomainBg(h);
+  const regHost = typeof registrableDomainBg === 'function' ? registrableDomainBg : regDomainBg;
+  const rd = regHost(h);
   if (!rd) return '';
   return SHARED_HOSTING_SUFFIXES.has(rd) ? h : siteIdentity(h);
 }
@@ -2331,7 +2345,7 @@ function scoreDownload(finalUrl, referrer, filename, mime, trustedSites, chromeD
     const raw = finalUrl || referrer || '';
     host = new URL(/^blob:https?:/i.test(raw) ? raw.slice(5) : raw).hostname;
   } catch (_) {}
-  const rd = regDomainBg(host);
+  const rd = (typeof registrableDomainBg === 'function' ? registrableDomainBg : regDomainBg)(host);
   const name = (filename || '').split(/[\\/]/).pop() || '';
   const isDangerous = DANGEROUS_EXT.test(name);
   const isArchive = ARCHIVE_EXT.test(name);
@@ -2871,7 +2885,10 @@ async function enrichDownloadWithExternalReputation(rep, url, cfg) {
       rep.reasons.unshift('WhoisXML Threat Intelligence returned an IoC warning');
     }
   });
-  rep.externalReputation = results.map((result) => {
+  const priorReputation = Array.isArray(rep.externalReputation)
+    ? rep.externalReputation.filter((entry) => entry && !results.some((r) => r && r.provider === entry.provider))
+    : [];
+  rep.externalReputation = priorReputation.concat(results.map((result) => {
     if (result.provider === 'VirusTotal') {
       return {
         provider: result.provider,
@@ -2960,7 +2977,7 @@ async function enrichDownloadWithExternalReputation(rep, url, cfg) {
       error: result.error || '',
       threats: result.threats || [],
     };
-  });
+  }));
   if (rep.externalReputation.length) rep.externalSummary = externalSummary(rep.externalReputation);
   return applyDownloadMeta(rep);
 }
@@ -3054,6 +3071,7 @@ async function runDownloadGuardScan(id, hint, reason) {
       return;
     }
     if (pending && pending.cleanupPending) {
+      EARLY_PAUSED.delete(key);
       applyDownloadRemovalResult(pending, await hardRemoveDownload(item.id));
       await recordAutomaticDownloadRemoval(pending);
       await openDownloadReview(pending);
@@ -3150,6 +3168,11 @@ async function runDownloadGuardScan(id, hint, reason) {
       at: Date.now(),
     });
   } finally {
+    if (EARLY_PAUSED.has(key)) {
+      EARLY_PAUSED.delete(key);
+      const dlId = Number(key);
+      if (Number.isInteger(dlId) && dlId >= 0) Promise.resolve(downloadApiCall('resume', dlId)).catch(() => {});
+    }
     delete DOWNLOAD_SCANNING[key];
     AWAITING_FIRST_SCAN.delete(key);
   }

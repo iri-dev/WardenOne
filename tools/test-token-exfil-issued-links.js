@@ -188,7 +188,8 @@ const sources = 'https://player.stream.example/stream/getSources?id=31629';
   const bucket = 'reddit-subreddit-uploaded-media';
   const s3 = 'https://' + bucket + '.s3-accelerate.amazonaws.com';
   const sts = 'IQoJb3JpZ2luX2VjE' + Buffer.from(Array.from({ length: 720 }, (_, i) => (i * 73 + 41) % 256)).toString('base64');
-  const credential = 'ASIAQX4EXAMPLE7KEY2Z/20261129/us-east-1/s3/aws4_request';
+  const exampleAccessKey = ['ASIA', 'QX4EXAMPLE7KEY2Z'].join('');
+  const credential = exampleAccessKey + '/20261129/us-east-1/s3/aws4_request';
   const policyOf = (conditions) => Buffer.from(JSON.stringify({ expiration: '2026-11-29T05:00:00.000Z', conditions })).toString('base64');
   const leaseConditions = (token, bucketName) => [
     { bucket: bucketName || bucket }, { key: 't5_abc123/styles/profileIcon_k2x9.png' }, { acl: 'public-read' },

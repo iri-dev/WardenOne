@@ -2514,6 +2514,10 @@
     bridgeConfigReady = true;
     bridgeSyncGoogleCleanupCss();
     const clean = Object.assign({}, raw);
+    if (bridgeConfig.frameCookieIsolation !== undefined
+      && !Object.prototype.hasOwnProperty.call(clean, 'frameCookieIsolation')) {
+      clean.frameCookieIsolation = bridgeConfig.frameCookieIsolation;
+    }
     // Provider API keys must never reach the MAIN world, where any page script can
     // read them. Strip by pattern rather than by name: a hand-written delete list
     // silently leaks the day someone adds an eighth provider. Anything ending in
@@ -3864,7 +3868,7 @@
         } catch (_) {}
       };
       const laOffer = () => {
-        if (laShown || !loginAgeGuardOn() || !laVisiblePassword()) return;
+        if (laShown || (typeof bridgeSilentModeOn === 'function' && bridgeSilentModeOn()) || !loginAgeGuardOn() || !laVisiblePassword()) return;
         try {
           const offer = woOwnedOverlay('wo-login-age-check');
           const root = offer.root();

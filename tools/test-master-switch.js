@@ -43,9 +43,9 @@ const BAND_CONSTS = ['DYNAMIC_RULE_BASE', 'MAX_DYNAMIC', 'OPTION_RULE_BASE', 'OP
   'REDIRECT_RULE_BASE', 'REDIRECT_RULES_BUDGET', 'CSP_RULE_BASE', 'CSP_RULES_BUDGET',
   'FIREWALL_RULES_BUDGET', 'FIREWALL_SESSION_RULES_BUDGET', 'USER_BLOCKLIST_RULES_BUDGET', 'NEVER_BLOCK_ALLOW_RULE_BASE', 'NEVER_BLOCK_ALLOW_MAX',
   'SCRIPT_SHIELD_RULE_BASE', 'SCRIPT_SHIELD_RULE_MAX', 'FINGERPRINT_SCRIPT_RULE_BASE', 'FINGERPRINT_SCRIPT_RULE_MAX',
-  'GOOGLE_SEARCH_ALLOW_RULE_BASE', 'GOOGLE_SEARCH_ALLOW_RULE_MAX', 'LEARNED_RULE_BASE', 'LEARNED_MAX', 'GRABBER_FEED_RULE_BASE', 'GRABBER_FEED_MAX', 'GRABBER_NAV_RULE_ID', 'GRABBER_MALWARE_NAV_RULE_ID',
+  'GOOGLE_SEARCH_ALLOW_RULE_BASE', 'GOOGLE_SEARCH_ALLOW_RULE_MAX', 'LEARNED_RULE_BASE', 'LEARNED_MAX', 'GRABBER_FEED_RULE_BASE', 'GRABBER_FEED_MAX', 'MINER_FEED_RULE_BASE', 'MINER_FEED_MAX', 'GRABBER_NAV_RULE_ID', 'GRABBER_MALWARE_NAV_RULE_ID',
   'TRACKER_RULE_BASE', 'TRACKER_RULE_MAX', 'USER_RULE_BASE', 'USER_RULE_MAX', 'USER_BLOCKLIST_RULE_BASE', 'FIREWALL_RULE_BASE', 'FIREWALL_RULE_MAX',
-  'FIREWALL_SESSION_RULE_BASE', 'FIREWALL_SESSION_RULE_MAX', 'TRACKING_REDIRECT_RULE_BASE', 'TRACKING_REDIRECT_RULES_BUDGET',
+  'FIREWALL_SESSION_RULE_BASE', 'FIREWALL_SESSION_RULE_MAX', 'HTTPS_UPGRADE_DYNAMIC_RULE_ID', 'LINK_CLEAN_RULE_BASE', 'LINK_CLEAN_RULES_BUDGET', 'TRACKING_REDIRECT_RULE_BASE', 'TRACKING_REDIRECT_RULES_BUDGET',
   'IP_PROGRAM_RULE_BASE', 'IP_PROGRAM_RULES_BUDGET'].map(constLine).join('\n');
 
 function rig(options) {
@@ -150,7 +150,7 @@ const BANDS = { 'CNAME tracker rules': [730000, 300], 'Tracking redirect skippin
 
   /* ---- 6. the switch moving reaches the appliers ----------------------------------- */
   {
-    const orchestrator = BG.slice(BG.indexOf('function refreshExtensionState()'), BG.indexOf('\n}\n', BG.indexOf('function refreshExtensionState()')));
+    const orchestrator = BG.slice(BG.indexOf('function refreshExtensionState('), BG.indexOf('\n}\n', BG.indexOf('function refreshExtensionState(')));
     check('refreshExtensionState runs the three bands as named steps',
       /run\('userFilters', \(\) => userFilterBandStep\(\)\);/.test(orchestrator) && /run\('firewall', \(\) => firewallBandStep\(\)\);/.test(orchestrator) && /run\('userBlocklist', \(\) => userBlocklistBandStep\(\)\);/.test(orchestrator));
     check('only when the switch has moved or on the first reconcile', /if \(__userBandsAppliedFor !== on\) \{/.test(orchestrator) && /__userBandsAppliedFor = on;/.test(orchestrator));

@@ -678,6 +678,9 @@ test('content requests carry player mode through to background cosmetic computat
 });
 
 test('cosmetic replies contain only custom filters in ordinary, player and allowlisted modes', async () => {
+  const selectorHelper = sourceBetween(BACKGROUND,
+    'function userCosmeticSelectors(',
+    '\nasync function userFilterBundle()');
   const handler = sourceBetween(BACKGROUND,
     "if (msg && msg.kind === 'adshield-cosmetic' && msg.hostname)",
     '\n  // ---- Check an extension before installing it ----');
@@ -696,9 +699,9 @@ test('cosmetic replies contain only custom filters in ordinary, player and allow
           'example.com': ['.subscribed-filter'], 'other.example': ['.unrelated'],
         } }),
       };
-      vm.runInNewContext('(function(){' + handler + '})()', sandbox);
+      vm.runInNewContext(selectorHelper + '\n(function(){' + handler + '})()', sandbox);
     });
-    assert.deepEqual(Array.from(answer.userSelectors), ['.own-filter', '.subscribed-filter'], JSON.stringify(options));
+    assert.deepEqual(Array.from(answer.userSelectors), ['.subscribed-filter', '.own-filter'], JSON.stringify(options));
     assert.equal(reads, 0, 'the engine reply must not load a second copy of hand-hidden rules');
   }
 });

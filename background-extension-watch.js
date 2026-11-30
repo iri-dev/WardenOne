@@ -522,7 +522,9 @@ async function refreshExtensionAttentionBadge() {
     const store = await localGet([EXT_ALERTS_KEY, 'wardenone_startup_report']);
     const alerts = Array.isArray(store && store[EXT_ALERTS_KEY]) ? store[EXT_ALERTS_KEY] : [];
     const unread = alerts.some(shouldNotifyExtensionEvent);
-    const report = store && store.wardenone_startup_report;
+    const report = typeof startupReportGet === 'function'
+      ? await startupReportGet().catch(() => null)
+      : (store && store.wardenone_startup_report);
     const startupCount = (report && Array.isArray(report.tabs) ? report.tabs.length : 0)
       + (report && Array.isArray(report.extensions) ? report.extensions.length : 0);
     const text = unread ? '!' : (startupCount ? String(startupCount > 9 ? '9+' : startupCount) : '');
@@ -599,7 +601,9 @@ async function reconcileExtensionChangesNow(trigger, options) {
     }
 
     const nextBaseline = { schema: EXT_WATCH_SCHEMA, capturedAt: now, extensions: current };
-    const status = extensionWatchStatus({ enabled, watchedCount: Object.keys(current).length, trigger: String(trigger || 'scan') });
+    const status = enabled
+      ? extensionWatchStatus({ enabled: true, watchedCount: Object.keys(current).length, trigger: String(trigger || 'scan') })
+      : extensionWatchStatus({ enabled: false, state: 'disabled', watchedCount: 0, trigger: String(trigger || 'scan') });
     if (!hasStoredBaseline || forceBaseline) {
       await localSet({ [EXT_BASELINE_KEY]: nextBaseline, [EXT_WATCH_STATUS_KEY]: status });
       return [];

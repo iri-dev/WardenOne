@@ -81,8 +81,12 @@ function loadNetworkParsers(realMedia = false) {
 
 function loadRedirectPolicy() {
   const sandbox = {
-    isLoginCompatibilityUrl: (url) => String(url).includes('auth.example'),
     URL,
+    REDIRECT_CHAINS: {},
+    REDIRECT_CHAIN_MAX_HOPS: 12,
+    chainAbuseTld: () => false,
+    BLOCKED_DOMAINS: new Set(['relay.example']),
+    rememberRecentRedirectChain() {},
     SECURITY_DOMAINS: new Set(['malware.example', 'evil.tracker.example', 'unsafe.yelp.co.uk']),
     registrableDomainBg: host => host.split('.').slice(host.endsWith('.co.uk') ? -3 : -2).join('.'),
   };
@@ -91,8 +95,10 @@ function loadRedirectPolicy() {
   installEngineAmbient(sandbox);
   vm.runInContext(
     fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8') + '\n'
+      + sourceBetween('function isLoginCompatibilityUrl(', 'function isMainWorldRepairExcludedUrl(')
+      + sourceBetween('function resetRedirectChain(', 'function redirectChainContainsKnownAuth(')
       + sourceBetween('function redirectChainContainsKnownAuth', '\nasync function evaluateRedirectChain')
-      + '\nthis.__api = { redirectChainContainsKnownAuth, redirectChainShouldInterrupt };',
+      + '\nthis.__api = { resetRedirectChain, noteRedirectHop, redirectChainContainsKnownAuth, redirectChainShouldInterrupt, chains: REDIRECT_CHAINS };',
     sandbox,
   );
   return sandbox.__api;
@@ -512,11 +518,32 @@ test('redirect length alone is log-only and known auth chains are never interrup
   assert.strictEqual(redirectChainShouldInterrupt({ abuseTld: true, hops: [] }, 'https://evil.example/'), true);
   assert.strictEqual(
     redirectChainShouldInterrupt(
-      { blocklisted: true, hops: [{ to: 'https://auth.example/saml/callback' }] },
+      { blocklisted: true, hops: [{ to: 'https://appleid.apple.com/auth/authorize' }] },
       'https://portal.example/',
     ),
     false,
   );
+});
+
+test('a known identity provider remains recognised at the start of a redirect chain', () => {
+  const { resetRedirectChain, noteRedirectHop, redirectChainShouldInterrupt, chains } = loadRedirectPolicy();
+  for (const [i, origin, auth] of [
+    [1, 'https://accounts.google.com/o/oauth2/v2/auth', true],
+    [2, 'https://appleid.apple.com/auth/authorize', true],
+    [3, 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize', true],
+    [4, 'https://ordinary.example/start', false],
+  ]) {
+    const relay = 'https://relay.example/forward';
+    const end = 'https://portal.example/callback';
+    for (const hadStartEvent of [true, false]) {
+      const tabId = i * 2 + Number(hadStartEvent);
+      if (hadStartEvent) resetRedirectChain(tabId, origin);
+      noteRedirectHop({ tabId, frameId: 0, url: origin, redirectUrl: relay });
+      noteRedirectHop({ tabId, frameId: 0, url: relay, redirectUrl: end });
+      assert.equal(redirectChainShouldInterrupt(chains[tabId], end), !auth);
+      assert.ok(!JSON.stringify(chains[tabId]).includes(origin), 'the provider URL is not stored');
+    }
+  }
 });
 
 test('same-site tracker redirects preserve the page while security and cross-site hops still interrupt', () => {

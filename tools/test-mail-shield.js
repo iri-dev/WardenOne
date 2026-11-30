@@ -288,7 +288,7 @@ check('existing top and matching iframe receive injection without unrelated fram
   check('enabling catches up already-open matching frames as well',
     injected.length === 1 && injected[0].target.frameIds.join(',') === '0,4');
   check('the startup/settings reconciliation list actually invokes Mail Shield',
-    /run\('mailShield', \(\) => reconcileMailShieldInjection\(cfg\)\)/.test(BG));
+    /run\('mailShield', \(\) => reconcileMailShieldInjection\(cfg, updateOpenTabs\)\)/.test(BG));
 
   await workerBox.reconcileMailShieldInjection({ enabled: true, mailTrackingShield: true });
   check('an existing registration is refreshed rather than duplicated',

@@ -1812,6 +1812,27 @@ for (const hostname of ['uk.pinterest.com', 'www.patreon.com']) {
 }
 
 // T24: an auth-labelled staged popup remains the real handle when the SDK navigates it
+for (const [label, provider, expected] of [
+  ['Continue with Google', '', true],
+  ['Continuar con Apple', '', true],
+  ['', 'apple', true],
+  ['Se connecter avec Microsoft', '', true],
+  ['Google でログイン', '', true],
+  ['Continue', '', false],
+  ['Download', 'apple', false],
+  ['', 'unknown', false],
+  ['Get rewards with Google', '', false],
+]) {
+  const t = build();
+  t.userClick(makeEl({ tag: 'button', text: label, attrs: { 'aria-label': label, 'data-provider': provider } }), 50, 50);
+  const popup = t.open('about:blank');
+  check('staged sign in recognises the pressed control: ' + (label || provider),
+    (popup?.__nativeWindow === true) === expected, t.state.opened);
+  t.open('about:blank');
+  check('staged sign in keeps the one popup limit: ' + (label || provider),
+    t.state.opened.length === Number(expected), t.state.opened);
+}
+
 {
   const t = build();
   const a = makeEl({ tag: 'a', href: 'https://gamedrive.org/game', attrs: { href: 'https://gamedrive.org/game' }, text: 'Sign in with GameDrive' });

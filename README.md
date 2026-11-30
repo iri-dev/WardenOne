@@ -91,7 +91,7 @@ protecting you, even after a restart, until you turn Developer mode back on.
 **On an Android phone?** Some phone browsers, such as Aerium, can install a packed extension file.
 [WardenOne-phone.crx](https://github.com/iri-dev/WardenOne/releases/latest/download/WardenOne-phone.crx)
 is packed for them. On browsers with enough rule capacity, the phone build gives My Rules and Custom
-Lists 2,750 blocking rule slots to share and reserves fewer slots for downloaded URL filters.
+Lists 2,875 blocking rule slots to share and reserves fewer slots for downloaded URL filters.
 Load unpacked can't run WardenOne in Aerium, because Aerium can't save WardenOne's block lists into
 a folder on your phone. Please still treat the phone build as an experiment.
 

@@ -31,8 +31,8 @@ const fail = (message) => { throw new CrxError(message); };
 
 function phoneBackground(source) {
   for (const [name, standard, phone] of [
-    ['USER_RULES_BUDGET', 500, 2750],
-    ['OPTION_RULES_BUDGET', 20000, 19129],
+    ['USER_RULES_BUDGET', 500, 2875],
+    ['OPTION_RULES_BUDGET', 20000, 19004],
   ]) {
     const declaration = new RegExp('^const ' + name + ' = (\\d+);(?=\\r?$)', 'gm');
     const matches = [...source.matchAll(declaration)];
