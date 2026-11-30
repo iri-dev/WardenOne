@@ -267,7 +267,7 @@ function render(review) {
   byId('file').textContent = review.file || '(unknown file)';
   byId('source').textContent = review.source || '(unknown source)';
   byId('mime').textContent = review.mime || 'Unknown';
-  if (!review.mime) byId('mime-row').style.display = 'none';
+  byId('mime-row').style.display = review.mime ? 'grid' : 'none';
   const scannerRow = byId('scanner-row');
   const scannerValue = byId('scanner');
   const scannerText = formatChromeDanger(review.chromeDanger);

@@ -11,7 +11,7 @@ const vm = require('vm');
 const root = path.resolve(__dirname, '..');
 const bg = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
-const reconcileStart = bg.indexOf('function refreshExtensionState()');
+const reconcileStart = bg.indexOf('function refreshExtensionState(');
 const stateKeyStart = bg.indexOf('const stateKey = [', reconcileStart);
 const stateKeyEnd = bg.indexOf("].join('|')", stateKeyStart);
 assert(reconcileStart >= 0 && stateKeyStart > reconcileStart && stateKeyEnd > stateKeyStart);

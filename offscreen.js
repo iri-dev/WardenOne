@@ -100,8 +100,11 @@ async function playTone(sound, volume) {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || message.target !== 'wardenone-offscreen') return false;
+  /* Firefox runs the worker as its generated background page, which is not a packaged file: no packaged
+     file may start with an underscore. */
+  const firefoxWorker = chrome.runtime.getURL('') + '_generated_background_page.html';
   if (!sender || sender.id !== chrome.runtime.id || sender.tab
-      || sender.url !== chrome.runtime.getURL('background.js')) return false;
+      || (sender.url !== chrome.runtime.getURL('background.js') && sender.url !== firefoxWorker)) return false;
   if (message.type === 'copy-clean-link') {
     const text = message.text;
     if (typeof text !== 'string' || text.length > 65536 || !/^https?:\/\//i.test(text)) {

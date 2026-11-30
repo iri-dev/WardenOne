@@ -22,6 +22,7 @@ function onboardingFeatureGroups(data) {
     'Blocklist (auto-updating)': ['Threat blocklists and cryptomining', 'lists'],
     Interface: ['Page notices, badges and Element Zapper', 'look'],
     'Privacy cleaner': ['Extension and permission monitoring', 'security'],
+    'Security Centre': ['Extension and permission monitoring', 'security'],
   };
   const seen = new Set();
   const defaults = Object.assign({}, data.defaults, ...data.carried.map((extra) => extra.defaults || {}));
@@ -38,7 +39,7 @@ function onboardingFeatureGroups(data) {
       id: row.key, keys: [row.key], name: row.name, desc: row.desc || descriptions[row.key],
       tag: manual.has(row.key) ? 'On demand' + (typeof defaults[row.key] === 'boolean' ? '; default: ' + (defaults[row.key] ? 'on' : 'off') : '') : typeof defaults[row.key] === 'boolean'
         ? 'Default: ' + (defaults[row.key] ? 'on' : 'off') : 'Choose a mode',
-      links: [['Find in Settings', 'settings.html#page=' + page + '&inspect=' + encodeURIComponent(row.key)]],
+      links: [['Find in Settings', row.key === 'js-site' ? 'settings.html#page=' + page : 'settings.html#page=' + page + '&inspect=' + encodeURIComponent(row.key)]],
     }));
     return { id: 'controls-' + index, title, intro: 'Each item links to its controls and explanation in Settings.', items };
   });

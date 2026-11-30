@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- ClickFix warnings no longer fire on warnings against pasting (such as "Never Paste These Into Your Terminal") or on video feed titles on YouTube and other trusted video sites. Clipboard protection stays active there.
+
+- Turning WardenOne off now also stops Memory Shield, Tab Limit, Forget Me, and dynamic cryptominer, HTTPS, and link cleaning rules. Toggling Download Guard, Social Widget Guard, Lift cookie walls, Mail Shield, or the scriptlet engine now takes effect right away without waiting for a restart.
+
+- Forced Download Protection now works across different origins and on pages with hash links. Download Guard keeps URLhaus payload matches alongside other lookups and resumes paused downloads if a scan hits an error.
+
+- I fixed several bugs across the popup, Settings, and page guards: clearing saved records for the current site from the popup works again, Site Firewall captures live traffic when opened from Settings or Onboarding, the extension checker shows harmful matches, Command Palette text is readable in dark mode, custom list controls no longer freeze or clear on error, and Mail Shield, consent cleanup, search markers, insecure login warnings, keyboard clicks, and third party frame cookie isolation all respect your toggles and site pauses.
+
+- Custom lists now share the hiding rule allowance. A large list could previously fill it before another list's rules reached the page. Your own rules still come first, and rules for the current site apply ahead of generic rules.
+
+- I fixed sign in buttons that open a blank window before sending you to Google, Apple, or another provider. WardenOne also remembers when a redirect starts at a known sign in provider.
+
+- Manual blocklist updates keep going in the background when you close the popup or switch tabs. If the browser interrupts the update, WardenOne can pick it up again.
+
+- I added buttons to turn the built in list sources on or off together. Custom Lists now shows your shared limit. I raised it from 2,750 to 2,875 on phone browsers with enough room, so the five lists reported in issue #6 can fit together.
+
+- Verify & repair now retries applying your protection settings and tells you which ones still need attention.
+
 - I added a switch for each list under Settings → Blocklists & filters → Sources. Turning a source off removes its downloaded and bundled rules. Rules still supplied by another list stay in use.
 
 - I fixed a filter conflict where a downloaded list could block a specific file even though a bundled list explicitly allowed it outside the sites named in its matching block.

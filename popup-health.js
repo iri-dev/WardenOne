@@ -384,7 +384,8 @@ function renderListPublishers(...groups) {
   return counts;
 }
 function renderListMeta() {
-  chrome.storage.local.get(['wardenone_list_meta', 'wardenone_aux_list_meta', 'wardenone_adshield_cosmetic_publishers', 'wardenone_download_threat_meta'], (x) => {
+  chrome.storage.local.get(['wardenone_list_meta', 'wardenone_aux_list_meta', 'wardenone_adshield_cosmetic_publishers',
+    'wardenone_download_threat_meta', 'wardenone_manual_list_update'], (x) => {
     const meta = x && x.wardenone_list_meta;
     const auxMeta = x && x.wardenone_aux_list_meta;
     const downloadCounts = (x && x.wardenone_download_threat_meta && x.wardenone_download_threat_meta.counts) || {};
@@ -453,6 +454,19 @@ function renderListMeta() {
       updEl.textContent = 'Auto-update runs daily - tap to fetch more';
       updEl.style.color = '';
       renderListPublishers(auxMeta && auxMeta.publisherSources, x && x.wardenone_adshield_cosmetic_publishers);
+    }
+    const update = x?.wardenone_manual_list_update;
+    const button = $('update-now');
+    if (button) {
+      button.disabled = update?.running === true;
+      button.textContent = button.disabled ? 'Updating…' : 'Update now';
+    }
+    if (update?.running) {
+      updEl.textContent = 'Updating in the background. You can close this popup.';
+      updEl.style.color = '';
+    } else if (update?.ok === false && update.skipped !== true && update.finishedAt > (Number(meta?.updated) || 0)) {
+      updEl.textContent = 'The last manual update did not finish. Your existing lists are still saved.';
+      updEl.style.color = '';
     }
   });
 }

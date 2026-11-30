@@ -82,7 +82,7 @@
     + '.foot{padding:8px 14px;border-top:1px solid rgba(176,106,212,.16);font-size:11.5px;color:#8a75a0;'
     + 'display:flex;justify-content:space-between;gap:12px}'
     + '@media (prefers-color-scheme:dark){.box{background:#221a2c;color:#efe4f7;border-color:rgba(176,106,212,.34)}'
-    + 'input{color:#efe4f7}.hint,.foot,.none{color:#b9a6c9}}';
+    + '.q{color:#efe4f7}.q.empty,.hint,.foot,.none{color:#b9a6c9}}';
   root.appendChild(style);
 
   const scrim = document.createElement('div');

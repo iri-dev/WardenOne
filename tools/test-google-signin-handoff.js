@@ -51,9 +51,10 @@ function makeWorker(frames) {
         getFrame: async ({ tabId, frameId }) => {
           const url = frames.get(tabId + ':' + frameId);
           if (url === 'throw') throw new Error('No frame');
+          if (url && typeof url === 'object') return url;
           return url ? { url, frameId, parentFrameId: frameId ? 0 : -1 } : null;
         },
-        onCreatedNavigationTarget: on('created'), onCommitted: on('committed'),
+        onCreatedNavigationTarget: on('created'), onBeforeNavigate: on('before'), onCommitted: on('committed'),
       },
       tabs: { onRemoved: on('removed') },
     },
@@ -63,7 +64,7 @@ function makeWorker(frames) {
     { filename: 'network-policy.js' });
   vm.runInContext(BG.slice(matcherStart, matcherEnd) + '\n' + BG.slice(start, end)
     + '\nthis.api = { GOOGLE_SIGNIN_HANDOFF_RULE_BASE, GOOGLE_SIGNIN_HANDOFF_PRIORITY, googleSignInRelayOrigin,'
-    + ' allowGoogleSignInHandoff, clearGoogleSignInHandoff, frameCookieRuleMatches };',
+    + ' allowGoogleSignInHandoff, clearGoogleSignInHandoff, frameCookieRuleMatches, openGoogleSignInTarget, continueGoogleSignInTarget, googleSignInStaged };',
   sandbox, { filename: 'background.js:google-signin-handoff' });
   return { api: sandbox.api, state, listeners };
 }
@@ -111,6 +112,9 @@ const rules = state => [...state.values()];
   const { api, state, listeners } = makeWorker(frames);
 
   check('the relay window names its opener origin', api.googleSignInRelayOrigin(relayPopup()) === 'https://www.sololearn.com');
+  check('a second callback or opener parameter cannot authorize the relay',
+    !api.googleSignInRelayOrigin(relayPopup() + '&redirect_uri=https://example.org')
+    && !api.googleSignInRelayOrigin(relayPopup() + '&ss_domain=https://example.org'));
   check('the v2 endpoint is the same flow', api.googleSignInRelayOrigin(relayPopup({ __base: 'https://accounts.google.com/o/oauth2/v2/auth' }))
     === 'https://www.sololearn.com');
   check('a relay to a local port keeps the port', api.googleSignInRelayOrigin(relayPopup({ redirect_uri: 'storagerelay://https/localhost:3000?id=auth1',
@@ -230,6 +234,42 @@ const rules = state => [...state.values()];
   listeners.removed[0](7);
   for (let i = 0; i < 20 && state.size; i++) await new Promise(r => setTimeout(r, 5));
   check('the closed tab listener clears it', state.size === 0);
+
+  const stagedNav = (url, tabId = 99, frameId = 0) => ({ tabId, frameId, url });
+  await api.openGoogleSignInTarget(created('about:blank'));
+  await api.continueGoogleSignInTarget(stagedNav(relayPopup(), 98));
+  await api.continueGoogleSignInTarget(stagedNav(relayPopup(), 99, 4));
+  check('another tab or subframe does not finish a staged sign in', state.size === 0);
+  await api.continueGoogleSignInTarget(stagedNav('about:blank'));
+  check('the staged window can finish through its first Google navigation',
+    await api.continueGoogleSignInTarget(stagedNav(relayPopup())) && state.size === 1);
+  await api.clearGoogleSignInHandoff(7);
+  await api.openGoogleSignInTarget(created(''));
+  check('an empty-URL staged window can also finish through its first Google navigation',
+    await api.continueGoogleSignInTarget(stagedNav(relayPopup())) && state.size === 1);
+  await api.clearGoogleSignInHandoff();
+
+  await api.openGoogleSignInTarget(created('about:blank'));
+  await api.continueGoogleSignInTarget(stagedNav('https://example.org/'));
+  await api.continueGoogleSignInTarget(stagedNav(relayPopup()));
+  check('an unrelated first navigation uses up the staged window', state.size === 0);
+  frames.set('7:0', { url: PAGE, documentId: 'original' });
+  await api.openGoogleSignInTarget(created('about:blank'));
+  frames.set('7:0', { url: PAGE, documentId: 'replacement' });
+  await api.continueGoogleSignInTarget(stagedNav(relayPopup()));
+  check('a replacement opener document cannot finish the staged handoff', state.size === 0);
+  await api.openGoogleSignInTarget(created('about:blank'));
+  api.googleSignInStaged.get(99).expires = 0;
+  await api.continueGoogleSignInTarget(stagedNav(relayPopup()));
+  check('an expired staged window cannot grant cookies', state.size === 0);
+  await api.openGoogleSignInTarget(created('about:blank', 7, 3));
+  await api.continueGoogleSignInTarget(stagedNav(relayPopup()));
+  check('an unrelated advert frame cannot grant a staged relay', state.size === 0);
+  for (let tabId = 200; tabId < 240; tabId++) {
+    await api.openGoogleSignInTarget({ ...created('about:blank'), tabId });
+  }
+  check('staged opener records stay bounded', api.googleSignInStaged.size === 32);
+  check('the staged flow listens to the browser navigation event', (listeners.before || []).length === 1);
 
   /* The log names the band and counts it as letting requests through. */
   check('the activity log names the band', /\[GOOGLE_SIGNIN_HANDOFF_RULE_BASE, 'Google sign in you started'\]/.test(BG));

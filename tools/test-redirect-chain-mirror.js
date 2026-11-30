@@ -49,6 +49,7 @@ function region(src, a, b, what) {
 const LIFTED = [
   region(BG, 'function sessionArea() {', '\nfunction resetRedirectChain(', 'the session mirror and the recent-chain window'),
   grabFn(BG, 'chainFakeInstallLander'),
+  grabFn(BG, 'isLoginCompatibilityUrl'),
   grabFn(BG, 'noteRedirectHop'),
   grabFn(DL, 'downloadRedirectContext'),
 ].join('\n');

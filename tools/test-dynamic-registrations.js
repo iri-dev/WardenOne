@@ -156,7 +156,7 @@ check('no DNR rule refuses the Twitch ad service',
 {
   // Scoped to refreshExtensionState. refreshBlocklistRuleset has an early-out key of its own,
   // earlier in the file, and reading that one instead would make this check pass on the wrong text.
-  const fnStart = background.indexOf('function refreshExtensionState()');
+  const fnStart = background.indexOf('function refreshExtensionState(');
   const keyStart = background.indexOf('const stateKey = [', fnStart);
   const keyEnd = background.indexOf("].join('|')", keyStart);
   check('the extension-state key is still findable',

@@ -375,12 +375,19 @@
     rescanTimer = woTimeout(function () { rescanTimer = 0; scan(); }, RESCAN_DEBOUNCE_MS);
   }
 
+  var scanObserver = null;
+  function stop() {
+    if (rescanTimer) { clearTimeout(rescanTimer); rescanTimer = 0; }
+    if (scanObserver) { try { scanObserver.disconnect(); } catch (_) {} scanObserver = null; }
+    try { window.removeEventListener('popstate', scheduleScan); } catch (_) {}
+  }
+
   function start() {
     scan();
     /* Results arrive late and change on "more results"/instant updates. */
     try {
-      var obs = woObserver(scheduleScan);
-      obs.observe(document.documentElement, { childList: true, subtree: true });
+      scanObserver = woObserver(scheduleScan);
+      scanObserver.observe(document.documentElement, { childList: true, subtree: true });
     } catch (_) {}
     try { woOn(window, 'popstate', scheduleScan); } catch (_) {}
   }
@@ -444,6 +451,7 @@
     var cfg = response.overrides && typeof response.overrides === 'object' ? response.overrides : {};
     var off = cfg.enabled === false || allowlisted(cfg);
     if (doWarn && (off || cfg.warnSearchResults === false)) { doWarn = false; clearMarks(); }
+    if (!doWarn && (off || cfg.flagSearchJunk !== true)) stop();
     if (off || cfg.flagSearchJunk !== true) return;
     doJunk = true;
     /* Read the packaged scraper seed from the worker’s config reply; it is not web-accessible.

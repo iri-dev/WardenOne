@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "recordedAt": "2026-09-30",
-  "reviewedAt": "2026-11-27",
+  "reviewedAt": "2026-11-30",
   "baseline": {
     "stagedZipBytes": 2112829,
     "unpackedBytes": 9997741,
@@ -18,6 +18,6 @@
     "manifestScriptEntries": 21,
     "manifestScriptFiles": 19,
     "manifestScriptBytes": 1930000,
-    "workerSourceBytes": 1760000
+    "workerSourceBytes": 1764000
   }
 }

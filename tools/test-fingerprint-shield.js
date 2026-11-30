@@ -217,7 +217,7 @@ const painted = (g, w = 40, h = 10) => {
      2.3 s until the settings pass registered them again (restart lab, 2026-11-19). */
   const wrapAt = BG.indexOf('SERIALIZED_STATE_APPLIERS.forEach'), primeAt = BG.indexOf("localGet('wardenone_config').then((res) => {\n  if (__privacyEraseInProgress || !res || res.unreadable) return;\n  return reconcileFingerprintEarlyInjection(res.wardenone_config || {});");
   check('the worker restores the early registration at startup, through the serialized queue', wrapAt > 0 && primeAt > wrapAt);
-  const stateKey = BG.slice(BG.indexOf('function refreshExtensionState()'), BG.indexOf("].join('|');", BG.indexOf('function refreshExtensionState()')));
+  const stateKey = BG.slice(BG.indexOf('function refreshExtensionState('), BG.indexOf("].join('|');", BG.indexOf('function refreshExtensionState(')));
   check('turning the shield off reaches the settings pass', /cfg\.fingerprintShield !== false \? 1 : 0,/.test(stateKey));
   const start = BG.indexOf("const FINGERPRINT_OFF_SCRIPT_ID = 'wo-fingerprint-early-off';"), stop = BG.indexOf('async function reconcileFingerprintEarlyInjection(');
   const ctx2 = { Object, Set, URL, activeAllowlist: cfg => cfg.allowlist || [], normalizeAllowlistHost: h => String(h).toLowerCase(),

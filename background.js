@@ -1902,7 +1902,8 @@ function resetRedirectChain(tabId, startUrl) {
   let host = '';
   try { host = new URL(String(startUrl || '')).hostname; } catch (_) {}
   const dom = registrableDomainBg(host) || host;
-  REDIRECT_CHAINS[tabId] = { hops: [], domains: dom ? [dom] : [], startedAt: Date.now(), flagged: false };
+  REDIRECT_CHAINS[tabId] = { hops: [], domains: dom ? [dom] : [], startedAt: Date.now(), flagged: false,
+    startsWithKnownAuth: isLoginCompatibilityUrl(startUrl) };
 }
 // Mirrors fakeInstallLander() in anti-redirect.js. The in-page copy only ever sees
 // navigations the page itself drives; a server-side 30x chain reaches neither it
@@ -1919,6 +1920,7 @@ function chainFakeInstallLander(rawUrl) {
 function noteRedirectHop(details) {
   if (!details || details.frameId !== 0 || details.tabId == null || details.tabId < 0) return;
   const chain = REDIRECT_CHAINS[details.tabId] || (REDIRECT_CHAINS[details.tabId] = { hops: [], domains: [], startedAt: Date.now(), flagged: false });
+  if (!chain.hops.length && isLoginCompatibilityUrl(details.url)) chain.startsWithKnownAuth = true;
   if (chain.hops.length >= REDIRECT_CHAIN_MAX_HOPS) { chain.flagged = true; chain.maxed = true; return; }
   let toHost = '';
   try { toHost = new URL(String(details.redirectUrl || '')).hostname; } catch (_) {}
@@ -1941,6 +1943,7 @@ function noteRedirectHop(details) {
 }
 
 function redirectChainContainsKnownAuth(chain, finalUrl) {
+  if (chain?.startsWithKnownAuth === true) return true;
   const urls = [String(finalUrl || '')];
   for (const hop of (chain && Array.isArray(chain.hops) ? chain.hops : [])) {
     if (hop && hop.to) urls.push(String(hop.to));
@@ -3368,6 +3371,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 chrome.runtime.onStartup?.addListener(() => {
   clearRebindQuarantine();
   scheduleUpdates();
+  continueManualListUpdate().catch(() => {});
   pruneStorageIfNeeded('startup').catch(() => {});
   pruneHistoryStore('startup').catch(() => {});
   updateRemoteListsWithRetry('startup');
@@ -5712,8 +5716,11 @@ chrome.webRequest.onBeforeRequest.addListener((details) => {
 
 async function grabberNavigationStatus(sender) {
   const tabId = sender && sender.tab && sender.tab.id;
-  /* DNR warning pages report the stable origin even when getURL returns a session URL. */
-  const warningUrl = 'chrome-extension://' + chrome.runtime.id + '/ip-logger-warning.html';
+  /* DNR warning pages report the stable origin even when getURL returns a session URL. Firefox has no session
+     URL; its moz-extension:// host is already private to the profile. */
+  const ownWarningUrl = chrome.runtime.getURL('ip-logger-warning.html');
+  const warningUrl = ownWarningUrl.startsWith('moz-extension://') ? ownWarningUrl
+    : 'chrome-extension://' + chrome.runtime.id + '/ip-logger-warning.html';
   if (tabId == null || sender.url !== warningUrl || sender.frameId !== 0) {
     return { status: 'observed_unconfirmed' };
   }
@@ -5792,10 +5799,10 @@ async function masterSwitchOn() {
 const USER_RULE_BASE = 750000;
 const USER_RULE_MAX = USER_RULES_BUDGET;
 const STANDARD_USER_RULE_LIMIT = 500;
-// An older phone browser can still use the standard limit. The larger ID range remains available for cleanup.
-const USER_RULE_LIMIT = USER_RULE_MAX > STANDARD_USER_RULE_LIMIT
-  && !(globalThis.chrome?.declarativeNetRequest?.MAX_NUMBER_OF_DYNAMIC_RULES >= TOTAL_DYNAMIC_BUDGET + DNR_MIN_RULE_HEADROOM)
-  ? STANDARD_USER_RULE_LIMIT : USER_RULE_MAX;
+const USER_RULE_LIMIT = USER_RULE_MAX <= STANDARD_USER_RULE_LIMIT ? USER_RULE_MAX
+  : Math.min(USER_RULE_MAX, Math.max(STANDARD_USER_RULE_LIMIT,
+    (globalThis.chrome?.declarativeNetRequest?.MAX_NUMBER_OF_DYNAMIC_RULES || 0)
+      - (TOTAL_DYNAMIC_BUDGET - OPTION_RULES_BUDGET - USER_RULE_MAX) - DNR_MIN_RULE_HEADROOM));
 const USER_RULES_KEY = 'wardenone_user_rules';
 const CUSTOM_LISTS_KEY = 'wardenone_custom_lists';
 const CUSTOM_LIST_MAX = 20;          // subscriptions
@@ -5884,6 +5891,8 @@ function parseUserFilterText(text, startId, policy) {
   const network = [];
   const cosmeticByDomain = {};
   const genericCosmetic = [];
+  const cosmeticSources = [];
+  let sourceIndex = 0;
   const errors = [];
   const overflowLines = [];
   let id = Number(startId) || USER_RULE_BASE;
@@ -5900,6 +5909,11 @@ function parseUserFilterText(text, startId, policy) {
     }
     if (parsed.kind === 'cosmetic') {
       cosmetic++;
+      const ends = policy?.cosmeticSourceEnds;
+      while (ends && sourceIndex < ends.length - 1 && i >= ends[sourceIndex]) sourceIndex++;
+      const source = cosmeticSources[sourceIndex] ||= { generic: [], specific: Object.create(null) };
+      if (!parsed.domains.length) source.generic.push(parsed.selector);
+      else for (const domain of parsed.domains) (source.specific[domain] ||= []).push(parsed.selector);
       if (!parsed.domains.length) genericCosmetic.push(parsed.selector);
       else for (const d of parsed.domains) (cosmeticByDomain[d] = cosmeticByDomain[d] || []).push(parsed.selector);
       continue;
@@ -5918,7 +5932,7 @@ function parseUserFilterText(text, startId, policy) {
       condition: Object.assign({ urlFilter: parsed.pattern }, parsed.exception ? { requestDomains: [parsed.exceptionHost] } : {}),
     });
   }
-  return { network, cosmeticByDomain, genericCosmetic, errors, cosmetic, skipped, overflow, overflowLines, count: network.length + cosmetic, nextId: id };
+  return { network, cosmeticByDomain, genericCosmetic, cosmeticSources, errors, cosmetic, skipped, overflow, overflowLines, count: network.length + cosmetic, nextId: id };
 }
 
 /* Allocate the network band to user text first, then enabled subscriptions in stored order. Report each source's admitted
@@ -5987,12 +6001,56 @@ let __userFilterCache = null;
 function userFilterBundleFor(own, lists, untrustedRules = []) {
   let text = String(own || '');
   const policy = { ownLineCount: text.split(/\r?\n/).length, untrustedRules: new Set(untrustedRules) };
+  policy.cosmeticSourceEnds = [policy.ownLineCount];
   for (const l of (lists || [])) {
     if (!l || l.enabled === false || typeof l.text !== 'string') continue;
     if (!customListTransportOk(l)) continue;   // an http:// list is off until it moves (H20)
     text += '\n' + l.text;
+    policy.cosmeticSourceEnds.push(policy.cosmeticSourceEnds.at(-1) + l.text.split(/\r?\n/).length);
   }
   return parseUserFilterText(text, USER_RULE_BASE, policy);
+}
+function userCosmeticSelectors(bundle, host, limit = 5000) {
+  const sources = bundle.cosmeticSources || [{ generic: bundle.genericCosmetic, specific: bundle.cosmeticByDomain }];
+  const matchingFor = (source) => {
+    const out = [];
+    if (!host || !source?.specific) return out;
+    for (const [domain, selectors] of Object.entries(source.specific)) {
+      if (host === domain || host.endsWith('.' + domain)) {
+        for (const selector of selectors) out.push(selector);
+      }
+    }
+    return out;
+  };
+  const selected = new Set();
+  const addAll = (list) => {
+    for (const selector of list || []) {
+      if (selected.size >= limit) return;
+      selected.add(selector);
+    }
+  };
+  const addRoundRobin = (lists) => {
+    const positions = lists.map(() => 0);
+    let remaining = true;
+    while (remaining && selected.size < limit) {
+      remaining = false;
+      for (let i = 0; i < lists.length && selected.size < limit; i++) {
+        const list = lists[i];
+        while (positions[i] < list.length && selected.has(list[positions[i]])) positions[i]++;
+        if (positions[i] >= list.length) continue;
+        selected.add(list[positions[i]++]);
+        remaining = true;
+      }
+    }
+  };
+  addAll(matchingFor(sources[0]));
+  addAll(sources[0]?.generic);
+  if (sources.length > 1 && selected.size < limit) {
+    const subs = sources.slice(1);
+    addRoundRobin(subs.map(matchingFor));
+    addRoundRobin(subs.map((source) => source?.generic || []));
+  }
+  return Array.from(selected);
 }
 async function userFilterBundle() {
   if (__userFilterCache) return __userFilterCache;
@@ -6051,7 +6109,15 @@ async function commitUserFilters(candidate) {
     const writes = {};
     if (candidate.storeOwn) writes[USER_RULES_KEY] = { text: candidate.own, untrustedRules, updatedAt: Date.now() };
     if (candidate.storeLists) writes[CUSTOM_LISTS_KEY] = candidate.lists;
-    if (Object.keys(writes).length) await localSet(writes);
+    if (Object.keys(writes).length) {
+      try {
+        await localSet(writes);
+      } catch (e) {
+        if (!/quota/i.test(String((e && e.message) || e))) throw e;
+        await pruneStorageIfNeeded('custom-lists-quota');
+        await localSet(writes);
+      }
+    }
   } catch (e) {
     return { ok: false, error: 'The rules are in effect now but could not be saved, so they will not survive a restart: ' + String((e && e.message) || e).slice(0, 160), bundle };
   }
@@ -13526,6 +13592,7 @@ const RECONCILE_COMPONENT_LABELS = {
   config: 'settings could not be read',
   reconcile: 'the protection check itself failed before it could run',
   privacyHeaders: 'privacy signal headers',
+  fingerprintEarly: 'early fingerprint protection',
   headerShield: 'Header Shield',
   thirdPartyCookies: 'third-party cookie blocking',
   trackerCookies: 'tracker cookie stripping',
@@ -13543,6 +13610,7 @@ const RECONCILE_COMPONENT_LABELS = {
   consentReject: 'consent auto-reject injection',
   consentWall: 'consent wall removal injection',
   antiAdblockShield: 'Anti-Adblock Shield injection',
+  youtubeArm: 'YouTube script registration',
   mailShield: 'Mail Shield injection',
   minerDetect: 'cryptominer detector injection',
   searchJunk: 'search junk detector injection',
@@ -13622,6 +13690,7 @@ async function retryDegradedReconcileOnWake() {
 let __refreshExtensionStateLastKey = '';
 let __refreshExtensionStateGeneration = 0;
 let __refreshExtensionStateInFlightKey = '';
+let __refreshExtensionStateWork = null;
 let __refreshExtensionStateQueued = false;
 let __privacyEraseInProgress = false;
 const __reconcileComponentKeys = new Map();
@@ -13700,16 +13769,16 @@ function createReconcileDnrBatch(kind) {
   };
   return api;
 }
-function refreshExtensionState() {
+function refreshExtensionState(updateOpenTabs = true) {
   if (__privacyEraseInProgress) return;
   try {
-    localGet('wardenone_config').then(async (res) => {
+    return localGet('wardenone_config').then(async (res) => {
       if (res && res.unreadable) {
         // A read that failed is not a config. Building the key from {} would turn every
         // default-off protection off and every default-on one on, apply that, and certify it.
         // Chrome keeps whatever it has; the marker makes sure this is tried again.
-        noteReconcileDegraded(['config'], '');
-        return;
+        await noteReconcileDegraded(['config'], '');
+        return ['config'];
       }
       const cfg = (res && res.wardenone_config) || {};
       const on = cfg.enabled !== false;
@@ -13775,147 +13844,187 @@ function refreshExtensionState() {
         cfg.warnSearchResults !== false ? 1 : 0,
         cfg.safeSearch === true ? 1 : 0,
         cfg.googleWebResultsOnly === true ? 1 : 0,
+        cfg.downloadReputation !== false ? 1 : 0,
+        cfg.socialWidgetGuard !== false ? 1 : 0,
+        cfg.removeConsentWalls === true ? 1 : 0,
+        cfg.mailTrackingShield !== false ? 1 : 0,
+        cfg.scriptletEngine !== false ? 1 : 0,
       ].join('|');
       if (__refreshExtensionStateInFlightKey) {
         if (stateKey !== __refreshExtensionStateInFlightKey) __refreshExtensionStateQueued = true;
-        return;
+        return __refreshExtensionStateWork;
       }
-      if (stateKey === __refreshExtensionStateLastKey) return;
+      if (stateKey === __refreshExtensionStateLastKey) return [];
       __refreshExtensionStateInFlightKey = stateKey;
-      // Commit the applied-state key only after successful work and only for the newest generation.
-      // Superseded or failed refreshes must remain eligible for retry.
-      const generation = ++__refreshExtensionStateGeneration;
-      // Record intent before any owner reads or writes Chrome's rule state.
-      await markReconcilePending();
-      const applied = [];
-      const names = [];
-      // Dynamic bands are read through getDynamicRulesInBand, which every applier on this wake
-      // shares; one full snapshot here was every dynamic rule (~22,000), built on the browser's
-      // UI thread, on the first settings change of each worker life.
-      let sessionRulesSnapshot = null;
-      const sharedSessionRules = () => (sessionRulesSnapshot ||= chrome.declarativeNetRequest.getSessionRules());
-      const dynamicBatch = createReconcileDnrBatch('dynamic');
-      const sessionBatch = createReconcileDnrBatch('session');
-      // BUG-08: run each named applier as a thunk and treat false as failure. Synchronous errors must not prevent other
-      // components from reconciling.
-      const run = (name, apply, stableKey, batch) => {
-        names.push(name);
-        if (stableKey !== undefined && __reconcileComponentKeys.get(name) === stableKey) {
-          applied.push(Promise.resolve(true));
-          return;
-        }
-        let result;
-        try { result = batch ? batch.collect(apply) : apply(); } catch (_) { result = false; }
-        applied.push(Promise.resolve(result).then((value) => {
-          if (stableKey !== undefined) {
-            if (value === false) __reconcileComponentKeys.delete(name);
-            else __reconcileComponentKeys.set(name, stableKey);
-          }
-          return value;
-        }, (error) => {
-          __reconcileComponentKeys.delete(name);
-          throw error;
-        }));
-      };
-      run('privacyHeaders', () => reconcilePrivacySignalsInjection(on && cfg.sendPrivacySignals !== false, cfg), JSON.stringify([on && cfg.sendPrivacySignals !== false, activeAllowlist(cfg), cfg.siteOverrides]));
-      run('headerShield', () => applyHeaderShieldRules({
-        clientHints: on && cfg.clientHintProtection !== false,
-        strictReferrer: on && cfg.capReferrer === true,
-        trackerCache: on && cfg.trackerCacheProtection === true,
-      }), [on && cfg.clientHintProtection !== false, on && cfg.capReferrer === true, on && cfg.trackerCacheProtection === true].join(','));
-      run('leakyReferrer', () => applyLeakyReferrerPolicyRule(on && cfg.capLeakyReferrer !== false), String(on && cfg.capLeakyReferrer !== false));
-      run('oneTrustAnswer', () => applyOneTrustAnswerRule(consentRejectActive(cfg) ? oneTrustAnswerExcludedDomains(cfg) : null));
-      run('thirdPartyCookies', () => applyThirdPartyCookieRule(on && cfg.blockThirdPartyCookies !== false, cfg));
-      run('trackerCookies', (submitRules) => applyTrackerCookieRule(on && cfg.blockThirdPartyCookies !== false, cfg, submitRules), undefined, sessionBatch);
-      run('trackerObserver', () => reconcileTrackerObserver(on && cfg.trackerLearner !== false), String(on && cfg.trackerLearner !== false));
-      run('trackerCookieObserver', () => reconcileTrackerCookieObserver(on && cfg.trackerLearner !== false,
-        on && cfg.blockThirdPartyCookies !== false),
-        JSON.stringify([on && cfg.trackerLearner !== false && cfg.trackerLearnerAuto === true, on && cfg.blockThirdPartyCookies !== false]));
-      run('fingerprintEarly', () => reconcileFingerprintEarlyInjection(cfg));
-      run('cnameTrackers', (submitRules) => applyCnameRules(cfg, submitRules), undefined, dynamicBatch);
-      run('allowlist', (submitRules) => applyAllowlistRules(on ? activeAllowlist(cfg) : [], sharedSessionRules, submitRules), JSON.stringify(on ? activeAllowlist(cfg) : []), sessionBatch);
-      run('mediaCompatibility', (submitRules) => applyMediaCompatibilityRules(on, sharedSessionRules, submitRules, cfg), JSON.stringify([on, youtubeAdCompatibilityInitiators(cfg)]), sessionBatch);
-      run('loginCompatibility', (submitRules) => applyLoginCompatibilityRules(on && cfg.loginCompatibility !== false, sharedSessionRules, submitRules), String(on && cfg.loginCompatibility !== false), sessionBatch);
-      run('infrastructureCompatibility', () => applyNeverBlockAllowRules(on), String(on));
-      run('httpsUpgrade', () => applyHttpsUpgradeRule(on && cfg.forceHttps === true), String(on && cfg.forceHttps === true));
-      run('linkCleaning', () => applyLinkCleaningRules(on && cfg.stripTrackingParams !== false), String(on && cfg.stripTrackingParams !== false));
-      run('trackingRedirects', () => applyTrackingRedirectRules(cfg));
-      run('ipProgramGuard', () => applyIpProgramRules(on && cfg.downloadReputation !== false), String(on && cfg.downloadReputation !== false));
-      run('blocklistRulesets', () => refreshBlocklistRuleset(cfg));
-      run('grabberFeed', () => applyGrabberFeedRules(),
-        [on, cfg.blockGrabberResources !== false, cfg.warnGrabberDomains !== false,
-          cfg.blockMalwareSites !== false].map(Number).join(','));
-      run('eyeShield', () => reconcileEyeShieldInjection(cfg));
-      run('resourceSaver', () => reconcileResourceSaverInjection(cfg), resourceSaverScriptFiles(cfg).join(','));
-      run('consentReject', () => reconcileConsentRejectInjection(cfg));
-      run('consentWall', () => reconcileConsentWallInjection(cfg));
-      run('antiAdblockShield', () => reconcileAntiAdblockShieldInjection(cfg));
-      run('youtubeArm', () => reconcileYouTubeArmInjection(cfg));
-      run('mailShield', () => reconcileMailShieldInjection(cfg));
-      run('minerDetect', () => reconcileMinerDetectInjection(cfg));
-      run('searchJunk', () => reconcileSearchJunkInjection(cfg));
-      run('googleCleanupCss', () => reconcileGoogleCleanupCssInjection(cfg));
-      run('fingerprintScripts', (submitRules) => applyFingerprintScriptRules(on && cfg.blockFingerprintScripts !== false, on && cfg.blockFraudVendorScripts === true, getDynamicRulesInBand, submitRules), [on && cfg.blockFingerprintScripts !== false, on && cfg.blockFraudVendorScripts === true].join(','), dynamicBatch);
-      run('searchSponsoredAllow', (submitRules) => applyGoogleSearchSponsoredAllowRules(on && cfg.adShield !== false && !searchSponsoredCleanupActive(cfg), getDynamicRulesInBand, submitRules), String(on && cfg.adShield !== false && !searchSponsoredCleanupActive(cfg)), dynamicBatch);
-      run('searchParams', (submitRules) => applySearchParamRules(Object.assign({}, cfg, { enabled: on }), sharedSessionRules, submitRules), [on, cfg.safeSearch === true, cfg.googleWebResultsOnly === true].join(','), sessionBatch);
-      run('allCookies', () => applyAllCookieBlock(on && cfg.blockAllCookies === true), String(on && cfg.blockAllCookies === true));
-      run('geolocation', () => applyGlobalLocationBlock(on && cfg.blockGeolocation === true, locationExemptHosts(cfg)), JSON.stringify([on && cfg.blockGeolocation === true, locationExemptHosts(cfg)]));
-      run('locationHeaders', () => applyLocationPrivacyHeaderRule(on && cfg.blockGeolocation === true), String(on && cfg.blockGeolocation === true));
-      run('ipLookup', () => applyIpLookupBlockRules(on && cfg.blockWebRTCLeak !== false));
-      run('socialEmbed', () => applySocialEmbedRules(on && cfg.socialWidgetGuard !== false, cfg));
-      run('intranet', () => applyIntranetNetworkRules(on && cfg.intranetProtection !== false && cfg.intranetNetworkRules !== false, activeAllowlist(cfg)));
-      // Reader-authored bands follow the master switch through their own appliers (BUG-02), each answering {ok}. Only
-      // when the switch moved or on this worker's first reconcile: re-applying hundreds of rules per toggle is not free.
-      if (__userBandsAppliedFor !== on) {
-        run('userFilters', () => userFilterBandStep());
-        run('firewall', () => firewallBandStep());
-        run('userBlocklist', () => userBlocklistBandStep());
-        Promise.all(applied.slice(-3)).then((oks) => { if (oks.every((x) => x !== false)) __userBandsAppliedFor = on; }).catch(() => {});
-      }
-      dynamicBatch.seal().catch(() => {});
-      sessionBatch.seal().catch(() => {});
-      Promise.allSettled(applied).then(async (results) => {
-        if (generation !== __refreshExtensionStateGeneration) return;   // a newer desired state took over
-        const failed = [];
-        results.forEach((r, i) => {
-          if (r.status === 'rejected' || r.value === false) failed.push(names[i]);
-        });
-        if (failed.length) {
-          __refreshExtensionStateLastKey = '';
-          const marker = await noteReconcileDegraded(failed, stateKey);
-          await clearReconcilePending();
-          /* The feed can finish loading during this pass, after its loader looked for a degraded pass to retry. */
-          if (failed.includes('grabberFeed') && __grabberFeedReady && marker && marker.attempts < RECONCILE_RETRY_MAX) scheduleExtensionStateRefresh();
-          return;
-        }
-        await clearReconcileDegraded();
-        await clearReconcilePending();
-        __refreshExtensionStateLastKey = stateKey;
-      }).catch(() => {
+      __refreshExtensionStateWork = markReconcilePending().then(apply).catch(async () => {
         __refreshExtensionStateLastKey = '';
-        noteReconcileDegraded(['reconcile'], '');
+        await noteReconcileDegraded(['reconcile'], '');
+        return ['reconcile'];
       }).finally(() => {
+        __refreshExtensionStateWork = null;
         __refreshExtensionStateInFlightKey = '';
         if (__refreshExtensionStateQueued) {
           __refreshExtensionStateQueued = false;
           refreshExtensionState();
         }
       });
-    }).catch(() => {
+      return __refreshExtensionStateWork;
+
+      async function apply() {
+        // Commit the applied-state key only after successful work and only for the newest generation.
+        // Superseded or failed refreshes must remain eligible for retry.
+        const generation = ++__refreshExtensionStateGeneration;
+        const applied = [];
+        const names = [];
+        // Dynamic bands are read through getDynamicRulesInBand, which every applier on this wake
+        // shares; one full snapshot here was every dynamic rule (~22,000), built on the browser's
+        // UI thread, on the first settings change of each worker life.
+        let sessionRulesSnapshot = null;
+        const sharedSessionRules = () => (sessionRulesSnapshot ||= chrome.declarativeNetRequest.getSessionRules());
+        const dynamicBatch = createReconcileDnrBatch('dynamic');
+        const sessionBatch = createReconcileDnrBatch('session');
+        // BUG-08: run each named applier as a thunk and treat false as failure. Synchronous errors must not prevent other
+        // components from reconciling.
+        const run = (name, apply, stableKey, batch) => {
+          names.push(name);
+          if (stableKey !== undefined && __reconcileComponentKeys.get(name) === stableKey) {
+            applied.push(Promise.resolve(true));
+            return;
+          }
+          let result;
+          try { result = batch ? batch.collect(apply) : apply(); } catch (_) { result = false; }
+          applied.push(Promise.resolve(result).then((value) => {
+            if (stableKey !== undefined) {
+              if (value === false) __reconcileComponentKeys.delete(name);
+              else __reconcileComponentKeys.set(name, stableKey);
+            }
+            return value;
+          }, (error) => {
+            __reconcileComponentKeys.delete(name);
+            throw error;
+          }));
+        };
+        run('privacyHeaders', () => reconcilePrivacySignalsInjection(on && cfg.sendPrivacySignals !== false, cfg, updateOpenTabs), JSON.stringify([on && cfg.sendPrivacySignals !== false, activeAllowlist(cfg), cfg.siteOverrides]));
+        run('headerShield', () => applyHeaderShieldRules({
+          clientHints: on && cfg.clientHintProtection !== false,
+          strictReferrer: on && cfg.capReferrer === true,
+          trackerCache: on && cfg.trackerCacheProtection === true,
+        }), [on && cfg.clientHintProtection !== false, on && cfg.capReferrer === true, on && cfg.trackerCacheProtection === true].join(','));
+        run('leakyReferrer', () => applyLeakyReferrerPolicyRule(on && cfg.capLeakyReferrer !== false), String(on && cfg.capLeakyReferrer !== false));
+        run('oneTrustAnswer', () => applyOneTrustAnswerRule(consentRejectActive(cfg) ? oneTrustAnswerExcludedDomains(cfg) : null));
+        run('thirdPartyCookies', () => applyThirdPartyCookieRule(on && cfg.blockThirdPartyCookies !== false, cfg));
+        run('trackerCookies', (submitRules) => applyTrackerCookieRule(on && cfg.blockThirdPartyCookies !== false, cfg, submitRules), undefined, sessionBatch);
+        run('trackerObserver', () => reconcileTrackerObserver(on && cfg.trackerLearner !== false), String(on && cfg.trackerLearner !== false));
+        run('trackerCookieObserver', () => reconcileTrackerCookieObserver(on && cfg.trackerLearner !== false,
+          on && cfg.blockThirdPartyCookies !== false),
+          JSON.stringify([on && cfg.trackerLearner !== false && cfg.trackerLearnerAuto === true, on && cfg.blockThirdPartyCookies !== false]));
+        run('fingerprintEarly', () => reconcileFingerprintEarlyInjection(cfg));
+        run('cnameTrackers', (submitRules) => applyCnameRules(cfg, submitRules), undefined, dynamicBatch);
+        run('allowlist', (submitRules) => applyAllowlistRules(on ? activeAllowlist(cfg) : [], sharedSessionRules, submitRules), JSON.stringify(on ? activeAllowlist(cfg) : []), sessionBatch);
+        run('mediaCompatibility', (submitRules) => applyMediaCompatibilityRules(on, sharedSessionRules, submitRules, cfg), JSON.stringify([on, youtubeAdCompatibilityInitiators(cfg)]), sessionBatch);
+        run('loginCompatibility', (submitRules) => applyLoginCompatibilityRules(on && cfg.loginCompatibility !== false, sharedSessionRules, submitRules), String(on && cfg.loginCompatibility !== false), sessionBatch);
+        run('infrastructureCompatibility', () => applyNeverBlockAllowRules(on), String(on));
+        run('httpsUpgrade', () => applyHttpsUpgradeRule(on && cfg.forceHttps === true), String(on && cfg.forceHttps === true));
+        run('linkCleaning', () => applyLinkCleaningRules(on && cfg.stripTrackingParams !== false), String(on && cfg.stripTrackingParams !== false));
+        run('trackingRedirects', () => applyTrackingRedirectRules(cfg));
+        run('ipProgramGuard', () => applyIpProgramRules(on && cfg.downloadReputation !== false), String(on && cfg.downloadReputation !== false));
+        run('blocklistRulesets', () => refreshBlocklistRuleset(cfg));
+        run('grabberFeed', () => applyGrabberFeedRules(),
+          [on, cfg.blockGrabberResources !== false, cfg.warnGrabberDomains !== false,
+            cfg.blockMalwareSites !== false].map(Number).join(','));
+        run('eyeShield', () => reconcileEyeShieldInjection(cfg, updateOpenTabs));
+        run('resourceSaver', () => reconcileResourceSaverInjection(cfg), resourceSaverScriptFiles(cfg).join(','));
+        run('consentReject', () => reconcileConsentRejectInjection(cfg, updateOpenTabs));
+        run('consentWall', () => reconcileConsentWallInjection(cfg, updateOpenTabs));
+        run('antiAdblockShield', () => reconcileAntiAdblockShieldInjection(cfg));
+        run('youtubeArm', () => reconcileYouTubeArmInjection(cfg));
+        run('mailShield', () => reconcileMailShieldInjection(cfg, updateOpenTabs));
+        run('minerDetect', () => reconcileMinerDetectInjection(cfg));
+        run('searchJunk', () => reconcileSearchJunkInjection(cfg));
+        run('googleCleanupCss', () => reconcileGoogleCleanupCssInjection(cfg, updateOpenTabs));
+        run('fingerprintScripts', (submitRules) => applyFingerprintScriptRules(on && cfg.blockFingerprintScripts !== false, on && cfg.blockFraudVendorScripts === true, getDynamicRulesInBand, submitRules), [on && cfg.blockFingerprintScripts !== false, on && cfg.blockFraudVendorScripts === true].join(','), dynamicBatch);
+        run('searchSponsoredAllow', (submitRules) => applyGoogleSearchSponsoredAllowRules(on && cfg.adShield !== false && !searchSponsoredCleanupActive(cfg), getDynamicRulesInBand, submitRules), String(on && cfg.adShield !== false && !searchSponsoredCleanupActive(cfg)), dynamicBatch);
+        run('searchParams', (submitRules) => applySearchParamRules(Object.assign({}, cfg, { enabled: on }), sharedSessionRules, submitRules), [on, cfg.safeSearch === true, cfg.googleWebResultsOnly === true].join(','), sessionBatch);
+        run('allCookies', () => applyAllCookieBlock(on && cfg.blockAllCookies === true), String(on && cfg.blockAllCookies === true));
+        run('geolocation', () => applyGlobalLocationBlock(on && cfg.blockGeolocation === true, locationExemptHosts(cfg)), JSON.stringify([on && cfg.blockGeolocation === true, locationExemptHosts(cfg)]));
+        run('locationHeaders', () => applyLocationPrivacyHeaderRule(on && cfg.blockGeolocation === true), String(on && cfg.blockGeolocation === true));
+        run('ipLookup', () => applyIpLookupBlockRules(on && cfg.blockWebRTCLeak !== false));
+        run('socialEmbed', () => applySocialEmbedRules(on && cfg.socialWidgetGuard !== false, cfg));
+        run('intranet', () => applyIntranetNetworkRules(on && cfg.intranetProtection !== false && cfg.intranetNetworkRules !== false, activeAllowlist(cfg)));
+        // Reader-authored bands follow the master switch through their own appliers (BUG-02), each answering {ok}. Only
+        // when the switch moved or on this worker's first reconcile: re-applying hundreds of rules per toggle is not free.
+        if (__userBandsAppliedFor !== on) {
+          run('userFilters', () => userFilterBandStep());
+          run('firewall', () => firewallBandStep());
+          run('userBlocklist', () => userBlocklistBandStep());
+          Promise.all(applied.slice(-3)).then((oks) => { if (oks.every((x) => x !== false)) __userBandsAppliedFor = on; }).catch(() => {});
+        }
+        dynamicBatch.seal().catch(() => {});
+        sessionBatch.seal().catch(() => {});
+        return Promise.allSettled(applied).then(async (results) => {
+          if (generation !== __refreshExtensionStateGeneration) return;   // a newer desired state took over
+          const failed = [];
+          results.forEach((r, i) => {
+            if (r.status === 'rejected' || r.value === false) failed.push(names[i]);
+          });
+          if (failed.length) {
+            __refreshExtensionStateLastKey = '';
+            const marker = await noteReconcileDegraded(failed, stateKey);
+            await clearReconcilePending();
+            /* The feed can finish loading during this pass, after its loader looked for a degraded pass to retry. */
+            if (failed.includes('grabberFeed') && __grabberFeedReady && marker && marker.attempts < RECONCILE_RETRY_MAX) scheduleExtensionStateRefresh();
+            return failed;
+          }
+          await clearReconcileDegraded();
+          await clearReconcilePending();
+          __refreshExtensionStateLastKey = stateKey;
+          return [];
+        });
+      }
+    }).catch(async () => {
       __refreshExtensionStateLastKey = '';
       // Unknown desired state must leave Chrome’s state intact. Record degraded health and retry
       // the single reconciler inventory rather than applying hard-off fallbacks (MV3-01, BUG-08).
-      noteReconcileDegraded(['reconcile'], '');
-      __refreshExtensionStateInFlightKey = '';
-      if (__refreshExtensionStateQueued) {
-        __refreshExtensionStateQueued = false;
-        refreshExtensionState();
-      }
+      await noteReconcileDegraded(['reconcile'], '');
+      return ['reconcile'];
     });
   } catch (_) {
     __refreshExtensionStateLastKey = '';
-    noteReconcileDegraded(['reconcile'], '');
+    return noteReconcileDegraded(['reconcile'], '').then(() => ['reconcile']);
   }
+}
+
+function resetReconcileApplierCaches() {
+  __allowlistRulesKey = null;
+  __mediaCompatibilityRulesEnabled = null;
+  __loginCompatibilityRulesEnabled = null;
+  __blocklistRulesetStateKey = '';
+  __allCookieBlockEnabled = null;
+  __globalLocationBlockEnabled = null;
+  __locationExemptKey = null;
+  __userBandsAppliedFor = null;
+  __headerShieldStateKey = '';
+  __leakyReferrerRuleKey = null;
+  __oneTrustAnswerRuleKey = null;
+  __privacyHeaderRuleEnabled = null;
+  __locationPrivacyHeaderRuleEnabled = null;
+  __ipLookupBlockRulesEnabled = null;
+  __socialEmbedRulesKey = null;
+  __thirdPartyCookieRuleStateKey = '';
+  __trackerCookieRuleStateKey = '';
+  __httpsUpgradeRuleEnabled = null;
+  __linkCleanRulesEnabled = null;
+  __trackingRedirectKey = '';
+  __ipProgramRulesKey = '';
+}
+
+async function repairProtectionSettings() {
+  await __refreshExtensionStateWork;
+  __refreshExtensionStateLastKey = '';
+  __reconcileComponentKeys.clear();
+  if (typeof resetReconcileApplierCaches === 'function') resetReconcileApplierCaches();
+  const failed = await refreshExtensionState(false);
+  return Array.isArray(failed) ? failed : ['reconcile'];
 }
 
 let __refreshExtensionStateTimer = null;
@@ -13987,7 +14096,7 @@ function injectSearchCleanupCssIntoOpenTabs(files) {
   } catch (_) {}
 }
 
-async function reconcileSearchCleanupCssScript(id, file, want) {
+async function reconcileSearchCleanupCssScript(id, file, want, updateOpenTabs) {
   let have = false;
   try {
     const reg = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
@@ -14017,13 +14126,13 @@ async function reconcileSearchCleanupCssScript(id, file, want) {
     } else {
       await chrome.scripting.registerContentScripts([scriptDef]);
     }
-    injectSearchCleanupCssIntoOpenTabs([file]);
+    if (updateOpenTabs) injectSearchCleanupCssIntoOpenTabs([file]);
   } else if (!want && have) {
     await chrome.scripting.unregisterContentScripts({ ids: [id] });
   }
 }
 
-async function reconcileGoogleCleanupCssInjection(cfgArg) {
+async function reconcileGoogleCleanupCssInjection(cfgArg, updateOpenTabs = true) {
   if (!chrome.scripting || !chrome.scripting.registerContentScripts) return;
   let cfg = cfgArg;
   if (!cfg) {
@@ -14031,8 +14140,8 @@ async function reconcileGoogleCleanupCssInjection(cfgArg) {
   }
   try {
     try { await chrome.scripting.unregisterContentScripts({ ids: [GOOGLE_CLEANUP_CSS_SCRIPT_ID] }); } catch (_) {}
-    await reconcileSearchCleanupCssScript(SEARCH_AI_CLEANUP_CSS_SCRIPT_ID, 'search-ai-cleanup.css', searchAiCleanupActive(cfg));
-    await reconcileSearchCleanupCssScript(SEARCH_SPONSORED_CLEANUP_CSS_SCRIPT_ID, 'search-sponsored-cleanup.css', searchSponsoredCleanupActive(cfg));
+    await reconcileSearchCleanupCssScript(SEARCH_AI_CLEANUP_CSS_SCRIPT_ID, 'search-ai-cleanup.css', searchAiCleanupActive(cfg), updateOpenTabs);
+    await reconcileSearchCleanupCssScript(SEARCH_SPONSORED_CLEANUP_CSS_SCRIPT_ID, 'search-sponsored-cleanup.css', searchSponsoredCleanupActive(cfg), updateOpenTabs);
   } catch (e) {
     console.warn('[WardenOne] search cleanup pre-paint CSS registration failed', e);
     return false;
@@ -14385,7 +14494,7 @@ function eraseEyeShieldSiteMarkerFromOpenTabs() {
     });
   } catch (_) {}
 }
-async function reconcileEyeShieldInjection(cfgArg) {
+async function reconcileEyeShieldInjection(cfgArg, updateOpenTabs = true) {
   if (!chrome.scripting || !chrome.scripting.registerContentScripts) return;
   if (woFeatureOmitted('eyeShield')) {
     try { await chrome.scripting.unregisterContentScripts({ ids: [EYESHIELD_SCRIPT_ID, EYESHIELD_SITES_SCRIPT_ID] }); } catch (_) {}
@@ -14419,7 +14528,7 @@ async function reconcileEyeShieldInjection(cfgArg) {
       const ids = [core && EYESHIELD_SCRIPT_ID, sites && EYESHIELD_SITES_SCRIPT_ID].filter(Boolean);
       if (ids.length) {
         await chrome.scripting.unregisterContentScripts({ ids });
-        eraseEyeShieldSiteMarkerFromOpenTabs();
+        if (updateOpenTabs) eraseEyeShieldSiteMarkerFromOpenTabs();
       }
       return;
     }
@@ -14434,7 +14543,7 @@ async function reconcileEyeShieldInjection(cfgArg) {
         matchOriginAsFallback: true,
         persistAcrossSessions: true,
       }]);
-      if (!bootstrap) injectEyeShieldIntoOpenTabs(cfg);
+      if (updateOpenTabs && !bootstrap) injectEyeShieldIntoOpenTabs(cfg);
     } else {
       const oldFiles = Array.isArray(core.js) ? core.js.map((file) => String(file).replace(/^\/+/, '')) : [];
       const changedScope = (core.matches || []).join(',') !== scope.matches.join(',')
@@ -14443,7 +14552,7 @@ async function reconcileEyeShieldInjection(cfgArg) {
         || changedScope;
       if (changed) {
         await chrome.scripting.updateContentScripts([{ id: EYESHIELD_SCRIPT_ID, js: files, matches: scope.matches, excludeMatches: scope.excludeMatches }]);
-        if (!bootstrap && (changedScope || oldFiles.includes('eyeshield-bootstrap.js') !== bootstrap)) injectEyeShieldIntoOpenTabs(cfg);
+        if (updateOpenTabs && !bootstrap && (changedScope || oldFiles.includes('eyeshield-bootstrap.js') !== bootstrap)) injectEyeShieldIntoOpenTabs(cfg);
       }
     }
     if (bootstrap && sites) await chrome.scripting.unregisterContentScripts({ ids: [EYESHIELD_SITES_SCRIPT_ID] });
@@ -14466,7 +14575,7 @@ async function reconcileEyeShieldInjection(cfgArg) {
         await chrome.scripting.updateContentScripts([{ id: EYESHIELD_SITES_SCRIPT_ID, matches: scope.matches, excludeMatches: scope.excludeMatches }]);
       }
     }
-    if (bootstrap) {
+    if (bootstrap && updateOpenTabs) {
       const catchupKey = JSON.stringify([
         eyeShieldThemingActive(Object.assign({}, cfg, { eyeShieldSites: {} })),
         eyeShieldActiveProfileHosts(cfg),
@@ -14540,7 +14649,7 @@ function injectConsentRejectIntoOpenTabs() {
     });
   } catch (_) {}
 }
-async function reconcileConsentRejectInjection(cfgArg) {
+async function reconcileConsentRejectInjection(cfgArg, updateOpenTabs = true) {
   if (!chrome.scripting || !chrome.scripting.registerContentScripts) return;
   let cfg = cfgArg;
   if (!cfg) {
@@ -14569,11 +14678,11 @@ async function reconcileConsentRejectInjection(cfgArg) {
       } catch (_) {
         try { await chrome.scripting.unregisterContentScripts({ ids: [CONSENT_REJECT_SCRIPT_ID] }); } catch (_) {}
         await chrome.scripting.registerContentScripts([scriptDef]);
-        injectConsentRejectIntoOpenTabs();
+        if (updateOpenTabs) injectConsentRejectIntoOpenTabs();
       }
     } else if (want && !have) {
       await chrome.scripting.registerContentScripts([scriptDef]);
-      injectConsentRejectIntoOpenTabs();
+      if (updateOpenTabs) injectConsentRejectIntoOpenTabs();
     } else if (!want && have) {
       await chrome.scripting.unregisterContentScripts({ ids: [CONSENT_REJECT_SCRIPT_ID] });
     }
@@ -14650,7 +14759,7 @@ function matchesPatternHost(pattern, url) {
     return host === want;
   } catch (_) { return false; }
 }
-async function reconcileMailShieldInjection(cfgArg) {
+async function reconcileMailShieldInjection(cfgArg, updateOpenTabs = true) {
   if (!chrome.scripting || !chrome.scripting.registerContentScripts) return;
   let cfg = cfgArg;
   if (!cfg) {
@@ -14678,11 +14787,11 @@ async function reconcileMailShieldInjection(cfgArg) {
       catch (_) {
         try { await chrome.scripting.unregisterContentScripts({ ids: [MAIL_SHIELD_SCRIPT_ID] }); } catch (_) {}
         await chrome.scripting.registerContentScripts([scriptDef]);
-        injectMailShieldIntoOpenTabs();
+        if (updateOpenTabs) injectMailShieldIntoOpenTabs();
       }
     } else if (want && !have) {
       await chrome.scripting.registerContentScripts([scriptDef]);
-      injectMailShieldIntoOpenTabs();
+      if (updateOpenTabs) injectMailShieldIntoOpenTabs();
     } else if (!want && have) {
       await chrome.scripting.unregisterContentScripts({ ids: [MAIL_SHIELD_SCRIPT_ID] });
     }
@@ -14794,7 +14903,7 @@ async function reconcileAntiAdblockShieldInjection(cfg) {
   }
 }
 
-async function reconcileConsentWallInjection(cfgArg) {
+async function reconcileConsentWallInjection(cfgArg, updateOpenTabs = true) {
   if (!chrome.scripting || !chrome.scripting.registerContentScripts) return;
   let cfg = cfgArg;
   if (!cfg) {
@@ -14824,11 +14933,11 @@ async function reconcileConsentWallInjection(cfgArg) {
       } catch (_) {
         try { await chrome.scripting.unregisterContentScripts({ ids: [CONSENT_WALL_SCRIPT_ID] }); } catch (_) {}
         await chrome.scripting.registerContentScripts([scriptDef]);
-        injectConsentWallIntoOpenTabs();
+        if (updateOpenTabs) injectConsentWallIntoOpenTabs();
       }
     } else if (want && !have) {
       await chrome.scripting.registerContentScripts([scriptDef]);
-      injectConsentWallIntoOpenTabs();
+      if (updateOpenTabs) injectConsentWallIntoOpenTabs();
     } else if (!want && have) {
       await chrome.scripting.unregisterContentScripts({ ids: [CONSENT_WALL_SCRIPT_ID] });
     }
@@ -15090,7 +15199,7 @@ async function applyPrivacyHeaderRule(enabled, cfg) {
 }
 
 const PRIVACY_SIGNALS_SCRIPT_ID = 'wo-privacy-signals';
-async function reconcilePrivacySignalsInjection(enabled, cfg) {
+async function reconcilePrivacySignalsInjection(enabled, cfg, updateOpenTabs = true) {
   cfg ||= {};
   enabled = !!enabled;
   if (await applyPrivacyHeaderRule(enabled, cfg) === false) return false;
@@ -15107,6 +15216,7 @@ async function reconcilePrivacySignalsInjection(enabled, cfg) {
       if (have) await chrome.scripting.updateContentScripts([definition]);
       else await chrome.scripting.registerContentScripts([definition]);
     } else if (have) await chrome.scripting.unregisterContentScripts({ ids: [PRIVACY_SIGNALS_SCRIPT_ID] });
+    if (!updateOpenTabs) return;
     const tabs = await chrome.tabs.query({});
     for (const tab of tabs) {
       if (!Number.isInteger(tab.id) || !/^https?:\/\//i.test(tab.url || '')) continue;
@@ -15368,6 +15478,8 @@ registerListener('social embed load', () => {
 const GOOGLE_SIGNIN_HANDOFF_RULE_BASE = 913600;
 const GOOGLE_SIGNIN_HANDOFF_PRIORITY = 2010;
 const GOOGLE_SIGNIN_HANDOFF_HOST = 'accounts.google.com';
+const GOOGLE_SIGNIN_STAGED_MS = 30_000;
+const googleSignInStaged = new Map();
 let GOOGLE_SIGNIN_HANDOFF_ACTIVE = null;
 function googleSignInHandoffRule(rule) {
   return !!rule && rule.id >= GOOGLE_SIGNIN_HANDOFF_RULE_BASE && rule.id < GOOGLE_SIGNIN_HANDOFF_RULE_BASE + GOOGLE_SIGNIN_HANDOFF_RULES_BUDGET;
@@ -15379,6 +15491,7 @@ function googleSignInRelayOrigin(popupUrl) {
   try { url = new URL(String(popupUrl || '')); } catch (_) { return ''; }
   if (url.protocol !== 'https:' || url.hostname !== GOOGLE_SIGNIN_HANDOFF_HOST || url.port || url.username || url.password) return '';
   if (url.pathname !== '/o/oauth2/auth' && url.pathname !== '/o/oauth2/v2/auth') return '';
+  if (['client_id', 'redirect_uri', 'ss_domain', 'origin'].some((key) => url.searchParams.getAll(key).length > 1)) return '';
   if (!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(url.searchParams.get('client_id') || '')) return '';
   const relay = /^storagerelay:\/\/(https?)\/([a-z0-9.-]+(?::[0-9]{1,5})?)(?:\?id=[A-Za-z0-9_-]+)?$/i.exec(url.searchParams.get('redirect_uri') || '');
   if (!relay) return '';
@@ -15389,14 +15502,19 @@ function googleSignInRelayOrigin(popupUrl) {
   }
   return origin;
 }
-async function allowGoogleSignInHandoff(details) {
+function googleSignInSourceFrame(details) {
+  const frameId = Number.isInteger(details.sourceFrameId) ? details.sourceFrameId : 0;
+  return chrome.webNavigation.getFrame({ tabId: details.sourceTabId, frameId }).catch(() => null);
+}
+async function allowGoogleSignInHandoff(details, originalFrame) {
   const tabId = details && details.sourceTabId;
   if (!Number.isInteger(tabId) || tabId < 0) return false;
   const origin = googleSignInRelayOrigin(details.url);
   if (!origin) return false;
-  const frameId = Number.isInteger(details.sourceFrameId) ? details.sourceFrameId : 0;
   /* The window must come from a frame on the origin it names, so a page cannot borrow another site's sign in. */
-  const frame = await chrome.webNavigation.getFrame({ tabId, frameId }).catch(() => null);
+  const frame = await googleSignInSourceFrame(details);
+  if (originalFrame && (originalFrame.documentId
+    ? originalFrame.documentId !== frame?.documentId : originalFrame.url !== frame?.url)) return false;
   let opener;
   try { opener = new URL(frame && frame.url); } catch (_) { return false; }
   if (opener.origin !== origin) return false;
@@ -15419,6 +15537,25 @@ async function allowGoogleSignInHandoff(details) {
     return true;
   });
 }
+async function openGoogleSignInTarget(details) {
+  if (details?.url && details.url !== 'about:blank') return allowGoogleSignInHandoff(details);
+  if (!Number.isInteger(details?.tabId) || details.tabId < 0
+      || !Number.isInteger(details.sourceTabId) || details.sourceTabId < 0) return;
+  if (googleSignInStaged.size >= 32) googleSignInStaged.delete(googleSignInStaged.keys().next().value);
+  googleSignInStaged.set(details.tabId, {
+    sourceTabId: details.sourceTabId, sourceFrameId: details.sourceFrameId,
+    frame: googleSignInSourceFrame(details), expires: Date.now() + GOOGLE_SIGNIN_STAGED_MS,
+  });
+}
+async function continueGoogleSignInTarget(details) {
+  if (details?.frameId !== 0 || !details.url || details.url === 'about:blank') return;
+  const staged = googleSignInStaged.get(details.tabId);
+  if (!staged) return;
+  googleSignInStaged.delete(details.tabId);
+  if (staged.expires < Date.now() || !googleSignInRelayOrigin(details.url)) return;
+  const originalFrame = await staged.frame;
+  if (originalFrame) return allowGoogleSignInHandoff({ ...staged, url: details.url }, originalFrame);
+}
 /* keepHost: the site the tab just committed; the handoff stays while the tab is on the site it was opened for. */
 async function clearGoogleSignInHandoff(tabId, keepHost) {
   if (GOOGLE_SIGNIN_HANDOFF_ACTIVE === false) return;
@@ -15436,14 +15573,18 @@ async function clearGoogleSignInHandoff(tabId, keepHost) {
   });
 }
 registerListener('google sign in handoff', () => {
-  chrome.webNavigation?.onCreatedNavigationTarget?.addListener((details) => { void allowGoogleSignInHandoff(details).catch(() => {}); });
+  chrome.webNavigation?.onCreatedNavigationTarget?.addListener((details) => { void openGoogleSignInTarget(details).catch(() => {}); });
+  chrome.webNavigation?.onBeforeNavigate?.addListener((details) => { void continueGoogleSignInTarget(details).catch(() => {}); });
   chrome.webNavigation?.onCommitted?.addListener((details) => {
     if (!details || details.frameId !== 0 || !/^https?:/i.test(String(details.url || ''))) return;
     let host = '';
     try { host = new URL(details.url).hostname; } catch (_) {}
     void clearGoogleSignInHandoff(details.tabId, host).catch(() => {});
   });
-  chrome.tabs?.onRemoved?.addListener((tabId) => { void clearGoogleSignInHandoff(tabId).catch(() => {}); });
+  chrome.tabs?.onRemoved?.addListener((tabId) => {
+    googleSignInStaged.delete(tabId);
+    void clearGoogleSignInHandoff(tabId).catch(() => {});
+  });
 });
 
 // Unclassified cross-site requests keep the existing passive pixel/beacon scope.
@@ -16650,6 +16791,7 @@ chrome.alarms?.onAlarm.addListener((alarm) => {
   if (alarm && alarm.name === FEED_LOAD_ALARM_PREFIX + 'miner') loadMinerFeed(true);
   if (alarm && alarm.name === 'wardenone-list-update') { updateRemoteListsWithRetry('alarm'); pruneHistoryStore('alarm').catch(() => {}); }
   if (alarm && alarm.name === LIST_RETRY_ALARM) updateRemoteListsWithRetry('retry');
+  if (alarm && alarm.name === MANUAL_LIST_UPDATE_ALARM) continueManualListUpdate().catch(() => {});
   if (alarm && alarm.name === 'wardenone-startup-check') runStartupCheck('startup');
   // A timed site pause just lapsed: the location exception and the request pass go with it.
   if (alarm && alarm.name === SITE_PAUSE_EXPIRY_ALARM) {
@@ -16664,6 +16806,7 @@ chrome.alarms?.onAlarm.addListener((alarm) => {
     // Shield is off, so the SW does nothing on wake for users who turned it off.
     getMemoryConfig().then((cfg) => {
       if (!cfg || !cfg.memoryShield) return;
+      if (cfg.enabled === false) return;
       runMemoryMaintenance(cfg).catch(() => {});
     }).catch(() => {});
   }
@@ -16703,7 +16846,7 @@ async function getForgetConfig() {
     catch (_) { historyGranted = false; }
   }
   return {
-    mode: cfg.forgetMeMode === 'list' ? 'list' : allConfirmed ? 'all' : 'off',
+    mode: cfg.enabled === false ? 'off' : cfg.forgetMeMode === 'list' ? 'list' : allConfirmed ? 'all' : 'off',
     list: normalizeAllowlistHosts(cfg.forgetMeList || []),
     history: historyGranted,
     allowlist: activeAllowlist(cfg),
@@ -17014,11 +17157,14 @@ function isWardenOneDynamicRuleId(id) {
     || (id >= TRACKER_RULE_BASE && id < TRACKER_RULE_BASE + TRACKER_RULE_MAX)
     || (id >= CNAME_RULE_BASE && id < CNAME_RULE_BASE + CNAME_RULES_BUDGET)
     || (id >= GRABBER_FEED_RULE_BASE && id < GRABBER_FEED_RULE_BASE + GRABBER_FEED_MAX)
+    || (id >= MINER_FEED_RULE_BASE && id < MINER_FEED_RULE_BASE + MINER_FEED_MAX)
     || id === GRABBER_NAV_RULE_ID || id === GRABBER_MALWARE_NAV_RULE_ID
     || (id >= NEVER_BLOCK_ALLOW_RULE_BASE && id < NEVER_BLOCK_ALLOW_RULE_BASE + NEVER_BLOCK_ALLOW_MAX)
     || (id >= SCRIPT_SHIELD_RULE_BASE && id < SCRIPT_SHIELD_RULE_BASE + SCRIPT_SHIELD_RULE_MAX)
     || (id >= FINGERPRINT_SCRIPT_RULE_BASE && id < FINGERPRINT_SCRIPT_RULE_BASE + FINGERPRINT_SCRIPT_RULE_MAX)
     || (id >= GOOGLE_SEARCH_ALLOW_RULE_BASE && id < GOOGLE_SEARCH_ALLOW_RULE_BASE + GOOGLE_SEARCH_ALLOW_RULE_MAX)
+    || id === HTTPS_UPGRADE_DYNAMIC_RULE_ID
+    || (id >= LINK_CLEAN_RULE_BASE && id < LINK_CLEAN_RULE_BASE + LINK_CLEAN_RULES_BUDGET)
     || (id >= TRACKING_REDIRECT_RULE_BASE && id < TRACKING_REDIRECT_RULE_BASE + TRACKING_REDIRECT_RULES_BUDGET)
     || (id >= IP_PROGRAM_RULE_BASE && id < IP_PROGRAM_RULE_BASE + IP_PROGRAM_RULES_BUDGET)
     // The reader-authored bands (BUG-02). Every caller of removeWardenOneDynamicRules is a
@@ -20525,7 +20671,9 @@ async function remoteListRuleRoom(listRuleCount) {
   const limit = Number(dnr && dnr.MAX_NUMBER_OF_DYNAMIC_RULES);
   if (!(limit > 0) || limit >= TOTAL_DYNAMIC_BUDGET + DNR_MIN_RULE_HEADROOM) return null;
   /* The other bands, read by id: an unfiltered read would carry the lists' millions of domains back too. */
-  const others = (await readOwnDynamicRules()).length;
+  const installed = await readOwnDynamicRules();
+  const others = USER_RULE_LIMIT <= STANDARD_USER_RULE_LIMIT ? installed.length
+    : installed.filter((rule) => rule.id < USER_RULE_BASE || rule.id >= USER_RULE_BASE + USER_RULE_MAX).length + USER_RULE_LIMIT;
   return Math.max(0, limit - DNR_MIN_RULE_HEADROOM - others - listRuleCount);
 }
 
@@ -20598,13 +20746,49 @@ let __remoteListUpdateInFlight = null;
 let __remoteListUpdateQueuedReason = '';
 const LIST_SOURCE_STATUS_KEY = 'wardenone_list_source_status';
 let listSourceChangeInFlight = false;
+const MANUAL_LIST_UPDATE_KEY = 'wardenone_manual_list_update';
+const MANUAL_LIST_UPDATE_ALARM = 'wardenone-manual-list-update';
+const MANUAL_LIST_UPDATE_MAX_ATTEMPTS = 3;
+let manualListUpdateWork = null;
+
+function continueManualListUpdate(requested = false) {
+  if (manualListUpdateWork) {
+    return requested ? manualListUpdateWork.then((result) => result || continueManualListUpdate(true)) : manualListUpdateWork;
+  }
+  manualListUpdateWork = (async () => {
+    const stored = await localGetStrict(MANUAL_LIST_UPDATE_KEY);
+    const job = stored[MANUAL_LIST_UPDATE_KEY];
+    const running = job?.running === true;
+    if (!running && !requested) {
+      await chrome.alarms.clear(MANUAL_LIST_UPDATE_ALARM);
+      return;
+    }
+    const attempts = running ? Number(job.attempts) || 0 : 0;
+    let result = { ok: false, error: 'The browser interrupted the update several times.' };
+    if (attempts < MANUAL_LIST_UPDATE_MAX_ATTEMPTS) {
+      await chrome.alarms.create(MANUAL_LIST_UPDATE_ALARM, { periodInMinutes: 0.5 });
+      await localSet({ [MANUAL_LIST_UPDATE_KEY]: { running: true, attempts: attempts + 1 } });
+      try {
+        result = await updateRemoteLists('manual') || { ok: false, error: 'Update did not return a result' };
+      } catch (error) {
+        result = { ok: false, error: String(error) };
+      }
+    }
+    await localSet({ [MANUAL_LIST_UPDATE_KEY]: {
+      running: false, ok: result.ok === true, skipped: result.skipped === true, finishedAt: Date.now(),
+    } });
+    await chrome.alarms.clear(MANUAL_LIST_UPDATE_ALARM);
+    return result;
+  })().finally(() => { manualListUpdateWork = null; });
+  return manualListUpdateWork;
+}
 
 async function changeListSource(msg) {
   const known = expectedRemoteListSources(true);
   known.add(OPENPHISH_FEED_URL);
   known.add(PHISHING_URL_FEED_URL);
   const valid = url => typeof url === 'string' && url.startsWith('https://') && known.has(url);
-  if (msg.retry !== true && (!valid(msg.url) || typeof msg.enabled !== 'boolean')) {
+  if (msg.retry !== true && ((msg.all !== true && !valid(msg.url)) || typeof msg.enabled !== 'boolean')) {
     return { ok: false, error: 'Choose a source from the list.' };
   }
   if (listSourceChangeInFlight) return { ok: false, error: 'Another source change is still running.' };
@@ -20615,9 +20799,12 @@ async function changeListSource(msg) {
     const prefs = new Set((Array.isArray(previous?.desired) ? previous.desired : disabledListSources(store.wardenone_config)).filter(valid));
     const pending = new Set(Array.isArray(previous?.pending) ? previous.pending.filter(valid) : []);
     if (msg.retry !== true) {
-      pending.add(msg.url);
-      if (msg.enabled) prefs.delete(msg.url);
-      else prefs.add(msg.url);
+      for (const url of msg.all === true ? known : [msg.url]) {
+        if (!valid(url) || !prefs.has(url) === msg.enabled) continue;
+        pending.add(url);
+        if (msg.enabled) prefs.delete(url);
+        else prefs.add(url);
+      }
     }
     if (!pending.size) return { ok: true };
     const disabled = [...prefs].sort();
@@ -21999,7 +22186,9 @@ async function buildProtectionHealthSummary(tab) {
   if (cfg.watchExtensionPermissions !== false && extensionWatchStatusValue && extensionWatchStatusValue.state === 'error') {
     addIssue('warn', 'Extension Watch could not complete its last inventory check.', false, { fix: 'page:extensions' });
   }
-  const startupReport = store && store[typeof STARTUP_REPORT_KEY === 'string' ? STARTUP_REPORT_KEY : 'wardenone_startup_report'];
+  const startupReport = typeof startupReportGet === 'function'
+    ? await startupReportGet().catch(() => null)
+    : (store && store[typeof STARTUP_REPORT_KEY === 'string' ? STARTUP_REPORT_KEY : 'wardenone_startup_report']);
   const startupFindings = (startupReport && Array.isArray(startupReport.tabs) ? startupReport.tabs.length : 0)
     + (startupReport && Array.isArray(startupReport.extensions) ? startupReport.extensions.length : 0);
   if (startupFindings) addIssue('warn', startupFindings + ' startup security finding(s) are waiting in the popup.');
@@ -25366,7 +25555,7 @@ const PRIVACY_STORE_POLICY = Object.freeze([
     'wardenone_cryptominer_domains', 'wardenone_grabber_domains', 'wardenone_search_junk_domains',
     'wardenone_malware_hashes', 'wardenone_openphish_feed_cache', 'wardenone_phishing_url_feed', 'wardenone_list_integrity',
     'wardenone_download_threat_feeds', 'wardenone_download_threat_meta',
-    'wardenone_list_meta', 'wardenone_list_source_status', 'wardenone_list_retry_n', 'wardenone_storage_meta',
+    'wardenone_list_meta', 'wardenone_list_source_status', 'wardenone_list_retry_n', 'wardenone_manual_list_update', 'wardenone_storage_meta',
   ] },
   { owner: 'Temporary operation state', sensitivity: 'session state', area: 'session', maxAgeDays: null, maxItems: null, retention: 'Browser or extension session', siteErase: 'prune', keys: [
     '__wardenone_badge_counts', '__wardenone_ext_scan_done', '__wardenone_hist_buffer',
@@ -26474,9 +26663,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg && msg.kind === 'force-list-update') {
-    updateRemoteLists('manual')
-      .then((result) => sendResponse(result || { ok: false, error: 'Update did not return a result', meta: null }))
-      .catch((e) => sendResponse({ ok: false, error: String(e), meta: null }));
+    respond(continueManualListUpdate(true), sendResponse);
     return true; // async response
   }
 
@@ -27549,13 +27736,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         try {
           const bundle = await userFilterBundle();
           const host = normalizeAllowlistHost(msg.hostname);
-          const own = bundle.genericCosmetic.slice();
-          if (host) {
-            for (const d of Object.keys(bundle.cosmeticByDomain)) {
-              if (host === d || host.endsWith('.' + d)) own.push.apply(own, bundle.cosmeticByDomain[d]);
-            }
-          }
-          out.userSelectors = own.slice(0, 5000);
+          out.userSelectors = userCosmeticSelectors(bundle, host);
         } catch (_) {}
         sendResponse(out);
       } catch (e) {
@@ -27633,7 +27814,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         addedAt: Date.now(),
       };
       const all = await readUserBlocklist();
-      if (all.some((e) => e && e.value === entry.value && e.kind === entry.kind)) {
+      const live = pruneExpiredBlocks(all, Date.now()).live;
+      if (live.some((e) => e && e.value === entry.value && e.kind === entry.kind)) {
         sendResponse({ ok: false, error: 'That is already on the list.' });
         return;
       }
@@ -27641,7 +27823,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
          address needs one each, so 'how many entries' is not the limit -- 'how many
          rules would this need' is. Refused up front rather than saved and left
          unenforced. */
-      const live = pruneExpiredBlocks(all, Date.now()).live;
       if (userBlockRuleCost(live.concat([entry])) > USER_BLOCKLIST_RULES_BUDGET) {
         sendResponse({ ok: false, error: 'The blocklist is full. Remove an entry first.' });
         return;
@@ -27907,7 +28088,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const lists = await readCustomLists();
       /* The text itself is never sent to the page: it can be megabytes, and
          nothing in the UI renders it. */
-      sendResponse({ ok: true, lists: customListRowsFor(lists, await readUserRulesText()) });
+      sendResponse({ ok: true, limit: USER_RULE_LIMIT, lists: customListRowsFor(lists, await readUserRulesText()) });
     })();
     return true;
   }
@@ -28043,18 +28224,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // "learned by behaviour", and presenting it that way credits their own
   // decision to the extension.
   if (msg && msg.kind === 'list-learned') {
-    const items = Object.keys(LEARNED).map((d) => ({
-      domain: d,
-      firstSeen: LEARNED[d].firstSeen,
-      reason: LEARNED[d].reason,
-      hits: LEARNED[d].hits || 1,
-      userBlocked: LEARNED[d].userBlocked === true,
-    })).sort((a, b) => b.firstSeen - a.firstSeen);
-    sendResponse({ ok: true, items });
+    loadLearned().then(() => {
+      const items = Object.keys(LEARNED).map((d) => ({
+        domain: d,
+        firstSeen: LEARNED[d].firstSeen,
+        reason: LEARNED[d].reason,
+        hits: LEARNED[d].hits || 1,
+        userBlocked: LEARNED[d].userBlocked === true,
+      })).sort((a, b) => b.firstSeen - a.firstSeen);
+      sendResponse({ ok: true, items });
+    }).catch((e) => sendResponse({ ok: false, error: String(e), items: [] }));
     return true;
   }
   if (msg && msg.kind === 'remove-learned' && msg.domain) {
-    try {
+    loadLearned().then(() => {
       /* Remove an existing map key before normalization; never-block validation is appropriate for additions but must not
          prevent deleting a manual block. */
       const raw = String(msg.domain || '').trim().toLowerCase().replace(/^www\./, '');
@@ -28062,8 +28245,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         ? raw
         : normalizeLearnedDomain(msg.domain);
       if (key && Object.prototype.hasOwnProperty.call(LEARNED, key)) delete LEARNED[key];
-      localSet({ wardenone_learned: LEARNED }).then(() => { applyLearnedRules(); sendResponse({ ok: true }); }).catch((e) => sendResponse({ ok: false, error: String(e) }));
-    } catch (e) { sendResponse({ ok: false, error: String(e) }); }
+      return localSet({ wardenone_learned: LEARNED }).then(() => { applyLearnedRules(); sendResponse({ ok: true }); });
+    }).catch((e) => sendResponse({ ok: false, error: String(e) }));
     return true; // async
   }
   if (msg && msg.kind === 'clear-learned') {
@@ -28517,6 +28700,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const feedsOk = feeds.every((result) => result && result.ok === true);
       report.checks.push({ name: 'Packaged IP-logger and cryptominer data loaded', ok: feedsOk });
       if (!feedsOk) report.ok = false;
+
+      try {
+        const failed = await repairProtectionSettings();
+        report.checks.push(...(failed.length
+          ? failed.map((name) => ({ name: RECONCILE_COMPONENT_LABELS[name] || name, ok: false }))
+          : [{ name: 'Browser protection settings applied', ok: true }]));
+        if (failed.length) report.ok = false;
+      } catch (_) {
+        report.checks.push({ name: 'Browser protection settings', ok: false });
+        report.ok = false;
+      }
 
       // 5. Put the page engine back where it is missing: reload after a signed bridge challenge.
       // A fresh document_start permits the private key handoff (SEC-01/03). Sleeping tabs reload when shown.

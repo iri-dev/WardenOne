@@ -625,6 +625,12 @@ scanExtensions(false);
      fine", because the catalogue is small and most of the store is not in it. */
   function verdictOf(res) {
     const status = (res.reputation && res.reputation.status) || 'no_record';
+    if (status === 'known_harmful') {
+      return { cls: 'is-incident', title: 'This exact identity is listed as harmful' };
+    }
+    if (status === 'reported_harmful') {
+      return { cls: 'is-incident', title: 'This exact identity has a harmful report' };
+    }
     if (status === 'historical_incident') {
       return { cls: 'is-incident', title: 'This exact identity has a documented incident' };
     }
@@ -642,7 +648,7 @@ scanExtensions(false);
 
   function reasonOf(res, verdict) {
     const rep = res.reputation || {};
-    if (rep.status === 'historical_incident') return rep.reason;
+    if (rep.status === 'known_harmful' || rep.status === 'reported_harmful' || rep.status === 'historical_incident') return rep.reason;
     if (rep.status === 'recognized_identity' || rep.status === 'catalogued_listing') return rep.reason;
     if (res.cataloguedAs) {
       return 'WardenOne holds a record for this exact ID, listed as "' + res.cataloguedAs + '". It has not '

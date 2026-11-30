@@ -908,7 +908,7 @@
         const viewport = Math.max(1, innerWidth * innerHeight);
         const positioned = /^(fixed|sticky|absolute)$/i.test(getComputedStyle(n).position);
         const bannerSized = area <= viewport * 0.75 && rect.width >= 200 && rect.height >= 40;
-        if (bannerSized || (positioned && rect.height >= 40 && rect.height <= viewport * 0.75)) return n;
+        if (bannerSized || (positioned && rect.height >= 40 && rect.height <= Math.max(1, innerHeight) * 0.75)) return n;
       }
     } catch (_) {}
     return null;
@@ -1095,7 +1095,7 @@
   }
   woOn(document, 'click', (event) => {
     try {
-      if (acceptReported || !event || event.isTrusted !== true) return;
+      if (acceptReported || config.enabled === false || hostAllowed() || !event || event.isTrusted !== true) return;
       const el = event.target && event.target.closest
         ? event.target.closest('button,[role="button"],a,input[type="button"],input[type="submit"]')
         : null;
@@ -1167,6 +1167,7 @@
   let storageCleared = false;
   function sweepStorageOnLeave() {
     if (storageCleared || !acceptReported) return;
+    if (config.enabled === false || hostAllowed()) return;
     storageCleared = true;
     const removed = clearTrackingStorage();
     if (!removed) return;

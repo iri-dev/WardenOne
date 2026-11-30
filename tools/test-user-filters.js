@@ -60,6 +60,34 @@ vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8') + NL + fs.readFileSyn
 const line = box.line;
 const parse = box.parse;
 
+vm.runInContext(region('function userFilterBundleFor(', 'async function userFilterBundle()')
+  + '\nthis.bundleFor=userFilterBundleFor;this.selectCosmetics=userCosmeticSelectors;', box);
+{
+  const makeList = (id, text) => ({ id, text, url: 'https://' + id + '.example/list' });
+  const huge = Array.from({ length: 6000 }, (_, i) => '##.large' + i).join(NL);
+  const first = makeList('first', huge);
+  const second = makeList('second', '##.second' + NL + 'shop.example##.shop');
+  for (const lists of [[first, second], [second, first]]) {
+    const bundle = box.bundleFor('##.own', lists);
+    const selected = box.selectCosmetics(bundle, 'shop.example');
+    check('a large subscription cannot crowd out another list or the current site rules',
+      selected.length === 5000 && selected[0] === '.own' && selected.includes('.second') && selected.includes('.shop'));
+    check('site rules stay on their matching hosts', !box.selectCosmetics(bundle, 'other.example').includes('.shop'));
+  }
+  const duplicate = box.bundleFor('', [makeList('dupes', Array(6000).fill('##.shared').join(NL)),
+    makeList('unique', '##.shared' + NL + '##.unique')]);
+  check('duplicates do not consume the shared hiding allowance',
+    JSON.stringify(box.selectCosmetics(duplicate, 'shop.example')) === JSON.stringify(['.shared', '.unique']));
+  const disabled = box.bundleFor('', [{ ...second, enabled: false }, { ...first, url: 'http://first.example/list' }]);
+  check('disabled and insecure subscriptions contribute no hiding rules', box.selectCosmetics(disabled, 'shop.example').length === 0);
+  const manyGeneric = Array.from({ length: 10 }, (_, idx) => makeList('gen' + idx,
+    Array.from({ length: 1000 }, (_, i) => '##.g' + idx + '_' + i).join(NL)));
+  const heavySite = makeList('site', Array.from({ length: 800 }, (_, i) => 'shop.example##.s' + i).join(NL));
+  const siteFirst = box.selectCosmetics(box.bundleFor('', [...manyGeneric, heavySite]), 'shop.example');
+  check('site-specific rules from any subscription take priority over generic rules from other subscriptions',
+    siteFirst.length === 5000 && siteFirst.slice(0, 800).every((s) => s.startsWith('.s')));
+}
+
 {
   const unsupported = Array.from({ length: 125 }, (_, i) => '||unsupported' + i + '.example^$script');
   const body = ['||supported.example^', ...unsupported].join(NL);
@@ -79,12 +107,24 @@ const parse = box.parse;
   const totalBudget = phone.match(/^const TOTAL_DYNAMIC_BUDGET = ([\s\S]*?);/m)[1]
     .split('+').map((name) => readBudget(name.trim())).reduce((total, count) => total + count, 0);
   const hosts = (prefix, count) => Array.from({ length: count }, (_, i) => '||' + prefix + i + '.example^').join(NL);
-  const lists = [['fanboy', 2584], ['cookies', 13], ['annoyances', 99]].map(([id, count]) => ({
+  const makeLists = (counts) => counts.map(([id, count]) => ({
     id, url: 'https://' + id + '.example/list.txt', text: hosts(id, count),
   }));
-  for (const [quota, expected] of [[30000, [2584, 13, 99]], [5000, [499, 0, 0]], [undefined, [499, 0, 0]]]) {
+  const lists = makeLists([['fanboy', 2584], ['cookies', 13], ['annoyances', 99]]);
+  const fiveLists = makeLists([['cookies', 13], ['annoyances', 99], ['yokoffing', 85], ['click2load', 60], ['fanboy', 2584]]);
+  const stockReserve = totalBudget - readBudget('OPTION_RULES_BUDGET') - readBudget('USER_RULES_BUDGET')
+    + readBudget('DNR_MIN_RULE_HEADROOM');
+  for (const [quota, limit, expected, fanboyShare] of [
+    [30000, 2875, [2584, 13, 99], 2584],
+    [stockReserve + 2875, 2875, [2584, 13, 99], 2584],
+    [stockReserve + 2750, 2750, [2584, 13, 99], 2492],
+    [stockReserve + 1500, 1500, [1499, 0, 0], 1242],
+    [5000, 500, [499, 0, 0], 242],
+    [undefined, 500, [499, 0, 0], 242],
+  ]) {
     const context = {
       URL, USER_RULES_BUDGET: readBudget('USER_RULES_BUDGET'), TOTAL_DYNAMIC_BUDGET: totalBudget,
+      OPTION_RULES_BUDGET: readBudget('OPTION_RULES_BUDGET'),
       DNR_MIN_RULE_HEADROOM: readBudget('DNR_MIN_RULE_HEADROOM'),
       chrome: { declarativeNetRequest: { MAX_NUMBER_OF_DYNAMIC_RULES: quota } },
     };
@@ -92,7 +132,11 @@ const parse = box.parse;
     const allocation = context.allocate(hosts('own', 1), lists);
     check('phone allocation matches available browser quota ' + quota,
       JSON.stringify(lists.map((list) => allocation.lists[list.id].applied)) === JSON.stringify(expected)
-      && allocation.own.applied === 1 && allocation.limit === (quota === 30000 ? 2750 : 500));
+      && allocation.own.applied === 1 && allocation.limit === limit);
+    const five = context.allocate(hosts('own', 1), fiveLists);
+    check('the five reported subscriptions admit their expected shares at quota ' + quota,
+      JSON.stringify(fiveLists.map((list) => five.lists[list.id].applied)) === JSON.stringify([13, 99, 85, 60, fanboyShare])
+      && five.own.applied === 1 && five.used === 258 + fanboyShare);
   }
 }
 
@@ -280,10 +324,10 @@ check('editing rules invalidates the cosmetic host cache',
   /function invalidateUserFilters\(\)[\s\S]{0,200}__cosmeticHostCache\.clear\(\)/.test(BG),
   'a hide rule would not take effect until the cache aged out');
 check('user cosmetics ride the channel that survives allowlisting',
-  /out\.userSelectors = own\.slice\(0, 5000\)/.test(BG),
+  /out\.userSelectors = userCosmeticSelectors\(bundle, host\);/.test(BG),
   'allowlisting a site\'s ads must not silently un-hide what the reader hid');
 check('and they match host-or-parent like the shipped rules',
-  /host === d \|\| host\.endsWith\('\.' \+ d\)/.test(BG));
+  /host === domain \|\| host\.endsWith\('\.' \+ domain\)/.test(BG));
 
 /* Subscriptions are fetched over the network, so they take the same URL guard
    as every other fetch: public https only, no odd ports, no redirect onto a

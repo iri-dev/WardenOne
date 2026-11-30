@@ -30,7 +30,8 @@ const TYPE_COLUMN = {
 };
 
 const params = new URLSearchParams(location.search);
-const TAB_ID = Number(params.get('tab'));
+const rawTab = params.get('tab');
+const TAB_ID = rawTab !== null && rawTab !== '' ? Number(rawTab) : NaN;
 let SITE = String(params.get('site') || '').toLowerCase().replace(/^www\./, '');
 
 /* domain -> { seen: Set(column), blocked: Set(column), sources: Set(string), requests: n } */

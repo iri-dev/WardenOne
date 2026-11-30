@@ -425,7 +425,10 @@
     /* A source already known to be a miner needs no second look -- kill on sight.
        This is the respawn path and it is synchronous, so the replacement worker
        gets no run time at all. */
-    if (minerSources[href]) { killWorker(w); return; }
+    if (minerSources[href]) {
+      if (!(typeof masterOff !== 'undefined' && masterOff) && !(typeof siteAllowlisted !== 'undefined' && siteAllowlisted)) killWorker(w);
+      return;
+    }
     if (scanned >= scanBudget) return;
     if (!/^blob:/i.test(href)) {
       /* Only same-origin scripts are readable. Anything else is the network

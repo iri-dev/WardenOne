@@ -731,6 +731,7 @@
     unshimLinks:!0,
     socialWidgetGuard:!0,
     blockSupercookies:!0,
+    insecureLoginGuard:!0,
     gestureWindowMs:2400,
     allowlist:[],
     /* The bridge resolves expiring allowlist entries and per-feature site overrides into one config
@@ -891,6 +892,7 @@
       unshimLinks:gate(cfg.unshimLinks),
       socialWidgetGuard:gate(cfg.socialWidgetGuard),
       blockSupercookies:gate(cfg.blockSupercookies),
+      insecureLoginGuard:gate(cfg.insecureLoginGuard),
       gestureWindowMs:cfg.gestureWindowMs,
       /* Retain suppression settings even when protection is off. buildConfig must explicitly include each worker-provided
          key. */
@@ -6342,6 +6344,7 @@
       looksCovered=(ev,
       target)=>{
         try{
+          if(0===ev.detail&&0===ev.clientX&&0===ev.clientY)return!1;
           const topEl=document.elementFromPoint(ev.clientX,
           ev.clientY);
           if(!topEl||!target||topEl===target||target.contains(topEl)||topEl.contains(target))return!1;
@@ -6360,6 +6363,7 @@
       };
       woOn(document,"click",
       e=>{
+        if(!WO.enabled||!WO.antiClickjacking)return;
         const target=clickTarget(e.target);
         if(!target||warnedClick.has(target))return;
         const label=clickText(target);
@@ -9709,7 +9713,8 @@
         },
         hits=[];
         CLICKFIX_INSTRUCTIONS.forEach(item=>clickfixRegexHits(value,
-        item[0]).forEach(hit=>hits.push({
+        item[0]).forEach(hit=>!clickfixNegated(value,
+        hit)&&hits.push({
           index:hit.index,
           sample:hit.sample,
           instruction:item[1],
@@ -9804,6 +9809,10 @@
           at)
         }
       },
+      CLICKFIX_NEGATION=/(?:^|[\s(\[-])(?:never|don'?t|do\s+not|not\s+to|shouldn'?t|should\s+not|mustn'?t|must\s+not|avoid|stop)\s+(?:ever\s+|just\s+|blindly\s+|randomly\s+)?$/i,
+      clickfixNegated=(text,
+      hit)=>!!hit&&CLICKFIX_NEGATION.test(clickfixLineOf(text,
+      hit.index).before),
       clickfixUnquoted=(text,
       hit)=>!!hit&&(clickfixLineOf(text,
       hit.index).before.match(/"/g)||[]).length%2==0,
@@ -9870,6 +9879,7 @@
           /* Exclude assistant and search-result text from instruction heuristics; it may quote attacks. Check each frame's
              own host and retain clipboard inspection. */
           if(conversationHost||searchResultsHost)return"";
+          if("boolean"==typeof trustedMediaHost&&trustedMediaHost)return"";
           const body=document.body;
           if(!body)return"";
           const raw="string"==typeof body.innerText?body.innerText:String(body.textContent||"");
@@ -9917,7 +9927,10 @@
         instructionHit),
         pasteHit=instructionHit&&clickfixNearestRegexHit(bodyText,
         CLICKFIX_PASTE_STEP,
-        instructionHit.index);
+        instructionHit.index,
+        (text,
+        hit)=>!clickfixNegated(text,
+        hit));
         return{
           instruction:instruction,
           fakeCaptcha:fakeCaptcha,

@@ -100,10 +100,10 @@ try {
   const phoneZip = tool.phoneZip(releaseZip);
   const phoneFiles = readZip(phoneZip);
   const phoneWorker = phoneFiles.get('background.js').toString('utf8');
-  ok(phoneWorker.includes('const USER_RULES_BUDGET = 2750;') && phoneWorker.includes('const OPTION_RULES_BUDGET = 19129;'),
+  ok(phoneWorker.includes('const USER_RULES_BUDGET = 2875;') && phoneWorker.includes('const OPTION_RULES_BUDGET = 19004;'),
     'the phone build has both sides of the fixed budget');
-  ok(phoneWorker.replace('const USER_RULES_BUDGET = 2750;', 'const USER_RULES_BUDGET = 500;')
-    .replace('const OPTION_RULES_BUDGET = 19129;', 'const OPTION_RULES_BUDGET = 20000;') === background,
+  ok(phoneWorker.replace('const USER_RULES_BUDGET = 2875;', 'const USER_RULES_BUDGET = 500;')
+    .replace('const OPTION_RULES_BUDGET = 19004;', 'const OPTION_RULES_BUDGET = 20000;') === background,
   'only the two budget declarations change in the worker');
   ok(phoneFiles.size === original.size && phoneFiles.get('manifest.json').equals(original.get('manifest.json')),
     'the phone ZIP retains all input paths and the manifest');

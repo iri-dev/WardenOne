@@ -259,6 +259,7 @@
   let intentWasExplicit = false;
   let lastIntentText = '';
   let lastIntentStructural = false;
+  let lastIntentStagedAuth = false;
   // True when the current gesture landed on/over actual media/embed content.
   // Strict popup mode treats that signal as tainted; ordinary native player
   // controls and same-tab navigation remain untouched.
@@ -1200,7 +1201,7 @@
 
   function blankPopupAllowanceAvailable(requireAuthIntent) {
     if (!freshGesture() || lastGestureTainted || nonExplicitPopupSpent) return false;
-    if (requireAuthIntent && !authIntentAllows()) return false;
+    if (requireAuthIntent && !authIntentAllows() && !lastIntentStagedAuth) return false;
     return true;
   }
 
@@ -1557,8 +1558,14 @@
       }
     }
     lastIntentStructural = false;
+    lastIntentStagedAuth = false;
     try {
-      const el = target && target.closest ? target.closest('a,button,input,[role="button"],[tabindex]') : target;
+      const controlSelector = 'a,button,input,[role="button"],[tabindex]';
+      const el = target?.closest ? target.closest(controlSelector) : target;
+      if (TOP_FRAME) {
+        const inner = event?.composedPath?.()?.[0];
+        lastIntentStagedAuth = stagedAuthButton(inner && inner !== target ? inner.closest?.(controlSelector) : el);
+      }
       lastIntentText = [
         el && (el.textContent || ''),
         el && el.getAttribute && el.getAttribute('aria-label'),
@@ -1588,7 +1595,20 @@
     } catch (_) {
       lastIntentText = '';
       lastIntentStructural = false;
+      lastIntentStagedAuth = false;
     }
+  }
+
+  function stagedAuthButton(el) {
+    if (!el?.getAttribute || (el.tagName !== 'BUTTON' && el.getAttribute('role') !== 'button')) return false;
+    const labels = [el.getAttribute('aria-label'), el.textContent, el.getAttribute('title')]
+      .map((value) => String(value || '').trim().replace(/\s+/g, ' ')).filter(Boolean);
+    const provider = String(el.getAttribute('data-provider') || '').toLowerCase();
+    if (!labels.length) return /^(?:google|apple|microsoft|github|facebook|discord)$/.test(provider);
+    return labels.some((label) =>
+      /^(?:continue with|continuar con|iniciar sesión con|se connecter avec|continuer avec) (?:Google|Apple|Microsoft|GitHub|Facebook|Discord)$/iu.test(label)
+      || /^mit (?:Google|Apple|Microsoft|GitHub|Facebook|Discord) anmelden$/iu.test(label)
+      || /^(?:Google|Apple|Microsoft|GitHub|Facebook|Discord)\s*で(?:ログイン|続行)$/iu.test(label));
   }
 
   // Did the user click a control that clearly reads as a login/checkout action?

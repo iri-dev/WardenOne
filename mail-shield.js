@@ -229,13 +229,32 @@
     else document.addEventListener('DOMContentLoaded', start, { once: true });
   }
 
+  function mailShieldAllowed(cfg) {
+    if (!cfg || !(cfg.enabled !== false && cfg.mailTrackingShield !== false)) return false;
+    const host = String(location.hostname || '').replace(/^www\./, '').toLowerCase();
+    const allow = Array.isArray(cfg.allowlist) ? cfg.allowlist : [];
+    for (const entry of allow) {
+      const a = String(entry || '').replace(/^www\./, '').toLowerCase();
+      if (a && (host === a || host.endsWith('.' + a))) return false;
+    }
+    const overrides = cfg.siteOverrides && typeof cfg.siteOverrides === 'object' ? cfg.siteOverrides : null;
+    if (overrides && host) {
+      for (const [pattern, flags] of Object.entries(overrides)) {
+        const p = String(pattern || '').replace(/^www\./, '').toLowerCase();
+        if (p && (host === p || host.endsWith('.' + p)) && flags && flags.mailTrackingShield === false) return false;
+      }
+    }
+    return true;
+  }
+
   function refreshConfig() {
     const generation = ++configGeneration;
     askContentConfig(['overrides'], (res) => {
-      void chrome.runtime.lastError;
+      const err = chrome.runtime.lastError;
       if (disposed || generation !== configGeneration) return;
+      if (err || !res || res.ok === false || !res.overrides) { setEnabled(false); return; }
       const cfg = (res && res.overrides) || {};
-      setEnabled(cfg.enabled !== false && cfg.mailTrackingShield !== false);
+      setEnabled(mailShieldAllowed(cfg));
     });
   }
 
@@ -246,7 +265,7 @@
       setEnabled(msg.enabled === true);
     } else if (msg.kind === 'config-update' && msg.overrides) {
       configGeneration++;
-      setEnabled(msg.overrides.enabled !== false && msg.overrides.mailTrackingShield !== false);
+      setEnabled(mailShieldAllowed(msg.overrides));
     } else if (msg.kind === 'content-config-refresh') {
       setTimeout(refreshConfig, 0);
     }

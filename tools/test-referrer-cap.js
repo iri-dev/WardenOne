@@ -91,7 +91,7 @@ function check(what, ok) { if (ok) passed++; else { failed++; console.error('FAI
   /* Wiring. */
   check('on by default in the worker and the engine', /\n  capLeakyReferrer: true,\n/.test(BG) && /capLeakyReferrer:!0,/.test(SRC) && /capLeakyReferrer:gate\(!1!==cfg\.capLeakyReferrer\)/.test(SRC));
   check('the settings pass applies it and notices a change', BG.includes("run('leakyReferrer', () => applyLeakyReferrerPolicyRule(on && cfg.capLeakyReferrer !== false), String(on && cfg.capLeakyReferrer !== false));")
-    && /cfg\.capLeakyReferrer !== false \? 1 : 0,/.test(BG.slice(BG.indexOf('function refreshExtensionState()'), BG.indexOf("].join('|');", BG.indexOf('function refreshExtensionState()')))));
+    && /cfg\.capLeakyReferrer !== false \? 1 : 0,/.test(BG.slice(BG.indexOf('function refreshExtensionState('), BG.indexOf("].join('|');", BG.indexOf('function refreshExtensionState(')))));
   check('its writes are serialized', BG.slice(BG.indexOf('const SERIALIZED_STATE_APPLIERS = ['), BG.indexOf('];', BG.indexOf('const SERIALIZED_STATE_APPLIERS = ['))).includes("'applyLeakyReferrerPolicyRule'"));
   check('the engine follows the setting at start and on change', /WO\.capLeakyReferrer\|\|__woRefCapOff\(\);\s*woOn\(document,"wo-config-change",\(\)=>\{\s*WO\.capLeakyReferrer\|\|__woRefCapOff\(\)\s*\}\);/.test(SRC));
 

@@ -149,7 +149,7 @@ function loginBrandTokens(profile) {
    A brand substring or an independent site’s /login path alone is not impersonation evidence. */
 function loginBrandRiskForHost(host, url) {
   const h = String(host || '').replace(/^www\./, '').toLowerCase();
-  const rd = regDomainBg(h);
+  const rd = (typeof registrableDomainBg === 'function' ? registrableDomainBg : regDomainBg)(h);
   if (!rd) return null;
   const core = rd.split('.')[0] || '';
   const compact = normalizeBrandish(core);
@@ -227,7 +227,7 @@ function loginRiskVerdict(host, url, age, maxDays) {
 function looksLikeLookalikeHost(host) {
   // lightweight reuse of the punycode + digit-substitution heuristics
   const h = String(host || '').replace(/^www\./, '').toLowerCase();
-  const rd = regDomainBg(h);
+  const rd = (typeof registrableDomainBg === 'function' ? registrableDomainBg : regDomainBg)(h);
   if (!rd) return false;
   const brand = loginBrandRiskForHost(h, '');
   if (brand) {
@@ -271,7 +271,7 @@ async function runStartupCheck(reason, opts = {}) {
       if (!/^https?:/i.test(url)) continue;
       let host = '';
       try { host = new URL(url).hostname; } catch (_) { continue; }
-      const rd = regDomainBg(host);
+      const rd = (typeof registrableDomainBg === 'function' ? registrableDomainBg : regDomainBg)(host);
       const blocked = rd && (BLOCKED_DOMAINS.has(rd) || BLOCKED_DOMAINS.has(host));
       const lookalike = looksLikeLookalikeHost(host);
       if (blocked || lookalike) {

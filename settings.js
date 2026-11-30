@@ -256,7 +256,13 @@ let listSourceBusy = false;
 function listSourcesHTML() {
   const pending = listState.pendingSources || [];
   const disabled = Array.isArray(config.disabledListSources) ? config.disabledListSources : [];
-  return resultHTML('list-sources') + (listSourceBusy || pending.length
+  const busy = listSourceBusy || listState.loading ? ' disabled' : '';
+  const allControls = stockListSources.length
+    ? '<div class="wide-in"><div class="r-desc">Change all sources here together, including security lists.</div><div class="r-act">'
+      + '<button class="btn" data-act="list-source-change" data-all-sources="on"' + busy + '>Turn all on</button> '
+      + '<button class="btn" data-act="list-source-change" data-all-sources="off"' + busy + '>Turn all off</button></div></div>'
+    : '';
+  return resultHTML('list-sources') + allControls + (listSourceBusy || pending.length
     ? '<div class="row wide"><span role="status">' + (listSourceBusy ? 'Applying source choices…' : 'Some source changes are pending.') + '</span>'
       + (listSourceBusy ? '' : '<div class="r-act"><button class="btn" data-act="list-source-retry">Retry</button></div>') + '</div>' : '')
     + DATA.feeds.map((group, index) => {
@@ -1006,6 +1012,7 @@ function renderPage() {
     if (p.id === 'cleanup') void loadListsBundle();
   }
   paint();
+  syncListUpdateButton();
   if (!q && current === 'learned-trackers') void loadTrackerHistory();
   if (!q && current === 'about' && typeof WO_BUILD_UPDATE !== 'undefined') void WO_BUILD_UPDATE.renderAbout();
 }
@@ -2181,7 +2188,9 @@ function sanitizeImportedSettings(raw) {
     } else if (typeof def === 'number') {
       if (typeof val === 'number' && Number.isFinite(val)) settings[key] = val; else ignored++;
     } else if (typeof def === 'string') {
-      if (typeof val === 'string' && val.length <= 200) settings[key] = val; else ignored++;
+      if (key === 'historyMode') {
+        if (['normal', 'session', 'off'].includes(val)) settings[key] = val; else ignored++;
+      } else if (typeof val === 'string' && val.length <= 200) settings[key] = val; else ignored++;
     } else if (Array.isArray(def)) {
       if (!Array.isArray(val)) { ignored++; return; }
       settings[key] = val.filter((h) => typeof h === 'string' && h.length <= 260).slice(0, 1000);
@@ -2633,27 +2642,40 @@ async function removeKey(p) {
 async function loadListStatus() {
   if (!hasChrome) return;
   try {
-    const stored = await localRead(['wardenone_list_meta', 'wardenone_aux_list_meta', 'wardenone_list_source_status']);
+    const stored = await localRead(['wardenone_list_meta', 'wardenone_aux_list_meta', 'wardenone_list_source_status', 'wardenone_manual_list_update']);
     let alarm = null;
     try { alarm = chrome.alarms ? await chrome.alarms.get('wardenone-list-update') : null; } catch (_) {}
     const pending = stored.wardenone_list_source_status?.pending;
     listState = { loading: false, meta: isObj(stored.wardenone_list_meta) ? stored.wardenone_list_meta : null,
       aux: isObj(stored.wardenone_aux_list_meta) ? stored.wardenone_aux_list_meta : null,
-      pendingSources: Array.isArray(pending) ? pending : [], alarm };
+      pendingSources: Array.isArray(pending) ? pending : [], manualUpdate: stored.wardenone_manual_list_update, alarm };
   } catch (error) {
     listState = { loading: false, error: error.message };
   }
   refreshCustom(['list-status', 'list-sources']);
+  syncListUpdateButton();
+}
+function syncListUpdateButton() {
+  const button = $('[data-act="lists-update"]');
+  if (!button) return;
+  if (!button._woIcon) button._woIcon = button.querySelector('svg');
+  const running = listState.manualUpdate?.running === true;
+  button.disabled = running;
+  if (running) button.textContent = 'Updating…';
+  else button.replaceChildren(...(button._woIcon ? [button._woIcon, 'Update now'] : ['Update now']));
 }
 
 async function changeStockListSource(button, retry) {
   const source = stockListSources[Number(button.dataset.sourceIndex)];
-  if ((!retry && !source) || listSourceBusy) return;
+  const all = button.dataset.allSources;
+  if ((!retry && !source && !all) || listSourceBusy) return;
   listSourceBusy = true;
   delete results['list-sources'];
   refreshCustom(['list-sources']);
   const disabled = Array.isArray(config.disabledListSources) ? config.disabledListSources : [];
-  const request = retry ? { retry: true } : { url: source.url, enabled: disabled.includes(source.url) };
+  const request = retry ? { retry: true }
+    : all ? { all: true, enabled: all === 'on' }
+      : { url: source.url, enabled: disabled.includes(source.url) };
   try {
     const res = await ask({ kind: 'list-source-change', ...request });
     setResult('list-sources', res.ok ? 'Source choices applied. Reload any open pages to see changes there.'
@@ -2681,6 +2703,10 @@ function listStatusHTML() {
   if (s.error) return '<p class="msg err">Could not read the list status: ' + esc(s.error) + '</p>';
   const rows = [];
   const meta = s.meta;
+  if (s.manualUpdate?.running) rows.push(['Manual update', 'Fetching lists in the background. You can leave this page.', '']);
+  else if (s.manualUpdate?.ok === false && s.manualUpdate.skipped !== true && s.manualUpdate.finishedAt > (Number(meta?.updated) || 0)) {
+    rows.push(['Manual update', 'The last update did not finish. Your existing lists are still saved.', 'warn']);
+  }
   if (meta && Number(meta.updated)) {
     const age = Date.now() - Number(meta.updated);
     const tone = age > 7 * 864e5 ? 'bad' : age > 72 * 36e5 ? 'warn' : 'good';
@@ -2707,13 +2733,17 @@ function listStatusHTML() {
     (failures.length ? '<details class="fails"><summary>Which sources couldn’t be reached</summary><ul>' + failures.map((f) => '<li><b>' + esc(hostPath(f.url)) + '</b> ' + esc(f.error || 'failed') + '</li>').join('') + '</ul></details>' : '');
 }
 async function updateLists(button) {
+  if (listState.manualUpdate?.running) return;
   const label = button.innerHTML;
   button.disabled = true;
   button.textContent = 'Updating…';
   setResult('lists', 'Fetching enabled sources. This can take up to a minute.', '');
   const res = await Promise.race([ask({ kind: 'force-list-update' }), new Promise((resolve) => setTimeout(() => resolve({ ok: false, timeout: true }), 75000))]);
-  button.disabled = false;
-  button.innerHTML = label;
+  if (!res.timeout) {
+    button.disabled = false;
+    button.innerHTML = label;
+    button._woIcon = button.querySelector('svg');
+  }
   const coverage = WO_LIST_COVERAGE.read(res.meta?.feedCoverage);
   if (res.timeout) setResult('lists', 'This is taking longer than expected. It carries on in the background, and this page updates when it finishes.', 'warn');
   else if (res.ok) setResult('lists', coverage
@@ -2761,7 +2791,8 @@ function followStorage(changes, area) {
     paintStars();
     paintNavCounts();
   }
-  if (changes.wardenone_list_meta || changes.wardenone_aux_list_meta || changes.wardenone_list_source_status) void loadListStatus();
+  if (changes.wardenone_list_meta || changes.wardenone_aux_list_meta || changes.wardenone_list_source_status
+      || changes.wardenone_manual_list_update) void loadListStatus();
   if (['wardenone_config', 'wardenone_list_meta', 'wardenone_aux_list_meta', 'wardenone_ext_alerts', 'wardenone_ext_watch_status', 'wardenone_startup_report', 'wardenone_reconcile_degraded'].some((key) => changes[key])) scheduleHealth();
   if (changes.wardenone_history) void loadActivityCount();
   if (changes.wardenone_theme) { setTheme(THEME_LABEL[changes.wardenone_theme.newValue] || 'Light'); paintChoices(); }
@@ -3220,7 +3251,7 @@ async function prepareReport() {
     diag.report = buildDiagnosticsReport({
       health, config: saved.wardenone_config, verification: saved.wardenone_last_verification,
       dnr: { dynamic: Array.isArray(dynamic) ? dynamic.length : null, session: Array.isArray(session) ? session.length : null, staticSets: Array.isArray(staticSets) ? staticSets.length : null },
-      browser, version: chrome.runtime.getManifest().version, now: Date.now()
+      browser, version: chrome.runtime.getManifest().version, build: typeof woSourceCommit === 'function' ? woSourceCommit() : '', now: Date.now()
     });
     results.diag = { text: tabId >= 0 ? 'Ready. Its page check is for ' + previewState.host + ', the last website you used; the report itself doesn’t name it.' : 'Ready. No website was open, so its page check says unknown.', tone: 'ok' };
   } catch (error) {
@@ -3269,7 +3300,8 @@ async function loadSubscriptions() {
   if (!hasChrome) return;
   await loadFilterCatalog();
   const res = await ask({ kind: 'custom-lists-get' });
-  subs = res.ok ? { loading: false, lists: Array.isArray(res.lists) ? res.lists : [], error: '' } : { loading: false, lists: [], error: res.error || 'no answer' };
+  subs = res.ok ? { loading: false, lists: Array.isArray(res.lists) ? res.lists : [], limit: Number(res.limit) || 0, error: '' }
+    : { loading: false, lists: [], error: res.error || 'no answer' };
   refreshCustom(['subscriptions']);
 }
 function subMeta(l) {
@@ -3287,6 +3319,7 @@ function subMeta(l) {
   return bits.join(' · ');
 }
 function subscriptionsHTML() {
+  const limit = subs.limit ? ' My Rules and your subscriptions share ' + fmtCount(subs.limit) + ' slots for blocking rules in this browser.' : '';
   const rows = subs.loading ? '<p class="r-desc">Reading your subscriptions…</p>'
     : subs.error ? '<p class="msg err">Could not read your subscriptions: ' + esc(subs.error) + '</p>'
     : subs.lists.length ? '<div class="sub-list">' + subs.lists.map((l) => {
@@ -3297,7 +3330,7 @@ function subscriptionsHTML() {
         '<button class="btn" data-act="sub-toggle" data-id="' + id + '"' + (l.insecure ? ' disabled title="Move this list to an https:// address first."' : '') + '>' + (l.enabled === false ? 'Turn on' : 'Turn off') + '</button>' +
         '<button class="btn" data-act="sub-update" data-id="' + id + '">Update</button><button class="btn" data-act="sub-remove" data-id="' + id + '">Remove</button></span></div>';
     }).join('') + '</div>' : '<p class="r-desc">No subscriptions yet.</p>';
-  return '<div class="wide-in"><div class="r-name"><span class="r-label">Filter lists you subscribe to</span></div><div class="r-desc">A country or niche list someone else maintains. Fetched over https and kept on this device; its rules share one limit with your own.</div><div class="r-act"></div></div>' +
+  return '<div class="wide-in"><div class="r-name"><span class="r-label">Filter lists you subscribe to</span></div><div class="r-desc">Fetched over HTTPS and kept on this device.' + limit + '</div><div class="r-act"></div></div>' +
     rows + '<div class="sub-add"><input type="url" data-sub-url spellcheck="false" autocomplete="off" placeholder="https://… the address of a filter list" aria-label="Address of a filter list to subscribe to">' +
     '<button class="btn" data-act="sub-add">Subscribe</button></div>' + catalogHTML() + msgHTML(results.subs);
 }
@@ -3325,11 +3358,17 @@ function catalogHTML() {
 }
 async function subscriptionAction(act, button) {
   const box = $('[data-custom="subscriptions"]');
+  const prevLabel = button.textContent;
   const tell = (text, tone) => { results.subs = { text, tone }; say(box, results.subs); };
   const done = (res, okText) => {
     if (res.ok && Array.isArray(res.lists)) subs.lists = res.lists;
     results.subs = res.ok ? { text: okText, tone: 'ok' } : { text: trimStop(res.error || 'WardenOne did not answer') + '.', tone: 'err' };
+    const input = $('[data-sub-url]');
+    const draft = act !== 'sub-add' && input ? input.value : '';
+    if (draft) input.value = '';
     refreshCustom(['subscriptions']);
+    if (draft) { const next = $('[data-sub-url]'); if (next) next.value = draft; }
+    if (button.isConnected) { button.disabled = false; button.textContent = prevLabel; }
     /* A refused address stays in the box to fix, which keeps the block from redrawing. */
     say($('[data-custom="subscriptions"]'), results.subs);
   };
