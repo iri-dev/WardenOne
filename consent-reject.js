@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const CONSENT_REJECT_VERSION = '1.0.3';
+  const CONSENT_REJECT_VERSION = '1.0.4';
   if (window.__wardenOneConsentRejectReadyVersion === CONSENT_REJECT_VERSION) return;
   /* A different version means this frame holds an older copy -- after an update, or because
      Repair reinstalled over it. Release what that copy held first, or both stay live and both
@@ -750,11 +750,22 @@
     }
   }
 
+  const OPT_OUT_TOGGLE_RE = /\b(?:do\s+not\s+(?:sell|share)(?:\s+or\s+(?:sell|share))?(?:\s+my\s+personal\s+(?:information|data))?|opt[\s-]*out\s+of\s+(?:sale|sharing|targeted|personalized|personalised|advertising|cookies|tracking|data))\b/i;
+
+  function optOutToggleCandidate(el, container) {
+    if (!isConsentToggle(el) || toggleIsOn(el)) return false;
+    if (clicked.has(el)) return false;
+    const label = associatedText(el, container);
+    if (!label || PROTECT_RE.test(label)) return false;
+    return OPT_OUT_TOGGLE_RE.test(label) && hasConsentLanguage(elementText(container));
+  }
+
   function optionalToggleCandidate(el, container) {
     if (!isConsentToggle(el) || !toggleIsOn(el)) return false;
     if (clicked.has(el)) return false;
     const label = associatedText(el, container);
     if (!label || PROTECT_RE.test(label)) return false;
+    if (OPT_OUT_TOGGLE_RE.test(label)) return false;
     if (REQUIRED_PURPOSE_RE.test(label) && !OPTIONAL_PURPOSE_RE.test(label)) return false;
     return OPTIONAL_PURPOSE_RE.test(label) && hasConsentLanguage(elementText(container));
   }
@@ -771,8 +782,11 @@
           const el = list[i];
           if (seen.has(el) || !isVisible(el)) continue;
           seen.add(el);
-          if (!optionalToggleCandidate(el, container)) continue;
-          if (clickControl(el) && !toggleIsOn(el)) changed++;
+          if (optionalToggleCandidate(el, container)) {
+            if (clickControl(el) && !toggleIsOn(el)) changed++;
+          } else if (optOutToggleCandidate(el, container)) {
+            if (clickControl(el) && toggleIsOn(el)) changed++;
+          }
         }
       }
     } catch (_) {}
@@ -792,14 +806,20 @@
 
   function choicesAreOff(container) {
     return !getControls(container, true).some(el => {
-      if (!isConsentToggle(el) || !toggleIsOn(el)) return false;
+      if (!isConsentToggle(el)) return false;
       const label = associatedText(el, container);
+      if (OPT_OUT_TOGGLE_RE.test(label)) return !toggleIsOn(el);
+      if (!toggleIsOn(el)) return false;
       return !REQUIRED_PURPOSE_RE.test(label) || OPTIONAL_PURPOSE_RE.test(label);
     });
   }
 
+  function hasActiveOptOutToggle(container) {
+    return getControls(container, true).some(el => isConsentToggle(el) && toggleIsOn(el) && OPT_OUT_TOGGLE_RE.test(associatedText(el, container)));
+  }
+
   function choicesReadyToSave(container, changed) {
-    return (changed || (openSettingsUntil > 0 && getControls(container).some(isConsentToggle))) && choicesAreOff(container);
+    return (changed || hasActiveOptOutToggle(container) || (openSettingsUntil > 0 && getControls(container).some(isConsentToggle))) && choicesAreOff(container);
   }
 
   function visibleControlsInDocument(roots, candidate) {
@@ -885,6 +905,7 @@
     if (!mayBeRejectControl(el)) return false;
     const label = controlLabel(el);
     if (!label) return false;
+    if ((isConsentToggle(el) || el.localName === 'label' || isConsentToggle(el.control)) && OPT_OUT_TOGGLE_RE.test(label)) return false;
     if (!REJECT_RE.test(label)) return false;
     if (offersPayment(el)) return false;
     if (isUnsafeAutoClickLink(el)) return false;

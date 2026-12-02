@@ -41,7 +41,7 @@ const ctx = { console: { warn() {}, log() {} }, URL, Date, Math, Object, Array, 
 ctx.globalThis = ctx;
 vm.createContext(ctx);
 vm.runInContext([
-  ...['SCRIPT_DRIFT_TAB_LOADS', 'SCRIPT_DRIFT_TAB_LOADS_MAX', 'SCRIPT_DRIFT_FAILED_HOSTS_MAX', 'SCRIPT_DRIFT_MAX_PER_SCAN',
+  ...['SCRIPT_DRIFT_TAB_LOADS', 'SCRIPT_DRIFT_IN_FLIGHT', 'SCRIPT_DRIFT_TAB_LOADS_MAX', 'SCRIPT_DRIFT_FAILED_HOSTS_MAX', 'SCRIPT_DRIFT_MAX_PER_SCAN',
     'SCRIPT_DRIFT_RECHECK_MS', 'SCRIPT_DRIFT_SAFE_QUERY_KEYS', 'SCRIPT_DRIFT_DROP_QUERY_KEYS', 'SCRIPT_DRIFT_SECRET_QUERY_RE'].map(liftConst),
   'const DEFAULT_CONFIG = {};',
   'const WO_HISTORY = { epoch: 1, changing: false };',

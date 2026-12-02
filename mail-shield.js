@@ -12,7 +12,7 @@
    fetches remain outside the browser's control. */
 (() => {
   'use strict';
-  const MAIL_SHIELD_VERSION = '1.0.3';
+  const MAIL_SHIELD_VERSION = '1.0.4';
   if (window.__wardenOneMailShieldReadyVersion === MAIL_SHIELD_VERSION) return;
   if (window.__wardenOneMailShieldReadyVersion) {
     try { window.__wardenOneMailShieldDispose?.(); } catch (_) {}
@@ -247,12 +247,33 @@
     return true;
   }
 
-  function refreshConfig() {
+  let hasValidConfig = false;
+  let configRetryTimer = 0;
+  let configRetries = 0;
+  function clearConfigRetry() {
+    if (configRetryTimer) { clearTimeout(configRetryTimer); configRetryTimer = 0; }
+  }
+  function scheduleConfigRetry() {
+    if (disposed || configRetries >= 3) return;
+    clearConfigRetry();
+    const delay = [400, 1200, 3000][configRetries++];
+    configRetryTimer = setTimeout(() => { configRetryTimer = 0; refreshConfig(true); }, delay);
+  }
+
+  function refreshConfig(isRetry) {
+    if (!isRetry) { clearConfigRetry(); configRetries = 0; }
     const generation = ++configGeneration;
     askContentConfig(['overrides'], (res) => {
       const err = chrome.runtime.lastError;
       if (disposed || generation !== configGeneration) return;
-      if (err || !res || res.ok === false || !res.overrides) { setEnabled(false); return; }
+      if (err || !res || res.ok === false || !res.overrides) {
+        if (!hasValidConfig) setEnabled(false);
+        scheduleConfigRetry();
+        return;
+      }
+      hasValidConfig = true;
+      clearConfigRetry();
+      configRetries = 0;
       const cfg = (res && res.overrides) || {};
       setEnabled(mailShieldAllowed(cfg));
     });
@@ -262,9 +283,15 @@
     if (!msg || disposed) return;
     if (msg.kind === 'mail-shield-state') {
       configGeneration++;
+      hasValidConfig = true;
+      clearConfigRetry();
+      configRetries = 0;
       setEnabled(msg.enabled === true);
     } else if (msg.kind === 'config-update' && msg.overrides) {
       configGeneration++;
+      hasValidConfig = true;
+      clearConfigRetry();
+      configRetries = 0;
       setEnabled(mailShieldAllowed(msg.overrides));
     } else if (msg.kind === 'content-config-refresh') {
       setTimeout(refreshConfig, 0);
@@ -276,6 +303,7 @@
     disposed = true;
     active = false;
     configGeneration++;
+    clearConfigRetry();
     observer.disconnect();
     if (reportTimer) { clearTimeout(reportTimer); reportTimer = 0; }
     try { chrome.runtime.onMessage.removeListener(onMessage); } catch (_) {}

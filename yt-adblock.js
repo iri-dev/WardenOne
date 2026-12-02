@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  var YT_MODULE_VERSION = "1.0.3";
+  var YT_MODULE_VERSION = "1.0.4";
   if (window.__wardenOneYouTubeReadyVersion === YT_MODULE_VERSION) return;
   window.__wardenOneYouTubeVersion = YT_MODULE_VERSION;
 

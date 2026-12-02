@@ -503,10 +503,12 @@ function holdFirstSessionWrite(dnr) {
   const UF_TOGGLE = between(BG, "  if (msg && msg.kind === 'custom-list-toggle' && msg.id) {\n", "  if (msg && msg.kind === 'custom-list-remove' && msg.id) {", 'the toggle handler');
   const HOST_FN = between(BG, 'function normalizeAllowlistHost(value) {', 'function normalizeAllowlistHosts(', 'normalizeAllowlistHost');
 
-  function filterWorld({ store, fetchImpl } = {}) {
+  function filterWorld({ store, fetchImpl, failQuotaCount = 0 } = {}) {
     const dnr = dnrModel();
     const storage = Object.assign({}, store || {});
     const fetched = [];
+    let quotaFailsLeft = failQuotaCount;
+    let pruned = 0;
     const ctx = {
       console: { warn() {} }, JSON, Object, Array, String, Number, Promise, Set, Map, RegExp, URL, Math, Date, AbortController, setTimeout, clearTimeout,
       USER_RULES_BUDGET: Number((/const USER_RULES_BUDGET = (\d+)/.exec(BG) || [])[1]),
@@ -514,7 +516,11 @@ function holdFirstSessionWrite(dnr) {
       chrome: { declarativeNetRequest: dnr.api },
       localGet: async (key) => { const keys = Array.isArray(key) ? key : [key]; const out = {}; for (const k of keys) if (storage[k] !== undefined) out[k] = JSON.parse(JSON.stringify(storage[k])); return out; },
       masterSwitchOn: async () => storage.wardenone_config === undefined || (storage.wardenone_config || {}).enabled !== false,
-      localSet: async (obj) => { Object.assign(storage, JSON.parse(JSON.stringify(obj))); },
+      localSet: async (obj) => {
+        if (quotaFailsLeft > 0) { quotaFailsLeft--; throw new Error('QUOTA_BYTES quota exceeded'); }
+        Object.assign(storage, JSON.parse(JSON.stringify(obj)));
+      },
+      pruneStorageIfNeeded: async () => { pruned++; },
       normalizeIpLiteral: (h) => h,
       isLocalOrPrivateHost: (h) => /^(localhost|127\.|10\.|192\.168\.)/.test(h),
       normalizePublicHttpUrl: (raw, base) => { try { const u = base ? new URL(String(raw || ''), base) : new URL(String(raw || '')); if (u.protocol !== 'http:' && u.protocol !== 'https:') return ''; u.hash = ''; return u.href; } catch (_) { return ''; } },
@@ -531,7 +537,7 @@ function holdFirstSessionWrite(dnr) {
       + '\nglobalThis.api = { parseUserFilterLine, parseUserFilterText, userFilterBundleFor, applyUserFilterRulesFrom, commitUserFilters,'
       + ' fetchCustomListText, readCustomLists, refreshCustomList, userFilterBundle, handleSet, handleToggle, USER_RULE_BASE };', ctx);
     const call = (fn, msg) => new Promise((resolve) => { fn(msg, resolve); });
-    return { api: ctx.api, dnr, storage, fetched, call };
+    return { api: ctx.api, dnr, storage, fetched, call, get pruned() { return pruned; } };
   }
 
   {
@@ -658,6 +664,23 @@ function holdFirstSessionWrite(dnr) {
     const t = await call(api.handleToggle, { id: 'cl_1', enabled: true });
     check('turning it back on is refused with the same reason', t.ok === false && /http:\/\/ address/.test(t.error), JSON.stringify(t));
     check('and nothing reached Chrome', dnr.log.length === 0 && storage.wardenone_custom_lists[0].enabled === true);
+  }
+  {
+    const retry = filterWorld({ store: { wardenone_user_rules: { text: '||old.example^' } }, failQuotaCount: 1 });
+    await retry.dnr.api.updateDynamicRules({ removeRuleIds: [], addRules: retry.api.userFilterBundleFor('||old.example^', []).network });
+    const saved = await retry.call(retry.api.handleSet, { text: '||new.example^' });
+    check('a single quota failure prunes storage and retries cleanly', saved.ok === true && retry.pruned === 1
+      && retry.storage.wardenone_user_rules.text === '||new.example^'
+      && [...retry.dnr.dynamic.values()].some((r) => r.condition.urlFilter === '||new.example^'), JSON.stringify(saved));
+
+    const dbl = filterWorld({ store: { wardenone_user_rules: { text: '||old.example^' } }, failQuotaCount: 2 });
+    await dbl.dnr.api.updateDynamicRules({ removeRuleIds: [], addRules: dbl.api.userFilterBundleFor('||old.example^', []).network });
+    const failedSave = await dbl.call(dbl.api.handleSet, { text: '||new.example^' });
+    check('two consecutive quota failures roll back Chrome rules to match storage', failedSave.ok === false
+      && /previous rules were kept/.test(failedSave.error) && dbl.pruned === 1
+      && dbl.storage.wardenone_user_rules.text === '||old.example^'
+      && dbl.dnr.dynamic.size === 1
+      && [...dbl.dnr.dynamic.values()][0].condition.urlFilter === '||old.example^', JSON.stringify(failedSave));
   }
   check('the popup shows the notice instead of "still using the copy"', /bad\.textContent = l\.insecure \? l\.error/.test(POPUP_JS));
   check('and disables the switch for it', /if \(l\.insecure\) \{ toggle\.disabled = true;/.test(POPUP_JS));

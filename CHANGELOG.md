@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.0.4 — 2026-12-02
+
+- Turning WardenOne off now waits for dynamic rules to finish clearing before the switch settles, and the recovery alarm clears itself once everything is in place.
+
+- Named Optimizely scripts now use the local stub instead of blocking outright, and third party ad hosts no longer land in first party security blocks when another list already handles them as ads or trackers.
+
+- Carried popup block notices now stay around long enough to show on slower pages, script drift checks no longer fetch the same script twice at once, and closing a tab during a block no longer logs a badge error in the background worker.
+
+- Clicking an image link with Forced Download Protection turned on no longer triggers a false unexpected download prompt when a page script replays the click for that same image.
 
 - ClickFix warnings no longer fire on warnings against pasting (such as "Never Paste These Into Your Terminal") or on video feed titles on YouTube and other trusted video sites. Clipboard protection stays active there.
 

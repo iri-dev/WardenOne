@@ -3630,7 +3630,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "01f8902529767407bc6ac870967c5870ce2084bf2cf6bb4c9fafeb6f24dbf763"
+      "sha256": "226274cd1dd12985553bc7f2435cd35c41a929bee0062cbf79877b49b3c1c60b"
     },
     {
       "file": "grabber-extra.json",
@@ -3977,7 +3977,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "f433b260593b20f967d166ee61ec3ace1c93da8add39f6b1c5d6e0867f815c5b"
+      "sha256": "582728e1e76bc91208e0d7b58fccd233eb575fba03be65725587e43092c2121d"
     },
     {
       "file": "tracker-catalog.json",

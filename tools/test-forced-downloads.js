@@ -146,6 +146,31 @@ async function run() {
     assert(!p.click(p.control('', oversized, { claimed: 'export.bin' }), false).stopped,
       'an oversized destination is left intact rather than replayed as a truncated file');
   }
+  {
+    /* Clicking a visible image/media link with no text label (e.g. <a download><img/></a>) must still allow a
+       page script to re-dispatch the click for that exact same non-active file URL, while rejecting other URLs,
+       hidden links, and active executables. */
+    const p = page();
+    const imgHref = 'https://n1.pawchive.pw/data/224/30/abc.png?f=Taeru-Je%20%282%29.png';
+    assert(!p.click(p.control('', imgHref, { claimed: 'Taeru-Je (2).png' }), true).stopped,
+      'trusted click on a visible image link is allowed');
+    assert(!p.click(p.control('', imgHref, { claimed: 'Taeru-Je (2).png' }), false).stopped,
+      'synthetic re-click on the same non-active image URL after a trusted click is allowed');
+    assert(p.click(p.control('', 'https://evil.example/other.png', { claimed: 'other.png' }), false).stopped,
+      'synthetic click on a different image URL is still stopped');
+    assert(p.click(p.control('', 'https://evil.example/payload.exe'), false).stopped,
+      'synthetic click on an active executable is still stopped');
+    const pHidden = page();
+    assert(pHidden.click(pHidden.control('', imgHref, { hidden: true }), true).stopped,
+      'trusted click on a hidden image link is still stopped');
+    assert(pHidden.click(pHidden.control('', imgHref), false).stopped,
+      'synthetic click after a blocked hidden link is still stopped');
+    const pActiveClaim = page();
+    assert(pActiveClaim.click(pActiveClaim.control('', 'https://cdn.example/file', { claimed: 'payload.exe' }), true).stopped,
+      'trusted click on an unlabeled link claiming an active executable is still stopped');
+    assert(pActiveClaim.click(pActiveClaim.control('', 'https://cdn.example/file', { claimed: 'payload.exe' }), false).stopped,
+      'synthetic click on a link claiming an active executable is still stopped');
+  }
   const now = Date.now();
   const item = { id: 501, url: 'https://cdn.example/get', finalUrl: 'https://cdn.example/get',
     filename: 'C:\\Downloads\\setup.exe', referrer: 'https://shop.example/page', state: 'in_progress',
@@ -429,6 +454,16 @@ async function run() {
     assert(hashed && hashed.host === 'shop.example', 'fragment-stripped referrer still resolves forced download context');
     const otherPath = await getCtx({ ...item, id: 703, referrer: 'https://shop.example/other' });
     assert.equal(otherPath, null, 'a different path on the same origin does not match');
+    h.sandbox.tabsQuery = async () => [
+      { id: 7, url: 'https://shop.example/viewer#step2' },
+      { id: 8, url: 'https://shop.example/checkout' },
+    ];
+    const ambiguous = await getCtx({ ...item, id: 704, referrer: 'https://shop.example/' });
+    assert.equal(ambiguous, null, 'multiple same-origin tabs reject ambiguous origin-only fallback');
+    const requests = vm.runInContext('FORCED_DOWNLOAD_REQUESTS', h.sandbox);
+    requests.set(item.url, { tabId: 7, frameId: 0, initiator: 'https://shop.example', at: Date.now() });
+    const owned = await getCtx({ ...item, id: 705, referrer: 'https://shop.example/' });
+    assert(owned && owned.host === 'shop.example', 'recorded request tabId resolves unambiguously with multiple same-origin tabs');
   }
   console.log('[ok] forced download intent, page interception, independent switches, review continuation and source boundaries');
 }

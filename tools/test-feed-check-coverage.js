@@ -28,7 +28,7 @@ assert.deepEqual([source('/openphish/public_feed/').maxBytes, source('/openphish
   [6 * 1024 * 1024, 6500], 'optional OpenPhish uses its shorter timeout and cap');
 assert.equal(source('/TMAFE/anti-grabify/').maxBytes, 8 * 1024 * 1024,
   'a source shared with supplemental lists uses the stricter cap');
-assert.equal(source('/filter_3_Spyware/').maxBytes, 16 * 1024 * 1024,
+assert.equal(source('/filter_3_Spyware/').maxBytes, 24 * 1024 * 1024,
   'the reviewed tracking source has a bounded individual growth allowance');
 assert.equal(source('/blocklistproject/Lists/master/scam.txt').maxBytes, 18 * 1024 * 1024,
   'an ordinary network list uses the network cap');

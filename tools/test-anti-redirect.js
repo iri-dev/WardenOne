@@ -2623,6 +2623,23 @@ for (const setting of ['enabled', 'detectRedirectChains']) {
   check('T51h an ad hop naming its campaign is still refused', open('https://track.example-media.org/go?zone_id=70849&campaign_id=213781') === true);
 }
 
+// T52: a website-controlled "Continue with Google" label never trusts suspicious destinations or extra popups.
+{
+  const t = build({ hostname: 'sketchy.example', href: 'https://sketchy.example/' });
+  const btn = makeEl({ tag: 'button', text: 'Continue with Google', attrs: { 'aria-label': 'Continue with Google' } });
+  t.userClick(btn, 40, 20);
+  const adPop = t.sandbox.open('https://popads.net/click?aff_id=1', '_blank');
+  check('T52a spoofed Continue with Google button still blocks ad popup destination', adPop === null || adPop.closed === true);
+  t.userClick(btn, 40, 20);
+  const installPop = t.sandbox.open('https://boost-your-browser.com/prelander', '_blank');
+  check('T52b spoofed Continue with Google button still blocks fake-install popup destination', installPop === null || installPop.closed === true);
+  t.userClick(btn, 40, 20);
+  const firstBlank = t.sandbox.open('', '_blank');
+  const secondBlank = t.sandbox.open('', '_blank');
+  check('T52c staged auth button allows only one blank popup per gesture',
+    firstBlank !== null && firstBlank.closed !== true && (secondBlank === null || secondBlank.closed === true));
+}
+
 console.log('');
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

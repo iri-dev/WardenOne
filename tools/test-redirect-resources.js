@@ -117,6 +117,7 @@ for (const [file, host, endpoint] of [
   ['surrogates/matomo.js', 'cdn.matomo.cloud', '/shop.matomo.cloud/matomo.js'],
   ['surrogates/apstag.js', 'c.amazon-adsystem.com', '/aax2/apstag.js'],
   ['surrogates/optimizely.js', 'cdn.optimizely.com', '/js/1234567890.js'],
+  ['surrogates/optimizely.js', 'cdn.optimizely.com', '/public/125375509/s/videoleafprod.js'],
   ['surrogates/urchin.js', 'ssl.google-analytics.com', '/ga.js'],
   ['surrogates/urchin.js', 'www.google-analytics.com', '/ga.js'],
 ]) {

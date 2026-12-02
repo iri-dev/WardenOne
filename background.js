@@ -144,7 +144,7 @@ function setBadge(tabId) {
   try {
     // `null` removes this tab's override and reveals the global attention/unread
     // badge. An empty string would create a tab-scoped blank that masks it.
-    chrome.action.setBadgeText({ tabId, text: n > 0 ? String(n) : null });
+    Promise.resolve(chrome.action.setBadgeText({ tabId, text: n > 0 ? String(n) : null })).catch(() => {});
   } catch (_) {}
 }
 
@@ -173,8 +173,8 @@ function renderWardenGlobalBadge() {
     : '';
   const text = wardenExtensionAttentionBadgeText || notificationText;
   try {
-    chrome.action.setBadgeBackgroundColor({ color: '#dc2626' });
-    chrome.action.setBadgeText({ text });
+    Promise.resolve(chrome.action.setBadgeBackgroundColor({ color: '#dc2626' })).catch(() => {});
+    Promise.resolve(chrome.action.setBadgeText({ text })).catch(() => {});
   } catch (_) {}
 }
 
@@ -1454,7 +1454,7 @@ function notifyBlockedAction(tabId, type, detail) {
 }
 /* Carry a just-reported block notice once to the next page in the same tab, since immediate navigation can erase the
    original card. */
-const PAGE_NOTICE_CARRY_MS = 1500;
+const PAGE_NOTICE_CARRY_MS = 5000;
 const RECENT_PAGE_NOTICE = Object.create(null);
 const CARRIED_PAGE_NOTICE = Object.create(null);
 function noteRecentPageNotice(tabId, type, detail) {
@@ -4381,7 +4381,7 @@ const LIST_COSMETIC_SOURCE_MAX_BYTES = 12 * 1024 * 1024;
 /* The hash feed's publisher splits files at 131,072 lines (8.5 MB); anything larger is a format change. */
 const DOWNLOAD_THREAT_SOURCE_MAX_BYTES = 9 * 1024 * 1024;
 const LIST_REVIEWED_SOURCE_MAX_BYTES = Object.freeze({
-  'https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_3_Spyware/filter.txt': 16 * 1024 * 1024,
+  'https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_3_Spyware/filter.txt': 24 * 1024 * 1024,
   'https://malware-filter.gitlab.io/urlhaus-filter/urlhaus-filter-online.txt': 16 * 1024 * 1024,
   /* The full threat-intelligence feed is 36.8 MB, 1.87M addresses (2026-11-01): a cap of its own, held by the drift
      guard. A source over its cap quarantines the whole refresh; tools/check-feeds.js measures every source. */
@@ -6119,7 +6119,12 @@ async function commitUserFilters(candidate) {
       }
     }
   } catch (e) {
-    return { ok: false, error: 'The rules are in effect now but could not be saved, so they will not survive a restart: ' + String((e && e.message) || e).slice(0, 160), bundle };
+    invalidateUserFilters();
+    const restored = await applyUserFilterRules().catch(() => ({ ok: false }));
+    const prefix = restored && restored.ok
+      ? 'Could not save the rules, so your previous rules were kept: '
+      : 'The rules are in effect now but could not be saved, so they will not survive a restart: ';
+    return { ok: false, error: prefix + String((e && e.message) || e).slice(0, 160), bundle };
   }
   invalidateUserFilters();
   __userFilterCache = bundle;
@@ -13691,7 +13696,8 @@ let __refreshExtensionStateLastKey = '';
 let __refreshExtensionStateGeneration = 0;
 let __refreshExtensionStateInFlightKey = '';
 let __refreshExtensionStateWork = null;
-let __refreshExtensionStateQueued = false;
+let __refreshExtensionStateQueuedWork = null;
+let __refreshExtensionStateQueuedUpdateTabs = false;
 let __privacyEraseInProgress = false;
 const __reconcileComponentKeys = new Map();
 function createReconcileDnrBatch(kind) {
@@ -13851,7 +13857,20 @@ function refreshExtensionState(updateOpenTabs = true) {
         cfg.scriptletEngine !== false ? 1 : 0,
       ].join('|');
       if (__refreshExtensionStateInFlightKey) {
-        if (stateKey !== __refreshExtensionStateInFlightKey) __refreshExtensionStateQueued = true;
+        if (stateKey !== __refreshExtensionStateInFlightKey) {
+          __refreshExtensionStateQueuedUpdateTabs = __refreshExtensionStateQueuedUpdateTabs || updateOpenTabs !== false;
+          if (!__refreshExtensionStateQueuedWork) {
+            const pending = __refreshExtensionStateWork;
+            const runQueued = () => {
+              const queuedUpdateTabs = __refreshExtensionStateQueuedUpdateTabs;
+              __refreshExtensionStateQueuedWork = null;
+              __refreshExtensionStateQueuedUpdateTabs = false;
+              return refreshExtensionState(queuedUpdateTabs);
+            };
+            __refreshExtensionStateQueuedWork = Promise.resolve(pending).then(runQueued, runQueued);
+          }
+          return __refreshExtensionStateQueuedWork;
+        }
         return __refreshExtensionStateWork;
       }
       if (stateKey === __refreshExtensionStateLastKey) return [];
@@ -13863,10 +13882,6 @@ function refreshExtensionState(updateOpenTabs = true) {
       }).finally(() => {
         __refreshExtensionStateWork = null;
         __refreshExtensionStateInFlightKey = '';
-        if (__refreshExtensionStateQueued) {
-          __refreshExtensionStateQueued = false;
-          refreshExtensionState();
-        }
       });
       return __refreshExtensionStateWork;
 
@@ -13977,6 +13992,9 @@ function refreshExtensionState(updateOpenTabs = true) {
           }
           await clearReconcileDegraded();
           await clearReconcilePending();
+          if (!__refreshExtensionStateQueuedWork && !__refreshExtensionStateTimer) {
+            try { await chrome.alarms.clear('wardenone-reconcile'); } catch (_) {}
+          }
           __refreshExtensionStateLastKey = stateKey;
           return [];
         });
@@ -20432,10 +20450,25 @@ function strongestRemoteListSourceKind(current, candidate) {
 /* A held name, or a parent of it, on an ad or tracker list joins that kind; anything else stays security.
    A name another security feed carries is already security. Every held name lands in a bucket, because
    a merged name in none would default to security. */
-function settleAdOverlapCandidates(candidates, buckets, narrowed) {
+function settleAdOverlapCandidates(candidates, buckets, narrowed, optionBuckets) {
+  const optionAdHosts = new Set();
+  if (optionBuckets) {
+    for (const kind of ['tracker', 'adshield']) {
+      for (const rule of optionBuckets[kind] || []) {
+        const cond = rule && rule.action && rule.action.type === 'block' && rule.condition;
+        if (!cond || (cond.initiatorDomains && cond.initiatorDomains.length)) continue;
+        if (!cond.urlFilter && !cond.regexFilter && Array.isArray(cond.requestDomains)) {
+          for (const h of cond.requestDomains) if (h) optionAdHosts.add(String(h).toLowerCase());
+        } else if (cond.urlFilter && !cond.regexFilter) {
+          const m = /^\|\|([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)\^$/i.exec(cond.urlFilter);
+          if (m) optionAdHosts.add(m[1].toLowerCase());
+        }
+      }
+    }
+  }
   const namedByAdList = (domain) => {
     for (let h = domain; h.includes('.'); h = h.slice(h.indexOf('.') + 1)) {
-      if (buckets.tracker.has(h) || buckets.adshield.has(h)) return true;
+      if (buckets.tracker.has(h) || buckets.adshield.has(h) || optionAdHosts.has(h)) return true;
     }
     return false;
   };
@@ -20985,7 +21018,7 @@ async function updateRemoteListsCore(reason, selection) {
   }
 
   const narrowedHeld = new Set();
-  settleAdOverlapCandidates(adOverlapCandidates, domainBuckets, narrowedHeld);
+  settleAdOverlapCandidates(adOverlapCandidates, domainBuckets, narrowedHeld, optionRuleBuckets);
   for (const d of narrowedHeld) merged.delete(d);
 
   // AdShield cosmetic filters refresh once the network batch is in: fire-and-forget, it stores its
@@ -23291,6 +23324,7 @@ function scriptDriftBuildWarning(entry, current, pageHost) {
    WardenOne or the browser blocked, and fetching it from the worker would contact a tracker the page
    was kept away from. A tab with no record for its current page (a worker restart) is not scanned. */
 const SCRIPT_DRIFT_TAB_LOADS = new Map();
+const SCRIPT_DRIFT_IN_FLIGHT = new Set();
 const SCRIPT_DRIFT_TAB_LOADS_MAX = 200;
 const SCRIPT_DRIFT_FAILED_HOSTS_MAX = 300;
 
@@ -23369,10 +23403,16 @@ async function handleScriptDriftScan(sender, msg) {
     /* Store an equality digest of the canonical script URL, not an enumerable list of visited URLs.
        This does not prevent testing a known candidate URL against the digest. */
     const key = await scriptDriftKey(info.href);
-    if (!key) continue;
+    if (!key || SCRIPT_DRIFT_IN_FLIGHT.has(key)) continue;
     const prev = base[key];
     if (prev && now - Number(prev.checkedAt || 0) < SCRIPT_DRIFT_RECHECK_MS) continue;
-    const fetched = await fetchScriptForDrift(info);
+    SCRIPT_DRIFT_IN_FLIGHT.add(key);
+    let fetched;
+    try {
+      fetched = await fetchScriptForDrift(info);
+    } finally {
+      SCRIPT_DRIFT_IN_FLIGHT.delete(key);
+    }
     if (privacyEpoch !== WO_HISTORY.epoch || WO_HISTORY.changing) return { ok: true, warnings: [] };
     if (!fetched.ok) continue;
     const hash = await sha256TextHex(fetched.text);
@@ -28237,7 +28277,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg && msg.kind === 'remove-learned' && msg.domain) {
-    loadLearned().then(() => {
+    loadLearned().then(async () => {
       /* Remove an existing map key before normalization; never-block validation is appropriate for additions but must not
          prevent deleting a manual block. */
       const raw = String(msg.domain || '').trim().toLowerCase().replace(/^www\./, '');
@@ -28245,15 +28285,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         ? raw
         : normalizeLearnedDomain(msg.domain);
       if (key && Object.prototype.hasOwnProperty.call(LEARNED, key)) delete LEARNED[key];
-      return localSet({ wardenone_learned: LEARNED }).then(() => { applyLearnedRules(); sendResponse({ ok: true }); });
+      await localSet({ wardenone_learned: LEARNED });
+      const applied = await applyLearnedRules();
+      if (applied && applied.ok === false) { sendResponse({ ok: false, error: applied.error || 'Could not update blocking rules' }); return; }
+      sendResponse({ ok: true });
     }).catch((e) => sendResponse({ ok: false, error: String(e) }));
     return true; // async
   }
   if (msg && msg.kind === 'clear-learned') {
-    try {
+    Promise.resolve().then(async () => {
       LEARNED = {};
-      localSet({ wardenone_learned: LEARNED }).then(() => { applyLearnedRules(); sendResponse({ ok: true }); }).catch((e) => sendResponse({ ok: false, error: String(e) }));
-    } catch (e) { sendResponse({ ok: false, error: String(e) }); }
+      await localSet({ wardenone_learned: LEARNED });
+      const applied = await applyLearnedRules();
+      if (applied && applied.ok === false) { sendResponse({ ok: false, error: applied.error || 'Could not update blocking rules' }); return; }
+      sendResponse({ ok: true });
+    }).catch((e) => sendResponse({ ok: false, error: String(e) }));
     return true; // async
   }
 

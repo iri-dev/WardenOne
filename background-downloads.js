@@ -3168,11 +3168,6 @@ async function runDownloadGuardScan(id, hint, reason) {
       at: Date.now(),
     });
   } finally {
-    if (EARLY_PAUSED.has(key)) {
-      EARLY_PAUSED.delete(key);
-      const dlId = Number(key);
-      if (Number.isInteger(dlId) && dlId >= 0) Promise.resolve(downloadApiCall('resume', dlId)).catch(() => {});
-    }
     delete DOWNLOAD_SCANNING[key];
     AWAITING_FIRST_SCAN.delete(key);
   }

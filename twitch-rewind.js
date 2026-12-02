@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const WO_GUARD_VERSION = '1.0.3';
+  const WO_GUARD_VERSION = '1.0.4';
   /* Replace an older copy only when its captured disposer advertises __woReleases and succeeds.
      Legacy disposers leave recorders or controls running; keep them in charge until tab reload. */
   if (window.top !== window) return;

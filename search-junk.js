@@ -11,7 +11,7 @@
    so an unrecognized result is left alone. */
 (function () {
   'use strict';
-  const WO_GUARD_VERSION = '1.0.3';
+  const WO_GUARD_VERSION = '1.0.4';
   if (window.__wardenOneSearchJunk === WO_GUARD_VERSION) return;
   if (window.__wardenOneSearchJunk) {
     try {
@@ -376,13 +376,17 @@
   }
 
   var scanObserver = null;
+  var stopped = false;
   function stop() {
+    stopped = true;
     if (rescanTimer) { clearTimeout(rescanTimer); rescanTimer = 0; }
     if (scanObserver) { try { scanObserver.disconnect(); } catch (_) {} scanObserver = null; }
+    try { document.removeEventListener('DOMContentLoaded', start); } catch (_) {}
     try { window.removeEventListener('popstate', scheduleScan); } catch (_) {}
   }
 
   function start() {
+    if (stopped || (!doWarn && !doJunk)) return;
     scan();
     /* Results arrive late and change on "more results"/instant updates. */
     try {

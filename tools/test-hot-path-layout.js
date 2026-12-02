@@ -561,6 +561,7 @@ const isVisible = code(consent.slice(isVisibleAt, consent.indexOf('function coll
     hasStrongConsentLanguage: () => true, isVisible: () => true,
     isUnsafeAutoClickLink: () => false, controlLabel: (el) => el.label,
     optionalToggleCandidate: () => false,
+    optOutToggleCandidate: () => false,
   };
   vm.createContext(sandbox);
   vm.runInContext(declarations + '\nthis.pair = explicitConsentDecisionPair; this.controls = getControls; this.toggles = turnOffOptionalToggles;', sandbox);

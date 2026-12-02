@@ -301,6 +301,8 @@ check('existing top and matching iframe receive injection without unrelated fram
   check('open mail frames are told immediately when the protection is disabled',
     stateMessages.some((entry) => entry.tabId === 12
       && entry.message.kind === 'mail-shield-state' && entry.message.enabled === false));
+  check('Mail Shield retains last valid config on transient failures and schedules a bounded retry',
+    /if \(!hasValidConfig\) setEnabled\(false\);\s*scheduleConfigRetry\(\);/.test(fs.readFileSync('mail-shield.js', 'utf8')));
 
   if (failed) {
     console.error('mail shield: ' + failed + ' failed');

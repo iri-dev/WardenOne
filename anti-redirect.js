@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const WO_GUARD_VERSION = '1.0.3';
+  const WO_GUARD_VERSION = '1.0.4';
   /* SEC-03: refuse a second copy of any version. Repair reloads the tab; no page-callable disposer is exposed. */
   if (window.__wardenOneAntiRedirectHardener) return;
   window.__wardenOneAntiRedirectHardener = WO_GUARD_VERSION;

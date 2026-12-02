@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  const BRIDGE_VERSION = '1.0.3';
+  const BRIDGE_VERSION = '1.0.4';
   if (window.__wardenOneBridgeVersion === BRIDGE_VERSION) {
     /* A same-version injection may replay config but must never reinstall listeners, even without a replay hook. */
     try {
@@ -2299,9 +2299,19 @@
   function downloadControlVisible(control) {
     if (!control || !control.isConnected) return false;
     const style = getComputedStyle(control);
+    if (control.hidden || style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
     const rect = control.getBoundingClientRect();
-    return !control.hidden && style.display !== 'none' && style.visibility !== 'hidden'
-      && Number(style.opacity) !== 0 && rect.width >= 3 && rect.height >= 3;
+    if (rect.width >= 3 && rect.height >= 3) return true;
+    if (style.display === 'inline' && typeof control.querySelector === 'function') {
+      const media = control.querySelector('img,picture,svg,canvas');
+      if (media) {
+        const ms = getComputedStyle(media);
+        const mr = media.getBoundingClientRect();
+        return !media.hidden && ms.display !== 'none' && ms.visibility !== 'hidden'
+          && Number(ms.opacity) !== 0 && mr.width >= 3 && mr.height >= 3;
+      }
+    }
+    return false;
   }
   function downloadControlDetails(control) {
     const label = String(control.innerText || control.value || control.getAttribute('aria-label') || '').trim().slice(0, 160);
@@ -2404,18 +2414,22 @@
     const trusted = event.isTrusted === true;
     const previous = downloadGesture;
     if (trusted) downloadGesture = Object.assign({ at: Date.now() }, details,
-      { requested: !!(visible && details.requested) || (event.type === 'contextmenu' && !!details.href) });
+      { visible: !!visible, requested: !!(visible && details.requested) || (event.type === 'contextmenu' && !!details.href) });
     if (trusted && event.type !== 'contextmenu') rememberDownloadNavigation(Object.assign({}, details, { requested: !!(visible && details.requested) }));
     if (!forcedDownloadGuardOn() || !control || !details.href || !/^https?:|^blob:|^data:/i.test(details.href)) return;
     if (!fileLink || event.type === 'contextmenu') return;
-    const recentRequest = !trusted && previous && previous.requested && Date.now() - previous.at <= DOWNLOAD_INTENT_MS
-      && downloadIntentCovers(previous, details.href);
     let filename = '';
     try { filename = decodeURIComponent(new URL(details.href).pathname.split('/').pop()); } catch (_) {}
+    const active = DOWNLOAD_ACTIVE_PATTERN.test(filename) || DOWNLOAD_ACTIVE_PATTERN.test(details.claimed || '');
+    const recentSameNonActive = !trusted && !active && previous && previous.visible === true
+      && Date.now() - previous.at <= DOWNLOAD_INTENT_MS
+      && sameDownloadAddress(previous.href, details.href);
+    const recentRequest = (!trusted && previous && previous.requested && Date.now() - previous.at <= DOWNLOAD_INTENT_MS
+      && downloadIntentCovers(previous, details.href)) || recentSameNonActive;
     let why = '';
     if (!trusted && !recentRequest) why = 'The page started this download without a visible download request.';
     else if (trusted && !visible) why = 'A hidden control tried to start this download.';
-    else if (trusted && DOWNLOAD_ACTIVE_PATTERN.test(filename) && !details.requested) why = 'This control did not identify itself as a download.';
+    else if (trusted && active && !details.requested) why = 'This control did not identify itself as a download.';
     else if (trusted && downloadProductMismatch(details, filename)) why = 'This installer filename does not match the product heading on this page.';
     if (!why) return;
     event.preventDefault(); event.stopImmediatePropagation();

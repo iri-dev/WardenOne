@@ -32,25 +32,55 @@ function runConsentDialog(dialogText, labels, scheduled, options = {}) {
   const clicks = [];
   const rect = (width, height) => ({ width, height, top: 40, left: 50, right: 50 + width, bottom: 40 + height });
   let dialog;
-  const controls = labels.map((label) => ({
-    nodeType: 1,
-    tagName: 'BUTTON',
-    type: 'button',
-    innerText: label,
-    textContent: label,
-    className: '',
-    name: '',
-    id: '',
-    isConnected: true,
-    parentElement: null,
-    getAttribute() { return null; },
-    hasAttribute() { return false; },
-    getBoundingClientRect() { return options.hidden ? rect(0, 0) : rect(180, 48); },
-    querySelectorAll() { return []; },
-    closest() { return null; },
-    focus() {},
-    click() { clicks.push(label); if (options.onClick) options.onClick(); },
-  }));
+  const controls = labels.map((entry) => {
+    if (entry && typeof entry === 'object' && entry.checkbox) {
+      const box = {
+        nodeType: 1,
+        tagName: 'INPUT',
+        type: 'checkbox',
+        checked: !!entry.checked,
+        innerText: '',
+        textContent: '',
+        className: '',
+        name: '',
+        id: '',
+        isConnected: true,
+        parentElement: null,
+        getAttribute(attr) { return attr === 'type' ? 'checkbox' : attr === 'aria-label' ? entry.checkbox : null; },
+        hasAttribute(attr) { return attr === 'type' || attr === 'aria-label'; },
+        getBoundingClientRect() { return options.hidden ? rect(0, 0) : rect(20, 20); },
+        querySelectorAll() { return []; },
+        closest() { return null; },
+        focus() {},
+        click() {
+          if (!entry.stuck) box.checked = !box.checked;
+          clicks.push('checkbox:' + entry.checkbox + '=' + box.checked);
+          if (options.onClick) options.onClick();
+        },
+      };
+      return box;
+    }
+    const label = String(entry);
+    return {
+      nodeType: 1,
+      tagName: 'BUTTON',
+      type: 'button',
+      innerText: label,
+      textContent: label,
+      className: '',
+      name: '',
+      id: '',
+      isConnected: true,
+      parentElement: null,
+      getAttribute() { return null; },
+      hasAttribute() { return false; },
+      getBoundingClientRect() { return options.hidden ? rect(0, 0) : rect(180, 48); },
+      querySelectorAll() { return []; },
+      closest() { return null; },
+      focus() {},
+      click() { clicks.push(label); if (options.onClick) options.onClick(); },
+    };
+  });
 
   dialog = {
     nodeType: 1,
@@ -70,7 +100,12 @@ function runConsentDialog(dialogText, labels, scheduled, options = {}) {
       if (options.offscreen) return { width: 140, height: 24, top: 1200, bottom: 1224, left: 50, right: 190 };
       return options.small ? rect(140, 24) : rect(820, 650);
     },
-    querySelectorAll(selector) { return String(selector).startsWith('button') ? controls : []; },
+    querySelectorAll(selector) {
+      const sel = String(selector);
+      if (sel.startsWith('button')) return controls;
+      if (sel.startsWith('input[type="checkbox"]')) return controls.filter((c) => c.tagName === 'INPUT');
+      return [];
+    },
   };
   controls.forEach((control) => { control.parentElement = dialog; });
 
@@ -459,6 +494,37 @@ if (rejectMatch) {
       REJECT_RE.test(label) === want, label);
   }
 }
+
+/* CookieYes / CCPA Opt-out Preferences: checking the opt-out box opts out, then Save My Preferences confirms it. */
+const cookieYesText = 'Opt-out Preferences. We use third-party cookies. You can opt out by checking "Do Not Sell or Share My Personal Information" and clicking the "Save My Preferences" button. Powered by CookieYes';
+const cookieYesClicks = runConsentDialog(cookieYesText, [
+  { checkbox: 'Do Not Sell or Share My Personal Information', checked: false },
+  'Cancel',
+  'Save My Preferences',
+]);
+check('CookieYes opt-out preferences checks Do Not Sell and clicks Save My Preferences',
+  cookieYesClicks.length === 2
+    && cookieYesClicks[0] === 'checkbox:Do Not Sell or Share My Personal Information=true'
+    && cookieYesClicks[1] === 'Save My Preferences',
+  JSON.stringify(cookieYesClicks));
+
+const stuckOptOutClicks = runConsentDialog(cookieYesText, [
+  { checkbox: 'Do Not Sell or Share My Personal Information', checked: false, stuck: true },
+  'Cancel',
+  'Save My Preferences',
+]);
+check('CookieYes opt-out does not click Save if the opt-out checkbox did not turn on',
+  !stuckOptOutClicks.includes('Save My Preferences'),
+  JSON.stringify(stuckOptOutClicks));
+
+const preCheckedOptOutClicks = runConsentDialog(cookieYesText, [
+  { checkbox: 'Do Not Sell or Share My Personal Information', checked: true },
+  'Cancel',
+  'Save My Preferences',
+]);
+check('CookieYes opt-out still clicks Save when Do Not Sell is already checked (e.g. via GPC)',
+  preCheckedOptOutClicks.length === 1 && preCheckedOptOutClicks[0] === 'Save My Preferences',
+  JSON.stringify(preCheckedOptOutClicks));
 
 console.log('');
 console.log(pass + ' passed, ' + fail + ' failed');

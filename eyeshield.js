@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  const WO_GUARD_VERSION = '1.0.3';
+  const WO_GUARD_VERSION = '1.0.4';
   /* Dispose an older version before replacing it. Same-version reinjection still refreshes the current theme. */
   if (window.__wardenOneEyeShieldInstalled === WO_GUARD_VERSION) {
     try {

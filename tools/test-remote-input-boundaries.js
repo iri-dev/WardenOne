@@ -17,10 +17,12 @@ async function run() {
   assert.deepEqual(Array.from(parser.parseList('{"domains":["valid.feed-fixture.net"],"allowlist":["allowed.example"]}')), ['valid.feed-fixture.net']);
   const h = loadBackground();
   await new Promise(resolve => setTimeout(resolve, 80));
-  for (const url of ['https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_3_Spyware/filter.txt',
-    'https://malware-filter.gitlab.io/urlhaus-filter/urlhaus-filter-online.txt']) {
+  for (const [url, expectedMaxBytes] of [
+    ['https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_3_Spyware/filter.txt', 24 * 1024 * 1024],
+    ['https://malware-filter.gitlab.io/urlhaus-filter/urlhaus-filter-online.txt', 16 * 1024 * 1024],
+  ]) {
     const policy=h.ctx.validateRemoteListSource(url,true);
-    assert.equal(policy.ok,true);assert.equal(policy.maxBytes,16*1024*1024);
+    assert.equal(policy.ok,true);assert.equal(policy.maxBytes,expectedMaxBytes);
     let cancelled=false;
     h.ctx.fetch=async()=>({ok:true,status:200,headers:{get:()=>null},body:{getReader:()=>({read:async()=>({done:false,value:new Uint8Array(policy.maxBytes+1)}),cancel:async()=>{cancelled=true;}})}});
     const over=await h.ctx.fetchRemoteListTextRaw(policy,100);

@@ -63,11 +63,21 @@ console.log('a block the top page reported, then a new page');
   check('and the redrawn card is not carried again to the page after that', w.sent.length === 1, w.sent);
 }
 
+console.log('slow navigation still carries within the window');
+{
+  const w = worker();
+  w.noteRecentPageNotice(7, 'blocked_popup', { why: 'ad-auction popup', matched: 'ofbbkeaf.in' });
+  w.advance(3500);
+  w.carryPageNoticeOnCommit(top(7));
+  w.deliverCarriedPageNotice(top(7));
+  check('a slow server commit (3.5 s) still carries the popup notice', w.sent.length === 1 && w.sent[0].message.detail.matched === 'ofbbkeaf.in', w.sent);
+}
+
 console.log('what is not carried');
 {
   const w = worker();
   w.noteRecentPageNotice(7, 'blocked_popup', { why: 'x' });
-  w.advance(1600);
+  w.advance(5100);
   w.carryPageNoticeOnCommit(top(7));
   w.deliverCarriedPageNotice(top(7));
   check('a page that stayed long enough to show its card', w.sent.length === 0, w.sent);

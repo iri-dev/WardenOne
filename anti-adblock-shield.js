@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  const ANTI_ADBLOCK_VERSION = '1.0.3';
+  const ANTI_ADBLOCK_VERSION = '1.0.4';
 
   /* Wall wording, in the languages the sweep covered. Matching the noun is the cheap half;
      `ASK_RE` is what separates a wall from a page that merely says the word. */

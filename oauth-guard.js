@@ -12,7 +12,7 @@
 (function () {
   'use strict';
 
-  const WO_GUARD_VERSION = '1.0.3';
+  const WO_GUARD_VERSION = '1.0.4';
   if (window.__wardenOneOAuthGuardInstalled === WO_GUARD_VERSION) return;
   if (window.__wardenOneOAuthGuardInstalled) {
     try {

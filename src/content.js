@@ -2,7 +2,7 @@
 !function(){
   "use strict";
   if("function"==typeof wardenOneEngineLoginUrl&&wardenOneEngineLoginUrl(location.href))return;
-  const __WO_RUNTIME_VERSION="1.0.3";
+  const __WO_RUNTIME_VERSION="1.0.4";
   if("string"==typeof window.__wardenOneReadyVersion&&window.__wardenOneReadyVersion)return;
 
   /* Only the authenticated bridge handler may update the closure-owned config.
@@ -9879,7 +9879,6 @@
           /* Exclude assistant and search-result text from instruction heuristics; it may quote attacks. Check each frame's
              own host and retain clipboard inspection. */
           if(conversationHost||searchResultsHost)return"";
-          if("boolean"==typeof trustedMediaHost&&trustedMediaHost)return"";
           const body=document.body;
           if(!body)return"";
           const raw="string"==typeof body.innerText?body.innerText:String(body.textContent||"");
@@ -10341,8 +10340,9 @@
           !1);
           /* No fake verification beside it, so the steps alone have to be the trick: a paste,
              or a download-and-run command shown with them. Opening a shell to type something
-             the page shows you is how every command tutorial reads. */
-          else if(!found.documentation&&"Paste with Ctrl+V"!==found.instruction&&(found.pasteStep||found.commandSample))warned=!0,
+             the page shows you is how every command tutorial reads; on trusted media hosts,
+             require a command sample so ordinary video titles do not trigger text-only modals. */
+          else if(!found.documentation&&"Paste with Ctrl+V"!==found.instruction&&(found.commandSample||!("boolean"==typeof trustedMediaHost&&trustedMediaHost)&&found.pasteStep))warned=!0,
           warnClickfix("instruction",
           safeSignal,
           "page instructions",

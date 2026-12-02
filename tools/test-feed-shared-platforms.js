@@ -68,6 +68,26 @@ const fresh = { security: new Set(), tracker: new Set(), adshield: new Set() };
 box.settle(new Set(['scoped-ad.example', 'other-threat.example']), fresh, narrowedOut);
 ok(narrowedOut.has('scoped-ad.example') && !fresh.security.has('scoped-ad.example'), 'a curated scoped name is dropped, never called a threat');
 ok(fresh.security.has('other-threat.example') && !narrowedOut.has('other-threat.example'), 'other oisd names settle as before');
+/* Remote $3p whole-host block rules in optionRuleBuckets also identify ad/tracker hosts, while path-scoped or allow rules do not. */
+const optFresh = { security: new Set(), tracker: new Set(), adshield: new Set() };
+const optBuckets = {
+  tracker: [
+    { action: { type: 'block' }, condition: { urlFilter: '||ad-3p-only.example^', domainType: 'thirdParty' } },
+    { action: { type: 'allow' }, condition: { urlFilter: '||allowed-host.example^', domainType: 'thirdParty' } },
+    { action: { type: 'block' }, condition: { urlFilter: '||site-scoped.example^', initiatorDomains: ['only-one.example'] } }
+  ],
+  adshield: [
+    { action: { type: 'block' }, condition: { requestDomains: ['ad-reqdom.example'], domainType: 'thirdParty' } },
+    { action: { type: 'block' }, condition: { urlFilter: '||shared-host.example/ads/banner.js^', domainType: 'thirdParty' } }
+  ]
+};
+box.settle(new Set(['ad-3p-only.example', 'sub.ad-3p-only.example', 'ad-reqdom.example', 'shared-host.example', 'allowed-host.example', 'site-scoped.example']), optFresh, new Set(), optBuckets);
+ok(!optFresh.security.has('ad-3p-only.example') && optFresh.tracker.has('ad-3p-only.example'), 'a $3p whole-host block rule keeps an ad host out of security');
+ok(!optFresh.security.has('sub.ad-3p-only.example') && optFresh.tracker.has('sub.ad-3p-only.example'), 'a subdomain of a $3p whole-host block rule settles as tracker');
+ok(!optFresh.security.has('ad-reqdom.example') && optFresh.tracker.has('ad-reqdom.example'), 'a requestDomains whole-host block rule keeps an ad host out of security');
+ok(optFresh.security.has('shared-host.example'), 'a path-scoped ad rule does not demote a host out of security');
+ok(optFresh.security.has('allowed-host.example'), 'an allow rule does not demote a host out of security');
+ok(optFresh.security.has('site-scoped.example'), 'a site-scoped rule does not demote a host out of security');
 
 /* Wiring: oisd is still downloaded as a malware feed, held, and settled before rules are built. */
 const update = BG.slice(BG.indexOf('const domainBuckets = { security: new Set()'), BG.indexOf('const listRules = await listDomainRules(domainBuckets, merged, feedDomainCounts);'));
@@ -75,7 +95,7 @@ ok(/'https:\/\/raw\.githubusercontent\.com\/sjhgvr\/oisd\/main\/domainswild2_big
   'oisd big is still one of the malware feeds');
 ok(/const adOverlapSources = new Set\(\['https:\/\/raw\.githubusercontent\.com\/sjhgvr\/oisd\/main\/domainswild2_big\.txt'\]\);/.test(update), 'oisd big is held for settling');
 ok(/if \(holdForAdOverlap\) adOverlapCandidates\.add\(d\);\s*else domainBuckets\[sourceKind\]\.add\(d\);/.test(update), 'held names skip the security bucket');
-ok(/settleAdOverlapCandidates\(adOverlapCandidates, domainBuckets, narrowedHeld\);\n\s*for \(const d of narrowedHeld\) merged\.delete\(d\);/.test(update),
+ok(/settleAdOverlapCandidates\(adOverlapCandidates, domainBuckets, narrowedHeld, optionRuleBuckets\);\n\s*for \(const d of narrowedHeld\) merged\.delete\(d\);/.test(update),
   'held names are settled before rules are built, and curated scoped names leave the merged set');
 
 /* Grabber and miner names drop any path they carry, so "bit.ly/abc" must not become all of bit.ly. */

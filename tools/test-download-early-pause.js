@@ -606,6 +606,81 @@ async function main() {
     console.log('  [ok] the review window distinguishes stopped downloads from saved files');
   }
 
+  /* ---- scan exceptions never auto-resume risky, malicious or pending downloads ---- */
+  {
+    const { guard, sandbox } = world();
+    const benign = download(901, 'https://files.example/notes.pdf', { mime: 'application/pdf' });
+    sandbox.downloadItems.push(benign);
+    await guard.handleDownloadCreated(benign);
+    assert(!paused(sandbox, 901), 'a benign PDF is not early-paused');
+    vm.runInContext('enrichDownloadWithExternalReputation = async () => { throw new Error("provider failure"); }', sandbox);
+    await guard.runDownloadGuardScan(901, benign, 'created');
+    assert(!sandbox.calls.some((c) => c[0] === 'resume' && c[1] === 901), 'unpaused benign scan exception does not call resume');
+    assert(sandbox.decisions.includes('error'), 'scan exception is logged in history');
+  }
+  {
+    const { guard, sandbox } = world();
+    await listFeed(sandbox, ['||cdn.example/files/dropper.pdf^$all']);
+    const malicious = download(902, 'https://cdn.example/files/dropper.pdf', { mime: 'application/pdf' });
+    sandbox.downloadItems.push(malicious);
+    await guard.handleDownloadCreated(malicious);
+    assert(paused(sandbox, 902), 'listed payload pauses at creation');
+    assert(guard.EARLY_PAUSED.has('902'));
+    vm.runInContext('enrichDownloadWithLocalHash = async () => { throw new Error("hash store failure"); }', sandbox);
+    await guard.runDownloadGuardScan(902, malicious, 'created');
+    assert(!sandbox.calls.some((c) => c[0] === 'resume' && c[1] === 902),
+      'a malicious download whose scan throws must never be resumed');
+    assert.equal(malicious.paused, true, 'malicious download remains paused after scan exception');
+  }
+  {
+    const { guard, sandbox } = world();
+    const pendingRemoval = download(903, 'https://files.example/invoice.pdf.exe');
+    sandbox.downloadItems.push(pendingRemoval);
+    await guard.handleDownloadCreated(pendingRemoval);
+    assert(paused(sandbox, 903));
+    sandbox.store.wardenone_pending_downloads = {
+      '903': { id: 903, grade: 'F', paused: true, cleanupPending: true, reasons: ['Malicious'] },
+    };
+    vm.runInContext('hardRemoveDownload = async () => { throw new Error("remove failure"); }', sandbox);
+    await guard.runDownloadGuardScan(903, pendingRemoval, 'changed');
+    assert(!sandbox.calls.some((c) => c[0] === 'resume' && c[1] === 903),
+      'a download awaiting removal must never be resumed if removal throws');
+    assert.equal(pendingRemoval.paused, true);
+  }
+  {
+    const { guard, sandbox } = world();
+    const awaitingUser = download(904, 'https://files.example/invoice.pdf.exe');
+    sandbox.downloadItems.push(awaitingUser);
+    await guard.handleDownloadCreated(awaitingUser);
+    assert(paused(sandbox, 904));
+    sandbox.store.wardenone_pending_downloads = {
+      '904': { id: 904, grade: 'E', paused: true, reasons: ['Disguised executable'] },
+    };
+    vm.runInContext('enrichDownloadWithExternalReputation = async () => { throw new Error("reputation failure"); }', sandbox);
+    await guard.runDownloadGuardScan(904, awaitingUser, 'changed');
+    assert(!sandbox.calls.some((c) => c[0] === 'resume' && c[1] === 904),
+      'a download awaiting an explicit user decision must never be resumed on scan exception');
+    assert.equal(awaitingUser.paused, true);
+  }
+  {
+    const { guard, sandbox } = world();
+    const benignAfterRedirect = download(905, 'https://files.example/invoice.pdf.exe', {
+      finalUrl: 'https://files.example/notes.pdf',
+      filename: 'C:\\Downloads\\notes.pdf',
+      mime: 'application/pdf',
+    });
+    sandbox.downloadItems.push(benignAfterRedirect);
+    await guard.handleDownloadCreated(download(905, 'https://files.example/invoice.pdf.exe', { filename: '' }));
+    assert(paused(sandbox, 905), 'risky initial URL pauses early before final file is known');
+    assert(guard.EARLY_PAUSED.has('905'));
+    await guard.runDownloadGuardScan(905, benignAfterRedirect, 'created');
+    assert(sandbox.calls.some((c) => c[0] === 'resume' && c[1] === 905),
+      'a successful benign scan resumes an early-paused download');
+    assert.equal(benignAfterRedirect.paused, false);
+    assert(!guard.EARLY_PAUSED.has('905'));
+    console.log('  [ok] scan exceptions never resume malicious or pending downloads; clean scans still resume');
+  }
+
   console.log('[ok] download early-pause tests passed');
 }
 
