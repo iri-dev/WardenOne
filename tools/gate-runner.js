@@ -58,4 +58,25 @@ async function runSuites(suites, { cwd = process.cwd(), jobs = defaultJobs() } =
   return results;
 }
 
-module.exports = { runSuites, defaultJobs };
+function resolveOptionalFirefoxTest({
+  hasTest,
+  hasBuilder = false,
+  workflowText = '',
+  argv = process.argv.slice(2),
+  env = process.env,
+}) {
+  const required = hasBuilder
+    || /build-firefox\.js/.test(String(workflowText || ''))
+    || (Array.isArray(argv) && argv.includes('--require-firefox'))
+    || (env && env.WARDENONE_REQUIRE_FIREFOX === '1');
+  if (hasTest) return { action: 'run' };
+  if (required) {
+    return {
+      action: 'fail',
+      reason: 'Firefox build tests (tools/test-build-firefox.js) are required for Firefox release validation but missing',
+    };
+  }
+  return { action: 'skip', message: '[skip] Firefox build tests are not present in this checkout' };
+}
+
+module.exports = { runSuites, defaultJobs, resolveOptionalFirefoxTest };

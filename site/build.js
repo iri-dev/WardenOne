@@ -139,19 +139,66 @@ function navigation(current, prefix) {
   return links.map(([slug, label]) => `<a href="${prefix}${slug}/"${current === slug ? ' aria-current="page"' : ''}>${label}</a>`).join('');
 }
 
+function stripTags(html) {
+  return String(html)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function faqStructuredData(renderedMain) {
+  const entries = [...renderedMain.matchAll(/<details class="disclosure"[^>]*><summary>([\s\S]*?)<\/summary><div class="answer">([\s\S]*?)<\/div><\/details>/g)]
+    .map(([, question, answer]) => ({
+      '@type': 'Question',
+      name: stripTags(question),
+      acceptedAnswer: { '@type': 'Answer', text: stripTags(answer) }
+    }));
+  if (!entries.length) throw new Error('No FAQ items found for FAQPage JSON-LD');
+  return `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: entries
+  })}</script>`;
+}
+
 /* Every page, the article and the Jekyll document layout share this shell. `raw` passes Liquid
    expressions through unescaped for the layout. */
 function shell({ page, prefix, canonical, title, description, ogType = 'website', head = '', main, raw = false }) {
   const text = raw ? value => value : escapeHtml;
   const structuredData = page === 'home' ? `<script type="application/ld+json">${JSON.stringify({
-    '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'WardenOne',
-    applicationCategory: 'BrowserApplication', operatingSystem: 'Chrome, Edge, Brave, Opera',
-    url: siteUrl, codeRepository: 'https://github.com/iri-dev/WardenOne',
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'WardenOne',
+    applicationCategory: 'BrowserApplication',
+    applicationSubCategory: 'SecurityApplication',
+    operatingSystem: 'Chrome, Edge, Brave, Opera',
+    softwareVersion: data.source.version,
+    description: `WardenOne is a free, open source browser security and privacy extension made by iri with ${data.stats.protections} protections under one master switch. It runs locally in your browser with no account, no telemetry and no WardenOne server, interrupting scams and blocking trackers, ads and risky downloads while showing you why.`,
+    featureList: [
+      'Phishing, lookalike domain, fake update and ClickFix scam warnings',
+      'Ad and tracker blocking across browser network rules and pages, including YouTube, Twitch and Spotify',
+      'Download Shield review and local File Shield byte inspection with optional hash lookup',
+      'Browser fingerprint protection, cookie banner rejection, link cleaning and email pixel blocking',
+      'Password, session token, payment form skimmer and clipboard swap guards',
+      'Installed extension change monitoring and permission checks',
+      'Site Firewall, custom filter lists and individual site exceptions',
+      'Element Zapper, EyeShield page theming, Memory Shield and Resource Saver',
+      'Activity Centre, Network Logger, Protection Health and Privacy Self-Test'
+    ],
+    url: siteUrl,
+    codeRepository: 'https://github.com/iri-dev/WardenOne',
     downloadUrl: 'https://github.com/iri-dev/WardenOne/releases/latest/download/WardenOne-latest.zip',
-    license: 'https://www.gnu.org/licenses/gpl-3.0.html', isAccessibleForFree: true,
+    license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+    isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-    author: { '@type': 'Person', name: 'iri', url: 'https://github.com/iri-dev' }
-  })}</script>` : head;
+    author: { '@type': 'Person', name: 'iri', url: 'https://github.com/iri-dev', sameAs: ['https://github.com/iri-dev', 'https://iri-dev.github.io/'] }
+  })}</script>` : page === 'faq' ? faqStructuredData(main) : head;
   return `<!doctype html>
 <html lang="en" data-theme="dark">
 <head>

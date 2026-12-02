@@ -352,6 +352,11 @@ html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 .facts { display: grid; margin: 28px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .facts li { display: flex; align-items: baseline; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
 .facts strong { min-width: 96px; color: var(--ink); font-family: var(--font-display); font-size: 1.3rem; letter-spacing: -.02em; }
+.protect-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.protect-list li { display: grid; gap: 6px; align-content: start; padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); box-shadow: var(--shadow-sm); }
+.protect-list li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.protect-list strong { color: var(--ink); font-size: 1.04rem; line-height: 1.3; }
+.protect-list span { color: var(--muted); font-size: .95rem; line-height: 1.55; }
 
 /* ---------- Note from iri ---------- */
 .note { position: relative; max-width: 860px; margin-inline: auto; padding: clamp(32px, 5vw, 56px); border-radius: 28px; background: var(--surface); box-shadow: var(--shadow-md); }
@@ -642,7 +647,7 @@ img.avatar { object-fit: cover; }
   .hero-visual figcaption { max-width: 42%; }
   .stats-wrap { margin-top: -40px; }
   .stat { padding: 22px 20px; }
-  .cap-grid, .grid-2, .grid-3, .rules, .flow-cols, .pairs, .steps, .arch-row, .arch-core, .browsers, .js .showcase-options { grid-template-columns: minmax(0, 1fr); }
+  .cap-grid, .grid-2, .grid-3, .rules, .flow-cols, .pairs, .steps, .arch-row, .arch-core, .browsers, .protect-list, .js .showcase-options { grid-template-columns: minmax(0, 1fr); }
   .arch-wires { height: 36px; }
   .arch-wires .wire-side { display: none; }
   .data-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }

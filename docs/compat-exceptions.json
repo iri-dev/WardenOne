@@ -967,7 +967,7 @@
    "tests": [
     "tools/test-token-exfil-trust.js"
    ],
-   "reviewed": "2026-11-20",
+   "reviewed": "2026-12-02",
    "value": {
     "globalDestinations": [
      "google.com",
@@ -1196,6 +1196,14 @@
       ],
       "destinations": [
        "us-central1-ttsreader.cloudfunctions.net"
+      ]
+     },
+     {
+      "pages": [
+       "accentchanger.com"
+      ],
+      "destinations": [
+       "europe-west1-accent-changer-502017.cloudfunctions.net"
       ]
      },
      {

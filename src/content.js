@@ -6750,6 +6750,10 @@
           destinations:["us-central1-ttsreader.cloudfunctions.net"]
         },
         {
+          pages:["accentchanger.com"],
+          destinations:["europe-west1-accent-changer-502017.cloudfunctions.net"]
+        },
+        {
           pages:["dropbox.com"],
           destinations:["dropbox.com",
           "dropboxapi.com",

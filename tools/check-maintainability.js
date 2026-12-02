@@ -6,7 +6,7 @@
    with the date, and to keep these notices intact. */
 const fs = require('fs');
 const { spawnSync } = require('child_process');
-const { runSuites, defaultJobs } = require('./gate-runner.js');
+const { runSuites, defaultJobs, resolveOptionalFirefoxTest } = require('./gate-runner.js');
 
 const ROOT = process.cwd();
 const failures = [];
@@ -821,7 +821,21 @@ checkCommand('certificate guard navigation tests', ['tools/test-cert-guard-tocto
 checkCommand('state serialization tests', ['tools/test-state-serialization.js']);
 checkCommand('cold-start state tests', ['tools/test-cold-start-state.js']);
 checkCommand('P0 lifecycle reconcile tests', ['tools/test-p0-lifecycle-reconcile.js']);
-if (fs.existsSync('tools/test-build-firefox.js')) checkCommand('Firefox build tests', ['tools/test-build-firefox.js']);
+{
+  const firefoxTest = resolveOptionalFirefoxTest({
+    hasTest: exists('tools/test-build-firefox.js'),
+    hasBuilder: exists('tools/build-firefox.js'),
+    workflowText: exists('.github/workflows/gate.yml') ? read('.github/workflows/gate.yml') : '',
+  });
+  if (firefoxTest.action === 'run') {
+    checkSyntax('tools/test-build-firefox.js');
+    checkCommand('Firefox build tests', ['tools/test-build-firefox.js']);
+  } else if (firefoxTest.action === 'fail') {
+    fail(firefoxTest.reason);
+  } else {
+    console.log(firefoxTest.message);
+  }
+}
 checkCommand('download ownership tests', ['tools/test-download-ownership.js']);
 checkCommand('bounded fetch tests', ['tools/test-bounded-fetch.js']);
 checkCommand('instrumentation hygiene tests', ['tools/test-instrumentation-hygiene.js']);

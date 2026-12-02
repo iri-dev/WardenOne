@@ -144,4 +144,13 @@ const features = fs.readFileSync(path.join(dist, 'features', 'index.html'), 'utf
 assert.equal((features.match(/\bdata-item\b/g) || []).length, data.stats.catalogueEntries, 'Feature catalogue does not list every synced entry');
 assert.equal(data.categories.reduce((total, category) => total + category.count, 0), data.stats.catalogueEntries, 'Catalogue category counts disagree');
 assert.match(fs.readFileSync(path.join(dist, 'download', 'index.html'), 'utf8'), /https:\/\/github\.com\/iri-dev\/WardenOne\/releases\/latest\/download\/WardenOne-latest\.zip/, 'Official download link changed');
+const homeHtml = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+const homeLd = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(homeHtml)[1]);
+assert.equal(homeLd['@type'], 'SoftwareApplication', 'Home structured data must be SoftwareApplication');
+assert(typeof homeLd.description === 'string' && homeLd.description.length > 80, 'Home structured data needs a concrete description');
+assert(Array.isArray(homeLd.featureList) && homeLd.featureList.length >= 6, 'Home structured data needs a featureList');
+const faqHtml = fs.readFileSync(path.join(dist, 'faq', 'index.html'), 'utf8');
+const faqLd = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(faqHtml)[1]);
+assert.equal(faqLd['@type'], 'FAQPage', 'FAQ structured data must be FAQPage');
+assert.equal(faqLd.mainEntity.length, (faqHtml.match(/<details class="disclosure"/g) || []).length, 'FAQPage JSON-LD must match every visible FAQ entry');
 console.log(`Checked ${routes.length} pages, ${checkedLinks} local links/assets, ${checkedFileLinks} links opened from disk, ${checkedImages} image sizes, ${data.stats.catalogueEntries} catalogue entries, accessible markup, Pages paths and asset budgets`);

@@ -115,6 +115,8 @@ const familyDestinations = [
   ['www.naturalreaders.com', '2poo4vxwjc.execute-api.us-east-1.amazonaws.com'],
   ['www.naturalreaders.com', 'r0lk19wn54.execute-api.us-east-1.amazonaws.com'],
   ['ttsreader.com', 'us-central1-ttsreader.cloudfunctions.net'],
+  ['accentchanger.com', 'europe-west1-accent-changer-502017.cloudfunctions.net'],
+  ['www.accentchanger.com', 'europe-west1-accent-changer-502017.cloudfunctions.net'],
   ['www.dropbox.com', 'content.dropboxapi.com'],
   ['drive.google.com', 'lh3.googleusercontent.com'],
   ['accounts.google.com', 'oauth2.googleapis.com'],
@@ -150,6 +152,7 @@ const sessionPages = [
   'www.notion.so',
   'www.naturalreaders.com',
   'ttsreader.com',
+  'accentchanger.com',
   'www.dropbox.com',
   'drive.google.com',
   'accounts.google.com',
@@ -192,6 +195,16 @@ assert.strictEqual(
   isTrustedDestination('naturalreaders.com.evil.example', '2poo4vxwjc.execute-api.us-east-1.amazonaws.com'),
   false,
   'a spoofed NaturalReader page must not gain speech service trust',
+);
+assert.strictEqual(
+  isTrustedDestination('other-site.example', 'europe-west1-accent-changer-502017.cloudfunctions.net'),
+  false,
+  'other sites must not inherit Accent Changer Cloud Functions trust',
+);
+assert.strictEqual(
+  isTrustedDestination('accentchanger.com', 'us-central1-attacker.cloudfunctions.net'),
+  false,
+  'Accent Changer must not trust arbitrary Cloud Functions projects',
 );
 assert.strictEqual(
   isTrustedDestination('www.naturalreaders.com', 'attacker.execute-api.us-east-1.amazonaws.com'),

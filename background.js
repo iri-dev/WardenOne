@@ -13671,7 +13671,9 @@ async function markReconcilePending() {
 async function clearReconcilePending() {
   const area = sessionArea();
   if (area) await area.remove(RECONCILE_PENDING_KEY);
-  try { await chrome.alarms.clear('wardenone-reconcile'); } catch (_) {}
+  if (!__refreshExtensionStateQueuedWork && !__refreshExtensionStateTimer) {
+    try { await chrome.alarms.clear('wardenone-reconcile'); } catch (_) {}
+  }
 }
 // On a cold worker: if the last run left something unapplied, try again -- once per wake, not
 // more often than a minute apart, and not forever. Returns whether a retry was scheduled.
