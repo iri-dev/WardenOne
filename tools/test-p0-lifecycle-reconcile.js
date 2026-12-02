@@ -5,15 +5,14 @@ const path = require('node:path');
 
 const bg = fs.readFileSync(path.resolve(__dirname, '..', 'background.js'), 'utf8');
 
-// Ensure no stale references to the old boolean __refreshExtensionStateQueued remain.
+// P0.1: refreshExtensionState must keep __refreshExtensionStateQueued in sync for browser harnesses
+// while coalescing and chaining queued transitions onto __refreshExtensionStateWork so callers
+// awaiting master-off (enabled: false) do not resolve before removeWardenOneDynamicRules completes.
 assert.equal(
-  /\b__refreshExtensionStateQueued\b/.test(bg),
-  false,
-  'stale __refreshExtensionStateQueued boolean must not remain'
+  /\blet\s+__refreshExtensionStateQueued\s*=\s*false\b/.test(bg),
+  true,
+  '__refreshExtensionStateQueued flag must remain defined for browser regression harnesses'
 );
-
-// P0.1: refreshExtensionState must coalesce and chain queued state transitions onto __refreshExtensionStateWork
-// so callers awaiting master-off (enabled: false) do not resolve before removeWardenOneDynamicRules completes.
 const inFlightIdx = bg.indexOf('if (__refreshExtensionStateInFlightKey)');
 assert.ok(inFlightIdx > 0, 'refreshExtensionState in-flight guard must exist');
 const inFlightBlock = bg.slice(inFlightIdx, inFlightIdx + 900);

@@ -13696,6 +13696,7 @@ let __refreshExtensionStateLastKey = '';
 let __refreshExtensionStateGeneration = 0;
 let __refreshExtensionStateInFlightKey = '';
 let __refreshExtensionStateWork = null;
+let __refreshExtensionStateQueued = false;
 let __refreshExtensionStateQueuedWork = null;
 let __refreshExtensionStateQueuedUpdateTabs = false;
 let __privacyEraseInProgress = false;
@@ -13858,11 +13859,13 @@ function refreshExtensionState(updateOpenTabs = true) {
       ].join('|');
       if (__refreshExtensionStateInFlightKey) {
         if (stateKey !== __refreshExtensionStateInFlightKey) {
+          __refreshExtensionStateQueued = true;
           __refreshExtensionStateQueuedUpdateTabs = __refreshExtensionStateQueuedUpdateTabs || updateOpenTabs !== false;
           if (!__refreshExtensionStateQueuedWork) {
             const pending = __refreshExtensionStateWork;
             const runQueued = () => {
               const queuedUpdateTabs = __refreshExtensionStateQueuedUpdateTabs;
+              __refreshExtensionStateQueued = false;
               __refreshExtensionStateQueuedWork = null;
               __refreshExtensionStateQueuedUpdateTabs = false;
               return refreshExtensionState(queuedUpdateTabs);
