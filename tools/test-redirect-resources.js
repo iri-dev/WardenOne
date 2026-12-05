@@ -185,7 +185,7 @@ for (const [file, host, endpoint] of [
   check('Tag Manager preserves the result of pushing multiple entries', vm.runInContext(`checkoutLayer.push(
     { event: 'checkout', eventTimeout: 1, eventCallback(id) { calls.push('paid:' + id); } },
     { event: 'next', eventCallback(id) { calls.push('next:' + id); } },
-    { currency: 'GBP' }) === 6`, page));
+    { currency: 'USD' }) === 6`, page));
   check('Tag Manager callbacks run asynchronously', calls.length === 0);
   for (const job of jobs) job();
   check('Tag Manager completes each event in order', calls.join(',') === 'queued:GTM-FIXTURE,paid:GTM-FIXTURE,next:GTM-FIXTURE');
@@ -194,7 +194,7 @@ for (const [file, host, endpoint] of [
 
 {
   const jobs = [], statuses = [];
-  const document = { currentScript: { src: 'https://connect.facebook.net/en_GB/sdk.js' }, readyState: 'complete' };
+  const document = { currentScript: { src: 'https://connect.facebook.net/en_US/sdk.js' }, readyState: 'complete' };
   const page = vm.createContext({ queueMicrotask: callback => jobs.push(callback), statuses, document });
   const facebook = fs.readFileSync(path.join(ROOT, 'surrogates/facebook.js'), 'utf8');
   vm.runInContext(`window = globalThis;

@@ -916,7 +916,7 @@ check('the session seed still goes into it',
   const r1 = wrap(R), r2 = wrap({ x: 10, y: 20, width: 100, height: 50 });
   check('the same geometry always gets the same noise',
     r1.x === r2.x && r1.y === r2.y && r1.width === r2.width && r1.height === r2.height,
-    'a rect that jittered between reads would break layout maths on real pages');
+    'a rect that jittered between reads would break layout math on real pages');
   check('the offset stays inside the declared bounds',
     Math.abs(r1.x - 10) <= 0.02 && Math.abs(r1.y - 20) <= 0.02
       && Math.abs(r1.width - 100) <= 0.015 && Math.abs(r1.height - 50) <= 0.015,

@@ -84,7 +84,7 @@ check('option-rule-only feeds are covered by the semantic sketch', () => {
   assert(/content overlap fell/i.test(next.reason), next.reason);
 });
 
-/* 2026-11-26: on 21 November TweetFeed began to be read for its IP addresses only (17% of the file). Every later
+/* 2026-11-26: on November 21 TweetFeed began to be read for its IP addresses only (17% of the file). Every later
    copy failed the overlap test against the baseline read the old way, and each refusal held back all 32 feeds. */
 check('a source read a new way is re-baselined on bytes, then judged normally', () => {
   const url = 'https://raw.githubusercontent.com/0xDanielLopez/TweetFeed/master/month.csv';

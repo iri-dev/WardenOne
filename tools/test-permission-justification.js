@@ -30,7 +30,7 @@ const shipped = fs.readdirSync(ROOT)
   .map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
 /* Comments are stripped before anything is matched. background-memory.js explains that
-   "nothing below calls chrome.tabGroups." -- and the full stop ending that sentence made
+   "nothing below calls chrome.tabGroups." -- and the period ending that sentence made
    a search for a call to chrome.tabGroups match the very comment saying there isn't one.
    An assertion about code has to read code. */
 function stripComments(src) {

@@ -457,7 +457,7 @@
         "date": "2026-10-20",
         "scope": "The publisher confirms WardenOne may download, process and use the published lists under GPLv3, including in a free, open-source extension.",
         "evidenceRef": "permission-hagezi-2026-10-20",
-        "evidence": "Owner-supplied screenshot of the publisher's reply reviewed on 20 October 2026. Iris retains the original email privately; correspondence and key material are not reproduced."
+        "evidence": "Owner-supplied screenshot of the publisher's reply reviewed on October 20, 2026. Iris retains the original email privately; correspondence and key material are not reproduced."
       },
       "attribution": "HaGeZi and dns-blocklists contributors.",
       "compliance": {
@@ -489,7 +489,7 @@
         },
         {
           "reference": "permission-hagezi-2026-10-20",
-          "finding": "Direct publisher confirmation of WardenOne's download, processing and use of the published lists under GPLv3; owner-supplied reply dated 20 October 2026. GPL obligations remain in place."
+          "finding": "Direct publisher confirmation of WardenOne's download, processing and use of the published lists under GPLv3; owner-supplied reply dated October 20, 2026. GPL obligations remain in place."
         }
       ],
       "checkedAt": "2026-10-20"
@@ -537,7 +537,7 @@
         },
         {
           "url": "https://malware-filter.gitlab.io/urlhaus-filter/urlhaus-filter-dnscrypt-blocked-ips-online.txt",
-          "finding": "Header names the same homepage, license link and URLhaus API source as the other urlhaus-filter files; 1,282 bare IPv4 lines and nothing else on 13 November 2026."
+          "finding": "Header names the same homepage, license link and URLhaus API source as the other urlhaus-filter files; 1,282 bare IPv4 lines and nothing else on November 13, 2026."
         }
       ],
       "upstream": [
@@ -574,7 +574,7 @@
         "date": "2026-10-24",
         "scope": "The publisher confirms WardenOne may use his list, provided WardenOne mentions his GitHub repository.",
         "evidenceRef": "permission-malicious-hash-2026-10-24",
-        "evidence": "Owner-supplied screenshot of the publisher's LinkedIn reply reviewed on 24 October 2026. The owner retains the original message privately; correspondence is not reproduced."
+        "evidence": "Owner-supplied screenshot of the publisher's LinkedIn reply reviewed on October 24, 2026. The owner retains the original message privately; correspondence is not reproduced."
       },
       "attribution": "Copyright (c) 2025 Romain MARCOUX; MalwareBazaar and URLhaus / abuse.ch.",
       "compliance": {
@@ -603,7 +603,7 @@
         },
         {
           "url": "https://github.com/romainmarcoux/malicious-hash/tree/main/sources",
-          "finding": "The publisher provided separate MalwareBazaar and URLhaus SHA-256 source files on 25 October 2026. WardenOne reads those files rather than the combined OTX-containing file."
+          "finding": "The publisher provided separate MalwareBazaar and URLhaus SHA-256 source files on October 25, 2026. WardenOne reads those files rather than the combined OTX-containing file."
         },
         {
           "url": "https://abuse.ch/terms-of-use/",
@@ -611,7 +611,7 @@
         },
         {
           "reference": "permission-malicious-hash-2026-10-24",
-          "finding": "Direct publisher permission for WardenOne to use the list, on condition that his GitHub repository is mentioned; owner-supplied reply dated 24 October 2026. His follow-up pointed to the separate abuse.ch source files on 25 October 2026."
+          "finding": "Direct publisher permission for WardenOne to use the list, on condition that his GitHub repository is mentioned; owner-supplied reply dated October 24, 2026. His follow-up pointed to the separate abuse.ch source files on October 25, 2026."
         }
       ],
       "upstream": [
@@ -935,7 +935,7 @@
         "date": "2026-11-03",
         "scope": "Use of the Community Feed in WardenOne, a free, open-source extension, through browser downloads from OpenPhish's direct GitHub repository and local URL matching.",
         "evidenceRef": "permission-openphish-2026-11-03",
-        "evidence": "Reviewed on 5 November 2026 from the owner-supplied screenshot of OpenPhish Support Team's reply dated 3 November 2026. The reply permits Community Feed use in the project and requests use of the direct GitHub repository. Original correspondence remains private."
+        "evidence": "Reviewed on November 5, 2026 from the owner-supplied screenshot of OpenPhish Support Team's reply dated November 3, 2026. The reply permits Community Feed use in the project and requests use of the direct GitHub repository. Original correspondence remains private."
       },
       "attribution": "OpenPhish Community Phishing Feed.",
       "compliance": {
@@ -957,7 +957,7 @@
       "evidence": [
         {
           "reference": "permission-openphish-2026-11-03",
-          "finding": "Owner-supplied screenshot shows OpenPhish Support Team granting Community Feed use in WardenOne on 3 November 2026 and requesting the direct GitHub repository."
+          "finding": "Owner-supplied screenshot shows OpenPhish Support Team granting Community Feed use in WardenOne on November 3, 2026 and requesting the direct GitHub repository."
         },
         {
           "url": "https://openphish.com/terms.html",
@@ -1377,7 +1377,7 @@
         "conditions": [
           "Keep copyright and permission notices with redistributed material.",
           "Credit the authors, link the license and source, identify modifications, and do not imply endorsement.",
-          "MVPS retained material is CC BY-NC-SA 4.0; Dan Pollock permits noncommercial copying/distribution with attribution and original URL, and confirmed in writing on 30 October 2026 that WardenOne may use his file so long as it does not charge for use. WardenOne is free and noncommercial and uses direct runtime downloads only.",
+          "MVPS retained material is CC BY-NC-SA 4.0; Dan Pollock permits noncommercial copying/distribution with attribution and original URL, and confirmed in writing on October 30, 2026 that WardenOne may use his file so long as it does not charge for use. WardenOne is free and noncommercial and uses direct runtime downloads only.",
           "Do not bundle/relicense the aggregate as MIT-only or use it commercially on the strength of this record."
         ],
         "implementation": [
@@ -1478,7 +1478,7 @@
           "name": "Dan Pollock – [someonewhocares](https://someonewhocares.org/)",
           "url": "https://someonewhocares.org/hosts/zero/hosts",
           "license": "non-commercial with attribution; WardenOne-specific permission while free of charge",
-          "note": "Written permission, 30 October 2026, reviewed from the owner's screenshot; original retained privately."
+          "note": "Written permission, October 30, 2026, reviewed from the owner's screenshot; original retained privately."
         },
         {
           "name": "Tiuxo hostlist - ads",
@@ -1863,7 +1863,7 @@
         "date": "2026-11-02",
         "scope": "WardenOne may use the public feed with source credit, through direct downloads by users and local processing. Raw-feed redistribution or relicensing is not recorded as granted; the commercial API and platform are separate offerings.",
         "evidenceRef": "permission-threatview-2026-11-02",
-        "evidence": "Reviewed from the owner-supplied screenshot of ThreatView's publisher reply, dated 2 November 2026. The reply approves feed use conditional on source credit. Original correspondence remains private."
+        "evidence": "Reviewed from the owner-supplied screenshot of ThreatView's publisher reply, dated November 2, 2026. The reply approves feed use conditional on source credit. Original correspondence remains private."
       },
       "attribution": "ThreatView.io Domain High Confidence feed. Source data remains the work of its maintainers; attribution does not imply endorsement.",
       "compliance": {
@@ -1886,11 +1886,11 @@
       "evidence": [
         {
           "reference": "permission-threatview-2026-11-02",
-          "finding": "Owner-supplied screenshot shows ThreatView's publisher reply dated 2 November 2026 approving use of the feeds with source credit. The commercial API/platform demo is a separate offer, not an extension of this permission."
+          "finding": "Owner-supplied screenshot shows ThreatView's publisher reply dated November 2, 2026 approving use of the feeds with source credit. The commercial API/platform demo is a separate offer, not an extension of this permission."
         },
         {
           "url": "https://threatview.io/",
-          "finding": "Checked 1 November 2026: publisher advertises free community feeds and security-product ingestion; no current feed license text was located on the checked page."
+          "finding": "Checked November 1, 2026: publisher advertises free community feeds and security-product ingestion; no current feed license text was located on the checked page."
         },
         {
           "url": "https://threatview.io/Downloads/DOMAIN-High-Confidence-Feed.txt",
@@ -1942,7 +1942,7 @@
         },
         {
           "url": "https://github.com/badmojr/1Hosts/blob/master/LICENSE",
-          "finding": "The current repository license is Mozilla Public License Version 2.0; Git blob a612ad9813b006ce81d1ee438dd784da99a54007 was checked on 1 November 2026."
+          "finding": "The current repository license is Mozilla Public License Version 2.0; Git blob a612ad9813b006ce81d1ee438dd784da99a54007 was checked on November 1, 2026."
         }
       ],
       "checkedAt": "2026-11-01"
@@ -1986,12 +1986,12 @@
       "evidence": [
         {
           "url": "https://oisd.nl/faq",
-          "finding": "The FAQ's license entry asks \"Under which license are the oisd lists distributed?\" and answers \"GNU General Public License v3.0\", linking https://github.com/sjhgvr/oisd/blob/main/LICENSE. Checked 6 November 2026. The site states no attribution requirement, no noncommercial condition and no restriction on third-party use, mirroring or runtime fetching."
+          "finding": "The FAQ's license entry asks \"Under which license are the oisd lists distributed?\" and answers \"GNU General Public License v3.0\", linking https://github.com/sjhgvr/oisd/blob/main/LICENSE. Checked November 6, 2026. The site states no attribution requirement, no noncommercial condition and no restriction on third-party use, mirroring or runtime fetching."
         },
         {
           "url": "https://raw.githubusercontent.com/sjhgvr/oisd/main/LICENSE",
           "documentSha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
-          "finding": "Verbatim unmodified GPLv3 text with no added terms; Git blob f288702d2fa16d3cdf0035b15a9fcbc552cd88e7 was checked on 6 November 2026. The repository's README is a single line pointing at https://oisd.nl."
+          "finding": "Verbatim unmodified GPLv3 text with no added terms; Git blob f288702d2fa16d3cdf0035b15a9fcbc552cd88e7 was checked on November 6, 2026. The repository's README is a single line pointing at https://oisd.nl."
         },
         {
           "url": "https://oisd.nl/includedlists/big",
@@ -1999,7 +1999,7 @@
         },
         {
           "url": "https://raw.githubusercontent.com/sjhgvr/oisd/main/domainswild2_big.txt",
-          "finding": "The feed header names the license link, the maintainer, the oisd.nl homepage, a one-hour expiry and the syntax \"Domains (wildcards) without *.\", and states that a listed domain and its subdomains should be blocked. 232,734 entries at 4.3 MB when checked on 6 November 2026, within the 18 MB per-source cap."
+          "finding": "The feed header names the license link, the maintainer, the oisd.nl homepage, a one-hour expiry and the syntax \"Domains (wildcards) without *.\", and states that a listed domain and its subdomains should be blocked. 232,734 entries at 4.3 MB when checked on November 6, 2026, within the 18 MB per-source cap."
         }
       ],
       "checkedAt": "2026-11-06"
@@ -2043,15 +2043,15 @@
         {
           "url": "https://raw.githubusercontent.com/0xDanielLopez/TweetFeed/master/LICENSE",
           "documentSha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
-          "finding": "Verbatim Creative Commons CC0 1.0 Universal legal code; Git blob 0e259d42c996742e9e3cba14c677129b2c1b6311 checked on 13 November 2026. GitHub reports the repository license as CC0-1.0."
+          "finding": "Verbatim Creative Commons CC0 1.0 Universal legal code; Git blob 0e259d42c996742e9e3cba14c677129b2c1b6311 checked on November 13, 2026. GitHub reports the repository license as CC0-1.0."
         },
         {
           "url": "https://github.com/0xDanielLopez/TweetFeed#license",
-          "finding": "The README license section says the data feeds and public API responses are released under CC0 1.0 Universal, no rights reserved, reuse freely, no attribution required, with one exception: the optional external corroboration block from abuse.ch in /v1/ioc responses, which never enters the feed data itself. Checked 13 November 2026."
+          "finding": "The README license section says the data feeds and public API responses are released under CC0 1.0 Universal, no rights reserved, reuse freely, no attribution required, with one exception: the optional external corroboration block from abuse.ch in /v1/ioc responses, which never enters the feed data itself. Checked November 13, 2026."
         },
         {
           "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/sources.md",
-          "finding": "HaGeZi lists TweetFeed week.csv and month.csv among the main inputs of its Threat Intelligence Feeds, so TweetFeed domains already reach WardenOne; this source adds the IP addresses a domain list cannot carry. Checked 13 November 2026."
+          "finding": "HaGeZi lists TweetFeed week.csv and month.csv among the main inputs of its Threat Intelligence Feeds, so TweetFeed domains already reach WardenOne; this source adds the IP addresses a domain list cannot carry. Checked November 13, 2026."
         }
       ],
       "checkedAt": "2026-11-13"

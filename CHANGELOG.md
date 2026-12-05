@@ -58,7 +58,7 @@
 - A few more scam script loaders from uBlock's Badware list are blocked now, the ones that run from the page's own site.
 - Brightcove videos play again everywhere. One of the downloaded tracker lists blocked all of brightcove.net and brightcove.com, which took out the player itself on every site that uses it, news sites included. The player and the address it gets its videos from now always load, and Brightcove's analytics stay blocked.
 - On the sites where uBlock's lists swap out Google's video ad kit, WardenOne now answers in its place that there's no ad to show, so the video simply starts. Before, the kit was blocked outright, which can leave a player waiting.
-- Update now works again, and your blocklist updates again. Since 21 November I have been reading TweetFeed for its IP addresses only, and WardenOne's safety check compared each new copy with the last one it saw, which was read the old way. It decided the feed had been swapped for something else, and because one refused feed used to hold back the whole update, none of the 32 feeds had updated since 20 November. Each feed now remembers how it was read, so a change on my side starts it fresh instead of looking like an attack.
+- Update now works again, and your blocklist updates again. Since November 21 I have been reading TweetFeed for its IP addresses only, and WardenOne's safety check compared each new copy with the last one it saw, which was read the old way. It decided the feed had been swapped for something else, and because one refused feed used to hold back the whole update, none of the 32 feeds had updated since November 20. Each feed now remembers how it was read, so a change on my side starts it fresh instead of looking like an attack.
 - One feed that changes too much at once no longer stops all the others. WardenOne sets just that feed aside, the same way it does when a feed can't be reached, and its new copy never goes in. Every other feed still updates. The popup names the feed under the list status and says it was held back. The smaller lists for adult sites, IP loggers and copycat search results work the same way, and a held back one keeps the copy you already had.
 - Downloads from ChatGPT no longer stop with Unexpected download. ChatGPT's file links aren't ordinary links, so WardenOne never saw your click on them and thought the page had started the download by itself.
 - Saving a PDF from your browser's PDF viewer, like the files on Moodle, no longer opens the Download Guard window every time. That Save button belongs to your browser, so WardenOne couldn't see you press it.
@@ -90,7 +90,7 @@
 - WardenOne now blocks the addresses analytics tools use to collect your visit even when they sit on the site's own server, like a page sending you to its own /analytics/collect. These come from EasyPrivacy's list of common collector paths. Payment, checkout and bot check pages are left alone.
 - Google's reCAPTCHA can't use its own cookie to recognize you from one site to the next any more. The check itself still works on the sites that use it.
 - Ad and tracker blocking works on Amazon again. One of the ad lists I build from only says not to use its general hiding rules on Amazon, and WardenOne read that as "let everything through", so on twenty Amazon stores none of its ad or tracker blocking ran. Amazon's own logging pixels and event beacons, and its ad system's identity sync, are blocked now too. Search, product pages and your basket work as before.
-- The list of trackers that hide on a site's own address is up to date again, with the newest names from AdGuard, and ITV's display ads on its home page are blocked. Cookie banners and bot checks that sit on a site's own address are left alone on purpose, so your refusal still gets saved and sites still let you in.
+- The list of trackers that hide on a site's own address is up to date again, with the newest names from AdGuard, and a TV network's display ads on its home page are blocked. Cookie banners and bot checks that sit on a site's own address are left alone on purpose, so your refusal still gets saved and sites still let you in.
 - Sites that use Adobe Fonts show their own typefaces again, like Radio Times. One of the tracker lists I use named the font loader itself, so the page fell back to plain fonts. Adobe's usage ping is still blocked.
 - Bleacher Report no longer shows "blocked a token-shaped value leaving this site". Its sports scores come from its own data service and its videos from its owner's video platform, and both carry a token by design. The cookie banner's own consent record is trusted on every site now too, so your refusal gets saved.
 - A new Referrer cap, on from the start. Some pages ask your browser to send their full address, the page you're reading and everything after it, to every other site they load from. Now those sites see only the site's name, the way your browser does by default, whether the page asks in its headers or in a meta tag. You can turn it off for one site.
@@ -166,7 +166,7 @@
 - YouTube's Join button in EyeShield Light is a light gray pill again, the way YouTube draws it, instead of a second black Subscribe button.
 - EyeShield now switches Twitch to its own light or dark theme. Buttons over the video stay white, and the chat star, the highlight on a streamer in the sidebar, channel point numbers and redeemed lines are readable again in Light.
 - EyeShield now switches Reddit to its own light or dark theme. In Light the reddit wordmark is back, the search bar sits where it should and the vote and share buttons are light.
-- Spotify in EyeShield Light got a proper pass. The bar that slides over a playlist and the playlist header are light with a soft tint of the cover's color, the progress and volume bars show again, shuffle, skip and the other quiet buttons are a soft gray, and Log in and Spotify's other white buttons keep their shape as soft gray pills. The Now Playing video, lyrics card and artist card keep Spotify's own look, so their text is readable again. The dark band on the home page and the dark fades at the row edges are gone, and the logo is Spotify green.
+- Spotify in EyeShield Light got a full pass. The bar that slides over a playlist and the playlist header are light with a soft tint of the cover's color, the progress and volume bars show again, shuffle, skip and the other quiet buttons are a soft gray, and Log in and Spotify's other white buttons keep their shape as soft gray pills. The Now Playing video, lyrics card and artist card keep Spotify's own look, so their text is readable again. The dark band on the home page and the dark fades at the row edges are gone, and the logo is Spotify green.
 - Fixed Download Guard grading a file as malware because of what else is on its host. With a URLhaus key set, a download from GitHub, Google Drive, Discord or another host shared by many publishers was marked F whenever URLhaus listed any other file there, and that included WardenOne's own release. On those hosts only a listing of the file's own address counts now.
 - Fixed YouTube ads coming back in a tab the browser restores when it starts. That tab loads before WardenOne is fully up, so YouTube got its ad data first and AdShield stayed off there until you reloaded. WardenOne now reloads that tab once, by itself, as soon as it sees this has happened, and only if you haven't touched the page yet.
 - Added Remove ad blocker warnings. It clears the "you’re using an ad blocker, please turn it off" wall on any site where one is actually covering the page, and leaves logins, age checks and bot checks alone. If a page turns out to be empty behind the wall, the wall goes back and the switch pauses itself on that site.
@@ -492,7 +492,7 @@
 - Navigation resets now persist through the badge queue, failed badge writes retry without being marked saved, and new activity entries preserve the history batch still being written. Settings reconciliation records pending intent before applying rules so an interrupted worker can resume it on the next wake.
 - Optional Resource Saver scripts now load only when their controls are enabled. With all three controls off, each frame skips both modules and their startup state requests; live controls and early security hooks keep their existing behavior.
 - DNR capacity checks now enforce separate dynamic, session and unsafe-action quotas with at least 1,000 spare rules per quota. Corrected Script Shield's maximum recovery allocation without reducing any protection's capacity.
-- Recorded HaGeZi's 20 October 2026 publisher confirmation for WardenOne's use of its lists under GPLv3.
+- Recorded HaGeZi's October 20, 2026 publisher confirmation for WardenOne's use of its lists under GPLv3.
 - Removed the website's changelog page, footer link and separately rendered changelog document.
 - The About page now uses iri's GitHub profile photo and no longer prompts visitors to read the commit history or changelog.
 - Reduced repeated consent attribute reads during DOM changes and skipped added-subtree player scans when the page is already known to contain a player. New and detached player nodes still bypass a cached negative result.
@@ -1254,8 +1254,8 @@ as the work happened.
   Secondary states and tall control views stay in expandable galleries, and every
   optimized preview opens its full view, so the product is visible without turning the
   README back into an exhausting screenshot wall.
-- Rebuilt the GitHub README as a readable, full-scale product showcase in British
-  English. Major chapters now use first-level headings, genuine features use second-level
+- Rebuilt the GitHub README as a readable, full-scale product showcase. Major
+  chapters now use first-level headings, genuine features use second-level
   headings and only a feature's internal parts sit beneath it, giving the long page a clear
   outline during a scroll. The opening keeps the no-account, no-telemetry, no-tracking and
   no-server promise without delaying the product, and explains 106 total as 103
@@ -1939,7 +1939,7 @@ as the work happened.
   arrive after the same three sites and two sessions; a coincidence in the
   sketch can cost one extra sighting, never a wrong name. The first start of
   this build folds the old records into counts and the names are gone. And
-  Clean browsing data with Browsing history ticked now clears the learner's
+  Clean browsing data with Browsing history checked now clears the learner's
   observations and the Script Drift records, which PRIVACY.md had promised and
   the button had never done.
 - Calls, recorders and scanners work again with Block camera & microphone on.

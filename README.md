@@ -6,7 +6,7 @@
 
 <p><strong>One extension. Every defense.</strong></p>
 
-**Blocks scams, password theft, dodgy downloads, trackers, fingerprinting, pop-ups and forced
+**Blocks scams, password theft, sketchy downloads, trackers, fingerprinting, pop-ups and forced
 redirects. It keeps an eye on your other extensions too. And it all runs on your device.**
 
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-6f42c1.svg)](LICENSE)
@@ -212,7 +212,7 @@ the protections that really matter run where the page can't reach them.
 something's wrong, without pretending to know more than it does.
 
 **One** is about how it's built. It's not an ad blocker sat next to a separate phishing tool and a
-privacy tool and a download scanner. Everything shares what it knows. A dodgy redirect can feed
+privacy tool and a download scanner. Everything shares what it knows. A sketchy redirect can feed
 into a scam warning. A download can use the reputation of the page it came from. And when a site
 breaks you can trace it back through the same activity log that made the decision.
 
@@ -850,7 +850,7 @@ local leak is the useful thing to measure and it doesn't need an outside service
 ### HTTPS & Certificate Protection
 
 Force HTTPS upgrades pages and requests to HTTPS wherever it can. If a certificate fails you get a
-proper WardenOne warning page instead of a confusing broken one. Local network addresses are
+real WardenOne warning page instead of a confusing broken one. Local network addresses are
 handled separately because routers and dev boxes often skip HTTPS on purpose.
 
 ### Intranet Guard

@@ -3,7 +3,7 @@
     <p class="eyebrow">Incident notice</p>
     <h1 id="page-title">Someone stole WardenOne and used it to hand people malware</h1>
     <p class="lead">In August 2026 my privacy extension was republished under someone else's name, with every download link pointed at a trojan. Here is exactly what happened.</p>
-    <div class="article-meta"><img class="avatar" src="{{root}}images/iri-avatar.webp" alt="" width="34" height="34"><span>Written 14 August 2026 by Iri&nbsp;💜</span></div>
+    <div class="article-meta"><img class="avatar" src="{{root}}images/iri-avatar.webp" alt="" width="34" height="34"><span>Written August 14, 2026 by Iri&nbsp;💜</span></div>
   </div>
 </section>
 
@@ -26,7 +26,7 @@
     </section>
 
     <h2 id="what-happened">💜 What happened</h2>
-    <p>On 9 August 2026 I found my project on a GitHub account called <code>ajpc6338</code>, at <code>github.com/ajpc6338/WardenOne</code>. Not forked — forking is fine, that is what open source is for, and it would have said so right at the top. This was uploaded as though they had written it.</p>
+    <p>On August 9, 2026 I found my project on a GitHub account called <code>ajpc6338</code>, at <code>github.com/ajpc6338/WardenOne</code>. Not forked — forking is fine, that is what open source is for, and it would have said so right at the top. This was uploaded as though they had written it.</p>
     <p>They had not touched much. They did not need to. They changed the links.</p>
     <p>Every download button, every support link, and the line telling you where the official project lives — all of it now pointed at a website they controlled, <code>ajpc6338.github.io</code>, which their README called "the official repository" for my project. My release file was deleted and replaced with one called <code>Warden-One-1.1.zip</code>. There has never been a version 1.1 of WardenOne. I was on 1.0.0.</p>
     <p>They also deleted my issue templates. That detail is the one that still bothers me. Those templates are how someone using a security tool tells the person who wrote it that something is wrong. Removing them meant that if the thing they were handing out hurt someone, that person had no way back to me.</p>
@@ -48,7 +48,7 @@
     <h2 id="proof">💜 How I proved it was mine</h2>
     <p>This part is oddly reassuring, and it is the reason I want other developers to read this.</p>
     <p>They kept my commit history. All of it. Sixty-two commits, and fifty-nine of them still had my name on them. Only three were theirs — the three where they deleted my release, added their file, and rewrote the README.</p>
-    <p>Better than that: the very first commit in their copy was <code>d51cbec</code>, dated 26 July 2026, authored by me. Byte for byte the same hash as the first commit in mine.</p>
+    <p>Better than that: the very first commit in their copy was <code>d51cbec</code>, dated July 26, 2026, authored by me. Byte for byte the same hash as the first commit in mine.</p>
     <p>A git commit hash is a fingerprint of the file contents, the history behind it, the author, and the timestamp. Two people cannot independently arrive at the same one. It is not "this looks similar to my work" — it is arithmetic. That single line of hex was the whole case.</p>
     <blockquote>If you ever have to prove something is yours, your git history is the strongest evidence you have, and it is already sitting there.</blockquote>
 

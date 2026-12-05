@@ -256,7 +256,7 @@ function setCookieHeaders() {
     ['Max-Age wins over Expires', 'tid=AHWqTUk3Jx9pQmZ0rT5vLs8nYw2bC4; SameSite=None; Secure; Max-Age=600; Expires=' + new Date(NOW + 400 * DAY).toUTCString()],
     ['deletion', 'tid=AHWqTUk3Jx9pQmZ0rT5vLs8nYw2bC4; SameSite=None; Secure; Max-Age=0'],
     ['consent record', 'euconsent-v2=AHWqTUk3Jx9pQmZ0rT5vLs8nYw2bC4; SameSite=None; Secure; Max-Age=31536000'],
-    ['low-entropy value', 'lang=en-GB; SameSite=None; Secure; Max-Age=31536000'],
+    ['low-entropy value', 'lang=en-US; SameSite=None; Secure; Max-Age=31536000'],
     ['no name', '=AHWqTUk3Jx9pQmZ0rT5vLs8nYw2bC4; SameSite=None; Secure; Max-Age=31536000'], ['empty', ''],
   ]) assert(!judge(header), label);
 }

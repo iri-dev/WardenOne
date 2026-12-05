@@ -73,7 +73,7 @@ function harness(opts) {
   if (opts.hasScreenDetails !== false) sandbox.getScreenDetails = function () { return Promise.resolve({ screens: ['real1', 'real2'] }); };
   if (opts.voices !== null) {
     const voices = opts.voices || [
-      { name: 'Microsoft Hazel Desktop', lang: 'en-GB' },
+      { name: 'Microsoft Zira Desktop', lang: 'en-US' },
       { name: 'Google US English', lang: 'en-US' },
       { name: 'Microsoft Hedda', lang: 'de-DE' },
       { name: 'Kyoko', lang: 'ja-JP' },
@@ -164,7 +164,7 @@ pending.push((async function theLayoutMapMatchesTheClaimedLanguage() {
 pending.push((async function voicesAreFilteredToTheClaimedLocale() {
   const s = harness();
   const voices = s.speechSynthesis.getVoices();
-  /* "Microsoft Hazel Desktop" names the OS and the language pack in one string.
+  /* "Microsoft Zira Desktop" names the OS and the language pack in one string.
      Filtering to the claimed language removes that signal. */
   check('voices outside the claimed language are dropped',
     voices.every((v) => v.lang.slice(0, 2) === 'en'), JSON.stringify(voices.map((v) => v.lang)));

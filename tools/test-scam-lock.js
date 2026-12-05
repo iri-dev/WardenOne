@@ -106,7 +106,7 @@ const SCAMS = [
   ['a product name with a helpline number', t('Windows Security Center\nTechnical support helpline: ', PHONE(),
     '\nDo not ignore this warning.')],
   ['a number written with brackets', t('Your computer has been ', 'locked.\nCall Windows Support at +1 (8', '44) 555-0199 now.')],
-  ['an international number', t('Critical security alert! Your PC is infected.\nCall Microsoft Support: +44 20 ', '7946 0958')],
+  ['an international number', t('Critical security alert! Your PC is infected.\nCall Microsoft Support: +49 30 ', '5550 1234')],
   ['a remote-access code asked for the other way round', t('Your computer has been ', 'locked.\nRead the ID shown in ',
     'TeamViewer to our technician to unlock it.\nCall support immediately.')],
 ];

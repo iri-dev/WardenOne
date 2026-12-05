@@ -441,7 +441,7 @@ function capWorld(options) {
   const w = capWorld();
   const request = new w.sandbox.PaymentRequest(
     [{ supportedMethods: 'basic-card' }, { supportedMethods: 'https://google.com/pay' }],
-    { total: { label: 'SECRET ITEM', amount: { currency: 'GBP', value: '99.00' } } }
+    { total: { label: 'SECRET ITEM', amount: { currency: 'USD', value: '99.00' } } }
   );
   const out = request.show();
   check('opening the payment sheet is recorded',
@@ -451,7 +451,7 @@ function capWorld(options) {
   check('it records which payment methods were offered',
     d && /basic-card/.test(d.methods), d);
   check('but never the amount or what was being bought',
-    !/SECRET ITEM|99\.00|GBP/.test(JSON.stringify(w.logs)), w.logs);
+    !/SECRET ITEM|99\.00|USD/.test(JSON.stringify(w.logs)), w.logs);
   check('it says nothing is paid without confirming', d && /unless you confirm/i.test(d.why), d);
 }
 

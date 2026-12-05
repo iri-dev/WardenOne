@@ -375,7 +375,7 @@ const PAGES = [
       slider('eyeShieldBrightness', 'Brightness', 'How bright every page is. 100% is how the site made it.', 0, 200, 100, 'eyeShield'),
       slider('eyeShieldContrast', 'Contrast', 'More or less difference between light and dark.', 0, 300, 100, 'eyeShield'),
       slider('eyeShieldSaturation', 'Saturation', 'How strong colors are. 0% is black and white.', 0, 300, 100, 'eyeShield'),
-      slider('eyeShieldWarmth', 'Warmth', 'Shifts pages towards amber, easier on the eyes at night.', 0, 100, 0, 'eyeShield'),
+      slider('eyeShieldWarmth', 'Warmth', 'Shifts pages toward amber, easier on the eyes at night.', 0, 100, 0, 'eyeShield'),
       slider('eyeShieldGrayscale', 'Grayscale', 'Drains color from every page.', 0, 100, 0, 'eyeShield'),
       tagged(custom('eye-adjust', 'eyeshield reset adjustments brightness contrast', eyeAdjustHTML), 'eyeShield'),
       tagged(custom('eye-sites', 'eyeshield site profile custom inherit off brightness contrast warmth', eyeSitesHTML), 'eyeShield') ]),

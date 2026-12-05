@@ -461,7 +461,7 @@ check('a Luhn value in a non-card field never counts as a payment screen (even o
   assert.strictEqual(s.__confirmCalls.length, 0);
 });
 
-check('streaming page with periodic beacons never fires the card guard (ITV/BBC report)', () => {
+check('streaming page with periodic beacons never fires the card guard (broadcaster report)', () => {
   // A media page like itv.com/bbc iPlayer while watching a video: no card entry field at all,
   // just a search box, but a video player emits analytics/heartbeat traffic every few seconds
   // whose ids can be Luhn-valid 16-digit numbers. This must never surface a card dialog.

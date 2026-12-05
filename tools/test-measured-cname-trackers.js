@@ -1,7 +1,7 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 /* Round 5 P2-4 (2026-11-20). Two disguised trackers the CNAME catalog misses, measured in the Round 5 crawl: Amazon's
-   own logging pixels (fls-*.amazon.*, a session id in every path) and ITV's display ad server on its own subdomain
-   (tom.itv.com, CNAME to aimatch). The ITV rule names only the display tile sizes seen, so the player is untouched. */
+   own logging pixels (fls-*.amazon.*, a session id in every path) and a broadcaster's display ad server on its own subdomain
+   (tom.itv.com, CNAME to aimatch). That rule names only the display tile sizes seen, so the player is untouched. */
 'use strict';
 const assert = require('assert/strict');
 const fs = require('fs');
@@ -30,7 +30,7 @@ for (const size of ['collectiontile', 'hubsponsorbutton', 'xbanner', 'xps']) {
   ok(matches(itv, 'https://tom.itv.com/itv/hserver/size=' + size + '/collection=x/site=itv/area=itvplayer.homepage'), 'ITV display tile, short path: ' + size);
 }
 for (const url of ['https://tom.itv.com/itv/hserver/size=preroll/site=itv', 'https://tom.itv.com/itv/xserver/hserver/size=xbanner/', 'https://tom.itv.com/hserver/size=xbanner/'])
-  ok(!matches(itv, url), 'not an ITV display slot path: ' + url);
+  ok(!matches(itv, url), 'not a display slot path: ' + url);
 for (const url of ['https://tom.itv.com/itv/lserver/hserver/size=preroll/site=itv', 'https://tom.itv.com/itv/lserver/hserver/size=midroll/',
   'https://tom.itv.com/vast/x', 'https://www.itv.com/itv/lserver/hserver/size=xbanner/', 'https://tom.itv.com.evil.example/itv/lserver/hserver/size=xbanner/'])
   ok(!matches(itv, url), 'ITV player and anything else untouched: ' + url);
@@ -63,4 +63,4 @@ for (const file of ['rules-ubo-filters.json', 'rules-privacy-filters.json', 'rul
   ok(!rules.some(r => r.action.type === 'allowAllRequests'), file + ' allows a whole page');
 }
 
-console.log('[ok] measured CNAME trackers: ' + checks + ' checks (Amazon logging, ITV display ads, no Amazon page-wide allow)');
+console.log('[ok] measured CNAME trackers: ' + checks + ' checks (Amazon logging, broadcaster display ads, no Amazon page-wide allow)');

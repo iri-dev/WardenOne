@@ -7159,7 +7159,7 @@ function firewallMatrixWith(matrix, site, domain, column, verdict) {
   const forDomain = forSite[domain] || (forSite[domain] = {});
   if (verdict === 'default') delete forDomain[column];
   else forDomain[column] = verdict;
-  /* Do not keep empty shells around: they would count towards the rule
+  /* Do not keep empty shells around: they would count toward the rule
      budget in the UI and read as decisions nobody made. */
   if (!Object.keys(forDomain).length) delete forSite[domain];
   if (!Object.keys(forSite).length) delete next[site];
@@ -19912,7 +19912,7 @@ function listIntegrityAlert(scope, url, reason, extra) {
 }
 
 /* entryReader names how a source's entries are read ('list' unless a source has its own reader). When WardenOne
-   changes it, the stored baseline describes the old reading: on 21 November 2026 TweetFeed went to IP addresses
+   changes it, the stored baseline describes the old reading: on November 21, 2026 TweetFeed went to IP addresses
    only (17% of the file), every later copy failed the overlap test, and each refusal held back all 32 feeds. */
 function evaluateListSourceIntegrity(url, previous, hash, byteLength, domains, optionRules, seed, publisherUpdatedAt, entryReader) {
   const optionCompiler = 2;
@@ -21036,7 +21036,7 @@ async function updateRemoteListsCore(reason, selection) {
 
   /* A refused feed was set aside in the loop above, the same as one that could not be reached: its new copy never
      lands and its baseline stays the last accepted one. It no longer holds the other feeds back. Refusing the whole
-     refresh froze all 32 from 20 to 26 November 2026, while threatview and TweetFeed took turns being refused. */
+     refresh froze all 32 from November 20 to 26, 2026, while threatview and TweetFeed took turns being refused. */
 
   // Fail safe: if EVERY source failed, keep existing dynamic rules untouched.
   if (selection?.network && sourceFailures.some(({ url }) => selection.enabled.includes(url)

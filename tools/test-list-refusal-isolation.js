@@ -1,6 +1,6 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 /* One refused feed is set aside on its own; the others still update.
-   From 20 to 26 November 2026 threatview and TweetFeed took turns being refused, and because a refusal threw the
+   From November 20 to 26, 2026 threatview and TweetFeed took turns being refused, and because a refusal threw the
    whole refresh away, none of the 32 feeds updated for six days. Runs the real refresh with fake feeds.
    Run: node tools/test-list-refusal-isolation.js */
 'use strict';

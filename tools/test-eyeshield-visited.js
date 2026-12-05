@@ -43,7 +43,7 @@ const paletteFor = vm.runInNewContext(
   { filename: 'eyeshield.js:paletteFor' },
 );
 
-// --- color maths ------------------------------------------------------------
+// --- color math -------------------------------------------------------------
 
 function rgb(hex) {
   const h = String(hex).replace('#', '');

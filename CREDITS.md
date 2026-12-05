@@ -33,7 +33,7 @@ The extension includes offline attribution and license notices in
 
   TwitchAdSolutions is distributed under the permissive **MIT License**:
   copyright © 2020–present TwitchAdSolutions Contributors. The upstream project
-  was archived on 5 March 2026; the attribution and license remain applicable.
+  was archived on March 5, 2026; the attribution and license remain applicable.
 
 - **TwitchAdBlock** (scamorza), v2.0.5: <https://github.com/scamorza/TwitchAdBlock/tree/v2.0.5>
 

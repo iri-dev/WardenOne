@@ -371,7 +371,7 @@ function renderListPublishers(...groups) {
     date.className = 'list-publisher-date' + (isStale(entry) ? ' is-stale' : !entry.publishedAt ? ' is-unknown' : '');
     const publishedAt = Number(entry.publishedAt) || 0;
     date.textContent = publishedAt
-      ? 'Publisher: ' + new Date(publishedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' (' + fmtAgo(publishedAt) + ')'
+      ? 'Publisher: ' + new Date(publishedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) + ' (' + fmtAgo(publishedAt) + ')'
       : 'publisher date unknown';
     if (publishedAt) date.title = new Date(publishedAt).toISOString();
     const fetched = document.createElement('div');

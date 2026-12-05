@@ -27,7 +27,7 @@ STORE = os.path.join(ROOT, 'docs', 'store')
 MANIFEST = os.path.join(STORE, 'candidates.json')
 
 TOP = (232, 214, 246)       # lavender, the brand ground
-BOTTOM = (247, 231, 240)    # towards the pink edge of the gradient
+BOTTOM = (247, 231, 240)    # toward the pink edge of the gradient
 INK = (45, 27, 64)          # plum text
 SHADOW = (90, 50, 120)
 

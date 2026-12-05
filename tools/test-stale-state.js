@@ -240,8 +240,8 @@ function input(type, props) {
     ['cleared a pre-filled input', [input('text', { value: '', defaultValue: 'Important draft' })]],
     ['cleared a pre-filled textarea', [{ tagName: 'TEXTAREA', value: '', defaultValue: 'Important draft' }]],
     ['typed a password', [input('password', { value: 'secret' })]],
-    ['ticked a checkbox', [input('checkbox', { checked: true, defaultChecked: false })]],
-    ['unticked a pre-ticked checkbox', [input('checkbox', { checked: false, defaultChecked: true })]],
+    ['checked a checkbox', [input('checkbox', { checked: true, defaultChecked: false })]],
+    ['unchecked a pre-checked checkbox', [input('checkbox', { checked: false, defaultChecked: true })]],
     ['chose a file', [input('file', { files: [{ name: 'a.pdf' }] })]],
     ['changed a dropdown', [{
       tagName: 'SELECT',

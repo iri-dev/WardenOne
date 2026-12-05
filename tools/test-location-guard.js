@@ -55,12 +55,12 @@ function makeSandbox(blocked) {
   Object.defineProperty(Navigator.prototype, 'language', {
     configurable: true,
     enumerable: true,
-    get() { return 'en-GB'; },
+    get() { return 'en-US'; },
   });
   Object.defineProperty(Navigator.prototype, 'languages', {
     configurable: true,
     enumerable: true,
-    get() { return ['en-GB', 'en']; },
+    get() { return ['en-US', 'en']; },
   });
 
   const navigator = new Navigator();
@@ -139,7 +139,7 @@ function makeSandbox(blocked) {
   const v = await s.navigator.permissions.revoke({ name: 'geolocation' });
   check('permission APIs report geolocation denied', q.state === 'denied' && r.state === 'denied' && v.state === 'denied',
     { query: q.state, request: r.state, revoke: v.state });
-  check('navigator language hints remain native', s.navigator.language === 'en-GB' && s.navigator.languages.join(',') === 'en-GB,en',
+  check('navigator language hints remain native', s.navigator.language === 'en-US' && s.navigator.languages.join(',') === 'en-US,en',
     { language: s.navigator.language, languages: s.navigator.languages });
   const nativeTimeline = (instant) => ({
     zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -173,7 +173,7 @@ function makeSandbox(blocked) {
   s3.navigator.geolocation.getCurrentPosition(() => { realSuccess = true; }, () => {});
   const realPermission = await s3.navigator.permissions.query({ name: 'geolocation' });
   check('when toggle is off, real geolocation and permission methods still run',
-    realSuccess && realPermission.state === 'prompt' && s3.navigator.language === 'en-GB',
+    realSuccess && realPermission.state === 'prompt' && s3.navigator.language === 'en-US',
     { realSuccess, permission: realPermission.state, language: s3.navigator.language });
 
   console.log('');

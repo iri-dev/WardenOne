@@ -346,7 +346,7 @@ function boot(href) {
     document: doc,
     location: Object.assign(new URL(href), { reload: noop, assign: noop, replace: noop }),
     navigator: {
-      userAgent: 'Mozilla/5.0', platform: 'Win32', language: 'en-GB', languages: ['en-GB'],
+      userAgent: 'Mozilla/5.0', platform: 'Win32', language: 'en-US', languages: ['en-US'],
       hardwareConcurrency: 8, deviceMemory: 8, doNotTrack: null, webdriver: false,
       mediaDevices: {}, permissions: {}, sendBeacon: () => true, clipboard: {},
       userAgentData: null, plugins: [], mimeTypes: [], maxTouchPoints: 0, storage: {},
