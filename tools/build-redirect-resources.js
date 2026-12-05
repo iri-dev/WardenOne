@@ -52,7 +52,7 @@ function transparentPng(width, height) {
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8;   // 8 bits per channel
-  ihdr[9] = 6;   // truecolour with alpha
+  ihdr[9] = 6;   // truecolor with alpha
   ihdr[10] = 0;  // deflate
   ihdr[11] = 0;  // adaptive filtering
   ihdr[12] = 0;  // no interlace

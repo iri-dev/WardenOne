@@ -28,7 +28,7 @@
     cookie,
   });
 
-  /* Target and the Web SDK hide the page until they personalise it. Neither is coming once Launch is answered
+  /* Target and the Web SDK hide the page until they personalize it. Neither is coming once Launch is answered
      locally, so lift their documented hiding styles instead of leaving the page blank until their timeout. */
   function reveal() {
     try {

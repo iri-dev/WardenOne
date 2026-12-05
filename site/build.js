@@ -247,7 +247,7 @@ function shell({ page, prefix, canonical, title, description, ogType = 'website'
   <footer class="site-footer">
     <div class="container">
       <div class="footer-top">
-        <div><a class="wordmark footer-brand" href="${prefix}"><img src="${prefix}icons/icon128.png" alt="" width="32" height="32"><span>WardenOne</span></a><p>Browser protection that shows its working. Free, open source, and made by one person who cares how software treats you.</p></div>
+        <div><a class="wordmark footer-brand" href="${prefix}"><img src="${prefix}icons/icon128.png" alt="" width="32" height="32"><span>WardenOne</span></a><p>Browser protection that shows its work. Free, open source, and made by one person who cares how software treats you.</p></div>
         <div class="footer-nav">
           <div><strong>Product</strong><a href="${prefix}features/">Features</a><a href="${prefix}how-it-works/">How it works</a><a href="${prefix}download/">Download</a></div>
           <div><strong>Trust</strong><a href="${prefix}privacy/">Privacy overview</a><a href="${prefix}PRIVACY">Full privacy policy</a><a href="${prefix}CREDITS">Credits</a><a href="${prefix}stolen">Fake download warning</a></div>

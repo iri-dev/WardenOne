@@ -1007,7 +1007,7 @@ as the work happened.
 - Search results you have not clicked yet are now marked when WardenOne already
   knows something bad about where they lead. Every other defense here runs after
   you have gone somewhere; this one runs before. Two things it will never do: call
-  a result safe, and hide one. There is no green tick, because "nothing known
+  a result safe, and hide one. There is no green checkmark, because "nothing known
   against it" is not the same as "this is fine" and a tick would read as a promise
   nobody can make. A result is marked only from lists already on your machine —
   nothing about what you searched for, or what came back, is sent anywhere to

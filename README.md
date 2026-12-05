@@ -194,7 +194,7 @@ A few rules I've stuck to while building it:
 If WardenOne doesn't know, it says it doesn't know.
 
 A file with nothing weird in its structure doesn't get called harmless. An extension that isn't
-in the local catalog doesn't get called trusted. Search results never get a green tick just
+in the local catalog doesn't get called trusted. Search results never get a green checkmark just
 because nothing matched. And if a privacy check can't really be measured it says untestable,
 not passed.
 
@@ -1635,7 +1635,7 @@ score only includes checks that have a meaningful right answer.
 Some things can only be checked with a server at the other end. Like whether a third party really
 got your referrer, or whether a tracker request reached its server. WardenOne doesn't have one. And
 contacting a tracker to find out if contacting trackers is blocked would be doing the exact thing
-it's testing. So those say **not testable here** instead of getting a made-up green tick.
+it's testing. So those say **not testable here** instead of getting a made-up green checkmark.
 
 Nothing leaves your device. The WebRTC check doesn't use a STUN service, anything it adds to the
 page gets removed after, and the address bar gets put back even if a check fails.
