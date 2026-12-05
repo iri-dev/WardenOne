@@ -28,18 +28,24 @@ async function run() {
     const browser = await profile.launch(process.env.WARDENONE_BROWSER_PATH || profile.edgePath(), 'on', root, port, dir);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
+    const send = (method, params, sessionId) => {
+      let timer;
+      const label = method + (params && params.expression ? ' ' + params.expression.slice(0, 100) : '');
+      const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('No answer in 30s: ' + label)), 30000); });
+      return Promise.race([cdp.send(method, params, sessionId), late]).finally(() => clearTimeout(timer));
+    };
     const version = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version;
     const extension = await profile.extensionReady(cdp, port, version);
     await profile.closeExtensionTabs?.(cdp, port, extension.id);
     async function open(file) {
-      const { targetId } = await cdp.send('Target.createTarget', { url: `chrome-extension://${extension.id}/${file}` });
-      const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
-      await cdp.send('Page.enable', {}, sessionId);
-      await cdp.send('Runtime.enable', {}, sessionId);
+      const { targetId } = await send('Target.createTarget', { url: `chrome-extension://${extension.id}/${file}` });
+      const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+      await send('Page.enable', {}, sessionId);
+      await send('Runtime.enable', {}, sessionId);
       return { targetId, sessionId };
     }
     async function value(page, expression) {
-      const result = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, page.sessionId);
+      const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, page.sessionId);
       if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
       return result.result.value;
     }
@@ -57,8 +63,8 @@ async function run() {
     await value(settings, "document.querySelector('#nav [data-go=arrange]').click()");
     await until(settings, "!!document.querySelector('#pane #ord-list')", 'Arrange page');
     if (process.env.WARDENONE_SETTINGS_ARRANGE_SCREENSHOT) {
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 850, deviceScaleFactor: 1, mobile: false }, settings.sessionId);
-      const shot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, settings.sessionId);
+      await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 850, deviceScaleFactor: 1, mobile: false }, settings.sessionId);
+      const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, settings.sessionId);
       fs.writeFileSync(process.env.WARDENONE_SETTINGS_ARRANGE_SCREENSHOT, Buffer.from(shot.data, 'base64'));
     }
     assert(await value(settings, "document.querySelector('#nav [data-go=arrange]').getAttribute('aria-current') === 'page'"));
@@ -72,7 +78,7 @@ async function run() {
     assert.deepEqual(await value(settings, "[...document.querySelectorAll('#ord-list .ord-item')].map(el => el.dataset.id)"), swapped);
     await until(settings, `new Promise(resolve => chrome.storage.local.get('wardenone_popup_section_order', data => resolve(data.wardenone_popup_section_order?.[0] === ${JSON.stringify(defaults[1])})))`, 'saved arrow move');
     const popupEpoch = await value(popup, 'performance.timeOrigin');
-    await cdp.send('Page.reload', {}, popup.sessionId);
+    await send('Page.reload', {}, popup.sessionId);
     /* The popup lays out its default order first and applies the saved one when storage answers;
        on a slow runner the list was opened before it had. */
     await until(popup, `performance.timeOrigin > ${popupEpoch} && document.readyState === 'complete' && !!document.getElementById('arrange-open')`
@@ -80,7 +86,7 @@ async function run() {
     await value(popup, "document.getElementById('arrange-open').click()");
     assert.equal(await value(popup, "document.querySelector('#arrange-list .arrange-item').dataset.id"), defaults[1], 'popup follows Settings order');
     const settingsEpoch = await value(settings, 'performance.timeOrigin');
-    await cdp.send('Page.reload', {}, settings.sessionId);
+    await send('Page.reload', {}, settings.sessionId);
     await until(settings, `performance.timeOrigin > ${settingsEpoch} && document.readyState === 'complete' && !!document.querySelector('#nav [data-go=arrange]')`, 'reopened Settings');
     assert.equal(await value(settings, "document.querySelector('#nav [aria-current=page]')?.dataset.go"), 'arrange', 'reload keeps the selected Settings page');
     await value(settings, "document.querySelector('#nav [data-go=arrange]').click()");
@@ -88,7 +94,7 @@ async function run() {
     await value(settings, "moveSection('browser-health', 0, 'grip')");
     const fromSettings = ['browser-health', ...swapped.filter(id => id !== 'browser-health')];
     await until(settings, "chrome.storage.local.get('wardenone_popup_section_order').then(data => data.wardenone_popup_section_order?.[0] === 'browser-health')", 'saved new section position');
-    await cdp.send('Page.reload', {}, popup.sessionId);
+    await send('Page.reload', {}, popup.sessionId);
     await until(popup, "document.readyState === 'complete' && typeof popupSectionRuns === 'function' && popupSectionRuns()[0]?.id === 'browser-health'", 'new section survives popup reload');
     assert.deepEqual(await value(popup, 'popupSectionRuns().map(section => section.id)'), fromSettings);
     await value(popup, "moveArrangeSection('cleaner', -popupSectionRuns().findIndex(section => section.id === 'cleaner'), 'grip')");
@@ -109,19 +115,19 @@ async function run() {
       const next = rows[1].getBoundingClientRect();
       return { x: Math.round(name.left + name.width / 2), from: Math.round(name.top + name.height / 2), to: Math.round(next.bottom - 3) };
     })()`);
-    await cdp.send('Page.bringToFront', {}, settings.sessionId);
-    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: points.x, y: points.from, button: 'left', buttons: 1, clickCount: 1 }, settings.sessionId);
-    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: points.x, y: points.to, button: 'left', buttons: 1 }, settings.sessionId);
-    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: points.x, y: points.to, button: 'left', buttons: 0, clickCount: 1 }, settings.sessionId);
+    await send('Page.bringToFront', {}, settings.sessionId);
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: points.x, y: points.from, button: 'left', buttons: 1, clickCount: 1 }, settings.sessionId);
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: points.x, y: points.to, button: 'left', buttons: 1 }, settings.sessionId);
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: points.x, y: points.to, button: 'left', buttons: 0, clickCount: 1 }, settings.sessionId);
     await until(settings, `document.querySelector('#ord-list .ord-item').dataset.id === ${JSON.stringify(defaults[1])}`, 'mouse row drag');
     await value(settings, "document.getElementById('ord-reset').click()");
-    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 }, settings.sessionId);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: points.x, y: points.from, id: 1 }] }, settings.sessionId);
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 }, settings.sessionId);
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: points.x, y: points.from, id: 1 }] }, settings.sessionId);
     await sleep(140);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: points.x, y: points.to, id: 1 }] }, settings.sessionId);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }, settings.sessionId);
+    await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: points.x, y: points.to, id: 1 }] }, settings.sessionId);
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }, settings.sessionId);
     await until(settings, `document.querySelector('#ord-list .ord-item').dataset.id === ${JSON.stringify(defaults[1])}`, 'touch row drag');
-    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }, settings.sessionId);
+    await send('Emulation.setTouchEmulationEnabled', { enabled: false }, settings.sessionId);
     await value(settings, "document.getElementById('ord-reset').click()");
     await until(settings, "new Promise(resolve => chrome.storage.local.get('wardenone_popup_section_order', data => resolve(!data.wardenone_popup_section_order)))", 'reset order');
     await value(settings, "document.querySelector('#nav [data-go=help]').click()");
@@ -129,7 +135,7 @@ async function run() {
     assert(await value(settings, "document.querySelector('#pane h2').textContent === 'Help & feedback'"));
     assert(await value(settings, "document.querySelector('#pane h3').textContent === 'How can I help?'"));
     const helpEpoch = await value(settings, 'performance.timeOrigin');
-    await cdp.send('Page.reload', {}, settings.sessionId);
+    await send('Page.reload', {}, settings.sessionId);
     await until(settings, `performance.timeOrigin > ${helpEpoch} && document.readyState === 'complete' && document.querySelector('#nav [aria-current=page]')?.dataset.go === 'help'`, 'Help page reload');
     assert(await value(settings, "document.querySelector('#pane h3').textContent === 'How can I help?'"));
     assert.equal(await value(settings, "[...document.querySelectorAll('#pane a.info-link')].filter(a => a.href.includes('issues/new?template=')).length"), 2,
@@ -140,17 +146,17 @@ async function run() {
     assert.deepEqual(await value(settings, "[...document.querySelectorAll('#pane h3 a')].map(a => [a.textContent, a.href])"),
       [['iri-dev', 'https://github.com/iri-dev']]);
     if (process.env.WARDENONE_SETTINGS_INFO_DIR) {
-      const shot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, settings.sessionId);
+      const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, settings.sessionId);
       fs.writeFileSync(path.join(process.env.WARDENONE_SETTINGS_INFO_DIR, 'help-preview.png'), Buffer.from(shot.data, 'base64'));
     }
     await value(settings, "document.querySelector('#nav [data-go=about]').click()");
     assert(await value(settings, "document.querySelector('#nav [data-go=about]').getAttribute('aria-current') === 'page'"));
     const aboutEpoch = await value(settings, 'performance.timeOrigin');
-    await cdp.send('Page.reload', {}, settings.sessionId);
+    await send('Page.reload', {}, settings.sessionId);
     await until(settings, `performance.timeOrigin > ${aboutEpoch} && document.readyState === 'complete' && document.querySelector('#nav [aria-current=page]')?.dataset.go === 'about'`, 'About page reload');
     const reopened = await open('settings.html');
     await until(reopened, "document.readyState === 'complete' && document.querySelector('#nav [aria-current=page]')?.dataset.go === 'about'", 'new Settings tab restores About');
-    await cdp.send('Target.closeTarget', { targetId: reopened.targetId });
+    await send('Target.closeTarget', { targetId: reopened.targetId });
     assert.equal(await value(settings, "document.querySelector('.about-version').textContent"), `Version ${version}`);
     assert.equal(await value(settings, "document.querySelector('.about-maker a').textContent"), 'iri-dev');
     const aboutLinks = await value(settings, "[...document.querySelectorAll('#pane .info-link')].map(a => a.href)");
@@ -160,13 +166,13 @@ async function run() {
     await until(notices, "document.readyState === 'complete' && document.querySelector('h1')?.textContent === 'Third-party protection sources'", 'offline source notices');
     assert(await value(notices, "document.body.textContent.includes('Phishing Army') && document.body.textContent.includes('MIT License') && document.body.textContent.includes('Mozilla Public License')"));
     assert(await value(notices, "document.querySelectorAll('script,img,link[rel=stylesheet]').length === 0 && performance.getEntriesByType('resource').length === 0"), 'displaying notices loads no remote or runtime resources');
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: false }, notices.sessionId);
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: false }, notices.sessionId);
     assert(await value(notices, 'document.documentElement.scrollWidth <= innerWidth + 1'), 'notices fit a narrow window');
     if (process.env.WARDENONE_SETTINGS_INFO_DIR) {
-      const shot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, notices.sessionId);
+      const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, notices.sessionId);
       fs.writeFileSync(path.join(process.env.WARDENONE_SETTINGS_INFO_DIR, 'notices-preview.png'), Buffer.from(shot.data, 'base64'));
     }
-    await cdp.send('Target.closeTarget', { targetId: notices.targetId });
+    await send('Target.closeTarget', { targetId: notices.targetId });
     assert.equal(await value(settings, "document.querySelector('.about-maker a').href"), 'https://github.com/iri-dev');
     assert(await value(settings, "document.querySelector('.about-page').textContent.includes('phishing and scams')"));
     await until(settings, "document.querySelector('#wo-build-status')?.dataset.state === 'local'", 'local source build status');
@@ -177,17 +183,17 @@ async function run() {
     assert.equal(await value(settings, "document.querySelector('.about-build-actions a').href"), 'https://github.com/iri-dev/WardenOne/releases/latest');
     assert.equal(await value(settings, "document.querySelectorAll('.about-build-steps li').length"), 4);
     if (process.env.WARDENONE_SETTINGS_INFO_DIR) {
-      const shot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, settings.sessionId);
+      const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, settings.sessionId);
       fs.writeFileSync(path.join(process.env.WARDENONE_SETTINGS_INFO_DIR, 'about-preview.png'), Buffer.from(shot.data, 'base64'));
     }
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: false }, settings.sessionId);
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: false }, settings.sessionId);
     const narrow = await value(settings, "({ width: innerWidth, scroll: document.documentElement.scrollWidth, overflow: [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(el).position !== 'absolute').slice(0, 8).map(el => ({ tag: el.tagName, className: el.getAttribute('class'), right: Math.round(el.getBoundingClientRect().right) })) })");
     assert(narrow.scroll <= narrow.width + 1, 'About page fits a narrow window: ' + JSON.stringify(narrow));
-    await cdp.send('Emulation.clearDeviceMetricsOverride', {}, settings.sessionId);
+    await send('Emulation.clearDeviceMetricsOverride', {}, settings.sessionId);
     await value(settings, "document.querySelector('#nav [data-go=sites]').click()");
     await until(settings, "!siteState.loading", 'saved site lists');
     if (process.env.WARDENONE_SETTINGS_FIX_DIR) {
-      const shot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, settings.sessionId);
+      const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, settings.sessionId);
       fs.writeFileSync(path.join(process.env.WARDENONE_SETTINGS_FIX_DIR, 'sites-current.png'), Buffer.from(shot.data, 'base64'));
     }
     assert(await value(settings, "document.querySelector('#pane').textContent.includes('No sites blocked by you.')"));
@@ -241,19 +247,19 @@ async function run() {
     assert.deepEqual(relayed.allowlist, ['alice.webflow.io']);
     assert.deepEqual(Object.keys(relayed.allowlistUntil), []);
     await value(settings, `localWrite({wardenone_config:${JSON.stringify(beforeLegacy)}})`);
-    const website = await cdp.send('Target.createTarget', { url: 'https://www.twitch.tv/' });
+    const website = await send('Target.createTarget', { url: 'https://www.twitch.tv/' });
     await until(settings, "chrome.tabs.query({}).then(tabs => tabs.some(tab => String(tab.url).includes('twitch.tv')))", 'Twitch tab URL');
-    await cdp.send('Page.bringToFront', {}, settings.sessionId);
+    await send('Page.bringToFront', {}, settings.sessionId);
     await value(settings, "loadPreview()");
     await until(settings, "previewState.status === 'ready' && previewState.host.includes('twitch.tv')", 'Twitch preview');
     assert(await value(settings, "document.querySelector('#rail').textContent.includes('twitch.tv')"));
     assert(await value(settings, "!document.querySelector('#rail').textContent.includes('youtube.com')"));
     assert(await value(settings, "[...document.querySelectorAll('#rail .stat b')].every((el, i) => Number(el.textContent) === [previewState.activity.trackers, previewState.activity.ads, previewState.activity.other][i])"));
     if (process.env.WARDENONE_SETTINGS_FIX_DIR) {
-      const shot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, settings.sessionId);
+      const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, settings.sessionId);
       fs.writeFileSync(path.join(process.env.WARDENONE_SETTINGS_FIX_DIR, 'preview-current.png'), Buffer.from(shot.data, 'base64'));
     }
-    await cdp.send('Target.closeTarget', { targetId: website.targetId });
+    await send('Target.closeTarget', { targetId: website.targetId });
     console.log('[ok] Settings uses saved sites and recent website activity; Help and About work in ' + browser.Browser);
   } finally {
     if (cdp) { await profile.killBrowser(cdp, port).catch(() => {}); cdp.close(); }
