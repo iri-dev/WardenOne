@@ -7,8 +7,8 @@ const { spawnSync } = require('child_process');
 const { readZip, extract } = require('./lib/review-archive.js');
 
 const root = path.resolve(__dirname, '..');
-const oldestRef = '42448d1823c0de7c35884c772af9a68012b3ba71';
-const publishedRef = '5137313e1f5eef26a0152df382acbf5ed9953d48';
+const oldestRef = 'b52f883f50eecce57dd13d37b1f10cdf644c270a';
+const publishedRef = '0940114cbcdd07f7d324257232ad39b60f8ee800';
 const outAt = process.argv.indexOf('--out');
 const refAt = process.argv.indexOf('--candidate-ref');
 const out = path.resolve(outAt >= 0 ? process.argv[outAt + 1] : path.join(root, 'tmp', 'saved-profile-upgrades'));
