@@ -251,7 +251,7 @@ async function run() {
     ['private_key', 'private key'],
     ['password', 'password field'],
     ['passwd', 'password alias'],
-    ['authVerificationToken', 'credential-labelled verification field'],
+    ['authVerificationToken', 'credential-labeled verification field'],
   ];
   for (const [key, label] of sensitiveBodies) {
     await expectBlocked(

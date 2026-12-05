@@ -237,7 +237,7 @@ for (const [file, host, endpoint] of [
     service.addEventListener('impressionViewable', () => calls.push('impression'));
     googletag.enableServices();
     googletag.display('slot');`);
-  check('Publisher Tag honours disabled initial load', jobs.length === 0 && evaluate('googletag.pubadsReady && service.getSlots()[0] === slot'));
+  check('Publisher Tag honors disabled initial load', jobs.length === 0 && evaluate('googletag.pubadsReady && service.getSlots()[0] === slot'));
   evaluate('service.refresh(null);');
   for (const job of jobs.splice(0)) job();
   check('Publisher Tag reports an empty slot after refresh', calls.at(-1) === 'empty');
@@ -434,7 +434,7 @@ const surrogateSource = file => fs.readFileSync(path.join(ROOT, 'surrogates', fi
     check('the release package carries it: ' + file, ALLOWLIST.has(file));
   }
 
-  /* A page can fetch a web-accessible resource to recognise the extension. A dynamic URL is the
+  /* A page can fetch a web-accessible resource to recognize the extension. A dynamic URL is the
      only thing that stops that being a reliable fingerprint. */
   const entry = (MANIFEST.web_accessible_resources || [])
     .find((e) => (e.resources || []).some((r) => r.startsWith('redirect-resources/')));
@@ -513,7 +513,7 @@ const surrogateSource = file => fs.readFileSync(path.join(ROOT, 'surrogates', fi
 
   const capped = api.parseModifierRules(
     Array.from({ length: 50 }, (_, i) => '||a' + i + '.example/x.js$script,redirect=noopjs').join('\n'), 7, 100);
-  check('the per-source cap is honoured', capped.redirectRules.length === 7, String(capped.redirectRules.length));
+  check('the per-source cap is honored', capped.redirectRules.length === 7, String(capped.redirectRules.length));
 }
 
 // ---------------------------------------------------------------------------
@@ -605,7 +605,7 @@ const surrogateSource = file => fs.readFileSync(path.join(ROOT, 'surrogates', fi
     BG.includes('for (let i = 0; i < REDIRECT_RULES_BUDGET; i++) ids.push(REDIRECT_RULE_BASE + i)')
     && BG.includes('for (let i = 0; i < CSP_RULES_BUDGET; i++) ids.push(CSP_RULE_BASE + i)'),
     'a band left out of remoteListRuleIds is never cleared and goes stale');
-  check('both bands are recognised as WardenOne rule ids',
+  check('both bands are recognized as WardenOne rule ids',
     BG.includes('id >= REDIRECT_RULE_BASE && id < REDIRECT_RULE_BASE + REDIRECT_RULES_BUDGET')
     && BG.includes('id >= CSP_RULE_BASE && id < CSP_RULE_BASE + CSP_RULES_BUDGET'));
 }
@@ -634,7 +634,7 @@ const surrogateSource = file => fs.readFileSync(path.join(ROOT, 'surrogates', fi
       && r.action.redirect.extensionPath === '/redirect-resources/noop.json'));
   check('pinned redirects go first in the band, ahead of any list line, so the band cap never drops them',
     /const modifierSeen = \{ redirect: new Set\(\), csp: new Set\(\) \};\n  for \(const r of PINNED_REDIRECT_RULES\) \{\n    modifierRuleBuckets\.redirect\.push\(r\);/.test(BG));
-  check('they are numbered and prioritised like list redirects', /modifierRuleBuckets\[kind\]\.slice\(0, limit\)\.forEach\(\(rule, index\) =>\s*modifierRules\.push\(finalizeModifierRule\(rule, base \+ index\)\)\);/.test(BG));
+  check('they are numbered and prioritized like list redirects', /modifierRuleBuckets\[kind\]\.slice\(0, limit\)\.forEach\(\(rule, index\) =>\s*modifierRules\.push\(finalizeModifierRule\(rule, base \+ index\)\)\);/.test(BG));
 }
 
 if (failed) {
@@ -642,4 +642,4 @@ if (failed) {
   process.exit(1);
 }
 console.log('[ok] $redirect and $csp: resource table, manifest and package agree; navigations refused, '
-  + 'exceptions honoured, bands and unsafe budget reserved');
+  + 'exceptions honored, bands and unsafe budget reserved');

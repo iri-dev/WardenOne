@@ -200,7 +200,7 @@ async function run() {
     await button('Undo all on this site', '');
     assert(await evaluate(worker, saved(4)), 'opening reset confirmation retains saved rules');
     await button('Keep changes', '');
-    assert(await evaluate(worker, saved(4)), 'cancelling reset retains saved rules');
+    assert(await evaluate(worker, saved(4)), 'canceling reset retains saved rules');
     await button('Undo all on this site', '');
     const screenshot = async suffix => {
       if (!process.env.WARDENONE_ZAPPER_SCREENSHOT_PREFIX) return;

@@ -73,7 +73,7 @@ function test() {
     assert.equal(t.navigate(), true);
     assert.ok(source.indexOf('__woRedirectChainControl.arm();') < source.indexOf('log("blocked_redirect_chain"'));
   });
-  check('repeated automatic cross-document events remain cancelled', () => {
+  check('repeated automatic cross-document events remain canceled', () => {
     const t = build();
     for (let i = 0; i < 5; i++) assert.equal(t.navigate(), true);
   });

@@ -103,4 +103,4 @@ assert.deepStrictEqual(JSON.parse(JSON.stringify(elsewhere.toastMemory)), {});
 for (const canary of ['shop.example', 'private.health.example', 'private.mail.example']) {
   assert(!JSON.stringify(elsewhere).includes(canary), canary + ' leaked through toast mutes or memory');
 }
-console.log('MAIN config minimisation tests passed');
+console.log('MAIN config minimization tests passed');

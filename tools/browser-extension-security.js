@@ -35,7 +35,7 @@ async function run() {
       { ...base, id: CLAUDE, name: 'Claude', permissions: ['storage', 'debugger', 'scripting', 'nativeMessaging', 'identity'], hostPermissions: ['<all_urls>'] },
       { ...base, id: BUSTER, name: 'Buster: Captcha Solver for Humans', enabled: false,
         permissions: ['storage', 'nativeMessaging', 'webRequest', 'scripting'], hostPermissions: ['<all_urls>'] },
-      { ...base, id: UNKNOWN, name: 'Uncatalogued Helper', permissions: ['storage', 'debugger'], hostPermissions: ['<all_urls>'] },
+      { ...base, id: UNKNOWN, name: 'Uncataloged Helper', permissions: ['storage', 'debugger'], hostPermissions: ['<all_urls>'] },
       { ...base, id: HARMFUL, name: 'The Great Suspender (legacy listing)', enabled: false },
     ];
     /* Override inventory only inside this disposable worker; use the real report, storage and UI. */
@@ -59,7 +59,7 @@ async function run() {
       }
       throw Error('Timed out waiting for ' + label);
     };
-    await until("document.readyState === 'complete' && typeof centreState !== 'undefined' && centreState.report && !centreState.busy", 'initial security report');
+    await until("document.readyState === 'complete' && typeof centerState !== 'undefined' && centerState.report && !centerState.busy", 'initial security report');
     const card = (id) => `document.querySelector('[data-extension-id="${id}"]')`;
     const verdict = (id) => page(`${card(id)}.querySelector('.verdict').textContent`);
     assert.equal(await verdict(CLAUDE), 'Review permission');
@@ -84,7 +84,7 @@ async function run() {
     await worker(`__extensionSecurityFixtures.find((item) => item.id === '${BUSTER}').enabled = true`);
     await page('scanExtensions(true)');
     assert.equal(await verdict(BUSTER), 'Recognized');
-    const report = await page('centreState.report');
+    const report = await page('centerState.report');
     assert.equal(report.extensions.find((item) => item.id === BUSTER).latestChange.severity, 'low');
     await page("document.querySelector('[data-filter=changed]').click()");
     assert.equal(await page(`${card(BUSTER)} === null`), true);
@@ -96,7 +96,7 @@ async function run() {
       const shot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, sessionId);
       fs.writeFileSync(process.env.WARDENONE_EXTENSION_SECURITY_SCREENSHOT, Buffer.from(shot.data, 'base64'));
     }
-    console.log('[ok] real Extension Security Centre: exposure, Buster, Claude review, material changes, incidents, filters and narrow layout');
+    console.log('[ok] real Extension Security Center: exposure, Buster, Claude review, material changes, incidents, filters and narrow layout');
   } finally {
     if (cdp) { await profile.killBrowser(cdp, port).catch(() => {}); cdp.close(); }
     cleanupProfile(dir, 'wo-extension-security-');

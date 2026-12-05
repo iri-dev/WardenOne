@@ -220,7 +220,7 @@ async function run() {
     const notices = await stored('wardenone_config');
     ok(Object.keys(notices.notificationSettings.rules || {}).length > 5 && notices.notificationSettings.position === 'bottom-left', 'each change keeps the rest of the notification settings');
 
-    /* Notification Centre remains configurable while globally muted. Preview is
+    /* Notification Center remains configurable while globally muted. Preview is
        an explicit user action, and enabling sound confirms the offscreen player
        immediately instead of leaving the reader to wait for a future warning. */
     const settingsPage = page;
@@ -228,7 +228,7 @@ async function run() {
       notificationSettings: Object.assign({}, notices.notificationSettings, { soundEnabled: false }),
     }) });
     page = await open('notifications.html#preferences');
-    await until("typeof NC !== 'undefined' && !!NC.settings", 'Notification Centre to load');
+    await until("typeof NC !== 'undefined' && !!NC.settings", 'Notification Center to load');
     await prepare();
     ok(await value("!document.getElementById('pref-soundmode').disabled && !document.getElementById('pref-soundpick').disabled && !document.getElementById('pref-volume').disabled && !document.getElementById('pref-preview').disabled"),
       'muted notification audio keeps its setup and preview controls available');
@@ -242,13 +242,13 @@ async function run() {
     ok(await value("chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] }).then(items => items.some(item => /offscreen\\.html$/.test(item.documentUrl)))"),
       'the preview reaches the real offscreen audio document');
     await value("document.getElementById('pref-sound').click(); true");
-    await until(cfgIs('c => c.notificationSettings.soundEnabled === true'), 'Notification Centre sound switch saved');
+    await until(cfgIs('c => c.notificationSettings.soundEnabled === true'), 'Notification Center sound switch saved');
     await until("document.getElementById('pref-sound-state').textContent === 'On' && /sent to your speakers\\./.test(document.getElementById('pref-sound-feedback').textContent)",
       'enabling notification sounds to confirm playback');
     /* At 0% the preview says there is nothing to hear instead of claiming a sound played. */
     await value("(() => { const range = document.getElementById('pref-volume'); range.value = '0'; range.dispatchEvent(new Event('input')); document.getElementById('pref-preview').click(); return true; })()");
     await until("/^Volume is at 0%/.test(document.getElementById('pref-sound-feedback').textContent)", 'a 0% preview to say there is nothing to hear');
-    same(await value('window.__errors'), [], 'no Notification Centre errors');
+    same(await value('window.__errors'), [], 'no Notification Center errors');
     await cdp.send('Target.closeTarget', { targetId: page.targetId });
     page = settingsPage;
 
@@ -320,7 +320,7 @@ async function run() {
     ok(await value("document.querySelector('#pane .chip[data-filter=risk]').getAttribute('aria-pressed') === 'true'"), 'a filter stays chosen while you type a new search');
     await value("document.querySelector('#pane .chip[data-filter=fav]').click(); true");
     same(await value("[...document.querySelectorAll('#pane .search-results .row[data-key]')].map(r => r.dataset.key)"), ['blockTrackers'], 'Favorites narrows to the starred results');
-    ok(await value("[...document.querySelectorAll('#pane .chip[data-filter]')].filter(c => c.disabled).every(c => c.querySelector('.cnt').textContent === '0')"), 'only a filter with nothing in it is greyed out');
+    ok(await value("[...document.querySelectorAll('#pane .chip[data-filter]')].filter(c => c.disabled).every(c => c.querySelector('.cnt').textContent === '0')"), 'only a filter with nothing in it is grayed out');
     await value("document.querySelector('#pane .chip[data-filter=all]').click(); document.querySelector('#q').value = ''; document.querySelector('#q').dispatchEvent(new Event('input')); true");
 
     /* Keyboard shortcuts: read from the browser, one row each, and a way to change them. */

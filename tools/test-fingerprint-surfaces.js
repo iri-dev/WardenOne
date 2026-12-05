@@ -120,7 +120,7 @@ pending.push((async function screenDetailsAgreeWithTheScreenSpoof() {
   check('its width matches the spoofed screen width', one.width === 1600, String(one.width));
   check('its height matches the spoofed screen height', one.height === 900, String(one.height));
   check('available dimensions match the reduced Screen area', one.availWidth === 1600 && one.availHeight === 860);
-  check('colour depth matches the Screen spoof', one.colorDepth === 24 && one.pixelDepth === 24);
+  check('color depth matches the Screen spoof', one.colorDepth === 24 && one.pixelDepth === 24);
   check('the real display list is gone', JSON.stringify(details.screens).indexOf('real') < 0);
   check('currentScreen is the same screen', details.currentScreen === one);
   check('it reports as primary and not extended', one.isPrimary === true && one.isExtended === false);

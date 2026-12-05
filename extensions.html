@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WardenOne — Extension Security Centre</title>
+<title>WardenOne — Extension Security Center</title>
 <link rel="stylesheet" href="theme.css">
 <style>
   :root {
@@ -202,7 +202,7 @@
     color: var(--ink-soft); margin: 10px 0 4px; }
   .cap-list { margin: 0; padding-left: 16px; font-size: 13px; line-height: 1.5; color: var(--ink); }
   .cap-list li { margin: 1px 0; }
-  /* Colour carries the only distinction that matters here: whether this
+  /* Color carries the only distinction that matters here: whether this
      capability is what the extension is for. */
   .cap-list.cap-unexpected { color: var(--ink); }
   .cap-list.cap-unexpected::marker, .cap-list.cap-unexpected li::marker { color: var(--warning); }
@@ -309,8 +309,8 @@
     <section class="hero" aria-labelledby="page-title">
       <div>
         <div class="eyebrow">Local monitoring · Current findings</div>
-        <h1 id="page-title">Extension Security Centre</h1>
-        <p class="lead">One honest local view of every installed extension: publisher-verified identity or catalogue-only context, the capabilities Chrome says it has, and what materially changed.</p>
+        <h1 id="page-title">Extension Security Center</h1>
+        <p class="lead">One honest local view of every installed extension: publisher-verified identity or catalog-only context, the capabilities Chrome says it has, and what materially changed.</p>
       </div>
       <div class="hero-actions">
         <button class="btn" id="ack-changes" type="button">Mark change alerts reviewed</button>
@@ -338,17 +338,17 @@
     <section class="panel db-panel" aria-labelledby="db-title">
       <div>
         <h2 class="panel-title" id="db-title">Local reputation database</h2>
-        <p class="panel-copy" id="db-copy">Loading the bundled exact-ID catalogue…</p>
+        <p class="panel-copy" id="db-copy">Loading the bundled exact-ID catalog…</p>
         <div class="db-facts" id="db-facts"></div>
       </div>
       <div class="local-badge">No extension IDs uploaded</div>
     </section>
 
-    <!-- The Security Centre answers 'what is installed and did it change'. This
+    <!-- The Security Center answers 'what is installed and did it change'. This
          answers the question that comes first: should I install this at all. -->
     <section class="panel check-panel" aria-labelledby="check-title">
       <h2 class="panel-title" id="check-title">Check an extension before you install it</h2>
-      <p class="panel-copy">Paste a Chrome Web Store link or a 32-letter extension ID. The catalogue is
+      <p class="panel-copy">Paste a Chrome Web Store link or a 32-letter extension ID. The catalog is
         checked on your computer &mdash; nothing is sent anywhere unless you press <strong>Ask the Web Store</strong>.</p>
       <div class="check-row">
         <input class="search" id="check-input" type="text" spellcheck="false" autocomplete="off"
@@ -379,7 +379,7 @@
           <button class="filter" type="button" data-filter="attention" aria-pressed="false">Attention</button>
           <button class="filter" type="button" data-filter="changed" aria-pressed="false">Changes</button>
           <button class="filter" type="button" data-filter="verified" aria-pressed="false">Verified identity</button>
-          <button class="filter" type="button" data-filter="catalogued" aria-pressed="false">Catalogue only</button>
+          <button class="filter" type="button" data-filter="cataloged" aria-pressed="false">Catalog only</button>
           <button class="filter" type="button" data-filter="unknown" aria-pressed="false">No record</button>
         </div>
       </div>

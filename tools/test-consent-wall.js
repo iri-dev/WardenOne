@@ -521,7 +521,7 @@ const REAL_CONTAINERS = [
 for (const [blob, vendor] of REAL_CONTAINERS) {
   const el = { tag: 'div', cls: blob, z: 2147483647, pos: 'fixed', rect: { width: VIEWPORT.width, height: VIEWPORT.height } };
   const r = run({ host: 'real.invalid', stack: [el] });   // no CMP global: identity alone must carry it
-  check('recognises ' + vendor + ' by its container name alone', r.wallGone);
+  check('recognizes ' + vendor + ' by its container name alone', r.wallGone);
 }
 {
   // The generic half keeps its boundaries, so an ordinary layout class is not a consent

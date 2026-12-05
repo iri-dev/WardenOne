@@ -100,7 +100,7 @@ function healthExtensionDrop(item) {
   if (more > 0) {
     const rest = document.createElement('div');
     rest.className = 'health-drop-line is-soft';
-    rest.textContent = '+ ' + more + ' more in the Security Centre.';
+    rest.textContent = '+ ' + more + ' more in the Security Center.';
     body.appendChild(rest);
   }
   const actions = document.createElement('div');
@@ -127,8 +127,8 @@ function healthExtensionDrop(item) {
   const open = document.createElement('button');
   open.type = 'button';
   open.className = 'btn';
-  open.textContent = 'Open Security Centre';
-  open.addEventListener('click', openExtensionSecurityCentre);
+  open.textContent = 'Open Security Center';
+  open.addEventListener('click', openExtensionSecurityCenter);
   actions.appendChild(ack);
   actions.appendChild(open);
   body.appendChild(actions);

@@ -150,7 +150,7 @@ const sorted = (a) => a.slice().sort().join(',');
     ['MINER_RESOURCE_TYPES', 'known miner hosts'],
     ['MINER_POOL_RESOURCE_TYPES', 'mining pool endpoints'],
     ['TRACKER_RESOURCE_TYPES', 'tracker beacon rules'],
-    ['IP_LOOKUP_BLOCK_RESOURCE_TYPES', 'IP-lookup deanonymisation rules'],
+    ['IP_LOOKUP_BLOCK_RESOURCE_TYPES', 'IP-lookup deanonymization rules'],
   ].forEach((pair) => {
     const value = lists[pair[0]] || [];
     check(pair[1] + ' cover webtransport', value.indexOf('webtransport') >= 0,

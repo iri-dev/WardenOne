@@ -192,7 +192,7 @@ const topOf = (w) => w.state.registered.find((r) => r.id === 'wo-eyeshield-top-d
     const w = worker();
     await w.api.reconcileEyeShieldInjection({ enabled: true, eyeShieldMode: 'dark', eyeShieldSites: { 'github.com': { mode: 'off' } } });
     /* The bootstrap waits on a worker round trip before EyeShield exists, which is long enough for the
-       page to paint its own colours. The hint rides along so the bootstrap can lay the holding colour
+       page to paint its own colors. The hint rides along so the bootstrap can lay the holding color
        down at document_start; it stays one small registration. */
     check('a site Off profile registers the small frame bootstrap, with the mode hint ahead of it',
       JSON.stringify(filesOf(w)) === '["eyeshield-preload-dark.js","eyeshield-profiles.js","eyeshield-bootstrap.js"]'
@@ -319,7 +319,7 @@ const topOf = (w) => w.state.registered.find((r) => r.id === 'wo-eyeshield-top-d
     check('no hint means no backdrop (a mode of off, or an injection into an open tab)', p.appended.length === 0);
     check('...and the legacy key is still removed', p.calls.some((c) => c[0] === 'removeItem' && c[1] === LEGACY_KEY));
   }
-  check('a hint the script does not recognise paints nothing', page({ hint: 'sepia' }).appended.length === 0);
+  check('a hint the script does not recognize paints nothing', page({ hint: 'sepia' }).appended.length === 0);
   check('Discord keeps its own theme: no backdrop there', page({ hint: 'dark', host: 'discord.com' }).appended.length === 0);
   check('...nor on Spotify', page({ hint: 'light', host: 'open.spotify.com' }).appended.length === 0);
   const boot = read('eyeshield-bootstrap.js');

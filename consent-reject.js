@@ -294,7 +294,7 @@
   }
 
   /* The switch set for one site (popup, site settings), for this frame's site or the page it sits in. The worker's
-     OneTrust answer honours the same switch, so switching it off lets the site's own banner work as you choose. */
+     OneTrust answer honors the same switch, so switching it off lets the site's own banner work as you choose. */
   function siteSwitchedOff() {
     const rules = config.siteOverrides && typeof config.siteOverrides === 'object' ? config.siteOverrides : {};
     const hosts = [cleanHost(location.hostname)];

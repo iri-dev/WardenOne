@@ -205,7 +205,7 @@ console.log('[ok] phishing false-positive checks passed');
 }
 
 // ---------------------------------------------------------------------------
-// M31. Behavioural verdicts, not just table contents.
+// M31. Behavioral verdicts, not just table contents.
 //
 // word.cloud.microsoft was shown the full-page "Likely phishing site blocked" interstitial. The
 // cause was not a missing table entry so much as the subdomain-spoof rule: it asks
@@ -276,7 +276,7 @@ console.log('[ok] phishing false-positive checks passed');
   // A hyphenated look-alike only warns when the name also carries a phishing word. That is a
   // deliberate pre-existing trade-off in the brand-in-name rule, not something this fix changed --
   // without it, every legitimate "microsoft-partner-consulting.com" would be flagged. Recorded as
-  // the behaviour it is, so a future change to that rule shows up here rather than silently.
+  // the behavior it is, so a future change to that rule shows up here rather than silently.
   expect('cloud-microsoft.com', false, 'no phishing word: brand-in-name deliberately abstains');
   expect('login-cloud-microsoft.com', true, 'hyphenated look-alike carrying a phishing word');
   expect('rnicrosoft.com', true, 'rn/m visual substitution');

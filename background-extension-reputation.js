@@ -28,12 +28,12 @@ var EXT_REPUTATION_STATUSES = new Set([
   'reported_harmful',
   'historical_incident',
   'recognized_identity',
-  'catalogued_listing',
+  'cataloged_listing',
 ]);
 var EXT_REPUTATION_SEVERITIES = new Set(['low', 'medium', 'high', 'critical']);
 var EXT_REPUTATION_STATUS_RANK = {
   no_record: 0,
-  catalogued_listing: 0,
+  cataloged_listing: 0,
   recognized_identity: 1,
   historical_incident: 2,
   reported_harmful: 3,
@@ -441,13 +441,13 @@ function reputationLabel(status) {
     reported_harmful: 'Reported harmful — exact ID match',
     historical_incident: 'Historical security incident — exact ID match',
     recognized_identity: 'Recognized identity — exact ID match',
-    catalogued_listing: 'Catalogued Chrome Web Store listing — exact ID match',
+    cataloged_listing: 'Cataloged Chrome Web Store listing — exact ID match',
     database_unavailable: 'Local reputation database unavailable',
     no_record: 'No local reputation record',
   })[status] || 'No local reputation record';
 }
 
-/* Corroborate an exact ID with a loose name match, allowing localisation and taglines. */
+/* Corroborate an exact ID with a loose name match, allowing localization and taglines. */
 function extensionNameCorroborates(installedName, recordName) {
   const expected = extensionReputationText(recordName, 180).toLowerCase();
   if (!expected) return true;
@@ -459,7 +459,7 @@ function extensionNameCorroborates(installedName, recordName) {
       "extension", "tool", "tools", "manager", "password", "privacy", "security", "blocker",
       "search", "protection", "official", "legacy", "listing"].indexOf(word) < 0));
   const expectedWords = words(expected);
-  /* Non-Latin names have no ASCII words; compare their full normalised strings. */
+  /* Non-Latin names have no ASCII words; compare their full normalized strings. */
   if (!expectedWords.size) {
     const squash = (text) => text.replace(/\s+/g, '');
     const a = squash(actual);
@@ -485,13 +485,13 @@ function lookupExtensionReputation(extension, database) {
   const record = matching.reduce((best, candidate) => chooseExtensionReputationRecord(best, candidate), null);
   /* Withhold positive recognition on a name mismatch. Adverse records still follow the ID
      so a renamed harmful extension cannot shed its history. */
-  if (record && (record.status === 'recognized_identity' || record.status === 'catalogued_listing')
+  if (record && (record.status === 'recognized_identity' || record.status === 'cataloged_listing')
       && !extensionNameCorroborates(extension && extension.name, record.name)) {
     return {
       status: 'no_record',
       label: reputationLabel('no_record'),
       exactMatch: false,
-      reason: 'This extension ID is listed in the local catalogue as "' + record.name
+      reason: 'This extension ID is listed in the local catalog as "' + record.name
         + '", but the installed extension calls itself something else. Recognition was withheld.',
       categories: [],
       source: null,
@@ -629,6 +629,8 @@ function materialExtensionReviewSnapshot(snapshot) {
   EXT_REVIEW_MATERIAL_FIELDS.forEach((field) => {
     out[field] = Array.isArray(snapshot[field]) ? snapshot[field].slice().sort() : (snapshot[field] || '');
   });
+  /* Reviews saved by 1.0.4 and earlier name this status differently; it is the same status. */
+  if (out.reputationStatus === 'catalogued_listing') out.reputationStatus = 'cataloged_listing';
   return out;
 }
 
@@ -636,11 +638,11 @@ function sameExtensionReviewSnapshot(stored, current) {
   if (!stored || !current) return false;
   const before = materialExtensionReviewSnapshot(stored);
   const after = materialExtensionReviewSnapshot(current);
-  /* Newly catalogued or recognised identities do not invalidate a review when the
+  /* Newly cataloged or recognized identities do not invalidate a review when the
      extension itself did not change. Adverse records still do. */
   const gainedIdentityContext = (before.reputationStatus === 'no_record'
-      && (after.reputationStatus === 'catalogued_listing' || after.reputationStatus === 'recognized_identity'))
-    || (before.reputationStatus === 'catalogued_listing' && after.reputationStatus === 'recognized_identity');
+      && (after.reputationStatus === 'cataloged_listing' || after.reputationStatus === 'recognized_identity'))
+    || (before.reputationStatus === 'cataloged_listing' && after.reputationStatus === 'recognized_identity');
   if (before.reputationRecord !== after.reputationRecord && gainedIdentityContext) {
     before.reputationRecord = after.reputationRecord;
     before.reputationStatus = after.reputationStatus;
@@ -707,11 +709,11 @@ function extensionCapabilityProfile(reputation, database) {
   };
 }
 
-/* Only recognised bundled identities have an expected-capability contract. */
+/* Only recognized bundled identities have an expected-capability contract. */
 function splitExtensionCapabilities(reputation, access, database) {
   const signatures = (access && Array.isArray(access.signatures)) ? access.signatures : [];
-  const recognised = reputation && reputation.status === 'recognized_identity' && reputation.origin === 'bundled';
-  const profile = recognised ? extensionCapabilityProfile(reputation, database) : null;
+  const recognized = reputation && reputation.status === 'recognized_identity' && reputation.origin === 'bundled';
+  const profile = recognized ? extensionCapabilityProfile(reputation, database) : null;
   if (!profile) {
     return { profile: null, expected: [], unexpected: [], allExpected: false };
   }
@@ -799,28 +801,28 @@ function buildExtensionAssessment(extension, database, reviews, alerts, permissi
     recommendedAction = capabilities.expected.length
       ? 'Normal for ' + capabilities.profile.label + ': it needs to ' + capabilities.profile.needs
       : 'Nothing here needs your attention';
-  } else if (reputation.status === 'catalogued_listing' && !reviewed && accessRank >= EXT_ACCESS_RANK.high) {
-    verdict = { code: 'catalogued_powerful', label: 'POWERFUL PERMISSIONS', tone: 'info', needsAttention: false };
-    recommendedAction = 'This catalogued listing has powerful access. No malicious behavior is established by its permissions; publisher identity remains unverified';
+  } else if (reputation.status === 'cataloged_listing' && !reviewed && accessRank >= EXT_ACCESS_RANK.high) {
+    verdict = { code: 'cataloged_powerful', label: 'POWERFUL PERMISSIONS', tone: 'info', needsAttention: false };
+    recommendedAction = 'This cataloged listing has powerful access. No malicious behavior is established by its permissions; publisher identity remains unverified';
   } else if (!reviewed && accessRank >= EXT_ACCESS_RANK.high) {
     verdict = { code: 'powerful_access', label: 'POWERFUL PERMISSIONS', tone: 'info', needsAttention: false };
     recommendedAction = reputation.status === 'recognized_identity'
       ? 'The identity record has no verified capability contract yet; check that this powerful access matches what it does'
-      : 'This is not in the local catalogue and has powerful access. Neither fact establishes malicious behavior; check that the access suits its purpose';
+      : 'This is not in the local catalog and has powerful access. Neither fact establishes malicious behavior; check that the access suits its purpose';
   } else if (reputation.status === 'database_unavailable') {
     verdict = { code: 'database_unavailable', label: 'DATABASE UNAVAILABLE', tone: 'info', needsAttention: false };
     recommendedAction = 'Restore or reload WardenOne before relying on local reputation results';
   } else if (reputation.status === 'recognized_identity') {
     verdict = { code: 'recognized_identity', label: 'RECOGNIZED IDENTITY', tone: 'info', needsAttention: false };
     recommendedAction = reviewed ? 'Continue monitoring this reviewed snapshot' : 'Review its access; recognition is not a safety guarantee';
-  } else if (reputation.status === 'catalogued_listing') {
-    verdict = { code: 'catalogued_listing', label: 'CATALOGUED LISTING', tone: 'info', needsAttention: false };
+  } else if (reputation.status === 'cataloged_listing') {
+    verdict = { code: 'cataloged_listing', label: 'CATALOGED LISTING', tone: 'info', needsAttention: false };
     recommendedAction = 'The listing name is known locally; publisher identity and safety have not been verified';
   } else if (accessRank >= EXT_ACCESS_RANK.medium) {
     recommendedAction = 'No actionable findings in the current local evidence; check that the listed access suits its purpose';
   }
   /* Low-access extensions without adverse records or pending changes stay out of
-     "Needs attention", even after a version bump or catalogue update. */
+     "Needs attention", even after a version bump or catalog update. */
   if (verdict.needsAttention
       && reputationRank < EXT_REPUTATION_STATUS_RANK.historical_incident
       && accessRank <= EXT_ACCESS_RANK.low
@@ -1039,10 +1041,10 @@ async function buildExtensionSecurityReportNow(options) {
     reportedOrHistorical: assessments.filter((item) => item.reputation.status === 'reported_harmful' || item.reputation.status === 'historical_incident').length,
     changed: assessments.filter((item) => item.pendingChange).length,
     unknown: assessments.filter((item) => item.reputation.status === 'no_record').length,
-    catalogued: assessments.filter((item) => item.reputation.status === 'catalogued_listing').length,
+    cataloged: assessments.filter((item) => item.reputation.status === 'cataloged_listing').length,
     verifiedIdentities: assessments.filter((item) => item.reputation.status === 'recognized_identity').length,
     reviewed: assessments.filter((item) => item.review.reviewed).length,
-    /* Recognised means catalogue-supported capability fit; reviewed means the user acknowledged the entry. */
+    /* Recognized means catalog-supported capability fit; reviewed means the user acknowledged the entry. */
     recognized: assessments.filter((item) => item.verdict.code === 'recognized_expected').length,
   };
   return {
@@ -1063,7 +1065,7 @@ async function buildExtensionSecurityReportNow(options) {
       capabilitySignatureCount: database.capabilitySignatures.length,
       ignoredEntries: database.ignoredEntries,
       verifiedIdentityRecordCount: Number(database.bundledStatuses && database.bundledStatuses.recognized_identity) || 0,
-      cataloguedListingRecordCount: Number(database.bundledStatuses && database.bundledStatuses.catalogued_listing) || 0,
+      catalogedListingRecordCount: Number(database.bundledStatuses && database.bundledStatuses.cataloged_listing) || 0,
       incidentRecordCount: ['known_harmful', 'reported_harmful', 'historical_incident']
         .reduce((total, status) => total + (Number(database.bundledStatuses && database.bundledStatuses[status]) || 0), 0),
     },

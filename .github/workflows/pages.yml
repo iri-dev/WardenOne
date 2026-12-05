@@ -33,7 +33,7 @@ jobs:
         with:
           node-version-file: .node-version
 
-      # The catalogue, the numbers, the captures, the icon and the documents are copied from
+      # The catalog, the numbers, the captures, the icon and the documents are copied from
       # this commit, then the site is built and checked. A failed check stops the deploy, so
       # the live site stays as it was.
       - name: Build and check the site

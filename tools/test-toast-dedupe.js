@@ -23,10 +23,10 @@ function check(name, condition, extra) {
 }
 
 // ---------------------------------------------------------------------------
-// 1. The dedupe rule, modelled exactly as showToast applies it.
+// 1. The dedupe rule, modeled exactly as showToast applies it.
 // ---------------------------------------------------------------------------
 {
-  /* Modelled exactly as showToast applies it. The key is the WORDING of the card -- type,
+  /* Modeled exactly as showToast applies it. The key is the WORDING of the card -- type,
      explanation, severity, advice -- and deliberately not the matched value.
 
      It used to be type + matched, which meant a page loading five trackers produced five cards
@@ -203,7 +203,7 @@ function check(name, condition, extra) {
       // than the noise it replaces, so they stay noisy.
       'piwik.pro', 'rest.iad-01.braze.com', 'onesignal.com', 'logs-01.loggly.com',
     ]) {
-      check('still warns about an unrecognised endpoint: ' + host, suppressed(host) === false,
+      check('still warns about an unrecognized endpoint: ' + host, suppressed(host) === false,
         'the tracker warning has been switched off wholesale');
     }
   }
@@ -306,7 +306,7 @@ function modelMs(pace, w) {
      worst kind of green. Anchor on the expression itself and run it. */
   {
     const at = SRC.indexOf('d.detail&&!0===d.detail.quiet');
-    check('the toast listener honours quiet', at >= 0,
+    check('the toast listener honors quiet', at >= 0,
       'without it, every silently-cleaned overlay interrupts the user');
     if (at >= 0) {
       const close = SRC.indexOf('d.detail)', at);

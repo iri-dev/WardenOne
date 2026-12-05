@@ -137,7 +137,7 @@ function flattened(answer, opts) {
     const config = { type: 'file', video: { contentType: 'video/webm; codecs=av01' } };
     await r.mc.decodingInfo(config);
     check('the page\'s config reaches the browser unaltered', r.calls[0] === config,
-      'this normalises the ANSWER; changing the question would change what plays');
+      'this normalizes the ANSWER; changing the question would change what plays');
   }
 
   /* ---- the detection half -------------------------------------------------- */
@@ -183,7 +183,7 @@ function flattened(answer, opts) {
     const d = detector({});
     for (let i = 0; i < 60; i++) d.mc.decodingInfo({});
     check('it is noted once, not sixty times', d.notes.length === 1,
-      'one behaviour must not spend the whole fingerprint budget');
+      'one behavior must not spend the whole fingerprint budget');
   }
   {
     const d = detector({});

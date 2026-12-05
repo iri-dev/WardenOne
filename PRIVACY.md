@@ -105,7 +105,7 @@ account by WardenOne, and is **not** uploaded to us:
   the last 200 events and nothing older than 30 days under normal retention.
   **Settings → Clean-up & backup → Activity and notification history** also offers
   browser-session storage or no saved history. These choices cover Activity and the
-  Notification Centre; live protection and its notices continue. Changing the choice
+  Notification Center; live protection and its notices continue. Changing the choice
   clears both saved histories and their pending journal. **Clear history** on the
   Activity page removes both histories through the worker, including pending writes.
   Site Dashboard counts, explicit site settings and the separately controlled tracker
@@ -191,7 +191,7 @@ account by WardenOne, and is **not** uploaded to us:
   are not sent to a reputation server.
 - Any API keys you choose to enter for optional reputation providers (stored locally so
   the extension can authenticate to the provider you enabled).
-- The notification history behind the Notification Centre: up to 300 notices, each with a
+- The notification history behind the Notification Center: up to 300 notices, each with a
   short description, the site it concerned and up to twelve examples of repeats, kept for the
   retention you choose there (30 days unless you change it, including a no-expiry choice)
   under normal history mode. Browser-session and no-saved-history choices override
@@ -328,17 +328,17 @@ your device. Re-checks are rate-limited and capped per page, and allowlisted sit
 skipped. Turn it off with **Script drift guard** in the popup.
 
 **EyeShield** (off by default) used to make the same kind of request for a different
-reason: to recolour a page it needs the text of stylesheets the page loaded from other
+reason: to recolor a page it needs the text of stylesheets the page loaded from other
 hosts, which a content script cannot read across origins, so the worker re-requested them.
 It no longer does. EyeShield now asks for that text from inside the page itself, the way
 the page's own scripts would: without credentials, and subject to the same cross-origin
 and private-network rules the browser applies to the page. So WardenOne's own permissions
 are never used to fetch an address a page chose, and a host that does not let pages read
-its stylesheets simply keeps its own colours. The stylesheet text goes nowhere but that
+its stylesheets simply keeps its own colors. The stylesheet text goes nowhere but that
 tab. Earlier versions of this policy did not mention the request at all.
 
 **What it keeps, exactly.** For each third-party script it has checked, WardenOne stores a
-record describing *the script*: its content hash, its size in bytes, the behaviour
+record describing *the script*: its content hash, its size in bytes, the behavior
 indicators found in it, the outbound hosts written inside it, how many times it has
 changed, and when it was last seen and last checked. The record is filed under a hash of
 the script's address rather than the address itself, so the stored file is not a readable
@@ -566,11 +566,11 @@ else. Which host that is depends entirely on the address you chose, which is why
 described here rather than named. An earlier version of this policy left this out.
 
 The same section also offers a list of regional, annoyance, privacy and security filter
-lists to pick from, so you do not have to go looking for addresses. That catalogue ships
+lists to pick from, so you do not have to go looking for addresses. That catalog ships
 inside WardenOne as `filter-list-catalog.json` and is only a list of names and addresses:
 reading it contacts nothing. Choosing one is the same user-started subscription described
 above, to the host named in that entry, and you can read every address in the file before
-choosing. Nothing in the catalogue is subscribed to by default.
+choosing. Nothing in the catalog is subscribed to by default.
 
 **That is the complete list of external endpoints WardenOne contacts.** The requests above
 cover public lists, browser and WardenOne build checks, script re-checks, Twitch while you
@@ -597,7 +597,7 @@ the store listing; in summary:
 - **History**: used only by "Forget this site" to remove entries for a domain you choose;
   WardenOne does not continuously read or transmit your history.
 - **Management**: to **list** installed extension IDs, versions, permissions, install
-  type and enabled state for the local Extension Security Centre. WardenOne compares
+  type and enabled state for the local Extension Security Center. WardenOne compares
   exact IDs with its bundled on-device incident database and watches meaningful access
   changes. It cannot read or scan another extension's source package. It disables or
   requests Chrome-confirmed removal only when you press that extension's explicit
@@ -636,7 +636,7 @@ Concretely, and in the same terms that policy uses:
 - User data is **not** transferred to third parties except where a person has explicitly
   enabled an optional reputation or breach provider, at which point the request goes to the
   provider they chose. Those providers are independent data controllers.
-- User data is **never** transferred or used for advertising, ad targeting, personalisation,
+- User data is **never** transferred or used for advertising, ad targeting, personalization,
   credit assessment, or lending.
 - No human reads user data. There is no server to read it on; nothing is transmitted to the
   developer at all.

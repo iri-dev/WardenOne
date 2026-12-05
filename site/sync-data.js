@@ -43,7 +43,7 @@ const categories = [
 ];
 
 const used = new Set();
-const catalogue = categories.map(category => {
+const catalog = categories.map(category => {
   const groups = category.groups.map(title => {
     const group = context.featureGroups.find(candidate => candidate.title === title);
     if (!group) throw new Error(`Feature group "${title}" no longer exists; update the category map in sync-data.js`);
@@ -73,21 +73,21 @@ const stats = {
   feeds: data.feedTotal,
   networkRules,
   testSuites,
-  catalogueEntries: catalogue.reduce((total, category) => total + category.count, 0),
+  catalogEntries: catalog.reduce((total, category) => total + category.count, 0),
   minimumChrome: Number(manifest.minimum_chrome_version)
 };
 
 const output = {
   source: { repository: 'https://github.com/iri-dev/WardenOne', commit: commit || 'working copy', version: manifest.version, syncedFrom: 'settings-data.js, onboarding.js, manifest.json, tools/' },
   stats,
-  categories: catalogue
+  categories: catalog
 };
 fs.mkdirSync(path.join(__dirname, 'src', 'data'), { recursive: true });
-fs.writeFileSync(path.join(__dirname, 'src', 'data', 'catalogue.json'), `${JSON.stringify(output, null, 2)}\n`);
+fs.writeFileSync(path.join(__dirname, 'src', 'data', 'catalog.json'), `${JSON.stringify(output, null, 2)}\n`);
 
 const captures = [
-  '01-popup-overview-2026-10.webp', '02-protection-health-2026-10.webp', '03-activity-centre.webp', '03-activity-timeline.webp',
-  '04-download-review-suspicious.webp', '04-download-shield.webp', '05-file-shield-result-preview.webp', '06-extension-centre.webp',
+  '01-popup-overview-2026-10.webp', '02-protection-health-2026-10.webp', '03-activity-center.webp', '03-activity-timeline.webp',
+  '04-download-review-suspicious.webp', '04-download-shield.webp', '05-file-shield-result-preview.webp', '06-extension-center.webp',
   '07-privacy-self-test-preview.webp', '08-site-firewall-preview.webp', '09-network-logger-requests.webp',
   '11-onboarding-feature-guide-2026-10.webp', '11-onboarding-welcome-2026-10.webp', '13-command-palette.webp',
   '14-clickfix-warning.webp', '15-settings-overview.webp', '15-settings-privacy.webp',
@@ -111,5 +111,5 @@ const permissionsPage = read('permissions.html')
   .replace('<script src="theme.js"></script>', '')
   .replace('href="popup.html" aria-label="Back to WardenOne popup"', 'href="./index.html" aria-label="Back to WardenOne"');
 fs.writeFileSync(path.join(__dirname, 'public', 'permissions.html'), permissionsPage);
-console.log(`Synced ${stats.catalogueEntries} catalogue entries in ${catalogue.length} categories, ${captures.length} captures, the icon and ${documents.length} documents, from ${commit || 'the working copy'}`);
+console.log(`Synced ${stats.catalogEntries} catalog entries in ${catalog.length} categories, ${captures.length} captures, the icon and ${documents.length} documents, from ${commit || 'the working copy'}`);
 console.log(JSON.stringify(stats));

@@ -335,7 +335,7 @@ check('the engine reports media-inactive from a self-clearing poll',
   /woMediaPoll=__woInterval\(/.test(SRC) && /woMediaIdle\(\)&&clearInterval\(woMediaPoll\)/.test(SRC));
 check('...and it survived the build',
   MIN.includes('woMediaIdle') && MIN.includes('clearInterval(woMediaPoll)'));
-check('the engine still honours "ended" as the fast path',
+check('the engine still honors "ended" as the fast path',
   /addEventListener\("ended",\s*\(\)=>\{\s*woMediaIdle\(\)/.test(SRC));
 
 if (failures) {

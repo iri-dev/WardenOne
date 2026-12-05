@@ -348,7 +348,7 @@ function testCoverage() {
   // browser -- DNR rulesets, content-script registrations -- where two calls can
   // land out of order. That function only mutates the in-memory `counts` map,
   // and its ordering is already held by badgePendingOperations, which queues
-  // every write until the session counts have been recovered. Serialising it
+  // every write until the session counts have been recovered. Serializing it
   // would add a chain around a synchronous object write.
   const EXCLUDED = new Set(['applyScriptShieldRules', 'applyBadgeCountOperation']);
   const missing = defined.filter((n) => !listed.has(n) && !EXCLUDED.has(n));

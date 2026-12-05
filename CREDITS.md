@@ -113,7 +113,7 @@ The extension includes offline attribution and license notices in
   <https://github.com/AdguardTeam/AdguardFilters>
 
   The technique of handing Spotify's player a silent clip from inside the
-  player -- recognising the loader's completion callback by the method it
+  player -- recognizing the loader's completion callback by the method it
   names, and replacing the media URL of any content object whose URI is
   `spotify:ad:` before that callback runs -- is the `open.spotify.com#%#`
   script rule in `BaseFilter/sections/specific.txt`. The same section
@@ -161,14 +161,14 @@ The extension includes offline attribution and license notices in
   <https://github.com/quenhus/uBlock-Origin-dev-filter/blob/main/LICENSE>
 
   The domain list behind "Mark answer-scraper results" is fetched at runtime from
-  this project's bare-domains output. It catalogues sites that republish Stack
+  this project's bare-domains output. It catalogs sites that republish Stack
   Exchange and GitHub content to outrank the original.
 
   WardenOne uses the domain list only. The project's uBlock-syntax outputs also
   carry cosmetic rules written against Google's DOM; those are not used, because
   the marker matches on result links rather than on Google's markup.
 
-Nothing from this list is blocked. Matching results are dimmed and labelled in
+Nothing from this list is blocked. Matching results are dimmed and labeled in
 place, and always keep a one-click way to view them.
 
 ## Unicode security data
@@ -350,7 +350,7 @@ Bundled and derived material:
 | `rules-cname.json` | AdguardTeam/cname-trackers, every tracker-provider mapping | MIT |
 | `rules-badger.json` | EFForg/privacybadger, the pre-trained tracker list | GPL-3.0-or-later |
 | `first-party-sites.json` | EFForg/privacybadger, multiDomainFirstParties.js (sites one owner runs) | GPL-3.0-or-later |
-| `tracker-network-data.js` | Observation scopes derived from the licensed CNAME mapping, packaged tracker conditions and WardenOne fingerprint-library inventory. | See contributing input licences; generator GPL-3.0-or-later |
+| `tracker-network-data.js` | Observation scopes derived from the licensed CNAME mapping, packaged tracker conditions and WardenOne fingerprint-library inventory. | See contributing input licenses; generator GPL-3.0-or-later |
 | `tracker-catalog.json` | AdGuard Companies DB at 8d845040224a0e3ea9cbba5df68ceb6a988235d2; Companies DB contributors and WhoTracks.Me team. | CC-BY-SA-4.0 |
 
 <!-- END GENERATED SOURCE INVENTORY -->
@@ -364,7 +364,7 @@ Bundled and derived material:
   record for the exact legacy extension ID involved in this documented compromise.
   Its `all_versions` scope records that identity-wide history and the obsolete store
   identity; it does not claim that every released version contained the compromised
-  code. No upstream code or list is copied. The record is deliberately labelled as a
+  code. No upstream code or list is copied. The record is deliberately labeled as a
   historical incident rather than a current malware verdict, a blanket claim that
   every unknown extension is clean, or an assumption that a display name proves identity.
 

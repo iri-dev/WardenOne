@@ -257,7 +257,7 @@ function installContentNavigationHarness(pageUrl) {
   }
 
   // This is the default navigation/form guard. If it has been removed in
-  // favour of compatibility-safe event/DNR checks, native behavior is already
+  // favor of compatibility-safe event/DNR checks, native behavior is already
   // represented by the untouched sandbox and the tests below still apply.
   const startMarker = 'let lastGestureAt=0,gestureSpent=!1,lastLoginIntentAt=0;';
   const endMarker = 'if(WO.blockMetaRefresh){';
@@ -849,7 +849,7 @@ test('expanded OAuth providers get narrow authorization-route compatibility', ()
     'https://www.linkedin.com/oauth/v2/authorization?client_id=client',
     'https://id.twitch.tv/oauth2/authorize?client_id=client',
   ]) {
-    if (!sandbox.__isLoginCompatibilityUrl(url)) throw new Error('OAuth route is not recognised: ' + url);
+    if (!sandbox.__isLoginCompatibilityUrl(url)) throw new Error('OAuth route is not recognized: ' + url);
   }
   for (const url of [
     'https://unrelated.example/collect?next=facebook.com/v24.0/dialog/oauth',

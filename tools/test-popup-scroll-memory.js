@@ -126,13 +126,13 @@ for (const withSession of [true, false]) {
   assert.equal(JSON.parse(legacy.mirror.get(panelKey)).open, false);
 
   for (const input of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
-    const cancelled = realm(withSession, { delayRead: true, values: { [scrollKey]: { y: 500 } } });
-    cancelled.listeners[input]();
-    cancelled.element.scrollTop = 180;
-    cancelled.listeners.scroll();
-    cancelled.flushReads();
-    assert.equal(cancelled.element.scrollTop, 180, input + ' must prevent late restoration');
-    assert.equal(JSON.parse(cancelled.mirror.get(scrollKey)).y, 180, 'late reads must preserve a fresh user position');
+    const canceled = realm(withSession, { delayRead: true, values: { [scrollKey]: { y: 500 } } });
+    canceled.listeners[input]();
+    canceled.element.scrollTop = 180;
+    canceled.listeners.scroll();
+    canceled.flushReads();
+    assert.equal(canceled.element.scrollTop, 180, input + ' must prevent late restoration');
+    assert.equal(JSON.parse(canceled.mirror.get(scrollKey)).y, 180, 'late reads must preserve a fresh user position');
   }
 
   for (const entry of [undefined, null, { y: 'invalid' }, { y: -20 }, { y: Infinity }, { y: { toString: null } }, { y: false }]) {

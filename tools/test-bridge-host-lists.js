@@ -71,7 +71,7 @@ const PROBES = ['example.com', 'WWW.Example.COM', 'www.ck', 'www.co.uk', 'https:
   '*.wild.com', 'a%b.com', 'sub\\.evil.com', 'evil.com/path', 'dup.example', 'DUP.example'];
 
 // ---------------------------------------------------------------------------
-// 1. The two properties that license skipping a second normalise pass.
+// 1. The two properties that license skipping a second normalize pass.
 // ---------------------------------------------------------------------------
 {
   ctx.__p = PROBES;
@@ -86,7 +86,7 @@ const PROBES = ['example.com', 'WWW.Example.COM', 'www.ck', 'www.co.uk', 'https:
 
 // ---------------------------------------------------------------------------
 // 2. THE safety-critical one: the learned filter must reject anything the shared gate
-//    would otherwise parse a blockable hostname out of. Sanitising first would turn
+//    would otherwise parse a blockable hostname out of. Sanitizing first would turn
 //    these into live auto-blocks, which breaks working sites.
 // ---------------------------------------------------------------------------
 {
@@ -185,13 +185,13 @@ const PROBES = ['example.com', 'WWW.Example.COM', 'www.ck', 'www.co.uk', 'https:
 }
 
 // ---------------------------------------------------------------------------
-// 6. Source guards: the fast merge must never be handed unsanitised config data.
+// 6. Source guards: the fast merge must never be handed unsanitized config data.
 // ---------------------------------------------------------------------------
 {
   const calls = [...BRIDGE.matchAll(/mergeNormalizedHostLists\(([\s\S]*?)\);/g)].map((m) => m[1].replace(/\s+/g, ' '));
   check('mergeNormalizedHostLists is actually used', calls.length >= 3, calls.length + ' call sites');
   const unsafe = calls.filter((args) => /\braw\.[A-Za-z]/.test(args) && !/sanitizeBridgeHostList\(\s*raw\./.test(args));
-  check('no raw config list reaches the fast merge unsanitised', unsafe.length === 0, unsafe.join(' | '));
+  check('no raw config list reaches the fast merge unsanitized', unsafe.length === 0, unsafe.join(' | '));
   check('the learned filter runs before the shared gate, not after',
     /sanitizeBridgeHostList\(\s*\n?\s*Object\.keys\(learned[\s\S]{0,400}?\.filter\(/.test(BRIDGE));
 }

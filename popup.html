@@ -765,8 +765,8 @@
 .eyeshield-site-status{min-height:0;margin:7px 0 0;color:var(--plum);font-size:11px;font-weight:700;}
 .eyeshield-site-status:empty{display:none;}
 .eyeshield-site-status.is-error{color:var(--wo-danger);}
-/* One stacked container with a shared row width. Two separately centred inline-flex links could
-   never line up: each centred its own differing width, so the longer label sat further right. */
+/* One stacked container with a shared row width. Two separately centered inline-flex links could
+   never line up: each centered its own differing width, so the longer label sat further right. */
 .wo-footer-link{margin:18px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;}
 .wo-footer-link a{
   display:flex;align-items:center;justify-content:flex-start;gap:7px;width:min(216px,100%);padding:6px 0;border:0;border-radius:0;background:transparent;color:var(--ink);text-decoration:none;cursor:pointer;
@@ -783,7 +783,7 @@
       *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; }
     }
     @media (forced-colors: active) {
-      /* box-shadow and border-color are dropped in forced colours, so the replacement
+      /* box-shadow and border-color are dropped in forced colors, so the replacement
          focus rings vanish. Put a real outline back on everything focusable. */
       a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
       summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px !important; }
@@ -823,7 +823,7 @@
   .list-update-action { padding:0 0 12px; }
   .list-update-action .btn { display:block; width:100%; }
 
-  /* Site Dashboard: the current site as the popup's centre. The card is the entry; the view
+  /* Site Dashboard: the current site as the popup's center. The card is the entry; the view
      behind it replaces the settings list until Back. Class names stay clear of .row and
      .card-group, which the settings search indexes and hides. */
   .site-card { margin: 8px 16px 4px; position: relative; }
@@ -855,7 +855,7 @@
     font-family: var(--display); font-weight: 700; font-size: 14px; color: var(--ink);
   }
   /* Layout A: one row in the Protection Health card's own shape -- icon tile, title, one detail
-     line, chevron -- so the two read as one family. The tile's colour carries the site's state. */
+     line, chevron -- so the two read as one family. The tile's color carries the site's state. */
   .site-card-ico {
     flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
     background: linear-gradient(135deg, #b06fd6, #e07aae); box-shadow: 0 3px 9px rgba(176, 106, 212, 0.34);
@@ -1087,7 +1087,7 @@
       </span>
       <span class="site-card-caption" id="site-card-caption" hidden></span>
     </button>
-    <button type="button" class="site-card-fold" id="site-card-fold" aria-expanded="true" aria-controls="site-card-stats site-card-caption site-card-detail" aria-label="Minimise the site card" title="Minimise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 14.5 6-6 6 6"/></svg></button>
+    <button type="button" class="site-card-fold" id="site-card-fold" aria-expanded="true" aria-controls="site-card-stats site-card-caption site-card-detail" aria-label="Minimize the site card" title="Minimize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 14.5 6-6 6 6"/></svg></button>
   </section>
   <div class="palette-shortcut-note" id="palette-shortcut-note" role="status" hidden>
     <strong>Command palette shortcut is not set.</strong> Your browser did not assign the suggested key. You can still open the palette, or choose a key in the browser's shortcut settings.
@@ -1452,7 +1452,7 @@
       <label class="tg"><input type="checkbox" data-key="clientHintProtection"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div class="row">
-      <div><div class="name">Fingerprint shield</div><div class="desc">On by default. Every site, and every visit, gets a slightly different reading of what your browser draws and plays, and sees a common core count, memory size and screen work area, so those readings can't link your visits. Your fonts, language and browser version still show. Colours move by one step at most, so pictures look the same. Web workers can still see the real core count.</div></div>
+      <div><div class="name">Fingerprint shield</div><div class="desc">On by default. Every site, and every visit, gets a slightly different reading of what your browser draws and plays, and sees a common core count, memory size and screen work area, so those readings can't link your visits. Your fonts, language and browser version still show. Colors move by one step at most, so pictures look the same. Web workers can still see the real core count.</div></div>
       <label class="tg"><input type="checkbox" data-key="fingerprintShield"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div class="row">
@@ -1543,7 +1543,7 @@
       <label class="tg"><input type="checkbox" data-key="removeConsentWalls"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div class="row">
-      <div><div class="name">Stop email tracking pixels</div><div class="desc">In Gmail, Outlook, Proton, Yahoo, Fastmail and Zoho. A marketing email hides a 1&times;1 image with your address in its URL; loading it tells the sender you opened it, when, and roughly from where. WardenOne swaps those for a blank pixel of the same size, so nothing looks broken. A pixel the client had not loaded yet is stopped before any request is made; one already loading is cancelled mid-flight, and either way the part that identifies you never goes. Gmail proxies remote images, but keeps the original address in the link, so the real tracker can still be recognised. Where a provider leaves no trace of the source, only the shape of the image is left to go on &mdash; and whether the provider fetched it on its own servers is outside what any extension can see. On by default.</div></div>
+      <div><div class="name">Stop email tracking pixels</div><div class="desc">In Gmail, Outlook, Proton, Yahoo, Fastmail and Zoho. A marketing email hides a 1&times;1 image with your address in its URL; loading it tells the sender you opened it, when, and roughly from where. WardenOne swaps those for a blank pixel of the same size, so nothing looks broken. A pixel the client had not loaded yet is stopped before any request is made; one already loading is canceled mid-flight, and either way the part that identifies you never goes. Gmail proxies remote images, but keeps the original address in the link, so the real tracker can still be recognized. Where a provider leaves no trace of the source, only the shape of the image is left to go on &mdash; and whether the provider fetched it on its own servers is outside what any extension can see. On by default.</div></div>
       <label class="tg"><input type="checkbox" data-key="mailTrackingShield"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div class="row">
@@ -1737,11 +1737,11 @@
       <label class="tg"><input type="checkbox" data-key="lazyLoadMedia"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div data-feature="memoryShield" class="row">
-      <div><div class="name" style="font-size:12px;">Disable YouTube Ambient Mode</div><div class="desc">Removes the decorative glow around videos and colour bleed in YouTube's blurred home header. Playback and your YouTube preference stay unchanged.</div></div>
+      <div><div class="name" style="font-size:12px;">Disable YouTube Ambient Mode</div><div class="desc">Removes the decorative glow around videos and color bleed in YouTube's blurred home header. Playback and your YouTube preference stay unchanged.</div></div>
       <label class="tg"><input type="checkbox" data-key="disableYouTubeAmbientMode"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div data-feature="memoryShield" class="row">
-      <div><div class="name" style="font-size:12px;">Stop animated video previews</div><div class="desc">Stops recognised muted card and hover previews across sites. Normal players and videos with controls still work.</div></div>
+      <div><div class="name" style="font-size:12px;">Stop animated video previews</div><div class="desc">Stops recognized muted card and hover previews across sites. Normal players and videos with controls still work.</div></div>
       <label class="tg"><input type="checkbox" data-key="stopAnimatedVideoPreviews"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div data-feature="memoryShield" class="row">
@@ -1763,7 +1763,7 @@
 <h2>Forget Me &amp; Logins</h2>
     <div class="card-group">
     <div class="row">
-      <div><div class="name">Never let sites remember me</div><div class="desc">When you close a site, WardenOne wipes its cookies and stored data &mdash; so it can't keep you logged in or recognise you next time. Sites on your allowlist stay logged in as normal.</div></div>
+      <div><div class="name">Never let sites remember me</div><div class="desc">When you close a site, WardenOne wipes its cookies and stored data &mdash; so it can't keep you logged in or recognize you next time. Sites on your allowlist stay logged in as normal.</div></div>
       <label class="tg"><input type="checkbox" id="forget-enable"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div class="row">
@@ -1869,7 +1869,7 @@
       <label class="tg"><input type="checkbox" data-key="riskySiteMode"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div class="row">
-      <div><div class="name">Anti-clickjacking checks</div><div class="desc">Warns before a click that matters &mdash; sign in, password, checkout, pay, transfer, authorise, allow, install &mdash; lands on something hidden, covered by another element, or otherwise not where it looks. Ordinary buttons in plain sight never raise it.</div></div>
+      <div><div class="name">Anti-clickjacking checks</div><div class="desc">Warns before a click that matters &mdash; sign in, password, checkout, pay, transfer, authorize, allow, install &mdash; lands on something hidden, covered by another element, or otherwise not where it looks. Ordinary buttons in plain sight never raise it.</div></div>
       <label class="tg"><input type="checkbox" data-key="antiClickjacking"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div class="row">
@@ -2082,7 +2082,7 @@
         <button type="button" class="eyeshield-scope-button" id="eyeshield-scope-button" aria-haspopup="menu" aria-expanded="false" aria-controls="eyeshield-scope-menu" aria-label="EyeShield scope: All sites"><span class="eyeshield-scope-label" id="eyeshield-scope-label">All sites</span><span aria-hidden="true">⌄</span></button>
         <div class="eyeshield-scope-menu" id="eyeshield-scope-menu" role="menu" hidden>
           <button type="button" class="eyeshield-scope-option" data-eyeshield-site="inherit" role="menuitemradio" aria-checked="true">All sites</button>
-          <button type="button" class="eyeshield-scope-option" data-eyeshield-site="custom" role="menuitemradio" aria-checked="false">Customise for <span class="eyeshield-scope-host">this site</span></button>
+          <button type="button" class="eyeshield-scope-option" data-eyeshield-site="custom" role="menuitemradio" aria-checked="false">Customize for <span class="eyeshield-scope-host">this site</span></button>
           <button type="button" class="eyeshield-scope-option" data-eyeshield-site="off" role="menuitemradio" aria-checked="false">Turn off on <span class="eyeshield-scope-host">this site</span></button>
         </div>
       </div>
@@ -2135,7 +2135,7 @@
       <div><div class="name">Background reports</div><div class="desc">Pages send measurement to other companies in the background now, where a tracking pixel used to be. Those go past on no blocklist and leave no trace, so the destination is noted here &mdash; the host, once per page. What was sent is never read or stored.</div></div>
     </div>
     <div class="row watch">
-      <div><div class="name">Hardware and file access</div><div class="desc">When a site asks to talk to a USB, serial, HID or Bluetooth device, or asks for a MIDI device, a VR/AR headset, an NFC tag, your game controllers, or a file or folder on your computer &mdash; and separately when it comes back to one you granted on an earlier visit, which needs no prompt and so can happen while you are not looking. Folder access reaches furthest of any of these: a whole tree, and it persists, which is why "pick your Downloads folder so we can scan it" is worth recognising. Chrome's own picker still decides. The device, file and folder are never recorded &mdash; only which kind of access, and whether it was read or write. XR is rated by how far it reaches: AR maps the room, VR does not, an inline view has no headset at all &mdash; and merely asking whether a headset exists gets its own line, because that needs no prompt. NFC writing is rated above reading: a written tag stays written after the tab closes. Game controllers are never treated as suspicious; only how many were read is kept, never which models, since the model string is the part that identifies you.</div></div>
+      <div><div class="name">Hardware and file access</div><div class="desc">When a site asks to talk to a USB, serial, HID or Bluetooth device, or asks for a MIDI device, a VR/AR headset, an NFC tag, your game controllers, or a file or folder on your computer &mdash; and separately when it comes back to one you granted on an earlier visit, which needs no prompt and so can happen while you are not looking. Folder access reaches furthest of any of these: a whole tree, and it persists, which is why "pick your Downloads folder so we can scan it" is worth recognizing. Chrome's own picker still decides. The device, file and folder are never recorded &mdash; only which kind of access, and whether it was read or write. XR is rated by how far it reaches: AR maps the room, VR does not, an inline view has no headset at all &mdash; and merely asking whether a headset exists gets its own line, because that needs no prompt. NFC writing is rated above reading: a written tag stays written after the tab closes. Game controllers are never treated as suspicious; only how many were read is kept, never which models, since the model string is the part that identifies you.</div></div>
     </div>
     <div class="row watch">
       <div><div class="name">Browser capabilities</div><div class="desc">Four things that leave no other trace. Installing a service worker is the one that outlasts the visit &mdash; it stays after the tab closes and sits in front of every later request to the site, which is how offline and push work and also how a page leaves something behind. Asking to install itself matters next: an installed site opens in its own window with no address bar &mdash; the same blind spot the fake-window and full-screen guards exist for. Idle detection tells a site when you are at your desk and when your screen is locked. Chrome's payment sheet is a route to card details the form guard cannot see. Chrome still confirms each one; only which payment methods were offered is noted, never the amount or the item.</div></div>
@@ -2244,7 +2244,7 @@
         <div class="desc" style="margin-bottom:9px;">Saves every toggle to a file you keep. There's no account and nothing syncs to a server, so this is the only way a reinstall or a new machine doesn't mean setting all of it up again. <strong>API keys are never included</strong> — you'll re-enter those yourself.</div>
         <button class="btn" id="settings-export" style="width:100%;">Export settings to a file</button>
         <div class="name" style="margin:14px 0 6px;">Import settings</div>
-        <div class="desc" style="margin-bottom:9px;">Applies the settings in a file you've exported before. Anything unrecognised is ignored, and your saved API keys are left exactly as they are.</div>
+        <div class="desc" style="margin-bottom:9px;">Applies the settings in a file you've exported before. Anything unrecognized is ignored, and your saved API keys are left exactly as they are.</div>
         <input type="file" id="settings-import-file" accept="application/json,.json" style="display:none;" aria-label="Choose a settings file to import">
         <button class="btn" id="settings-import" style="width:100%;">Choose a settings file…</button>
         <div id="settings-io-result" style="margin-top:8px;font-size:11.5px;line-height:1.5;display:none;"></div>
@@ -2344,7 +2344,7 @@
       </details>
       <div id="cl-result" class="cleaner-status" role="status" aria-live="polite" style="display:none;"></div>
     </div>
-<h2>Security Centre</h2>
+<h2>Security Center</h2>
     <div class="card-group">
       <div class="row">
         <div><div class="name">Watch installed-extension changes</div><div class="desc">Keeps a local inventory of versions, permissions and enabled state. Harmless updates stay in the timeline; new powerful access is highlighted and explained. On by default.</div></div>
@@ -2379,7 +2379,7 @@
         <div class="name" style="margin-bottom:3px;">Review installed extensions</div>
         <div class="desc" style="margin-bottom:8px;">Quick local review of every installed extension using exact-ID reputation records, Chrome's own permission warnings, capability combinations, and the latest version or access change. “No record” is not a safety guarantee.</div>
         <button class="btn" id="ext-review" style="width:100%;">Review my extensions</button>
-        <button class="btn" id="ext-review-open" style="width:100%;margin-top:6px;font-size:11px;">Open the full Security Centre</button>
+        <button class="btn" id="ext-review-open" style="width:100%;margin-top:6px;font-size:11px;">Open the full Security Center</button>
         <div id="ext-result" role="status" aria-live="polite" style="margin-top:8px;font-size:11.5px;line-height:1.5;display:none;"></div>
       </div>
       <div class="row" style="display:block;">
@@ -2490,7 +2490,7 @@
     </button>
     <button class="btn nav-btn" id="open-notifications">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true" focusable="false"><path d="M18 9a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      Notification centre
+      Notification center
     </button>
     <button class="btn nav-btn" id="open-network">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" stroke="currentColor" stroke-width="2"/></svg>

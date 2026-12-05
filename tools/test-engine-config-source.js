@@ -99,7 +99,7 @@ const REAL = { enabled: true, detectPhishing: true, paymentCardGuard: true, dete
 // 2. The legitimate path still works, including the key-dropping the design depends on.
 //
 // A setting turned off upstream must not survive in the engine, or the refresh would be a
-// one-way ratchet. This is the behaviour the fix had to preserve while closing the hole.
+// one-way ratchet. This is the behavior the fix had to preserve while closing the hole.
 // ---------------------------------------------------------------------------
 {
   const run = runEngine(REAL, null, 'example.com');

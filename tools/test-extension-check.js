@@ -50,12 +50,12 @@ const parse = box.parse;
 
 const UBO_LITE = 'ddkjiahejlhfcafbddmgiahcphecmpfh';
 check('a bare ID is accepted', parse(UBO_LITE).id === UBO_LITE);
-check('an ID is case-normalised', parse(UBO_LITE.toUpperCase()).id === UBO_LITE);
+check('an ID is case-normalized', parse(UBO_LITE.toUpperCase()).id === UBO_LITE);
 check('the modern store URL yields the ID',
   parse('https://chromewebstore.google.com/detail/ublock-origin-lite/' + UBO_LITE).id === UBO_LITE);
 check('and its slug becomes a name hint',
   parse('https://chromewebstore.google.com/detail/ublock-origin-lite/' + UBO_LITE).slugName === 'ublock origin lite',
-  'the slug is what lets a pasted link corroborate a catalogue record');
+  'the slug is what lets a pasted link corroborate a catalog record');
 check('the legacy /webstore/detail URL still works',
   parse('https://chrome.google.com/webstore/detail/ublock-origin/cjpalhdlnbpafiamejdnhcphjbkeiagm').id
     === 'cjpalhdlnbpafiamejdnhcphjbkeiagm');
@@ -79,7 +79,7 @@ for (const bad of [
   check('and says why: ' + bad[0], !!parse(bad[1]).error);
 }
 
-/* ---- the catalogue lookup, run against the real database ---------------- */
+/* ---- the catalog lookup, run against the real database ---------------- */
 const repBox = { JSON, String, Object, Array, Number, Math, Date, console, RegExp, Set, Map,
   isNaN, parseInt, parseFloat };
 repBox.self = repBox;
@@ -93,9 +93,9 @@ if (typeof lookup === 'function') {
   const database = { entries, capabilityProfiles: DB.capabilityProfiles, entryCandidates: {} };
   for (const key of Object.keys(entries)) database.entryCandidates[key] = [entries[key]];
   const incidentId = Object.keys(entries).find((k) => entries[k].status === 'historical_incident');
-  const listingId = Object.keys(entries).find((k) => entries[k].status === 'catalogued_listing');
-  check('the catalogue still holds a documented incident', !!incidentId);
-  check('and a catalogued listing', !!listingId);
+  const listingId = Object.keys(entries).find((k) => entries[k].status === 'cataloged_listing');
+  check('the catalog still holds a documented incident', !!incidentId);
+  check('and a cataloged listing', !!listingId);
 
   /* The property the whole design rests on. */
   check('a documented incident fires on the ID alone',
@@ -110,14 +110,14 @@ if (typeof lookup === 'function') {
     bare.status === 'no_record' && bare.nameMismatch === true,
     'a wrong ID must fail as a missing reassurance, never a false one');
   check('and granted once the name matches',
-    lookup({ id: listingId, name: entries[listingId].name }, database).status === 'catalogued_listing',
+    lookup({ id: listingId, name: entries[listingId].name }, database).status === 'cataloged_listing',
     'which is exactly what asking the Web Store for the name unlocks');
 }
 
 /* ---- what the page says about a miss ------------------------------------ */
 check('a miss is described as unexamined, not cleared',
   /means unexamined, not examined and cleared/.test(JS_COPY),
-  'the catalogue is a few hundred identities against a store of hundreds of thousands');
+  'the catalog is a few hundred identities against a store of hundreds of thousands');
 /* Scoped to this panel, and to AFFIRMATIVE claims. The first version banned the
    phrase "is safe" anywhere in the file and so was failed by the page's existing
    -- and correct -- copy saying "not that it is safe". Negating a claim is the
@@ -126,7 +126,7 @@ const panelSrc = JS_COPY.slice(JS_COPY.indexOf('Check an extension before instal
 check('the panel never claims an extension is safe',
   !/(?<!not that it )\bis safe\b/i.test(panelSrc)
     && !/\blooks safe\b|\bsafe to install\b|\bknown clean\b/i.test(panelSrc),
-  'the catalogue can record an incident; it can never certify an absence of one');
+  'the catalog can record an incident; it can never certify an absence of one');
 check('a withheld recognition is distinguished from no record at all',
   /cannot confirm it is this extension/.test(JS_COPY) && /recognition is withheld on purpose/.test(JS_COPY),
   'those two are different answers and only one is fixed by pasting the store link');
@@ -149,10 +149,10 @@ check('the local check is where the slice expects it',
   describeStart > 0 && describeEnd > describeStart);
 check('the local check makes no network request',
   !/fetch\(/.test(BG.slice(describeStart, describeEnd)),
-  'the catalogue is a bundled file; answering from it must not phone anyone');
-check('the name the store gives is fed back into the catalogue lookup',
+  'the catalog is a bundled file; answering from it must not phone anyone');
+check('the name the store gives is fed back into the catalog lookup',
   BG.includes('describeExtensionById(parsed.id, parsed.slugName, listing.name)'),
-  'that is the entire point of asking: a bare ID can never corroborate a catalogue record');
+  'that is the entire point of asking: a bare ID can never corroborate a catalog record');
 check('the store lookup is a separate, explicit kind',
   BG.includes("msg.kind === 'extension-check-store'") && /id="check-store"/.test(HTML));
 check('and the page says what it sends before sending it',
@@ -183,10 +183,10 @@ check('there is only one definition of what an extension ID is',
 /* The three verdict classes are the only thing separating "documented incident"
    from "no record" at a glance. A rule quietly going missing, or naming a custom
    property that does not exist -- which invalidates the whole declaration with
-   no error anywhere -- would render the worst answer in the same colour as the
+   no error anywhere -- would render the worst answer in the same color as the
    most ordinary one. */
 for (const cls of ['is-incident', 'is-known', 'is-unknown']) {
-  check('the ' + cls + ' verdict has a colour rule',
+  check('the ' + cls + ' verdict has a color rule',
     new RegExp('\\.check-verdict\\.' + cls + '\\s*\\{[^}]*color:').test(HTML),
     'assigned by extensions.js; if nothing styles it the verdict reads as neutral');
 }
@@ -194,13 +194,13 @@ const verdictVars = HTML.match(/\.check-verdict\.is-[a-z]+\s*\{[^}]*\}/g) || [];
 for (const rule of verdictVars) {
   for (const name of (rule.match(/var\(\s*(--[a-z0-9-]+)/gi) || [])) {
     const prop = name.replace(/^var\(\s*/i, '');
-    check('the verdict colour ' + prop + ' is a real custom property',
+    check('the verdict color ' + prop + ' is a real custom property',
       new RegExp('\\' + prop + '\\s*:').test(HTML) || new RegExp('\\' + prop + '\\s*:').test(THEME_CSS),
       'an undefined custom property silently voids the declaration it appears in');
   }
 }
 
-/* ---- it lives in the Security Centre ------------------------------------ */
+/* ---- it lives in the Security Center ------------------------------------ */
 check('the panel is on the extensions page',
   /id="check-input"/.test(HTML) && /id="check-go"/.test(HTML) && /id="check-result"/.test(HTML));
 check('it accepts a link or an ID', /Chrome Web Store link or/.test(HTML));

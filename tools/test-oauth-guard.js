@@ -255,7 +255,7 @@ const githubGrantTail = ' wants to access your iri account Repositories Public a
     actions: ['Authorize GitHub CLI', 'Cancel'],
     headings: ['Authorize GitHub CLI'],
   });
-  check('H2 GitHub authorising its own app is not a third-party grant',
+  check('H2 GitHub authorizing its own app is not a third-party grant',
     state.modals.length === 0 && state.reports.length === 0, state);
 }
 

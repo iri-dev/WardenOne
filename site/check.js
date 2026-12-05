@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const dist = path.join(__dirname, 'dist');
 const routes = ['', 'features/', 'how-it-works/', 'privacy/', 'download/', 'faq/', 'about/'].map(route => route + 'index.html').concat('stolen.html');
 const siteScript = fs.readFileSync(path.join(dist, 'assets', 'site.js'), 'utf8');
-const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'src', 'data', 'catalogue.json'), 'utf8'));
+const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'src', 'data', 'catalog.json'), 'utf8'));
 let checkedLinks = 0;
 let checkedFileLinks = 0;
 let checkedImages = 0;
@@ -118,7 +118,7 @@ for (const route of routes) {
   }
   for (const [, tag] of html.matchAll(/(<input\b[^>]*>)/g)) {
     const id = /\bid="([^"]+)"/.exec(tag)?.[1];
-    assert(/\baria-label="[^"]+"/.test(tag) || (id && html.includes(`for="${id}"`)), `Unlabelled input in ${route}`);
+    assert(/\baria-label="[^"]+"/.test(tag) || (id && html.includes(`for="${id}"`)), `Unlabeled input in ${route}`);
   }
 }
 for (const asset of ['assets/site.css', 'assets/site.js', 'icons/icon128.png', 'images/og-card.png', 'PRIVACY.md', 'CREDITS.md', 'SUPPORT.md', 'THIRD_PARTY_NOTICES.html', 'LICENSE', 'permissions.html', 'sitemap.xml', 'robots.txt', 'stolen.html']) {
@@ -132,7 +132,7 @@ for (const name of ['THIRD_PARTY_NOTICES.html', 'permissions.html']) {
     targetFor(file, match[1]);
     fileTargetFor(file, match[1]);
   }
-  assert(!/not yet verified|terms under review|blank licence/.test(html), name + ' has obsolete rights labels');
+  assert(!/not yet verified|terms under review|blank license/.test(html), name + ' has obsolete rights labels');
 }
 assert(layout.includes('{{ content }}') && layout.includes('data-doc') && layout.includes('aria-label="Main navigation"'), 'Document layout lost its content slot or site shell');
 assert(fs.statSync(path.join(dist, 'assets/site.css')).size < 60_000, 'CSS bundle exceeds 60 KB');
@@ -141,8 +141,8 @@ assert(fs.statSync(path.join(dist, 'images/14-clickfix-warning.webp')).size < 10
 assert(fs.statSync(path.join(dist, 'images/hero-popup.webp')).size < 60_000, 'Hero popup crop exceeds 60 KB');
 assert.deepEqual(imageSize(path.join(dist, 'images/og-card.png')), [1200, 630], 'Social card must be 1200x630');
 const features = fs.readFileSync(path.join(dist, 'features', 'index.html'), 'utf8');
-assert.equal((features.match(/\bdata-item\b/g) || []).length, data.stats.catalogueEntries, 'Feature catalogue does not list every synced entry');
-assert.equal(data.categories.reduce((total, category) => total + category.count, 0), data.stats.catalogueEntries, 'Catalogue category counts disagree');
+assert.equal((features.match(/\bdata-item\b/g) || []).length, data.stats.catalogEntries, 'Feature catalog does not list every synced entry');
+assert.equal(data.categories.reduce((total, category) => total + category.count, 0), data.stats.catalogEntries, 'Catalog category counts disagree');
 assert.match(fs.readFileSync(path.join(dist, 'download', 'index.html'), 'utf8'), /https:\/\/github\.com\/iri-dev\/WardenOne\/releases\/latest\/download\/WardenOne-latest\.zip/, 'Official download link changed');
 const homeHtml = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const homeLd = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(homeHtml)[1]);
@@ -153,4 +153,4 @@ const faqHtml = fs.readFileSync(path.join(dist, 'faq', 'index.html'), 'utf8');
 const faqLd = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(faqHtml)[1]);
 assert.equal(faqLd['@type'], 'FAQPage', 'FAQ structured data must be FAQPage');
 assert.equal(faqLd.mainEntity.length, (faqHtml.match(/<details class="disclosure"/g) || []).length, 'FAQPage JSON-LD must match every visible FAQ entry');
-console.log(`Checked ${routes.length} pages, ${checkedLinks} local links/assets, ${checkedFileLinks} links opened from disk, ${checkedImages} image sizes, ${data.stats.catalogueEntries} catalogue entries, accessible markup, Pages paths and asset budgets`);
+console.log(`Checked ${routes.length} pages, ${checkedLinks} local links/assets, ${checkedFileLinks} links opened from disk, ${checkedImages} image sizes, ${data.stats.catalogEntries} catalog entries, accessible markup, Pages paths and asset budgets`);

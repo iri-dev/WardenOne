@@ -59,23 +59,23 @@ const unresolved = declared.filter(
   (n) => vm.runInContext('typeof ' + n, sandbox) === 'undefined');
 check('every shim evaluates and resolves in a sandbox', unresolved.length === 0);
 
-/* woOn is the one shim with behaviour worth pinning: a fragment that registers a listener must
+/* woOn is the one shim with behavior worth pinning: a fragment that registers a listener must
    still see it fire, or the suite lifting it tests nothing. */
-const behaviour = { calls: [] };
-behaviour.target = {
-  addEventListener(type, fn) { behaviour.calls.push(type); fn({ type }); },
+const behavior = { calls: [] };
+behavior.target = {
+  addEventListener(type, fn) { behavior.calls.push(type); fn({ type }); },
 };
-vm.createContext(behaviour);
-installEngineAmbient(behaviour);
-vm.runInContext('woOn(target,"click",function(){calls.push("fired")})', behaviour);
+vm.createContext(behavior);
+installEngineAmbient(behavior);
+vm.runInContext('woOn(target,"click",function(){calls.push("fired")})', behavior);
 check('the woOn shim registers and the listener runs',
-  behaviour.calls.join(',') === 'click,fired');
+  behavior.calls.join(',') === 'click,fired');
 
 /* Called twice is normal -- a suite may install per sandbox in a loop. Redeclaring a const would
    throw, so the shims must not use const. */
 let twice = true;
 try {
-  installEngineAmbient(behaviour);
+  installEngineAmbient(behavior);
 } catch (_) {
   twice = false;
 }

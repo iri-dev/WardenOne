@@ -64,7 +64,7 @@ check('the content cleaner lists were found', contentRes.length > 2);
 const stray = params.filter(name => !contentRes.some(re => re.test(name)));
 check('no name the address-bar cleaner would keep', stray.length === 0, stray.join(', '));
 
-/* ---- behaviour --------------------------------------------------------------------------------- */
+/* ---- behavior --------------------------------------------------------------------------------- */
 const DEST = 'https://www.fixture-destination.com/page/landing?utm_source=news&utm_medium=email&fbclid=FBCLIDFIXTURE&gclid=GCLIDFIXTURE&msclkid=MSCLKFIXTURE&mc_eid=MCEIDFIXTURE&keep=1';
 check('the championship link reaches the site with only its own parameter',
   apply(rules, DEST).url === 'https://www.fixture-destination.com/page/landing?keep=1', apply(rules, DEST).url);

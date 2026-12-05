@@ -75,7 +75,7 @@ check('showToast is in the shipped engine', at >= 0);
 // has to clear it before the gates begin.
 const head = at >= 0 ? MIN.slice(at, at + 2600) : '';
 
-check('showToast recognises a check the reader asked for',
+check('showToast recognizes a check the reader asked for',
   /const asked="detected_manual_check"===type;/.test(head),
   'the bypass keys on this');
 check('gates 1-3 are skipped for it',

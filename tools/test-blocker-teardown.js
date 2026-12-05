@@ -128,7 +128,7 @@ const overlayUp = (b) => !!b.dom.document.getElementById('rg-adult-gate');
 
   // The frame that was already queued now runs. This is the whole bug.
   const ran = b.dom.runFrames();
-  check('the queued frame is cancelled rather than left to fire', ran === 0, ran + ' frames ran');
+  check('the queued frame is canceled rather than left to fire', ran === 0, ran + ' frames ran');
   check('the page is not left hidden behind a resurrected stylesheet',
     !b.dom.document.getElementById('rg-adult-gate-style'),
     'the stylesheet came back with no overlay -- a black screen with nothing on it');

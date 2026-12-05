@@ -76,7 +76,7 @@ delete oldSizes.packagedListedDomainCounts;
 result = ui.listSourceBreakdown(oldSizes);
 assert.equal(sum(result.rows), 25);
 assert.equal(result.rows.find(row => row.name === 'AdShield').count, null,
-  'an old contribution is never relabelled as the full list size');
+  'an old contribution is never relabeled as the full list size');
 for (const source of [
   { url: 'javascript:alert(1)', count: 18, activeCount: 18 },
   { url: 'https://user:password@example.com/list', count: 18, activeCount: 18 },

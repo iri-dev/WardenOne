@@ -67,7 +67,7 @@ async function main() {
     { name: 'download still paused', state: 'in_progress', obsolete: false },
     { name: 'saved file awaiting a decision', state: 'complete', review: { paused: false, finishedBeforeStop: true }, obsolete: false },
     { name: 'unconfirmed cleanup with no Chrome entry', missing: true,
-      review: { removed: { cancelled: true, removedFile: false }, cleanupPending: true, interventionFailed: true }, obsolete: false },
+      review: { removed: { canceled: true, removedFile: false }, cleanupPending: true, interventionFailed: true }, obsolete: false },
     { name: 'confirmed deletion notice', missing: true,
       review: { removed: { removedFile: true }, autoBlocked: true }, obsolete: false },
   ]) {

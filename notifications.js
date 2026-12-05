@@ -4,7 +4,7 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* Notification Centre. Settings and notification kinds come from notification-schema.js.
+/* Notification Center. Settings and notification kinds come from notification-schema.js.
    Repeats group by kind and site within an hour; opening the page does not mark them read. */
 'use strict';
 
@@ -28,7 +28,7 @@ function storageSet(value) {
 }
 const $ = (id) => document.getElementById(id);
 
-/* ---- the catalogue, from the shared schema ------------------------------- */
+/* ---- the catalog, from the shared schema ------------------------------- */
 
 function rules() {
   return (typeof WARDEN_NOTIFICATION_RULES !== 'undefined') ? WARDEN_NOTIFICATION_RULES : {};
@@ -417,7 +417,7 @@ function renderRules() {
 
 /* ---- the section nav ------------------------------------------------------ */
 
-/* Built from the same catalogue the panels are, so a section added to the
+/* Built from the same catalog the panels are, so a section added to the
    schema appears in both or neither. A hand-written list here would be a second
    place to remember, and the one that gets forgotten. */
 function renderSettingsNav() {
@@ -448,7 +448,7 @@ function renderSettingsNav() {
   };
 
   group('General');
-  const first = add('sec-behaviour', 'How notices behave');
+  const first = add('sec-behavior', 'How notices behave');
   add('sec-sound', 'Sound');
   group('Per notice');
   sections().forEach((section) => {

@@ -102,7 +102,7 @@ function lift(name) {
     assert(infra.includes(host), 'Smart mode no longer exempts the player host ' + host);
   }
 
-  // 3. The media-compat filter still recognises the streaming CDNs, so an ad/tracker
+  // 3. The media-compat filter still recognizes the streaming CDNs, so an ad/tracker
   //    exception can never be applied to a media request on these platforms.
   const mediaBox = {};
   vm.createContext(mediaBox);
@@ -114,14 +114,14 @@ function lift(name) {
   assert(mediaBox.isMediaCompatFilter('||doubleclick.net^') === false,
     'isMediaCompatFilter must not cover an ad host');
 
-  // 4. The video-platform helper must keep recognising the platforms whose protections are
+  // 4. The video-platform helper must keep recognizing the platforms whose protections are
   //    deliberately paused; a silent narrowing here re-arms guards on the player.
   const platformBox = {};
   vm.createContext(platformBox);
   vm.runInContext(lift('isVideoPlatformHost'), platformBox);
   for (const host of ['youtube.com', 'www.youtube.com', 'youtu.be', 'twitch.tv', 'www.twitch.tv']) {
     assert(platformBox.isVideoPlatformHost(host) === true,
-      'isVideoPlatformHost no longer recognises ' + host);
+      'isVideoPlatformHost no longer recognizes ' + host);
   }
   assert(platformBox.isVideoPlatformHost('example.com') === false,
     'isVideoPlatformHost matched an unrelated host');

@@ -65,7 +65,7 @@ bad = [];
 MUST_WARN.forEach(([h, why]) => { if (LOCAL.test(h)) bad.push(h + ' (' + why + ') would be skipped'); });
 check('no public address is mistaken for local', bad.length === 0, bad.join('; '));
 
-/* ---- behaviour ---- */
+/* ---- behavior ---- */
 const block = CONTENT.slice(CONTENT.indexOf('if(WO.insecureLoginGuard!==!1)'), CONTENT.indexOf('if(WO.pasteProtection)'));
 check('it fires on password fields only',
   /"password"!==String\(el\.type\|\|""\)\.toLowerCase\(\)/.test(block));
@@ -81,10 +81,10 @@ check('it never blocks the sign-in, only warns',
   'this has to fail open -- a wrong guess must not lock someone out of their account');
 /* A warning with no way through is one people learn to route around, and we can
    be wrong: an internal site on a plain hostname, a captive portal, a device we
-   did not recognise as local. The way through must exist AND must say plainly
+   did not recognize as local. The way through must exist AND must say plainly
    that it is a bad idea. */
 check('there is always a way to continue', /Continue anyway/.test(block));
-check('continuing is labelled as not recommended', /Continue anyway\s+-\s+not recommended/.test(block),
+check('continuing is labeled as not recommended', /Continue anyway\s+-\s+not recommended/.test(block),
   'the escape hatch must not read as a neutral choice');
 check('the secure option is the primary button, not the escape hatch',
   /mkBtn\("Try the secure version",\s*!0\)/.test(block)

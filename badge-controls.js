@@ -291,7 +291,7 @@ var WardenBadgeControls = typeof window === 'object' && window !== window.top ? 
         ? 'See Activity for network rule details.' : partial ? 'No page blocks recorded.' : 'No blocks on this page.'));
       if (!actions.length && !current) panel.appendChild(element('p', 'note', 'Page events appear here as they occur.'));
       const footer = element('div', 'footer');
-      const activity = button('Open Activity Centre', () => request({ kind: 'badge-open-activity' }, result => {
+      const activity = button('Open Activity Center', () => request({ kind: 'badge-open-activity' }, result => {
         if (!result || result.ok !== true) { needsReload = true; status = failedAction(result, 'Refresh this page to reconnect WardenOne, then open Activity.'); render(); }
       }), 'link'); activity.textContent = 'Activity & history'; activity.disabled = reconnect; footer.appendChild(activity);
       if (records.has('detected_beacon') || beaconStates.size) {

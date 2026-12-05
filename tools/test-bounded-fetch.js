@@ -45,19 +45,19 @@ function liftFunction(source, name) {
 // A body that streams in chunks, so a cap can be observed stopping it rather than inferred.
 function streamingBody(totalBytes, chunkBytes) {
   let sent = 0;
-  let cancelled = false;
+  let canceled = false;
   return {
-    cancelled: () => cancelled,
+    canceled: () => canceled,
     body: {
       getReader() {
         return {
           read() {
-            if (cancelled || sent >= totalBytes) return Promise.resolve({ done: true });
+            if (canceled || sent >= totalBytes) return Promise.resolve({ done: true });
             const size = Math.min(chunkBytes, totalBytes - sent);
             sent += size;
             return Promise.resolve({ done: false, value: Buffer.alloc(size, 0x61) });
           },
-          cancel() { cancelled = true; },
+          cancel() { canceled = true; },
           releaseLock() {},
         };
       },
@@ -168,7 +168,7 @@ async function testSiteBreach() {
     });
     const r = await s.run(msg);
     check('an oversized body is refused', r && r.ok === false && r.error === 'too_large', JSON.stringify(r));
-    check('and the read was cancelled rather than drained', huge.cancelled() === true);
+    check('and the read was canceled rather than drained', huge.canceled() === true);
     check('less than the whole body was read', huge.read() <= 512 * 1024 + 64 * 1024, huge.read() + ' bytes');
   }
 
@@ -246,7 +246,7 @@ async function testWorkerSourceRead() {
     const s = loadWorkerScan({ fetch: async () => ({ ok: true, status: 200, body: stream.body }) });
     const text = await s.api.readCapped({ ok: true, body: stream.body });
     check('a body past the cap stops at the cap', text.length === cap, text.length + ' vs ' + cap);
-    check('and the read is cancelled rather than drained', stream.cancelled() === true);
+    check('and the read is canceled rather than drained', stream.canceled() === true);
     check('so buffering never reaches the whole body', stream.read() <= cap + 64 * 1024,
       stream.read() + ' bytes read of ' + cap * 4);
   }
@@ -269,8 +269,8 @@ async function testWorkerSourceRead() {
     await settle();
     await settle();
     check('scanning an oversized worker source cancels the read at the cap',
-      stream.cancelled() === true && stream.read() <= cap + 64 * 1024,
-      stream.read() + ' bytes read, cancelled=' + stream.cancelled());
+      stream.canceled() === true && stream.read() <= cap + 64 * 1024,
+      stream.read() + ' bytes read, canceled=' + stream.canceled());
   }
 
   // An error page is not worker source.
@@ -354,7 +354,7 @@ async function testDomainAge() {
     const r = await s.lookup('huge.example');
     check('an oversized RDAP answer is refused rather than parsed', r && r.ok === false && /too large/.test(String(r.error)), JSON.stringify(r));
     check('and reading stops at the ceiling instead of buffering the whole body',
-      stream.cancelled() && stream.read() <= 512 * 1024, stream.read() + ' bytes read');
+      stream.canceled() && stream.read() <= 512 * 1024, stream.read() + ' bytes read');
   }
   {
     const s = loadDomainAge(async () => ({ ok: true, status: 200, headers: rdapHeaders(999999999), text: async () => '{}' }));

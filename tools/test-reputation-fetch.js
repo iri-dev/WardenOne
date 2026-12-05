@@ -62,7 +62,7 @@ function makeResponse(opts) {
   if (o.declaredLength !== undefined) headers.set('content-length', String(o.declaredLength));
   else if (!o.chunked) headers.set('content-length', String(bytes.length));
 
-  const state = { cloned: 0, textCalls: 0, cancelled: 0, chunksServed: 0 };
+  const state = { cloned: 0, textCalls: 0, canceled: 0, chunksServed: 0 };
   let offset = 0;
   const CHUNK = 64 * 1024;
 
@@ -84,7 +84,7 @@ function makeResponse(opts) {
             state.chunksServed++;
             return { done: false, value: new Uint8Array(slice) };
           },
-          cancel() { state.cancelled++; },
+          cancel() { state.canceled++; },
           releaseLock() {},
         };
       },
@@ -203,7 +203,7 @@ function check(name, cond, detail) {
     const huge = 'a'.repeat(3 * 1024 * 1024);
     const { out, res } = await run({ body: huge, chunked: true });
     check('a streamed-oversize response is refused', out.data === null);
-    check('...and the stream is cancelled early', res._state.cancelled === 1, 'cancelled ' + res._state.cancelled);
+    check('...and the stream is canceled early', res._state.canceled === 1, 'canceled ' + res._state.canceled);
     check('...having read only part of it', res._state.chunksServed < 3 * 1024 * 1024 / (64 * 1024),
       'served ' + res._state.chunksServed + ' chunks');
   }

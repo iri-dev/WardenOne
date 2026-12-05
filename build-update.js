@@ -63,7 +63,7 @@ const WO_BUILD_UPDATE = (() => {
   function releaseCommit(data) {
     if (!data || data.draft !== false || data.prerelease !== false
       || typeof data.tag_name !== 'string' || !/^build-[0-9a-f]{40}$/.test(data.tag_name)) {
-      throw new Error('unrecognised release');
+      throw new Error('unrecognized release');
     }
     const commit = data.tag_name.slice(6);
     if (data.target_commitish !== commit || !Number.isFinite(Date.parse(data.published_at))) {

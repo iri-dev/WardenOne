@@ -41,7 +41,7 @@ for (const page of pages) {
  * looks like: a dark topbar with the brand and section links, a hero carrying an
  * eyebrow, one headline, a lead and a summary card, then titled sections, then a
  * footer. guide-shell.css is that layout extracted. Activity, the notification
- * centre and the zapped-element manager each grew their own layout first and
+ * center and the zapped-element manager each grew their own layout first and
  * each looked like a dialog that had kept growing; they are on the shell now.
  * Checked by reading which pages load it, so a fourth is covered automatically. */
 const shellCss = read('guide-shell.css');
@@ -143,7 +143,7 @@ assert(/<h2>Interface<\/h2>[\s\S]*?data-wardenone-theme="light"[\s\S]*?data-ward
 assert(/wo-theme-quick[\s\S]*?data-wardenone-theme="light"[\s\S]*?data-wardenone-theme="dark"/.test(popupHtml), 'popup header must include quick Light/Dark controls');
 assert(/onboarding-theme[\s\S]*?data-wardenone-theme="light"[\s\S]*?data-wardenone-theme="dark"/.test(onboardingHtml), 'onboarding must let the user choose Light or Dark');
 assert(/wardenone_theme/.test(source), 'theme preference must use a dedicated local key');
-assert(/matchMedia\('\(prefers-color-scheme: dark\)'\)/.test(source), 'theme controller must resolve System through the colour-scheme query');
+assert(/matchMedia\('\(prefers-color-scheme: dark\)'\)/.test(source), 'theme controller must resolve System through the color-scheme query');
 assert(/const DEFAULT_THEME = 'light'/.test(source) && /let selected = DEFAULT_THEME/.test(source), 'Light must be the default; System is offered, never assumed');
 assert(/THEMES = new Set\(\['light', 'dark', 'system'\]\)/.test(source), 'the controller must know all three values');
 /* The palette is attribute-driven, resolved by the controller before first paint. A media block
@@ -229,7 +229,7 @@ for (const [state, tone] of [['on', 'success'], ['warn', 'warning'], ['off', 'da
    carries three overrides that apply in both themes. */
 const themedPageNames = [...new Set([...css.matchAll(/data-wardenone-page="([^"]+)"/g)].map((m) => m[1]))];
 assert(themedPageNames.length >= 10, 'theme.css names only ' + themedPageNames.length + ' pages');
-assert(themedPageNames.includes('notifications'), 'theme.css has no rules for the notification centre');
+assert(themedPageNames.includes('notifications'), 'theme.css has no rules for the notification center');
 const lightLeakExempt = new Set(['popup']);
 for (const name of themedPageNames) {
   if (lightLeakExempt.has(name)) continue;
@@ -244,13 +244,13 @@ for (const name of themedPageNames) {
 assert(/:root\[data-wardenone-page="popup"\](?!\[data-wardenone-theme-resolved="dark"\])/.test(css),
   'popup no longer needs its light-leak exemption -- drop it from lightLeakExempt');
 
-/* The notification centre's rows come from the activity page's stylesheet, fills
+/* The notification center's rows come from the activity page's stylesheet, fills
    and all, so its dark mode needs the same overrides history's does. */
 for (const selector of ['.row', '.row:nth-child(even)', '.rulehead', '.settings-nav', '.item', '.day']) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
   assert(new RegExp(':root\\[data-wardenone-page="notifications"\\]\\[data-wardenone-theme-resolved="dark"\\] '
     + escaped + '\\s*\\{').test(css),
-    'the notification centre has no dark fill for ' + selector);
+    'the notification center has no dark fill for ' + selector);
 }
 
 function darkBlockSource(stylesheet) {
@@ -325,7 +325,7 @@ class Control {
   click() { this.listeners.click(); }
 }
 
-/* A page with a fake DOM, a fake colour-scheme query and a fake storage. `run` builds one. */
+/* A page with a fake DOM, a fake color-scheme query and a fake storage. `run` builds one. */
 function themePage(opts) {
   const o = opts || {};
   /* The root records listeners like a control would, so a scenario can prove it never became one. */
@@ -534,7 +534,7 @@ function themePage(opts) {
   };
   vm.runInNewContext(source, context, { filename: 'theme.js' });
   assert.strictEqual(context.document.documentElement.attrs['data-wardenone-theme'], 'system');
-  assert.strictEqual(context.document.documentElement.attrs['data-wardenone-theme-resolved'], 'light', 'without a colour-scheme query System resolves to light');
+  assert.strictEqual(context.document.documentElement.attrs['data-wardenone-theme-resolved'], 'light', 'without a color-scheme query System resolves to light');
 }
 
 console.log('[ok] shared extension theme tests');

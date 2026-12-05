@@ -159,6 +159,6 @@ async function run() {
   assert.equal(notice.permission.evidenceRef, 'permission-threatview-2026-11-02');
   assert(notice.compliance.conditions.some(condition => /credit ThreatView/i.test(condition)));
   assert(!require('./check-store-rights.js').unresolvedRights(inventory).includes(url));
-  console.log('[ok] community feeds: ThreatView security scope, 1Hosts Lite resource scope, source-specific service exceptions, independent verdicts, targeted payloads, counts, switches and licence status');
+  console.log('[ok] community feeds: ThreatView security scope, 1Hosts Lite resource scope, source-specific service exceptions, independent verdicts, targeted payloads, counts, switches and license status');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

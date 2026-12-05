@@ -210,7 +210,7 @@ const looksGenerated = loadLooksGenerated();
     /function stableHref\(el\)/.test(PICKER) && /tag \+ '\[href="' \+ href \+ '"\]'/.test(PICKER));
   check('and a javascript: or fragment href is not used',
     /\^\(#\|javascript:\|data:\|blob:\)/.test(PICKER));
-  /* An allowlist of seven attribute names does not generalise; sites label list
+  /* An allowlist of seven attribute names does not generalize; sites label list
      items with data-who, data-channel, data-item and a hundred others. */
   check('any stable-looking data attribute can anchor a rule',
     /if \(name\.indexOf\('data-'\) !== 0\) continue;/.test(PICKER));
@@ -258,7 +258,7 @@ const looksGenerated = loadLooksGenerated();
   /* The tools answer to a switch, and it is on, because they cost nothing until
      an entry is clicked. */
   check('there is a switch for it', /elementZapper: true/.test(BG));
-  check('the menu honours the switch', /cfg\.elementZapper !== false/.test(BG));
+  check('the menu honors the switch', /cfg\.elementZapper !== false/.test(BG));
   check('and reacts to it changing without a restart',
     /storage\.onChanged[\s\S]{0,200}installWardenContextMenu/.test(BG),
     'turning it off would look broken until the next browser start');
@@ -301,7 +301,7 @@ const looksGenerated = loadLooksGenerated();
     /const done = el\('button', 'keep', 'Done'\)/.test(PICKER) && /'Cancel'/.test(PICKER),
     'the tool felt like something you could not get out of');
   /* The exemption is shared now, because the click handler is no longer the only
-     thing swallowing events -- the whole pointer gesture is. Both have to honour
+     thing swallowing events -- the whole pointer gesture is. Both have to honor
      it or Done, Undo and Cancel stop working. */
   check('our own controls are exempt from interception',
     /function ours\(e\) \{/.test(PICKER)
@@ -312,9 +312,9 @@ const looksGenerated = loadLooksGenerated();
     /function swallow\(e\) \{\s*if \(ours\(e\)\) return;/.test(PICKER)
       && /function onClick\(e\) \{\s*if \(ours\(e\)\) return;/.test(PICKER));
 
-  /* Cancelling only the click is too late: a player starts on pointerdown and a
+  /* Canceling only the click is too late: a player starts on pointerdown and a
      link can be followed from mouseup, so on YouTube the video was already
-     playing by the time the click was cancelled. */
+     playing by the time the click was canceled. */
   check('the whole pointer gesture is swallowed, not just the click',
     /const SWALLOWED = \['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'auxclick', 'dblclick'\]/.test(PICKER)
       && /SWALLOWED\.forEach\(\(type\) => \{\s*window\.addEventListener\(type, swallow, \{ capture: true, passive: false \}\);/.test(PICKER));
@@ -381,7 +381,7 @@ const looksGenerated = loadLooksGenerated();
     /if \(!moveRaf\) moveRaf = requestAnimationFrame\(trackPointer\)/.test(PICKER)
       && /function trackPointer\(\)/.test(PICKER),
     'elementFromPoint and getBoundingClientRect would run per event, each forcing layout');
-  check('the queued frame is cancelled when the tool closes',
+  check('the queued frame is canceled when the tool closes',
     /if \(moveRaf\) \{ try \{ cancelAnimationFrame\(moveRaf\); \} catch \(_\) \{\} moveRaf = 0; \}/.test(PICKER));
 
   /* The panel appears on somebody else's page, exactly as a toast does, so it
@@ -393,7 +393,7 @@ const looksGenerated = loadLooksGenerated();
   check('the panel is the engine toast card, not a dark box',
     /background:linear-gradient\(135deg,#faf2fe,#f4e9fb\)/.test(PICKER)
       && /border-left:4px solid #9d54c9/.test(PICKER));
-  check('and uses the toast type colours',
+  check('and uses the toast type colors',
     /color:#3d2a52/.test(PICKER) && /color:#7a5f93/.test(PICKER));
   check('the forced status dot is gone', !/\.dot\{/.test(PICKER) && !/#49c879/.test(PICKER));
   check('so is the uppercase branded header',
@@ -684,7 +684,7 @@ const looksGenerated = loadLooksGenerated();
     /disarmAll\(\);\s*button\.setAttribute\('data-armed', 'true'\)/.test(MANAGER_JS),
     'two loaded questions could sit on screen at once');
   check('the worker can clear every saved rule', /async function clearHiddenElements\(hostname\)/.test(BG));
-  check('and can clear just one site, normalised the way add and remove do',
+  check('and can clear just one site, normalized the way add and remove do',
     /const host = normalizeAllowlistHost\(hostname\);[\s\S]{0,200}delete all\[host\];/.test(BG));
   check('clearing tells every affected host, not just one',
     /for \(const host of hosts\) void refreshHiddenRulesForHost\(host\);/.test(BG));

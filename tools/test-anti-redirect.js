@@ -488,7 +488,7 @@ function check(name, cond, extra) {
   const t = build({ videoRects: [{ left: 100, top: 100, width: 600, height: 400, right: 700, bottom: 500 }],
     elementStack: [square, link, cover, button, video] });
   const press = t.fire('pointerdown', { target: square, clientX: 300, clientY: 300 });
-  check('T3c layered ad press is cancelled and the play control activates', press.defaultPrevented && plays === 1, { press: press.defaultPrevented, plays });
+  check('T3c layered ad press is canceled and the play control activates', press.defaultPrevented && plays === 1, { press: press.defaultPrevented, plays });
   check('T3c both ad layers lose pointer access', square.style['pointer-events'] === 'none' && cover.style['pointer-events'] === 'none');
   const click = t.fire('click', { target: makeEl({}), clientX: 300, clientY: 300 });
   check('T3c follow-up trusted click cannot launch the ad', click.defaultPrevented);
@@ -555,12 +555,12 @@ function check(name, cond, extra) {
   check('T8 login-labeled button allows SSO redirect', t.state.assigned.length === 1, t.state);
 }
 
-// T9: page-generated (untrusted) click on a cross-site link is cancelled
+// T9: page-generated (untrusted) click on a cross-site link is canceled
 {
   const t = build();
   const a = makeEl({ tag: 'a', href: 'https://adnetwork-lander.com/z', attrs: { href: 'https://adnetwork-lander.com/z' } });
   const ev = t.fire('click', { target: a, isTrusted: false });
-  check('T9 synthetic cross-site anchor click cancelled', ev.defaultPrevented === true, ev);
+  check('T9 synthetic cross-site anchor click canceled', ev.defaultPrevented === true, ev);
 }
 
 // T10: bait-and-switch href swap between press and click
@@ -571,14 +571,14 @@ function check(name, cond, extra) {
   a.href = 'https://sneakylander.com/z';
   a.attrs.href = 'https://sneakylander.com/z';
   const ev = t.fire('click', { target: a, clientX: 50, clientY: 50 });
-  check('T10a swapped link click cancelled', ev.defaultPrevented === true, ev);
+  check('T10a swapped link click canceled', ev.defaultPrevented === true, ev);
   t.open('https://sneakylander.com/z');
   check('T10b follow-up popup to swap target blocked', t.state.opened.length === 0, t.state.opened);
 }
 
 // T10c: search-engine tracking rewrite (same-origin redirector <-> real destination
 // swapped around mousedown, e.g. google.com/url?q=) is NOT a bait-and-switch hijack,
-// so the FIRST click must NOT be cancelled. Regression for the "2 clicks to open a
+// so the FIRST click must NOT be canceled. Regression for the "2 clicks to open a
 // search result" bug.
 {
   const t = build(); // page host = videosite.com
@@ -588,7 +588,7 @@ function check(name, cond, extra) {
   a.href = 'https://gamedrive.org/game';
   a.attrs.href = 'https://gamedrive.org/game';
   const ev = t.fire('click', { target: a, clientX: 50, clientY: 50 });
-  check('T10c same-origin tracking rewrite NOT cancelled', ev.defaultPrevented !== true, ev);
+  check('T10c same-origin tracking rewrite NOT canceled', ev.defaultPrevented !== true, ev);
 }
 
 // T10f: a GameDrive-style click starts on a named link, then the page retargets
@@ -698,7 +698,7 @@ for (const [name, gap, interveningHeading, containerTag, eligible] of [
     popup.state.navSignals.some(signal => signal.kind === 'link-press' && signal.url === url)
       && popup.state.navSignals.some(signal => signal.kind === 'download-hijack'));
   const navigate = setup();
-  check('the supplied unrelated same-tab script navigation is cancelled before commit',
+  check('the supplied unrelated same-tab script navigation is canceled before commit',
     navigate.navigate(fake).defaultPrevented === true);
   check('that cancellation opens only the captured host page',
     navigate.state.opened.length === 1 && navigate.state.opened[0] === url, navigate.state.opened);
@@ -761,7 +761,7 @@ for (const [name, options, eligible] of [
   check('a pointer/mouse sequence retains the pre-handler button URL',
     t.state.navSignals.filter(signal => signal.kind === 'link-press' && signal.url).every(signal => signal.url === 'https://files.example/original'));
   check('changed button metadata cannot authorize the replacement destination', t.state.opened.length === 0);
-  check('its later script navigation is cancelled', t.navigate('https://unrelated.example/swapped').defaultPrevented === true);
+  check('its later script navigation is canceled', t.navigate('https://unrelated.example/swapped').defaultPrevented === true);
   check('recovery still opens only the first captured destination', t.state.opened.length === 1
     && t.state.opened[0] === 'https://files.example/original', t.state.opened);
 }
@@ -797,7 +797,7 @@ for (const [name, options, eligible] of [
   check('a retry cannot stack destination reviews', review(t).length === 1);
   const direct = hostile();
   press(direct, 'Download');
-  check('a hidden scripted destination is cancelled before navigation',
+  check('a hidden scripted destination is canceled before navigation',
     direct.navigate('https://files.example/opaque').defaultPrevented === true);
   check('that navigation gets the same review', review(direct).length === 1);
   check('a second navigation stays blocked while the first review is pending',
@@ -814,7 +814,7 @@ for (const [name, options, eligible] of [
     invalid.open(url);
     check('an unreviewable hidden destination is blocked without a native popup', invalid.state.opened.length === 0, url.length);
     check('it does not offer a shortened or credentialed Continue destination', review(invalid).length === 0);
-    check('an unreviewable scripted destination is cancelled too', invalid.navigate(url).defaultPrevented === true);
+    check('an unreviewable scripted destination is canceled too', invalid.navigate(url).defaultPrevented === true);
   }
   const revoked = hostile();
   press(revoked, 'Download');
@@ -877,7 +877,7 @@ for (const [name, options, eligible] of [
     t.fire('pointerdown', { target: a, button: 0, clientX: 50, clientY: 50, isTrusted: true });
     a.href = a.attrs.href = 'https://fake-download.example/get';
     const event = t.fire('click', { target: a, button: 0, clientX: 50, clientY: 50, isTrusted: true });
-    check('a swapped new-tab download is cancelled before native navigation', event.defaultPrevented === true);
+    check('a swapped new-tab download is canceled before native navigation', event.defaultPrevented === true);
     check('only its captured original URL is opened', t.state.opened.length === 1 && t.state.opened[0] === url, t.state.opened);
   }
   {
@@ -887,7 +887,7 @@ for (const [name, options, eligible] of [
     check('a download press cannot send the source tab to a different destination', event.defaultPrevented === true);
     check('that cancellation restores the original URL inside the gesture', t.state.opened.length === 1 && t.state.opened[0] === url, t.state.opened);
     check('recovery severs the new tab\'s opener', t.state.handles[0]?.opener === null);
-    check('a retry of the unwanted navigation is cancelled too', t.navigate('https://fake-download.example/retry').defaultPrevented === true);
+    check('a retry of the unwanted navigation is canceled too', t.navigate('https://fake-download.example/retry').defaultPrevented === true);
     check('retries cannot open duplicate download tabs', t.state.opened.length === 1, t.state.opened);
   }
   for (const [name, destination, options, extra, blocked] of [
@@ -898,7 +898,7 @@ for (const [name, options, eligible] of [
     ['back and forward', 'https://other.example/get', {}, { navigationType: 'traverse' }, false],
     ['a reload', 'https://other.example/get', {}, { navigationType: 'reload' }, false],
     ['a same-document change', 'https://other.example/get', {}, { destination: { url: 'https://other.example/get', sameDocument: true } }, false],
-    ['a non-cancellable navigation', 'https://other.example/get', {}, { cancelable: false }, false],
+    ['a non-cancelable navigation', 'https://other.example/get', {}, { cancelable: false }, false],
     ['an explicit download event', 'https://other.example/get', {}, { downloadRequest: 'Game.rar' }, false],
     ['a sign-in flow', 'https://accounts.google.com/o/oauth2/auth', {}, {}, false],
     ['the master switch', 'https://other.example/get', { config: { enabled: false } }, {}, false],
@@ -918,14 +918,14 @@ for (const [name, options, eligible] of [
     check('T10h a popup the ad lists refuse after the press reopens the pressed download', hijacks(t) === 1, t.state.navSignals);
   }
   {
-    /* Cancelling the click means nothing else will open the download, so it opens here, inside the click:
+    /* Canceling the click means nothing else will open the download, so it opens here, inside the click:
        a tab the worker opens instead carries no Sec-Fetch-User and arrives at the host's home page. */
     const { t, a, url } = setup();
     t.fire('pointerdown', { target: a, button: 0, clientX: 50, clientY: 50 });
     a.href = 'https://ads.example/i.ashx?a=1840&c=8332&clickid=1';
     a.attrs.href = a.href;
     const ev = t.fire('click', { target: a, button: 0, clientX: 50, clientY: 50 });
-    check('T10h the link swapped to an ad between press and click is cancelled', ev.defaultPrevented === true, ev);
+    check('T10h the link swapped to an ad between press and click is canceled', ev.defaultPrevented === true, ev);
     check('T10h and the download pressed before the swap opens inside that click', t.state.opened.includes(url), t.state.opened);
     check('T10h not the address the page swapped in', !t.state.opened.some(u => /ads\.example/.test(u)), t.state.opened);
     check('T10h so the worker is not asked to reopen it as well', hijacks(t) === 0, t.state.navSignals);
@@ -1069,7 +1069,7 @@ for (const [name, href, text, opacity] of [
   a.href = 'https://gamedrive.org/game';
   a.attrs.href = 'https://gamedrive.org/game';
   const ev = t.fire('click', { target: a, clientX: 50, clientY: 50 });
-  check('T10d third-party redirect wrapper to final URL NOT cancelled', ev.defaultPrevented !== true, ev);
+  check('T10d third-party redirect wrapper to final URL NOT canceled', ev.defaultPrevented !== true, ev);
 }
 
 // T10e: some sites rewrite in the other direction for click accounting.
@@ -1081,7 +1081,7 @@ for (const [name, href, text, opacity] of [
   a.href = wrapped;
   a.attrs.href = wrapped;
   const ev = t.fire('click', { target: a, clientX: 50, clientY: 50 });
-  check('T10e final URL to third-party redirect wrapper NOT cancelled', ev.defaultPrevented !== true, ev);
+  check('T10e final URL to third-party redirect wrapper NOT canceled', ev.defaultPrevented !== true, ev);
 }
 
 // T11: same-tab nav to a KNOWN_GOOD host from a plain gesture still works
@@ -1093,20 +1093,20 @@ for (const [name, href, text, opacity] of [
   check('T11 known-good (login provider) nav allowed', t.state.assigned.length === 1, t.state);
 }
 
-// T12: invisible cross-site link click cancelled
+// T12: invisible cross-site link click canceled
 {
   const t = build();
   const a = makeEl({ tag: 'a', href: 'https://lander-xyz.com/a', attrs: { href: 'https://lander-xyz.com/a' }, style: { opacity: '0' } });
   const ev = t.userClick(a, 50, 50);
-  check('T12 invisible cross-site link cancelled', ev.defaultPrevented === true, ev);
+  check('T12 invisible cross-site link canceled', ev.defaultPrevented === true, ev);
 }
 
-// T13: page-covering cross-site link cancelled (non-silent)
+// T13: page-covering cross-site link canceled (non-silent)
 {
   const t = build();
   const a = makeEl({ tag: 'a', href: 'https://lander-xyz.com/a', attrs: { href: 'https://lander-xyz.com/a' }, rect: { left: 0, top: 0, width: 1000, height: 800, right: 1000, bottom: 800 } });
   const ev = t.userClick(a, 400, 400);
-  check('T13a page-covering link cancelled', ev.defaultPrevented === true, ev);
+  check('T13a page-covering link canceled', ev.defaultPrevented === true, ev);
   const e = t.lastEmit();
   check('T13b non-silent (Continue available)', !!e && e.detail.silent === false, e);
 }
@@ -1153,7 +1153,7 @@ for (const [name, href, text, opacity] of [
   const a = makeEl({ tag: 'a', href: 'https://dadgah.org/4/52106d0b?sub3=invoke_layer', attrs: { href: 'https://dadgah.org/4/52106d0b?sub3=invoke_layer' } });
   const t = build({ elementStack: [a, slider, video] });
   const ev = t.userClick(a, 400, 450);
-  check('T13g timeline advertising layer is cancelled before its click handler runs',
+  check('T13g timeline advertising layer is canceled before its click handler runs',
     ev.defaultPrevented && ev.immediatePropagationStopped && a.style['pointer-events'] === 'none', ev);
   check('T13g the same timeline press still seeks the underlying video', video.currentTime === 300, video.currentTime);
 }
@@ -1258,7 +1258,7 @@ const MONETAG = 'https://dadgah.org/4/52106d0b?refer=https%3A%2F%2Fplaymogo.com%
   t.userClick(t.videos[0], 500, 280);
   t.advanceTime(800);
   const ev = t.navigate(HOP);
-  check('T13o a script sending the player frame to another site after a press on the video is cancelled', ev.defaultPrevented === true, ev);
+  check('T13o a script sending the player frame to another site after a press on the video is canceled', ev.defaultPrevented === true, ev);
   check('T13o it is recorded as a silent forced-redirect block',
     t.state.emits.some((e) => e.type === 'blocked_gestureless_nav' && e.detail.kind === 'frame' && e.detail.silent === true), t.state.emits);
   check('T13o replace() is the same navigation', t.navigate(HOP, { navigationType: 'replace' }).defaultPrevented === true);
@@ -1287,10 +1287,10 @@ const MONETAG = 'https://dadgah.org/4/52106d0b?refer=https%3A%2F%2Fplaymogo.com%
     return t;
   };
   const early = frame(boot);
-  check('T13r a frame hijack right after load is cancelled on the switches the bridge sends first',
+  check('T13r a frame hijack right after load is canceled on the switches the bridge sends first',
     early.navigate(HOP).defaultPrevented === true);
   check('T13r with nothing from the bridge yet, the frame still fails open', frame(null).navigate(HOP).defaultPrevented === false);
-  check('T13r the popup-tricks switch turned off is honoured before the full config',
+  check('T13r the popup-tricks switch turned off is honored before the full config',
     frame(Object.assign({}, boot, { blockPopupTricks: false })).navigate(HOP).defaultPrevented === false);
   check('T13r a bootstrap that does not carry the switch does not arm the guard',
     frame({ enabled: true, blockForcedPopups: true, strictPopupShield: true, allowlist: [] }).navigate(HOP).defaultPrevented === false);
@@ -1543,7 +1543,7 @@ const MONETAG = 'https://dadgah.org/4/52106d0b?refer=https%3A%2F%2Fplaymogo.com%
     childFrames: [{ __wardenOnePlayerPressAt: pressedAgo == null ? 0 : NOW - pressedAgo }] }, extra || {}));
   const t = make(700);
   const ev = t.navigate(BROKER);
-  check('T13v a script sending the whole tab away just after a press in the player frame is cancelled', ev.defaultPrevented === true, ev);
+  check('T13v a script sending the whole tab away just after a press in the player frame is canceled', ev.defaultPrevented === true, ev);
   check('T13v it is recorded silently',
     t.state.emits.some((e) => e.type === 'blocked_gestureless_nav' && e.detail.kind === 'frame-top' && e.detail.silent === true), t.state.emits);
   check('T13v a real link press in the page is still the reader\'s choice', make(700).navigate(BROKER, { userInitiated: true }).defaultPrevented === false);
@@ -1583,7 +1583,7 @@ const MONETAG = 'https://dadgah.org/4/52106d0b?refer=https%3A%2F%2Fplaymogo.com%
   /* The press itself. dd.gillyspencie.com listens at the top of the document and calls
      preventDefault and stopImmediatePropagation on every mousedown and click, so video.js
      (seek on mousedown, play on click) never heard it. Here a listener at the top of the
-     document is modelled by calling the event's methods with it as currentTarget, in capture. */
+     document is modeled by calling the event's methods with it as currentTarget, in capture. */
   const player = makeEl({ className: 'video-js', rect: VIDEO_RECT });
   const holder = makeEl({ className: 'vjs-progress-holder', attrs: { role: 'slider' }, parent: player, rect: { left: 100, top: 520, width: 800, height: 12, right: 900, bottom: 532 } });
   const { cover } = invokeLayer(MONETAG);
@@ -1799,7 +1799,7 @@ for (const hostname of ['uk.pinterest.com', 'www.patreon.com']) {
   const t = build();
   const a = makeEl({ tag: 'a', href: 'about:blank', attrs: { href: 'about:blank', target: '_blank' }, target: '_blank', text: 'Resume video' });
   const ev = t.userClick(a, 50, 50);
-  check('T22 blank target popup link not cancelled', ev.defaultPrevented === false, ev);
+  check('T22 blank target popup link not canceled', ev.defaultPrevented === false, ev);
 }
 
 // T23: login-labeled blank popup still works for OAuth-style flows
@@ -1811,7 +1811,7 @@ for (const hostname of ['uk.pinterest.com', 'www.patreon.com']) {
   check('T23 login-labeled about:blank returns real handle', t.state.opened.length === 1 && pop === t.state.handles[0], t.state.opened);
 }
 
-// T24: an auth-labelled staged popup remains the real handle when the SDK navigates it
+// T24: an auth-labeled staged popup remains the real handle when the SDK navigates it
 for (const [label, provider, expected] of [
   ['Continue with Google', '', true],
   ['Continuar con Apple', '', true],
@@ -1826,7 +1826,7 @@ for (const [label, provider, expected] of [
   const t = build();
   t.userClick(makeEl({ tag: 'button', text: label, attrs: { 'aria-label': label, 'data-provider': provider } }), 50, 50);
   const popup = t.open('about:blank');
-  check('staged sign in recognises the pressed control: ' + (label || provider),
+  check('staged sign in recognizes the pressed control: ' + (label || provider),
     (popup?.__nativeWindow === true) === expected, t.state.opened);
   t.open('about:blank');
   check('staged sign in keeps the one popup limit: ' + (label || provider),
@@ -2076,7 +2076,7 @@ for (const [label, provider, expected] of [
 
 // T42: the user's allowlist reaches this guard too.
 //
-// Every other guard honours it. This one is a separate <all_urls> content script,
+// Every other guard honors it. This one is a separate <all_urls> content script,
 // statically declared so it cannot be skipped per host at injection time, and the
 // bridge hands it the raw toggles rather than the allowlist-gated ones the main
 // engine computes for itself. "Allow this site" therefore left forced-popup,
@@ -2096,7 +2096,7 @@ for (const [label, provider, expected] of [
 {
   const t = build({ hostname: 'www.videosite.com', href: 'https://www.videosite.com/page', config: { allowlist: ['www.videosite.com'] } });
   t.open('https://ads1-example.com/x');
-  check('T42c www is normalised on both sides', t.state.opened.length === 1, t.state);
+  check('T42c www is normalized on both sides', t.state.opened.length === 1, t.state);
 }
 
 {
@@ -2236,7 +2236,7 @@ const postLink = () => Object.assign(onPage({ tag: 'a', href: POST, attrs: { hre
   const copy = t.open(PAWCHIVE.href);
   check('T45 the copy of the page is a same-site popup, which the popup policy lets through', t.state.opened.length === 1 && copy && copy.__nativeWindow === true);
   const nav = t.navigate(AD_DIRECT);
-  check('T45 a tab-under from a press on plain page is cancelled', nav.defaultPrevented === true, nav);
+  check('T45 a tab-under from a press on plain page is canceled', nav.defaultPrevented === true, nav);
   check('T45 and the decoy copy is closed', copy.closed === true, copy);
   const e = t.lastEmit();
   check('T45 and it is reported as a blocked redirect', !!e && e.type === 'blocked_gestureless_nav' && e.detail.kind === 'tab-under' && e.detail.matched === 'tsyndicate.com', e);
@@ -2245,7 +2245,7 @@ const postLink = () => Object.assign(onPage({ tag: 'a', href: POST, attrs: { hre
   const t = build(PAWCHIVE);
   t.userClick(postLink(), 300, 400);
   const post = t.open(POST);
-  check('T45b a tab-under from a press on a post link is cancelled', t.navigate('https://ad-landing.example/offer').defaultPrevented === true);
+  check('T45b a tab-under from a press on a post link is canceled', t.navigate('https://ad-landing.example/offer').defaultPrevented === true);
   check('T45b and the post the reader pressed stays open for them', post && post.closed === false, post);
 }
 {
@@ -2253,7 +2253,7 @@ const postLink = () => Object.assign(onPage({ tag: 'a', href: POST, attrs: { hre
   t.userClick(onPage({ tag: 'section' }), 219, 160);
   t.open('https://qmyamxdku.in/odtafx?dQ=Fi');
   check('T45c the popunder is refused first', t.state.opened.length === 0);
-  check('T45c and its fallback, sending this tab to the advert instead, is cancelled too', t.navigate('https://go.ad-landing.example/pop.go').defaultPrevented === true);
+  check('T45c and its fallback, sending this tab to the advert instead, is canceled too', t.navigate('https://go.ad-landing.example/pop.go').defaultPrevented === true);
 }
 for (const [name, setup, destination] of [
   ['a download button that opens an ad and then goes to its file host', (t) => {
@@ -2322,7 +2322,7 @@ for (const [name, setup, destination] of [
   const t = build(Object.assign({ deferConfig: true }, PAWCHIVE));
   t.userClick(onPage({ tag: 'section' }), 219, 160);
   const copy = t.open(PAWCHIVE.href);
-  check('T46 with no settings yet, a tab-under is still cancelled', t.navigate(AD_DIRECT).defaultPrevented === true);
+  check('T46 with no settings yet, a tab-under is still canceled', t.navigate(AD_DIRECT).defaultPrevented === true);
   check('T46 and its copy closed', copy && copy.closed === true, copy);
 }
 {

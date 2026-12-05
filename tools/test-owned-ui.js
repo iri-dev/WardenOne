@@ -167,7 +167,7 @@ function makeDom() {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Behaviour: a decoy gets nothing, the real button works.
+// 2. Behavior: a decoy gets nothing, the real button works.
 // ---------------------------------------------------------------------------
 function loadCookieEscape() {
   const dom = makeDom();
@@ -274,7 +274,7 @@ function loadCookieEscape() {
   const host = dom.document.getElementById('rg-reload-loop');
   check('the notice is mounted on request', !!host);
   check('the page cannot reach into it: host.shadowRoot is null', host && host.shadowRoot === null);
-  check('the host is labelled as WardenOne UI so the cleaner skips it',
+  check('the host is labeled as WardenOne UI so the cleaner skips it',
     !!host && host.getAttribute('data-wo-ui') === '1');
 
   // Find the real button through the shadow root, which only the owner has.
@@ -370,7 +370,7 @@ function loadCookieEscape() {
   check('the engine cleaner exempts wo- ids and the data-wo-ui marker', exemption.test(ENGINE));
   check('...and it survived the build', exemption.test(MIN));
 
-  // Prove it behaviourally by running the real guard statement, not by trusting the regex above.
+  // Prove it behaviorally by running the real guard statement, not by trusting the regex above.
   const guardMatch = ENGINE.match(/if\("rg-undo-chip"===el\.id[^\n]*?return!1;/);
   check('the guard statement is liftable', !!guardMatch);
   const idGuard = guardMatch ? guardMatch[0] : 'return!1;';
@@ -443,7 +443,7 @@ function loadCookieEscape() {
     host.shadowRoot === null, 'shadowRoot was ' + host.shadowRoot);
   const ours = dom.makeNode('div');
   root.appendChild(ours);
-  check('oauth warning: a node we built is recognised as ours', ov.owns(ours) === true);
+  check('oauth warning: a node we built is recognized as ours', ov.owns(ours) === true);
   const decoy = dom.makeNode('button');
   decoy.id = 'wo-oauth-guard';
   dom.document.body.appendChild(decoy);
@@ -468,7 +468,7 @@ function loadCookieEscape() {
 // ---------------------------------------------------------------------------
 {
   const ADOPT = 'const stale=document.getElementById("rg-badge-host");stale&&stale!==badgeHost&&stale.remove()';
-  // Whitespace is stripped from both sides, not normalised: the source splits these two statements
+  // Whitespace is stripped from both sides, not normalized: the source splits these two statements
   // across indented lines, while the build has them adjacent.
   const bare = (t) => t.replace(/\s+/g, '');
   check('engine adopts a stale badge host instead of mounting a second one',
@@ -510,7 +510,7 @@ function loadCookieEscape() {
   // through the long-animation-frame API: frames of 55-66ms (~17fps) with
   // script time ~0, style+layout 0, and blocking of only 5-13ms. No script and
   // no layout is the giveaway that the cost is not JavaScript at all, which is
-  // why every JS optimisation aimed at it changed nothing.
+  // why every JS optimization aimed at it changed nothing.
   const badgeRule = (shadowCss.match(/\.b\{[^}]*\}/) || [''])[0];
   check('the resting badge has no backdrop-filter', !!badgeRule
     && !/backdrop-filter/.test(badgeRule),

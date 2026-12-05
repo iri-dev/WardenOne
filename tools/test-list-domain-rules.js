@@ -150,7 +150,7 @@ enforcedBy.cache = new WeakMap();
   ok(fp !== await api.remoteListFingerprint(changed.concat(option)), 'a new domain changes the fingerprint');
   ok(fp !== await api.remoteListFingerprint(rules.concat([{ ...option[0], priority: 2000 }])), 'an option rule change changes it too');
   sandbox.installed = rules.concat(option);
-  ok(await api.remoteListRulesInstalled(rules.length, 1), 'an installed band is recognised');
+  ok(await api.remoteListRulesInstalled(rules.length, 1), 'an installed band is recognized');
   sandbox.installed = rules.slice(0, 1);
   ok(!await api.remoteListRulesInstalled(rules.length, 1), 'a band missing its last rules is rewritten');
   sandbox.installed = rules.concat(option, [{ id: api.DYNAMIC_RULE_BASE + rules.length, priority: 1000, action: { type: 'block' }, condition: { requestDomains: ['legacy.example'] } }]);
@@ -160,7 +160,7 @@ enforcedBy.cache = new WeakMap();
     { id: api.REDIRECT_RULE_BASE }, { id: api.REDIRECT_RULE_BASE + 1 },
   ]);
   ok(await api.remoteListRulesInstalled(rules.length, api.OPTION_RULES_MAX, 2),
-    'a full option band does not mistake its neighbouring redirect band for overflow');
+    'a full option band does not mistake its neighboring redirect band for overflow');
 
   {
     const box = { OPTION_RULES_MAX: 4, ACTIVE_OPTION_RULE_BUDGETS: { security: 1, tracker: 1, adshield: 2 } };

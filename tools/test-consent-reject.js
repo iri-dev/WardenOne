@@ -457,7 +457,7 @@ for (const reveal of ['style', 'hidden', 'reinsert']) {
 
 /* Which button counts as "no".
    The matcher had two alternatives that required the adjective and "only" to be
-   adjacent, so "Only required cookies" was recognised and "Required cookies only"
+   adjacent, so "Only required cookies" was recognized and "Required cookies only"
    was not -- and the second is the more common wording on a UK/EU banner. Nothing
    tested the wording list, so it read as working. Both directions matter here: a
    miss leaves the banner up, and a false positive clicks Accept for the user. */

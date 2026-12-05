@@ -70,7 +70,7 @@ const userBlockEntry = { firstSeen: 1, reason: 'you blocked this site', hits: 1,
 
 /* A domain learned as a grabber and later blocked by hand becomes userBlocked,
    so it drops out. That costs nothing -- it is blocked, so no page loads to
-   warn on -- but pin it so the behaviour is a decision rather than a surprise. */
+   warn on -- but pin it so the behavior is a decision rather than a surprise. */
 {
   const both = Object.assign({}, grabberEntry, { userBlocked: true });
   check('a grabber the reader also blocked drops out too',

@@ -41,7 +41,7 @@ function grabFn(src, name) {
   throw new Error('unterminated ' + name);
 }
 /* A function the fix introduced; on the pre-fix source it is absent, and the control run
-   should show the behaviour failing rather than the lift crashing. */
+   should show the behavior failing rather than the lift crashing. */
 function grabFnOrNoop(src, name) {
   return new RegExp('^[ \\t]*function ' + name + '\\(', 'm').test(src) ? grabFn(src, name) : 'function ' + name + '() { return false; }';
 }
@@ -86,7 +86,7 @@ function popupHarness(stored) {
   return {
     ctx, document, input, paint,
     config: () => vm.runInContext('config', ctx),
-    greyed: (key) => input(key).closest('.tg').attrs.class.split(/\s+/).includes('disabled'),
+    grayed: (key) => input(key).closest('.tg').attrs.class.split(/\s+/).includes('disabled'),
     /* The reader flips one switch: the generic change handler's path is readFromUI, then
        applyToUI, then the save. */
     flip(key, checked) {
@@ -104,21 +104,21 @@ const COMBOS = [[true, true], [true, false], [false, true], [false, false]];
   const p = popupHarness({ showToasts: true, showBadge: true, silentMode: false });
   const off = p.flip('enabled', false);
   check('master off dims toast and badge controls without rewriting their choices',
-    p.greyed('showToasts') && p.greyed('showBadge') && off.showToasts === true && off.showBadge === true);
+    p.grayed('showToasts') && p.grayed('showBadge') && off.showToasts === true && off.showBadge === true);
   p.flip('enabled', true);
   check('master on restores toast and badge controls when Silent is off',
-    !p.greyed('showToasts') && !p.greyed('showBadge'));
+    !p.grayed('showToasts') && !p.grayed('showBadge'));
 }
 
 /* Turning Silent on stores silentMode alone; the two switches keep their values and are
-   only greyed. Turning it off gives back exactly those values. All four combinations. */
+   only grayed. Turning it off gives back exactly those values. All four combinations. */
 for (const [toasts, badge] of COMBOS) {
   const label = 'toasts=' + toasts + ' badge=' + badge;
   const p = popupHarness({ showToasts: toasts, showBadge: badge });
   const on = p.flip('silentMode', true);
   check('Silent on keeps the stored switches (' + label + ')', on.silentMode === true && on.showToasts === toasts && on.showBadge === badge, JSON.stringify(on));
-  check('Silent on greys both switches and unchecks neither (' + label + ')',
-    p.greyed('showToasts') && p.greyed('showBadge') && p.input('showToasts').checked === toasts && p.input('showBadge').checked === badge);
+  check('Silent on grays both switches and unchecks neither (' + label + ')',
+    p.grayed('showToasts') && p.grayed('showBadge') && p.input('showToasts').checked === toasts && p.input('showBadge').checked === badge);
   /* A save of something else while Silent is on must not rewrite them either. */
   const other = p.flip('adShield', false);
   check('a save while Silent is on leaves them alone (' + label + ')', other.showToasts === toasts && other.showBadge === badge && other.adShield === false);
@@ -131,7 +131,7 @@ for (const [toasts, badge] of COMBOS) {
        there, since the switches were disabled -- so Normal is put back to Normal. */
     check('Silent off repairs the old popup\'s both-off rewrite to Normal', off.silentMode === false && off.showToasts === true && off.showBadge === true, JSON.stringify(off));
   }
-  check('Silent off ungreys the switches (' + label + ')', !p.greyed('showToasts') && !p.greyed('showBadge'));
+  check('Silent off ungrays the switches (' + label + ')', !p.grayed('showToasts') && !p.grayed('showBadge'));
 }
 
 /* The repair fires on that transition only. */

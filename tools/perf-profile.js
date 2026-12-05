@@ -69,7 +69,7 @@ function quantile(values, q) {
 const median = (v) => quantile(v, 0.5);
 const p90 = (v) => quantile(v, 0.9);
 const max = (v) => { const f = v.filter((x) => Number.isFinite(x)); return f.length ? Math.max(...f) : NaN; };
-function summarise(values) {
+function summarize(values) {
   return { n: values.length, median: round(median(values)), p90: round(p90(values)), max: round(max(values)), min: round(quantile(values, 0)), raw: values.map(round) };
 }
 function round(x) { return Number.isFinite(x) ? Math.round(x * 100) / 100 : x; }
@@ -474,7 +474,7 @@ async function waitDone(cdp, session, timeoutMs) {
   for (;;) {
     const r = await cdp.send('Runtime.evaluate', { expression: 'window.__done === true', returnByValue: true }, session);
     if (r && r.result && r.result.value === true) return;
-    if (Date.now() - start > timeoutMs) throw new Error('the page never signalled __done');
+    if (Date.now() - start > timeoutMs) throw new Error('the page never signaled __done');
     await sleep(50);
   }
 }
@@ -816,7 +816,7 @@ function aggregate(results) {
       out[r.variant][pagePath] = {};
       for (const phase of ['cold', 'warm']) {
         out[r.variant][pagePath][phase] = {};
-        for (const [key] of METRICS) out[r.variant][pagePath][phase][key] = summarise(r.pages[pagePath][phase].map((x) => x[key]));
+        for (const [key] of METRICS) out[r.variant][pagePath][phase][key] = summarize(r.pages[pagePath][phase].map((x) => x[key]));
       }
     }
   }
@@ -998,7 +998,7 @@ function mustFinish(run, name) {
   return Promise.resolve().then(run).finally(() => { settled = true; });
 }
 
-module.exports = { parseArgs, quantile, median, p90, summarise, applyRegression, REGRESSIONS, PAGES, MEASURED_PAGES, aggregate, deltas, markdown, overheadFailures, LONGTASK_SCRIPT, Cdp, launch, killBrowser, extensionReady, releaseWorker, closeExtensionTabs, freePort, edgePath, mustFinish };
+module.exports = { parseArgs, quantile, median, p90, summarize, applyRegression, REGRESSIONS, PAGES, MEASURED_PAGES, aggregate, deltas, markdown, overheadFailures, LONGTASK_SCRIPT, Cdp, launch, killBrowser, extensionReady, releaseWorker, closeExtensionTabs, freePort, edgePath, mustFinish };
 
 if (require.main === module) {
   main().catch((e) => { console.error('perf profile: ' + (e && e.stack || e)); process.exit(2); });

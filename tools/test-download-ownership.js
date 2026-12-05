@@ -331,7 +331,7 @@ async function testSessionMarkRace() {
   };
   const late = await run(false);
   check('a late cold read does not overwrite the new session stamp', late.at() > 1000, String(late.at()));
-  check('so a download restored from yesterday is still recognised as yesterday\'s',
+  check('so a download restored from yesterday is still recognized as yesterday\'s',
     late.before({ startTime: new Date(Date.now() - 3600000).toISOString() }) === true);
   const early = await run(true);
   check('a read that answers first is simply replaced by the stamp', early.at() > 1000);

@@ -211,7 +211,7 @@ check('the menu title did not bring its own tab-update listener',
 /* The entry read "Block this site (not a normal page)" on an ordinary page.
    chrome.tabs.get calls back with undefined whenever it errors -- a sleeping
    worker is enough -- and that undefined was handed straight to the refresh,
-   which then mislabelled the entry for the rest of the session. */
+   which then mislabeled the entry for the rest of the session. */
 check('a tab lookup that failed does not relabel the entry',
   /if \(chrome\.runtime\.lastError \|\| !tab\) return;/.test(BG),
   'passing the undefined through is what produced "(not a normal page)"');
@@ -264,7 +264,7 @@ check('a message about a tab action is aimed at whatever is on screen now',
   /async function wardenTabActionNoticeTarget\(\)/.test(BG)
     && /const noticeTab = await wardenTabActionNoticeTarget\(\);/.test(BG)
     && /await wardenTabActionNoticeTarget\(\)\);/.test(BG));
-/* You are looking at the tab. Announcing that it went grey is telling you what is
+/* You are looking at the tab. Announcing that it went gray is telling you what is
    already in front of you; a refusal is the only outcome with something to add. */
 check('sleeping and closing say nothing when they work',
   /const res = await memorySleepTabByHand\(target \|\| \{\}\);\s*if \(res && res\.ok\) return;/.test(BG)
@@ -791,7 +791,7 @@ function runtime() {
       check('youtube.com really is on the never-block list at runtime',
         vm.runInContext('NEVER_BLOCK_DOMAINS.has("youtube.com")', dsb) === true,
         'if this ever goes false the rest of this block proves nothing');
-      check('an AUTOMATIC block still honours that list',
+      check('an AUTOMATIC block still honors that list',
         at('normalizeLearnedDomain', 'youtube.com') === ''
           && at('normalizeLearnedDomain', 'twitch.tv') === '',
         'a false positive in the 28k-rule pack must not break a major site');

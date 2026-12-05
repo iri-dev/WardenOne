@@ -42,7 +42,7 @@ check('disabled cleanup restores hidden or removed nodes',
   /const restoreCleanerChanges=\(\)=>\{[\s\S]*undoStack\.pop\(\)\(\)[\s\S]*rg-hard-overlay-css[\s\S]*rg-undo-chip[\s\S]*rg-dl-bar/.test(source));
 /* Matched on the handler, not on how it is registered. Pinning document.addEventListener here
  * broke the moment the engine started routing its listeners through a helper so teardown could
- * release them -- a change that altered nothing about this behaviour. The event name and what it
+ * release them -- a change that altered nothing about this behavior. The event name and what it
  * does are the assertion; the registration mechanism is not. */
 check('live config changes start or restore the cleaner',
   /"wo-config-change",\s*\(\)=>\{\s*overlayCleanerOn\(\)\?start\(\):restoreCleanerChanges\(\)/.test(source));

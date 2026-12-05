@@ -293,7 +293,7 @@
         },
         "dataErasure": {
           "tests": [
-            "tools/test-tracker-learner-minimisation.js"
+            "tools/test-tracker-learner-minimization.js"
           ],
           "scope": {
             "characters": 99,

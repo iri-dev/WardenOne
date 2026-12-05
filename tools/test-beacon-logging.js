@@ -92,7 +92,7 @@ function world(options) {
   check('but nothing is ever dropped from the network', w.sent.length === 30, w.sent.length);
 }
 
-/* The behaviour that was already there, which had no test at all. */
+/* The behavior that was already there, which had no test at all. */
 {
   const w = world();
   const out = w.beacon('https://iplogger.org/1234', 'x');
@@ -143,7 +143,7 @@ function world(options) {
   check('the notice says plainly that nothing was blocked',
     /detected_beacon:\{[\s\S]{0,400}?not blocked/.test(SRC),
     'recording something the user cannot act on has to explain itself');
-  check('nothing about a beacon is ever cancelled',
+  check('nothing about a beacon is ever canceled',
     !/detected_beacon[\s\S]{0,200}?return\s*!1/.test(SRC),
     'ordinary sites report crashes and page timings this way');
 }

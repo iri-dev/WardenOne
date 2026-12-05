@@ -12,7 +12,7 @@
   let selected = DEFAULT_THEME;
   let resolved = 'light';
 
-  function normalise(value) {
+  function normalize(value) {
     return THEMES.has(value) ? value : DEFAULT_THEME;
   }
 
@@ -53,7 +53,7 @@
      "system". color-scheme follows the resolved value in theme.css, so form controls and
      scrollbars follow too. */
   function applyTheme(value) {
-    selected = normalise(value);
+    selected = normalize(value);
     resolved = resolve(selected);
     root.setAttribute('data-wardenone-theme', selected);
     root.setAttribute('data-wardenone-theme-resolved', resolved);

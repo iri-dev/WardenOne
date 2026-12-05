@@ -7,7 +7,7 @@
 'use strict';
 
 // Check text against its actual painted surface; icons use a different threshold.
-// New text colours must pass the default contrast check or have a reason in EXEMPT.
+// New text colors must pass the default contrast check or have a reason in EXEMPT.
 
 const assert = require('assert');
 const fs = require('fs');
@@ -65,13 +65,13 @@ function chipSurfaces(selectorPart) {
   return ['#f4ebfb', '#faf3fe'].map((base) => over(tint, alpha, base));
 }
 
-// Colours that do NOT sit on the page surfaces, or are not text. Each needs a
+// Colors that do NOT sit on the page surfaces, or are not text. Each needs a
 // reason and the surface it is genuinely painted on.
 const EXEMPT = {
   '#b06fd6': { why: 'brand gradient / accent-color / slider thumb; white text sits on it, it is never text', skip: true },
   '#d76a9a': { why: 'gradient partner for the danger icon, never text', skip: true },
   '#c0392b': { why: 'survives ONLY as the other half of the danger-icon gradient, never as text', skip: true },
-  '#e0cef2': { why: 'border colour in an inline cssText, not text', skip: true },
+  '#e0cef2': { why: 'border color in an inline cssText, not text', skip: true },
   '#fff':    { why: 'white text, used on the dark/brand surfaces', skip: true },
   '#ffffff': { why: 'white text, used on the dark/brand surfaces', skip: true },
   // Text painted on its own background rather than the page.
@@ -127,9 +127,9 @@ for (const tok of ['--warn', '--rose-deep']) {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Every colour that reaches a text declaration, from both files.
+// 3. Every color that reaches a text declaration, from both files.
 // ---------------------------------------------------------------------------
-const textColours = new Set();
+const textColors = new Set();
 for (const src of [html, js]) {
   const patterns = [
     /color\s*:\s*['"`]?(#[0-9a-fA-F]{3,6})/g,
@@ -143,13 +143,13 @@ for (const src of [html, js]) {
   ];
   for (const re of patterns) {
     let m;
-    while ((m = re.exec(src))) textColours.add(m[1].toLowerCase());
+    while ((m = re.exec(src))) textColors.add(m[1].toLowerCase());
   }
 }
-check('found a plausible number of text colours to audit', textColours.size >= 15, 'found ' + textColours.size);
+check('found a plausible number of text colors to audit', textColors.size >= 15, 'found ' + textColors.size);
 
 const unlisted = [];
-for (const hex of textColours) {
+for (const hex of textColors) {
   const ex = EXEMPT[hex];
   if (ex && ex.skip) continue;
   const surfaces = (ex && ex.surfaces) || PAGE_SURFACES;
@@ -157,7 +157,7 @@ for (const hex of textColours) {
   const worst = worstOn(hex, surfaces);
   if (worst < min) unlisted.push(hex + ' worst ' + worst.toFixed(2) + ' needs ' + min + (ex ? ' (exempt: ' + ex.why + ')' : ''));
 }
-check('every text colour clears its threshold on the surface it is painted on',
+check('every text color clears its threshold on the surface it is painted on',
   unlisted.length === 0, unlisted.join(' | '));
 
 // ---------------------------------------------------------------------------
@@ -186,4 +186,4 @@ if (failures) {
   console.error('[fail] popup contrast tests: ' + failures + ' failure(s)');
   process.exit(1);
 }
-console.log('[ok] popup contrast tests (' + textColours.size + ' text colours audited)');
+console.log('[ok] popup contrast tests (' + textColors.size + ' text colors audited)');

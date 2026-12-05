@@ -113,7 +113,7 @@ async function main() {
   ]) {
     const f = fixture({ latest: bad });
     assert.equal((await f.api.check()).state, 'unknown');
-    assert.equal(f.requests.length, 1, 'incomplete or unrecognised releases are never compared');
+    assert.equal(f.requests.length, 1, 'incomplete or unrecognized releases are never compared');
   }
 
   const offline = fixture({ latest: new Error('offline') });

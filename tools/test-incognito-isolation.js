@@ -129,7 +129,7 @@ assert(/if \(INCOGNITO_CONTEXT\) \{\s*markHistRecoveryDone\(\);\s*\} else \{\s*t
 const queueSandbox = {
   INCOGNITO_CONTEXT: true,
   __histBuffer: [],
-  safeUrlForLog() { throw new Error('private history was sanitised instead of refused'); },
+  safeUrlForLog() { throw new Error('private history was sanitized instead of refused'); },
 };
 vm.createContext(queueSandbox);
 vm.runInContext(grabFn(SOURCE, 'queueHistory') + '\nqueueHistory({url:"https://private.example/"});', queueSandbox);

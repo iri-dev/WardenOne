@@ -1,5 +1,5 @@
 /* WardenOne site — brand-true direction.
-   Colours come from the extension's own theme.css (violet #783593, pink #a33b72, plum stage
+   Colors come from the extension's own theme.css (violet #783593, pink #a33b72, plum stage
    #120b18 → #432157) so the website and the product read as one thing. */
 
 /* ---------- Tokens ---------- */
@@ -402,9 +402,9 @@ img.avatar { object-fit: cover; }
 .story-copy > p:not(.lead):not(.eyebrow) { margin-top: 14px; color: var(--muted); }
 .story-copy .text-link { margin-top: 22px; }
 
-/* ---------- Catalogue ---------- */
-.catalogue-tools { position: sticky; top: 68px; z-index: 50; display: none; gap: 12px; padding: 14px 0; margin-bottom: 32px; background: var(--bg-alt); border-bottom: 1px solid var(--line); }
-.js .catalogue-tools { display: grid; }
+/* ---------- Catalog ---------- */
+.catalog-tools { position: sticky; top: 68px; z-index: 50; display: none; gap: 12px; padding: 14px 0; margin-bottom: 32px; background: var(--bg-alt); border-bottom: 1px solid var(--line); }
+.js .catalog-tools { display: grid; }
 .search-field { position: relative; }
 .search-field .icon { position: absolute; top: 50%; left: 16px; width: 19px; height: 19px; margin-top: -9.5px; color: var(--faint); pointer-events: none; }
 .search-field input { width: 100%; height: 52px; padding: 0 18px 0 46px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); font-size: 1rem; box-shadow: var(--shadow-sm); }
@@ -415,7 +415,7 @@ img.avatar { object-fit: cover; }
 .chip:hover { border-color: var(--line-strong); color: var(--ink); }
 .chip[aria-pressed="true"] { border-color: transparent; background: var(--ink); color: var(--bg); }
 .chip small { opacity: .7; font-size: .78rem; }
-.catalogue-status { color: var(--faint); font-size: .88rem; }
+.catalog-status { color: var(--faint); font-size: .88rem; }
 .cat-section { scroll-margin-top: 220px; }
 .cat-section + .cat-section { margin-top: 64px; }
 .cat-head { display: flex; align-items: center; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
@@ -428,8 +428,8 @@ img.avatar { object-fit: cover; }
 .cat-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .cat-item strong { font-size: .98rem; }
 .cat-item p { margin-top: 5px; color: var(--muted); font-size: .9rem; line-height: 1.55; }
-.catalogue-empty { padding: 40px 0; color: var(--muted); text-align: center; }
-.catalogue-source { margin-top: 56px; color: var(--faint); font-size: .84rem; }
+.catalog-empty { padding: 40px 0; color: var(--muted); text-align: center; }
+.catalog-source { margin-top: 56px; color: var(--faint); font-size: .84rem; }
 
 /* ---------- How it works: architecture ---------- */
 .arch-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
@@ -655,7 +655,7 @@ img.avatar { object-fit: cover; }
   .install > li > :last-child { grid-column: 1; }
   .footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tour-panel { padding: 20px; border-radius: 22px; }
-  .catalogue-tools { top: 64px; }
+  .catalog-tools { top: 64px; }
   .chip-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .cat-head { align-items: flex-start; }
   .cat-head .cap-icon { width: 40px; height: 40px; }

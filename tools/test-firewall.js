@@ -91,7 +91,7 @@ check('the cookie column strips rather than blocks',
   !!cookie && cookie.action.type === 'modifyHeaders'
     && cookie.action.requestHeaders[0].header === 'cookie'
     && cookie.action.requestHeaders[0].operation === 'remove',
-  'the useful middle setting: the domain still works and still cannot recognise you');
+  'the useful middle setting: the domain still works and still cannot recognize you');
 check('stripping a cookie does not also block the request',
   !!cookie && cookie.action.type !== 'block');
 
@@ -134,7 +134,7 @@ check('the priority is a named constant, not a literal',
 for (const bad of ['', '   ', 'localhost', 'not a host', '../etc', 'a'.repeat(300), 'exam ple.com', 'HTTP://x.com']) {
   check('refused as a host: ' + JSON.stringify(bad.slice(0, 20)), api.firewallNormalizeHost(bad) === '');
 }
-check('a host is normalised the same way everywhere',
+check('a host is normalized the same way everywhere',
   api.firewallNormalizeHost('WWW.Example.COM') === 'example.com',
   'the matrix and the rule have to agree on what the row is');
 check('a junk site produces no rules',

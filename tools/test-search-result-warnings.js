@@ -204,7 +204,7 @@ check('the pressure trim cuts the count with the array',
 }
 {
   /* rules.json is not only block rules: it carries ALLOW rules for google.com, googleapis.com,
-     accounts.google.com and the login-compat set. Reading every rule's domains labelled
+     accounts.google.com and the login-compat set. Reading every rule's domains labeled
      Google's own tabs on a Google results page as IP loggers. The real loader, run against
      the real file, and against a hand-built one. */
   const from = BG.indexOf('function packagedGrabberDomainsFrom(rules) {');
@@ -463,7 +463,7 @@ const ddgModern = (items) => [
 }
 {
   /* The engine's own links -- its tabs, "people also search for", the video carousel -- are
-     not results. Google's tabs were labelled IP loggers on the live page, through the
+     not results. Google's tabs were labeled IP loggers on the live page, through the
      packaged-ruleset slip above; even with that fixed, the engine is never asked about. */
   const nav = (href, text) => h('div', { 'data-hveid': 'nav-' + text }, [h('a', { href }, [h('h3', [text])])]);
   const page = runPage('https://www.google.com/search?q=grabify', [h('div', { id: 'search' }, [h('div', { id: 'rso' }, [

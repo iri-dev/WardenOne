@@ -154,7 +154,7 @@ check('and at the same 250ms the other branch uses',
       state.filter(['.promo', '#sponsor', '.advert']).join(',') === '.promo,#sponsor,.advert'
       && queries.join('|') === '.promo,#sponsor,.advert');
     queries.length = 0;
-    check('a player match is checked individually without dropping neighbouring selectors',
+    check('a player match is checked individually without dropping neighboring selectors',
       state.filter(['.promo', '.player', ':bad(', 'main .advert']).join(',') === '.promo,main .advert'
       && queries.includes('.promo,.player') && queries.includes('.player') && queries.includes(':bad('));
   }
@@ -404,13 +404,13 @@ check('sweepDomLinks still gates before walking, as it always did',
   /if\(!WO\.unshimLinks\)return;/.test(sweepBody('sweepDomLinks')));
 
 /* Guard the guards: a hoist is only valid while the per-element function really
-   does bail on that condition first. If those change, the hoist is a behaviour
+   does bail on that condition first. If those change, the hoist is a behavior
    change rather than a saving, and this should fail. */
 check('approved media is skipped before reading or changing author state',
   /const tameMedia=m=>\{\s*try\{\s*if\(!WO\.blockAutoplay\|\|autoplayApprovedMedia\.has\(m\)\)return;/.test(SRC));
 check('guardSocialNode still bails on the flag first',
   /guardSocialNode=el=>\{\s*try\{\s*if\(!WO\.socialWidgetGuard\|\|/.test(SRC),
-  'the hoist above is only behaviour-preserving while this holds');
+  'the hoist above is only behavior-preserving while this holds');
 {
   const body = SRC.slice(SRC.indexOf('guardSocialNode=el=>{'), SRC.indexOf('sweepSocialWidgets=root=>{'));
   let reads = 0;
@@ -445,7 +445,7 @@ check('guardSocialNode still bails on the flag first',
  * Hoisting the flag into the sweep stopped the querySelectorAll, but the
  * consumer still walked every added node to call it. Where every branch of a
  * consumer's loop bails on the same condition, the condition belongs on the
- * consumer, so the walk is skipped too. Each of these is behaviour-identical
+ * consumer, so the walk is skipped too. Each of these is behavior-identical
  * only because the per-element function tests exactly the same thing first --
  * which the checks below pin. */
 check('the disabled media consumer gates before walking added nodes',
@@ -461,7 +461,7 @@ check('the dom-link consumer gates before walking added nodes',
    what this check is about, and it is unchanged. */
 check('scrubDomLink really does bail on the same condition',
   /\bscrubDomLink=el=>\{\s*try\{\s*if\(!WO\.unshimLinks\|\|/.test(SRC),
-  'the consumer gate is only behaviour-preserving while this holds');
+  'the consumer gate is only behavior-preserving while this holds');
 
 /* Range controls can only carry a bounded numeric UI value. Running password,
    card-hint and Luhn classification on every seek/volume input cannot discover a
@@ -625,7 +625,7 @@ check('and it still returns exactly cap characters, in document order',
     && /parts\.join\(""\)\.slice\(0,cap\)/.test(SRC),
   'SHOW_TEXT in document order is what makes it byte-identical to textContent');
 
-/* Neither hot scanner may go back to serialising the whole body. */
+/* Neither hot scanner may go back to serializing the whole body. */
 /* Since PERF-03 both passes take the scheduler's shared snapshot and fall back to the bounded
    reader only when called without one. */
 const scamBody = (() => {
@@ -826,7 +826,7 @@ check('no consumer still walks addedNodes itself',
   const kid2 = el(container);
   const deep = el(kid1);
   /* An intermediate that was NOT itself added -- the grandchild is still
-     covered by the container, and must still be recognised as nested. */
+     covered by the container, and must still be recognized as nested. */
   const gap = el(container);
   const belowGap = el(gap);
   const loner = el();
@@ -920,12 +920,12 @@ check('the session seed still goes into it',
   check('the offset stays inside the declared bounds',
     Math.abs(r1.x - 10) <= 0.02 && Math.abs(r1.y - 20) <= 0.02
       && Math.abs(r1.width - 100) <= 0.015 && Math.abs(r1.height - 50) <= 0.015,
-    'noise larger than a sub-pixel would be visible, not a defence');
+    'noise larger than a sub-pixel would be visible, not a defense');
   check('a zero-size rect never goes negative', wrap({ x: 0, y: 0, width: 0, height: 0 }).width >= 0);
   check('a missing rect passes straight through', wrap(null) === null);
   check('a different session seed produces different noise',
     load(987654321)({ x: 10, y: 20, width: 100, height: 50 }).x !== r1.x,
-    'the defence is that the value cannot be predicted across sessions');
+    'the defense is that the value cannot be predicted across sessions');
   /* Negative control: constant noise would satisfy every check above except
      this one, and would fingerprint just as well as no noise at all. */
   const offsets = new Set();
@@ -937,7 +937,7 @@ check('the session seed still goes into it',
 /* ---- per-added-node work that answered nothing ---------------------------
    Measured on the perf profile's churn page (16 batches of 1,093 elements):
    the grabber watch built a URL for every added element, src or not, and the
-   overlay cleaner serialised innerText for containers that could never answer
+   overlay cleaner serialized innerText for containers that could never answer
    yes. Both answers are unchanged; only the wasted work is gone. */
 check('the grabber watch skips added nodes with no src before any URL is built',
   /src=n\.getAttribute&&n\.getAttribute\("src"\),\s*hit=!!src&&isGrabberURL\(src\);/.test(SRC),
@@ -979,7 +979,7 @@ check('the grabber watch skips added nodes with no src before any URL is built',
     vm.runInContext('__isOverlay(el)', box) === false && geometryReads === 0 && textReads === 0,
     'geometry / innerText reads: ' + geometryReads + ' / ' + textReads);
   box.position = 'fixed';
-  check('the same box positioned fixed and centred is still caught',
+  check('the same box positioned fixed and centered is still caught',
     vm.runInContext('__isOverlay(el)', box) === true && geometryReads === 1 && textReads === 1,
     'geometry / innerText reads: ' + geometryReads + ' / ' + textReads);
   dimensions = { top: 250, bottom: 290, left: 400, right: 440, width: 40, height: 40 };

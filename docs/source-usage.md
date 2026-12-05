@@ -6,10 +6,10 @@ through them there. The extension never bundles or mirrors those raw feeds.
 The [source inventory](source-inventory.json) records each feed's exact address, the terms that
 apply to it, any written permission, its attribution and where it came from at build time. I
 keep its input in [source-licensing.json](source-licensing.json), and the
-[packaged notices](../THIRD_PARTY_NOTICES.html) carry the upstream credits and the licence texts
+[packaged notices](../THIRD_PARTY_NOTICES.html) carry the upstream credits and the license texts
 they require.
 
-WardenOne relies on published licences and the written permissions I have on record. Their
+WardenOne relies on published licenses and the written permissions I have on record. Their
 conditions still apply: attribution, share alike terms, and OpenPhish's request that its feed is
 downloaded directly from GitHub. None of these permissions grant access to anyone's API, and none
 of them allow mirroring a raw feed.

@@ -14,7 +14,7 @@ async function main() {
 
   const background = read('background.js');
   assert(background.includes("importScripts('notification-manager.js')"), 'background must load the notification manager');
-  assert(background.includes('recordWardenNotification(safe)'), 'sanitised history must feed the Notification Centre');
+  assert(background.includes('recordWardenNotification(safe)'), 'sanitized history must feed the Notification Center');
   assert(background.includes("msg.kind === 'notification-sound-preview'"), 'extension pages need a bounded sound preview route');
 
   /* The page was rewritten, so these check that the CONTROLS exist rather than
@@ -24,7 +24,7 @@ async function main() {
   const page = read('notifications.html');
   const pageJs = read('notifications.js');
   const guideCss = read('guide-shell.css');
-  assert(page.includes('Notification Centre'), 'Notification Centre page is missing');
+  assert(page.includes('Notification Center'), 'Notification Center page is missing');
   [
     ['pref-retention', 'history retention'],
     ['pref-group', 'grouping'],
@@ -70,7 +70,7 @@ async function main() {
   assert(/if \(!\(Number\(NC\.settings\.volume\) > 0\)\) \{\s*soundFeedback\('Volume is at 0%/.test(pageJs),
     'a preview at 0% volume reports a sound nobody could hear');
 
-  /* Every mode the reader can pick has to be one the worker honours. */
+  /* Every mode the reader can pick has to be one the worker honors. */
   ['off', 'history', 'toast', 'persistent'].forEach((mode) => {
     assert(pageJs.includes("'" + mode + "'"), 'the page does not offer the ' + mode + ' mode');
   });
@@ -104,10 +104,10 @@ async function main() {
     'the page writes its own snapshot of the notification store again');
   const bgJs = read('background.js');
   assert(/msg\.kind === 'notifications-update'[\s\S]{0,200}messageSenderIsExtensionPath\(sender, 'notifications\.html'\)/.test(bgJs),
-    'only the Notification Centre page may change the notification store');
+    'only the Notification Center page may change the notification store');
 
-  assert(!/\son[a-z]+\s*=/.test(page), 'Notification Centre must not use inline event handlers');
-  assert(page.includes('notifications.js') && page.includes('theme.js') && page.includes('notification-schema.js'), 'Notification Centre scripts are incomplete');
+  assert(!/\son[a-z]+\s*=/.test(page), 'Notification Center must not use inline event handlers');
+  assert(page.includes('notifications.js') && page.includes('theme.js') && page.includes('notification-schema.js'), 'Notification Center scripts are incomplete');
   /* Theming is theme.js plus theme.css, exactly as on every other page. The
      first rewrite of this page keyed its own dark palette off
      prefers-color-scheme, which no other WardenOne page does -- so this one
@@ -151,7 +151,7 @@ async function main() {
      a developer page; there is no reason the person choosing the setting should
      not get the same thing. */
   assert(page.includes('id="pref-try"'), 'there is no way to see how long the chosen duration actually is');
-  assert(page.includes('<option value="reading">'), 'the pre-centre reading-time default is missing from the duration choices');
+  assert(page.includes('<option value="reading">'), 'the pre-center reading-time default is missing from the duration choices');
   assert(/function previewToast/.test(pageJs), 'the preview control is not wired to anything');
   assert(/tryprog|trycount/.test(pageJs) && /\.tryprog|\.trycount/.test(guideCss),
     'the preview should show the time draining, not just appear and vanish');
@@ -197,7 +197,7 @@ async function main() {
 
   /* The guard that matters: a category added to the schema with an icon name
      nobody drew would silently fall back to a bell, and every row of that
-     category would wear the wrong picture. Checked against the real catalogue,
+     category would wear the wrong picture. Checked against the real catalog,
      not a list copied into this test. */
   {
     const schema = read('notification-schema.js');
@@ -214,7 +214,7 @@ async function main() {
     assert(!spare.length, 'icons drawn for categories that do not exist: ' + spare.join(', '));
   }
 
-  /* The section list beside the panels is generated from the same catalogue the
+  /* The section list beside the panels is generated from the same catalog the
      panels are. Written out by hand it becomes the copy nobody updates. */
   assert(/function renderSettingsNav\(\)/.test(pageJs) && /renderSettingsNav\(\);/.test(pageJs),
     'the settings page has no section navigation');
@@ -222,7 +222,7 @@ async function main() {
     'the section list is not built from the rendered panels');
   assert(/card\.id = 'sec-' \+ section\.id;/.test(pageJs),
     'the generated panels have no id for the section list to reach');
-  assert(/id="sec-behaviour"/.test(page) && /id="sec-sound"/.test(page),
+  assert(/id="sec-behavior"/.test(page) && /id="sec-sound"/.test(page),
     'the two static panels cannot be reached from the section list');
   /* toggleAttribute writes aria-current="", which is not a valid token and never
      matches the [aria-current="true"] rule -- the highlight would silently stop
@@ -239,7 +239,7 @@ async function main() {
   assert(/\.settings-shell\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*215px/.test(guideCss),
     'preferences is still one long column');
 
-  /* Four unlabelled controls in a line is four guesses -- the second dropdown
+  /* Four unlabeled controls in a line is four guesses -- the second dropdown
      could be anything. The header and the rows must share one grid, or the
      labels sit near the controls rather than over them. */
   assert(/const colhead = el\('div', 'rulehead'\)/.test(pageJs)
@@ -255,7 +255,7 @@ async function main() {
     && /row\.appendChild\(sndCell\)/.test(pageJs),
     'the sound preview sits outside the column it previews');
   /* Wide, the column heading names each control. Stacked, the headings are gone,
-     so the control has to name itself or the row is three unlabelled dropdowns
+     so the control has to name itself or the row is three unlabeled dropdowns
      again -- which is the whole problem the headings were added to fix. */
   assert(/box\.appendChild\(el\('span', 'lbl', label\)\)/.test(pageJs)
     && /row\.appendChild\(cell\('Show as', mode\)\)/.test(pageJs),
@@ -297,7 +297,7 @@ async function main() {
   assert(/function previewToast\(value, position, title\)/.test(pageJs)
     && /el\('div', 'tt', title \|\| /.test(pageJs),
     'the preview does not say which notice it is showing');
-  /* Only "Off" greys the row out. "History only" used to as well, which left the
+  /* Only "Off" grays the row out. "History only" used to as well, which left the
      four categories that ship that way with no editable timing: the only way to
      set one was to switch the category to Toast, set it, and switch it back.
      "Until dismissed" keeps its duration disabled because it has no duration. */
@@ -327,7 +327,7 @@ async function main() {
 
   const popup = read('popup.html');
   const popupJsSrc = read('popup.js');
-  assert(popup.includes('id="open-notifications"'), 'popup must link to the Notification Centre');
+  assert(popup.includes('id="open-notifications"'), 'popup must link to the Notification Center');
   /* The visible count pill is gone on purpose. It duplicated the number the
      toolbar shield already carries, and it sat in a row of plain navigation
      buttons where nothing else has a badge -- so it read as an alert about the
@@ -337,7 +337,7 @@ async function main() {
   assert(!popup.includes('id="notification-count"'), 'the duplicate count pill is back in the popup');
 
   /* The three navigation buttons sit in one row, so they have to be written the
-     same way. "Notification Centre" was the only one carrying a capitalised
+     same way. "Notification Center" was the only one carrying a capitalized
      second word next to "Activity log" and "Network (DNS)", which is the kind of
      thing that reads as a mistake rather than as emphasis. Read from the row
      itself rather than asserting one spelling, so a fourth button is covered. */
@@ -363,9 +363,9 @@ async function main() {
       'Verify & repair has only ' + wrapper[1] + 'px above it, so it runs into the note');
   }
 
-  assert(/'Notification centre' \+ \(unread \? ', ' \+ unread \+ ' unread' : ''\)/.test(popupJsSrc),
+  assert(/'Notification center' \+ \(unread \? ', ' \+ unread \+ ' unread' : ''\)/.test(popupJsSrc),
     'the unread count must survive in the accessible name');
-  assert(popup.includes('Notification centre'), 'the popup should name the page it opens');
+  assert(popup.includes('Notification center'), 'the popup should name the page it opens');
   {
     const start = popupJsSrc.indexOf('function renderNotificationUnread(');
     const end = popupJsSrc.indexOf('\nfunction labelToggleControls(', start);
@@ -381,10 +381,10 @@ async function main() {
     };
     vm.runInNewContext(popupJsSrc.slice(start, end) + '\nrenderNotificationUnread();', realm);
     assert.strictEqual(reads, 1, 'empty history needs one storage read');
-    assert.strictEqual(label, 'Notification centre');
+    assert.strictEqual(label, 'Notification center');
     vm.runInNewContext(popupJsSrc.slice(start, end)
       + '\nrenderNotificationUnread([{ read: false }, { read: true }, { read: false }]);', realm);
-    assert.strictEqual(label, 'Notification centre, 2 unread');
+    assert.strictEqual(label, 'Notification center, 2 unread');
   }
 
   const content = read('src/content.js');
@@ -469,17 +469,17 @@ async function main() {
   assert.strictEqual(defaults.soundMode, 'important', 'routine sounds must stay gated until the user asks');
   assert.strictEqual(defaults.badgeEnabled, false, 'the pinned toolbar icon must stay clean unless the user opts in');
   assert.strictEqual(defaults.rules.tracker_blocked.mode, 'history', 'tracker spam must default to history only');
-  /* Nothing ships waiting for a click. Before the notification centre existed
+  /* Nothing ships waiting for a click. Before the notification center existed
      every toast faded on a reading-time timer, and adding per-category modes
      quietly turned five of them into notices that sit on the page until you
      deal with them. The history is what makes that safe to undo: a toast you
-     miss is still in the centre afterwards, which was not true before. Anyone
+     miss is still in the center afterwards, which was not true before. Anyone
      who wants a category to wait can still set it to "Until dismissed". */
   ['dangerous_site', 'password_exposure', 'clickfix_clipboard',
     'suspicious_download', 'protection_failure'].forEach((id) => {
     assert.strictEqual(defaults.rules[id].mode, 'toast', id + ' must not default to waiting for a click');
     assert.strictEqual(defaults.rules[id].duration, 'default',
-      id + ' must default to the reading-time length, as it did before the centre');
+      id + ' must default to the reading-time length, as it did before the center');
   });
   assert(!Object.values(defaults.rules).some((r) => r.mode === 'persistent' || r.duration === 'persistent'),
     'a category still ships set to stay on screen until dismissed');
@@ -508,7 +508,7 @@ async function main() {
   assert.strictEqual(chosenFiveSeconds.badgeEnabled, false, 'version 3 installs must stop showing the toolbar unread count');
   const chosenToolbarBadge = context.sanitizeWardenNotificationSettings({ version: 4, badgeEnabled: true });
   assert.strictEqual(chosenToolbarBadge.badgeEnabled, true, 'the explicit opt-in toolbar count was lost');
-  /* ---- nothing may reach the screen from outside the centre --------------- *
+  /* ---- nothing may reach the screen from outside the center --------------- *
    * A notice with no category cannot be turned off, retimed, silenced, grouped
    * or found again afterwards -- the settings page simply has no row for it.
    * Read off the shipped toast table and the real callers, so a type added
@@ -572,7 +572,7 @@ async function main() {
     /* Content scripts cannot import the worker schema, so they carry a small
        runtime copy. Execute that real copy and compare every rule/default here;
        otherwise the settings page can say "Toast" while the page still waits
-       forever, or the centre can categorise a notice the page silently hides. */
+       forever, or the center can categorize a notice the page silently hides. */
     const runtimeStart = contentSrc.indexOf('const NOTIFICATION_RULE_DEFAULTS=');
     const runtimeEnd = contentSrc.indexOf('notificationPositionStyle=', runtimeStart);
     assert(runtimeStart >= 0 && runtimeEnd > runtimeStart, 'content notification runtime markers are missing');
@@ -596,7 +596,7 @@ async function main() {
     });
     toastTypes.forEach((type) => {
       assert.strictEqual(runtime.__notificationRuleId(type), context.wardenNotificationRuleForType(type),
-        type + ' maps differently in the page runtime and notification centre');
+        type + ' maps differently in the page runtime and notification center');
     });
     assert.strictEqual(runtime.__notificationPreference('warned_phishing').duration, 'reading',
       'the page runtime does not hand default notices to the reading-time calculation');
@@ -858,7 +858,7 @@ async function main() {
     assert.strictEqual(cleared[0].host, 'late.example');
   }
 
-  console.log('[ok] notification centre tests');
+  console.log('[ok] notification center tests');
 }
 
 main().catch((error) => {

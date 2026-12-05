@@ -610,7 +610,7 @@ async function testBackground() {
   listeners.before({ tabId: 7, url: 'https://grabify.link/x?token=NAVSECRET' });
   matched = [{ rule: { rulesetId: 'grabber_navigation', ruleId: 168 }, tabId: 7, timeStamp: Date.now() }];
   const result = await sandbox.navStatus(sender);
-  assert.equal(result.status, 'blocked', 'the canonical warning sender is recognised when getURL uses a session ID');
+  assert.equal(result.status, 'blocked', 'the canonical warning sender is recognized when getURL uses a session ID');
   assert.equal(result.host, 'grabify.link');
   assert.equal(history.length, 1);
   assert(!JSON.stringify(history).includes('NAVSECRET'));

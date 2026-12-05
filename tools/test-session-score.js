@@ -6,7 +6,7 @@
    with the date, and to keep these notices intact. */
 'use strict';
 
-/* Check session security scoring against representative events, reset and retention behaviour.
+/* Check session security scoring against representative events, reset and retention behavior.
    Run: node tools/test-session-score.js */
 
 const assert = require('assert');
@@ -127,7 +127,7 @@ check('the panel says what the letter is about',
 /* Matched as literals: these assertions are about source that is itself full of
    regex, and escaping a regex inside a regex is how the last three of these got
    silently mangled into something that matched nothing. */
-check('alarm colour is chosen by the grade, not by any finding existing',
+check('alarm color is chosen by the grade, not by any finding existing',
   POPUP_JS.includes('const severeColor = /^[DF]$/.test(sc.grade)'),
   'painting every weak cookie danger-red made a C look like an emergency');
 check('the cookie row and the heading both use it',
@@ -223,7 +223,7 @@ async function tokenClearTabSwap() {
           const id = target.tabId;
           const sandbox = { location: { origin: pages[id].origin }, localStorage: store(id), sessionStorage: store(id) };
           vm.createContext(sandbox);
-          /* Chrome serialises the function into the page, so it is rebuilt there from its text. */
+          /* Chrome serializes the function into the page, so it is rebuilt there from its text. */
           sandbox.a = args;
           return [{ result: vm.runInContext('(' + func.toString() + ')(...a)', sandbox) }];
         } },

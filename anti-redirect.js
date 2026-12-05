@@ -447,7 +447,7 @@
       // If the box already has icon controls, do not reinterpret surrounding titles as buttons.
       // The text fallback is only for boxes with no controls.
       if (nodes.length) return out;
-      // Without declared controls, inspect short-labelled leaves so div/span buttons still count.
+      // Without declared controls, inspect short-labeled leaves so div/span buttons still count.
       const all = el.querySelectorAll('*');
       for (let i = 0; i < all.length && i < 400 && out.length < 8; i++) {
         const node = all[i];
@@ -548,7 +548,7 @@
     if (MEDIA_APP_HOST || DISCORD_APP_HOST) return false;
     const c = cfg();
     // Run this sweep before config is ready because some third-party frames never receive a handshake.
-    // It uses shipped defaults until config arrives, then honours updated switches and allowlist state.
+    // It uses shipped defaults until config arrives, then honors updated switches and allowlist state.
     return c.enabled !== false && c.blockPopupTricks !== false && !hostAllowedByUser();
   }
 
@@ -689,7 +689,7 @@
     }
   }
 
-  // Sample a grid of topmost painted elements so off-centre dialogs are covered without z-index guesses.
+  // Sample a grid of topmost painted elements so off-center dialogs are covered without z-index guesses.
   // Rate-limit elementFromPoint because it can force layout on mutation-heavy pages.
   let lastGridAt = 0;
   const GRID_MIN_MS = 500;
@@ -937,7 +937,7 @@
 
       // CAS (Apereo/Jasig) is the dominant university/enterprise SSO. Its /cas/
       // endpoints and service=/ticket= params are distinctive enough not to be a
-      // generic redirect bypass, so recognise them on any host.
+      // generic redirect bypass, so recognize them on any host.
       if (/(?:^|\/)cas\/(?:login|logout|oidc|oauth2(?:\.0)?|saml(?:validate)?|idp)(?:\/|$)/i.test(path)) return true;
       if ((has('service') || has('ticket') || has('gateway') || has('renew')) && /(?:^|\/)cas(?:\/|$)/i.test(path)) return true;
 
@@ -1244,7 +1244,7 @@
   // Is this viewport point inside a rendered media/player surface? Runs only on
   // pointer gestures (never keystrokes). Prefer the actual hit stack and only
   // fall back to native media/embed rectangles; class names such as "player"
-  // and "stream" are far too broad to authorize cancelling a real click.
+  // and "stream" are far too broad to authorize canceling a real click.
   function pointOnVideo(x, y) {
     try {
       if (typeof document.elementsFromPoint === 'function') {
@@ -1527,7 +1527,7 @@
     // Only when the click landed on a player AND targeted no URL of its own. A
     // thumbnail that is genuinely a link around an iframe sets intentWasExplicit,
     // so it never raises this -- which is the whole reason the worker can act on
-    // it without cancelling ordinary navigation.
+    // it without canceling ordinary navigation.
     if (frameTopRedirectEnabled()) {
       if (lastGestureTainted && !intentWasExplicit) signal('player-gesture');
       // The worker closes a blank window opened from a press on a confirmed ad layer
@@ -1576,7 +1576,7 @@
       ].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 240);
       // Structural login intent covers icon-only controls that carry no login
       // text: a control inside a form with a password field, or an OAuth
-      // "sign in with X" button recognisable from its OWN attributes (never the
+      // "sign in with X" button recognizable from its OWN attributes (never the
       // destination URL). Icon-only login buttons were the remaining same-tab
       // SSO false-positive after the federationUrlShape widening.
       const form = el && el.closest ? el.closest('form') : null;
@@ -1863,7 +1863,7 @@
     if (!popupPolicyApplies()) return false;
     if (blankPopupTarget(rawTarget)) {
       // Real OAuth/SSO SDKs reserve a blank WindowProxy synchronously from a
-      // recognisable auth/payment control. A generic click gets an inert handle
+      // recognizable auth/payment control. A generic click gets an inert handle
       // instead, so it cannot be navigated to an ad after this hook returns.
       return blankPopupAllowanceAvailable(true) ? false : 'non-auth staged blank popup';
     }
@@ -2623,7 +2623,7 @@
       intentWasExplicit = false;
       intendedHost = regHost(location.hostname);
       /* The same link pointing somewhere else at click time than at press time was swapped by the page.
-         This click is cancelled, so nothing else will open what the reader pressed. Opening it here, inside
+         This click is canceled, so nothing else will open what the reader pressed. Opening it here, inside
          their click, is the one place the browser still counts it as theirs: the download arrives with the
          referrer and Sec-Fetch-User of a click, in its own tab, and this page stays. Only if that is refused
          does the worker reopen it. */
@@ -3003,7 +3003,7 @@
     } catch (_) {}
   }
 
-  // Use the cancellable navigate event: script Location writes can bypass these hooks.
+  // Use the cancelable navigate event: script Location writes can bypass these hooks.
   // Refuse tab-unders only with recent popup/open-refusal evidence, excluding same-site, sign-in
   // and destinations named by the press.
   const TAB_UNDER_MS = 3000;
@@ -3282,8 +3282,8 @@
     /* Spotify's services and audio CDN, as the top-frame engine trusts them. An embedded player
        sends signed song links there that arrive in binary responses, so they never look "handed out". */
     'spotify.com', 'scdn.co', 'spotifycdn.com', 'spotify.map.fastly.net',
-    /* A DRM licence service, as the top-frame engine trusts it: embedded players send their playback
-       licence token there. */
+    /* A DRM license service, as the top-frame engine trusts it: embedded players send their playback
+       license token there. */
     'expressplay.com',
   ]);
   const credentialFrameValues = new Map();

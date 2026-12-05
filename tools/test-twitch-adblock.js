@@ -45,7 +45,7 @@ class EventTargetHarness {
     this.listeners = new Map();
   }
 
-  /* Honours { signal } as a browser does. Teardown releases every listener through one abort, so
+  /* Honors { signal } as a browser does. Teardown releases every listener through one abort, so
      a harness that ignored it would keep a released copy listening to settings and hide exactly
      the stale-state failures the replacement tests are there to catch. */
   addEventListener(type, callback, options) {
@@ -3556,7 +3556,7 @@ test('native ad pass-through keeps Twitch ad labels visible', () => {
   assert(sheet.includes(gate + '[data-a-target="video-ad-label"]') &&
     sheet.includes(gate + '.tw-ad-countdown'), 'a clean swap no longer hides known ad chrome');
   assert(sheet.includes(gate + '[aria-label="Advertisement"]:not(:has(video))'),
-    'the aria-labelled ad wrapper can hide the live video');
+    'the aria-labeled ad wrapper can hide the live video');
 });
 
 test('Turbo house overlay is hidden at startup without ungating generic ad chrome', () => {
@@ -3919,7 +3919,7 @@ test('steadier playback leaves other storage and the switched-off cases alone', 
     'the preference was answered with WardenOne off');
 });
 
-test('steadier playback honours a saved off setting at module startup', () => {
+test('steadier playback honors a saved off setting at module startup', () => {
   const { window } = storageHarness({ twitchSteadyPlayback: false });
   equal(window.localStorage.getItem('lowLatencyModeEnabled'), null,
     'startup answered Low Latency off before the saved setting was available');
@@ -3976,7 +3976,7 @@ test('steadier playback follows a live settings change and keeps a native-lookin
   equal(window.localStorage.getItem('lowLatencyModeEnabled'), 'false', 'precondition: answered off');
   window.__WO_CONFIG__ = Object.assign({}, window.__WO_CONFIG__, { twitchSteadyPlayback: false });
   harness.sendConfig(harness.window.__WO_CONFIG__);
-  equal(window.localStorage.getItem('lowLatencyModeEnabled'), null, 'a live switch-off was not honoured');
+  equal(window.localStorage.getItem('lowLatencyModeEnabled'), null, 'a live switch-off was not honored');
   const hook = window.Storage.prototype.getItem;
   assert(hook !== nativeGetItem, 'precondition: the hook is installed');
   equal(hook.name, 'getItem', 'hook name gives it away');

@@ -37,9 +37,9 @@
 
   function youtubePlayerCSS(text) {
     /* The player is black in every mode -- YouTube builds its chrome for a black
-       surface, and the first rule here forces one -- so the colour on the shell
+       surface, and the first rule here forces one -- so the color on the shell
        is white whatever the page theme is. Without it, anything inside that no
-       rule below claims inherits the PAGE's text colour, which in light mode is
+       rule below claims inherits the PAGE's text color, which in light mode is
        near-black on a black player. */
     return '#player,#player-container,#movie_player,.html5-video-player{background-color:#000000 !important;color:#ffffff !important;}'
       + '#movie_player .html5-video-container,#movie_player .html5-video-container *,#movie_player .video-stream,#movie_player video,#movie_player .ytp-cued-thumbnail-overlay,#movie_player .ytp-cued-thumbnail-overlay-image,#movie_player .ytp-iv-video-content{background-color:transparent !important;border-color:transparent !important;box-shadow:none !important;}'
@@ -275,7 +275,7 @@
       + 'ytd-comments #author-text,ytd-comments #author-text *,ytd-comments #header-author,ytd-comments #header-author *,ytd-comments #published-time-text,ytd-comments #published-time-text *,ytd-comments #vote-count-middle,ytd-comments #vote-count-middle *,ytd-comments #simplebox-placeholder,ytd-comments #placeholder-area,ytd-comments #placeholder-area *{color:' + p.muted + ' !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important;}'
       + 'ytd-comments yt-icon,ytd-comments yt-icon-shape,ytd-comments svg,ytd-comments path,ytd-comments button,ytd-comments yt-icon-button{background:transparent !important;color:' + p.text + ' !important;fill:currentColor !important;border-color:transparent !important;box-shadow:none !important;}'
       + 'ytd-watch-metadata #top-level-buttons-computed,ytd-watch-metadata ytd-menu-renderer,ytd-watch-metadata segmented-like-dislike-button-view-model,ytd-watch-metadata like-button-view-model,ytd-watch-metadata dislike-button-view-model,ytd-watch-metadata ytd-segmented-like-dislike-button-renderer{background:transparent !important;color:' + p.text + ' !important;border-color:transparent !important;}'
-      /* The pill colour goes on the button alone. On its square wrappers it drew a grey box behind the pill. */
+      /* The pill color goes on the button alone. On its square wrappers it drew a gray box behind the pill. */
       + 'ytd-watch-metadata #top-level-buttons-computed button,ytd-watch-metadata #top-level-buttons-computed .yt-spec-button-shape-next,ytd-watch-metadata segmented-like-dislike-button-view-model button,ytd-watch-metadata like-button-view-model button,ytd-watch-metadata dislike-button-view-model button{background:' + (p.scheme === 'light' ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.1)') + ' !important;color:' + p.text + ' !important;-webkit-text-fill-color:currentColor !important;border-color:transparent !important;box-shadow:none !important;}'
       + 'ytd-watch-metadata #top-level-buttons-computed yt-button-shape,ytd-watch-metadata #top-level-buttons-computed button-view-model,ytd-watch-metadata #top-level-buttons-computed .yt-spec-button-shape-next__button-text-content{background:transparent !important;color:' + p.text + ' !important;-webkit-text-fill-color:currentColor !important;border-color:transparent !important;box-shadow:none !important;}'
       + 'ytd-watch-metadata #top-level-buttons-computed yt-icon,ytd-watch-metadata #top-level-buttons-computed yt-icon-shape,ytd-watch-metadata #top-level-buttons-computed .yt-icon-shape,ytd-watch-metadata #top-level-buttons-computed yt-animated-icon,ytd-watch-metadata #top-level-buttons-computed svg,ytd-watch-metadata #top-level-buttons-computed path,ytd-watch-metadata segmented-like-dislike-button-view-model yt-icon,ytd-watch-metadata segmented-like-dislike-button-view-model yt-icon-shape,ytd-watch-metadata segmented-like-dislike-button-view-model svg,ytd-watch-metadata segmented-like-dislike-button-view-model path,ytd-watch-metadata like-button-view-model yt-icon,ytd-watch-metadata like-button-view-model yt-icon-shape,ytd-watch-metadata like-button-view-model svg,ytd-watch-metadata like-button-view-model path,ytd-watch-metadata dislike-button-view-model yt-icon,ytd-watch-metadata dislike-button-view-model yt-icon-shape,ytd-watch-metadata dislike-button-view-model svg,ytd-watch-metadata dislike-button-view-model path{background:transparent !important;color:' + p.text + ' !important;fill:currentColor !important;}'
@@ -392,7 +392,7 @@
   }
 
   /* YouTube Music uses ytmusic-* components and variables, so it needs a separate theme.
-     Light mode combines native light colours, these variables and the core’s text/icon remap.
+     Light mode combines native light colors, these variables and the core’s text/icon remap.
      Do not paint #content: Music uses it as an artwork overlay. */
   function youtubeMusicCSS(remap) {
     if (!isYouTubeMusicHost()) return '';
@@ -467,7 +467,7 @@
     const chatShell = '[data-a-target="stream-chat"],[data-a-target="stream-chat-header"],[data-test-selector="chat-room-component-layout"],.stream-chat,.chat-room,.chat-shell,.chat-list,.chat-list--default';
     const chatList = '[data-a-target="chat-scroller"],[data-test-selector="chat-scrollable-area__message-container"],.chat-scrollable-area__message-container,.chat-list__lines,[role="log"]';
     const chatMessage = '[data-a-target="chat-line-message"],[data-test-selector="chat-line-message"],.chat-line__message,.chat-line__message-container,.chat-line__message-body,.chat-line__message--emote-button';
-    // Exclude usernames from forced text colours: Twitch’s inline hues identify participants.
+    // Exclude usernames from forced text colors: Twitch’s inline hues identify participants.
     // contrastGuard can lift dark names without replacing their hue.
     const chatName = TWITCH_CHAT_NAME;
     const chatText = chatMessage + ',' + chatMessage + ' span' + TWITCH_NOT_CHAT_NAME + ',' + chatMessage + ' a,' + chatMessage + ' button,[data-a-target="chat-message-text"],[data-a-target="chat-message-text"] *,.text-fragment';
@@ -487,7 +487,7 @@
       + chatList + '{background:' + bg + ' !important;background-color:' + bg + ' !important;color:' + text + ' !important;border-color:' + border + ' !important;}'
       + chatMessage + '{background:transparent !important;background-color:transparent !important;color:' + text + ' !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important;box-shadow:none !important;}'
       + chatText + '{color:' + text + ' !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important;}'
-      // Names keep their own colour, so this only makes sure nothing else stops that colour
+      // Names keep their own color, so this only makes sure nothing else stops that color
       // painting: currentColor resolves to whatever the site set inline, and the shadow goes.
       + chatName + '{-webkit-text-fill-color:currentColor !important;text-shadow:none !important;}'
       + chatMeta + '{color:' + muted + ' !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important;}'
@@ -502,7 +502,7 @@
       + media + '{filter:none !important;backdrop-filter:none !important;}';
   }
 
-  /* The colour tokens that differ between Twitch's own dark and light themes, as name:dark|light.
+  /* The color tokens that differ between Twitch's own dark and light themes, as name:dark|light.
      Each value names an entry in Twitch's own palette. Read from its :root block in each theme. */
   const TWITCH_THEME_TOKENS = 'background-body:hinted-grey-1|hinted-grey-15;background-base:hinted-grey-2|white;background-alt:hinted-grey-4|hinted-grey-14;background-float:hinted-grey-5|white;background-placeholder:opac-gd-1|opac-gl-1;border-base:opac-gd-2|opac-gl-2;border-region:hinted-grey-6|hinted-grey-12;text-base:hinted-grey-14|hinted-grey-1;text-alt-2:hinted-grey-11|hinted-grey-6;text-link:twitch-purple-11|twitch-purple-7;text-link-hover:twitch-purple-10|twitch-purple-8;text-link-active:twitch-purple-11|twitch-purple-7;text-link-focus:twitch-purple-10|twitch-purple-8;text-link-visited:twitch-purple-11|twitch-purple-7;text-error:red-11|red-7;text-warn:orange-11|orange-7;text-success:green-11|green-7;text-info:blue-11|blue-7;text-brand:twitch-purple-11|twitch-purple-7;text-accessible-red:red-11|red-7;text-accessible-green:green-11|green-7;text-accessible-blue:blue-11|blue-7;background-button-secondary-default:opac-gd-1|opac-gl-1;background-button-secondary-hover:opac-gd-2|opac-gl-2;background-button-secondary-active:opac-gd-3|opac-gl-3;background-button-disabled:opac-gd-3|opac-gl-3;text-button-disabled:hinted-grey-14|hinted-grey-1;background-button-overlay-active:=transparent|opac-w-2;background-interactable-alpha-hover:opac-w-4|opac-b-1;background-interactable-alpha-active:opac-w-5|opac-b-2;background-interactable-alpha-selected:opac-w-3|opac-b-1;text-button-secondary-hover:hinted-grey-6|hinted-grey-9;text-button-secondary-focus:hinted-grey-6|hinted-grey-9;text-button-secondary-active:hinted-grey-6|hinted-grey-9;text-button-text-focus:opac-w-1|opac-p-1;text-button-text-active:opac-p-2|transparent;border-button-disabled:opac-w-1|opac-b-1;border-interactable-selected:twitch-purple-10|twitch-purple-9;text-button-overlay-secondary:white|text-overlay;background-modal:twitch-purple-3|white;text-interactable-overlay-selected:black|text-base;border-input-error-overlay:border-error|red-10;border-error:red-10|red-8;border-error-hover:red-11|red-6;border-warn:orange-12|orange-8;border-warn-hover:orange-13|orange-6;border-success:green-12|green-8;border-success-hover:green-13|green-6;border-info:blue-10|blue-8;border-brand:twitch-purple-10|twitch-purple-8;border-brand-decorative:twitch-purple-10|twitch-purple-9;fill-error:red-10|red-9;fill-warn:orange-12|orange-9;fill-success:green-13|green-9;fill-info:blue-10|blue-9;fill-brand:twitch-purple-10|twitch-purple-9;background-interactable-hover:opac-gd-2|opac-gl-2;background-interactable-active:opac-gd-3|opac-gl-3;background-input-disabled:opac-gd-1|opac-gl-1;background-input-checkbox-checked-hover:twitch-purple-11|twitch-purple-7;background-input-checkbox-checked-active:twitch-purple-12|twitch-purple-6;background-keyboard-prompt:opac-gd-1|opac-gl-1;background-keyboard-prompt-tooltip:opac-gl-1|opac-gd-1;background-segmented-bar:opac-gd-3|opac-gl-3;background-segmented-button-option-selected:white|black;background-selectable:opac-gd-1|opac-gl-1;background-selectable-hover:opac-gd-2|opac-gl-2;background-table-selected:twitch-purple-5|twitch-purple-14;background-tag-default:opac-gd-1|opac-gl-1;background-tag-hover:opac-gd-2|opac-gl-2;background-tag-active:opac-gd-3|opac-gl-3;background-toggle-handle:white|opac-gd-5;background-toggle-handle-hover:background-toggle-handle|black;background-toggle-handle-checked:twitch-purple-10|twitch-purple-8;background-toggle-checked:black|white;background-tooltip:white|hinted-grey-3;background-ftue-tooltip:hinted-grey-6|white;background-progress:opac-gd-3|opac-gl-3;background-progress-countdown-status:twitch-purple-9|twitch-purple-8;background-placeholder-walk:hinted-grey-7|hinted-grey-9;background-range:opac-gd-3|opac-gl-3;background-range-fill-disabled:hinted-grey-8|hinted-grey-9;background-social-column:hinted-grey-2|hinted-grey-15;background-top-nav:twitch-purple-6|twitch-purple-7;background-chat:twitch-purple-1|hinted-grey-15;background-chat-alt:twitch-purple-3|hinted-grey-14;background-chat-header:twitch-purple-2|hinted-grey-15;background-chat-line-mentioning:hinted-grey-5|hinted-grey-12;background-chat-line-mentioned:hinted-grey-15|hinted-grey-1;background-modal-mask:opac-gd-5|opac-gl-5;background-graph:twitch-purple-2|twitch-purple-15;background-graph-fill:twitch-purple-8|twitch-purple-9;background-scrollbar:=#fff6|=#0006;background-hover:opac-w-3|opac-b-1;background-bottom-sheet-grabber:opac-w-7|opac-b-7;background-date-picker-day-selected:twitch-purple-11|twitch-purple-8;background-date-picker-range:twitch-purple-12|twitch-purple-7;text-tab-active:twitch-purple-11|twitch-purple-8;text-badge-alt:black|white;text-badge-alt-2:black|white;text-input-placeholder:opac-w-10|opac-b-10;text-keyboard-prompt-tooltip:hinted-grey-7|hinted-grey-9;text-label:hinted-grey-15|hinted-grey-2;text-label-optional:hinted-grey-8|hinted-grey-7;text-hint:hinted-grey-8|hinted-grey-7;text-segmented-button-selected:black|white;text-tooltip:hinted-grey-1|hinted-grey-14;text-chat-line-mentioning:white|hinted-grey-2;text-chat-line-mentioned:hinted-grey-2|white;text-channel-status-text-indicator-offline:black|white;text-date-picker-day-selected:black|white;border-tab-hover:twitch-purple-11|twitch-purple-9;border-tab-focus:twitch-purple-11|twitch-purple-9;border-image-selector-mask:twitch-purple-7|twitch-purple-13;border-input:opac-gl-5|opac-gd-4;border-input-hover:opac-gl-4|opac-gd-4;border-input-checkbox:opac-gl-5|opac-gd-5;border-input-checkbox-hover:white|black;border-keyboard-prompt:opac-gd-3|opac-gl-3;border-keyboard-prompt-tooltip:opac-gl-3|opac-gd-3;border-range-handle-focus:white|black;border-toggle:opac-gl-5|opac-gd-5;border-toggle-hover:white|black;border-toggle-checked-hover:twitch-purple-11|twitch-purple-7;border-segmented-button:opac-gl-4|opac-gd-4;border-selectable:opac-gd-1|opac-gl-1;border-selectable-hover:opac-gd-2|opac-gl-2;border-selectable-hover-outer:opac-gl-4|opac-gd-4;border-selectable-hover-selected:white|black;border-selectable-selected-outer:white|black;border-selectable-selected-inner:black|white;border-spinner:opac-gd-2|opac-gl-2;border-quote:hinted-grey-9|hinted-grey-7;data-series-a-base:twitch-purple-12|twitch-purple-9;data-series-a-alt:twitch-purple-11|twitch-purple-8;data-series-a-alt-2:twitch-purple-10|twitch-purple-7;data-series-a-alt-3:twitch-purple-9|twitch-purple-6;data-series-a-alt-4:twitch-purple-8|twitch-purple-5;data-series-b-base:magenta-12|magenta-9;data-series-b-alt:magenta-11|magenta-8;data-series-b-alt-2:magenta-10|magenta-7;data-series-b-alt-3:magenta-9|magenta-6;data-series-b-alt-4:magenta-8|magenta-5;data-series-c-base:blue-12|blue-9;data-series-c-alt:blue-11|blue-8;data-series-c-alt-2:blue-10|blue-7;data-series-c-alt-3:blue-9|blue-6;data-series-c-alt-4:blue-8|blue-5;data-series-d-base:cyan-12|cyan-9;data-series-d-alt:cyan-11|cyan-8;data-series-d-alt-2:cyan-10|cyan-7;data-series-d-alt-3:cyan-9|cyan-6;data-series-d-alt-4:cyan-8|cyan-5;data-series-e-base:orange-12|orange-10;data-series-e-alt:orange-11|orange-9;data-series-e-alt-2:orange-10|orange-8;data-series-e-alt-3:orange-9|orange-7;data-series-e-alt-4:orange-8|orange-6;data-indicator-positive:cyan-11|cyan-7;data-indicator-negative:red-11|red-7;fill-offline:hinted-grey-9|hinted-grey-7;fill-checkbox-icon:black|white;fill-range-notch:hinted-grey-7|hinted-grey-9;fill-channel-status-text-indicator-offline:white|black;fill-new-item-indicator:magenta-11|magenta-9;fill-icon-amazon-a:white|black;fill-icon-apple:white|black';
   function twitchThemeTokensCSS(light) {
@@ -713,9 +713,9 @@
       + '#search button,#search [role="button"],#search [aria-label*="More" i],#search [aria-label*="Tools" i],#rhs button,#rhs [role="button"]{background:' + chip + ' !important;background-color:' + chip + ' !important;color:' + text + ' !important;-webkit-text-fill-color:currentColor !important;border-color:' + border + ' !important;box-shadow:none !important;}'
       + '#search svg,#search path,#rhs svg,#rhs path,#gb svg,#gb path{color:' + text + ' !important;fill:currentColor !important;stroke:currentColor !important;}'
       + '#search a h3,#rso a h3,#rhs a h3,#search h3 a,#rso h3 a,#search a .LC20lb,#rso a .LC20lb,.LC20lb,.DKV0Md,.yuRUbf a h3{color:' + link + ' !important;-webkit-text-fill-color:currentColor !important;}'
-      // Same as the dark sheet: the rule above colours the title, and Chrome
-      // will not honour it on a visited link's h3. Light mode got away with it
-      // because the colour Chrome substitutes there is a purple close enough to
+      // Same as the dark sheet: the rule above colors the title, and Chrome
+      // will not honor it on a visited link's h3. Light mode got away with it
+      // because the color Chrome substitutes there is a purple close enough to
       // the intended one to pass for it. Being right by luck is still a thing
       // that stops being true, and it is one line to not depend on it.
       + '#search a:visited h3,#rso a:visited h3,#rhs a:visited h3,#search a:visited .LC20lb,#rso a:visited .LC20lb,.yuRUbf a:visited h3{color:' + visited + ' !important;-webkit-text-fill-color:currentColor !important;}'
@@ -740,8 +740,8 @@
   function googleSearchBoxCSS(remap) {
     const dark = remap !== 'light';
     const gp = googlePaletteFor(remap);
-    // Dark/Ultra use EyeShield's paletteFor(mode) colours directly here. Keep the
-    // dropdown flat on that palette instead of reintroducing Google's native grey
+    // Dark/Ultra use EyeShield's paletteFor(mode) colors directly here. Keep the
+    // dropdown flat on that palette instead of reintroducing Google's native gray
     // rich-panel boxes, which were visibly lighter in Dark and darker in Ultra.
     const panel = gp.bg;
     const card = panel;
@@ -811,8 +811,8 @@
       + rowSel + ':hover,' + rowSel + '[aria-selected="true"]{background:' + hover + ' !important;background-color:' + hover + ' !important;color:' + text + ' !important;}'
       + suggestionText + '{background-color:transparent !important;color:' + text + ' !important;-webkit-text-fill-color:currentColor !important;border-color:transparent !important;box-shadow:none !important;text-shadow:none !important;}'
       // Reclaim PAA/PASF pills + any aria/role control inside the dropdown from
-      // googleLightCSS's "body [aria-*]/[role=button]{background:chip}" grey rule
-      // (.UUbT9 X out-specifies body [aria-*], so this wins -> no grey pills).
+      // googleLightCSS's "body [aria-*]/[role=button]{background:chip}" gray rule
+      // (.UUbT9 X out-specifies body [aria-*], so this wins -> no gray pills).
       + '.UUbT9 button,.UUbT9 [role="button"],.UUbT9 [aria-expanded],.UUbT9 [aria-controls],.UUbT9 [role="link"]{background-color:transparent !important;color:' + text + ' !important;-webkit-text-fill-color:currentColor !important;border-color:' + border + ' !important;}'
       + googleSuggestStrongControls + '{background-color:transparent !important;color:' + text + ' !important;-webkit-text-fill-color:currentColor !important;border-color:transparent !important;box-shadow:none !important;text-shadow:none !important;}'
       + '.UUbT9 :where(a[href*="/search"],[role="link"]):not(:where([role="navigation"],nav,table,#navcnt,#nav,#pnnext) *){background-color:transparent !important;color:' + text + ' !important;-webkit-text-fill-color:currentColor !important;border:1px solid transparent !important;border-radius:8px !important;box-shadow:none !important;}'
@@ -862,25 +862,25 @@
       // light-served Google pages.
       + '#search .Ww4FFb,#search .wHYlTd,#search .tF2Cxc,#search .ULSxyf,#search .Wt5Tfe,#search .related-question-pair,#search .dnXCYb,#search .EyBRub,#search .LGOjhe,#search .X5LH0c,#search .g,#rso .Ww4FFb,#rso .ULSxyf,#rso .tF2Cxc{background:' + bg + ' !important;background-color:' + bg + ' !important;border-color:transparent !important;box-shadow:none !important;}'
       // Use higher specificity than #search a * and #search h3 to keep result titles blue
-      // and the separate site-name anchor in the text colour.
+      // and the separate site-name anchor in the text color.
       + '#search a h3,#rso a h3,#rhs a h3,#search h3 a,#rso h3 a,#search a .LC20lb,#rso a .LC20lb{color:' + link + ' !important;-webkit-text-fill-color:currentColor !important;}'
-      // Chrome’s visited-link colour restrictions require an explicit h3 rule with :visited on its anchor.
-      // The generic a:visited * rule does not colour result titles reliably.
+      // Chrome’s visited-link color restrictions require an explicit h3 rule with :visited on its anchor.
+      // The generic a:visited * rule does not color result titles reliably.
       + '#search a:visited h3,#rso a:visited h3,#rhs a:visited h3,#search h3 a:visited,#rso h3 a:visited,#search a:visited .LC20lb,#rso a:visited .LC20lb{color:' + visited + ' !important;-webkit-text-fill-color:currentColor !important;}'
       + '#search cite,#rso cite,#search .VuuXrf,#rso .VuuXrf,#search .UdQCqe,#rso .UdQCqe,#search .byrV5b,#rso .byrV5b,#search .tjvcx,#rso .tjvcx{color:' + muted + ' !important;-webkit-text-fill-color:currentColor !important;}'
       // AI Mode's composer paints no surface of its own: Google separates it from the page with a hairline
-      // against its own near-black. On the EyeShield page colour that edge disappears and the box stops
+      // against its own near-black. On the EyeShield page color that edge disappears and the box stops
       // reading as a field, so it carries its own surface and border here, as the search box above does.
       /* The "Ask anything" box, on AI Mode and on the AI Overview in ordinary results. Nothing carries its
          surface: a ::before paints the rounded field, and a sibling fades the conversation out behind it with
-         a gradient ending on GOOGLE's page colour. Both assume that colour, so on a darker page they show as
+         a gradient ending on GOOGLE's page color. Both assume that color, so on a darker page they show as
          pale rectangles with square edges. The AI Mode plate attribute is absent in results, so these go by
          the element classes, like the result rules above. */
-      /* Google keeps its own page colour in these three custom properties and paints its AI backdrops with
+      /* Google keeps its own page color in these three custom properties and paints its AI backdrops with
          them, so on a darker page each one shows as a pale block. Re-pointing the properties fixes every
          element that uses them, including ones not enumerated here. */
       + ':root,html,body{--cIehld:' + bg + ' !important;--PBxOKe:' + bg + ' !important;--xhUGwc:' + bg + ' !important;}'
-      /* A gradient bakes its colour in and ignores the properties above, so each fade needs its own stops:
+      /* A gradient bakes its color in and ignores the properties above, so each fade needs its own stops:
          .Zze5V sits behind the "Ask anything" box, .RDmXvc fades out a collapsed AI Overview. */
       + 'div.Zze5V{background-image:linear-gradient(rgba(0,0,0,0),' + bg + ' 30px,' + bg + ') !important;}'
       + 'div.RDmXvc{background-image:linear-gradient(rgba(0,0,0,0) 0px,' + bg + ' 80px) !important;}'
@@ -899,7 +899,7 @@
       + 'html[data-color-mode="light"]{color-scheme:light !important;}html[data-color-mode="dark"]{color-scheme:dark !important;}';
     if (mode !== 'ultra') return page;
     /* Ultra is more than a black page. A reader already on GitHub dark saw no difference but the
-       canvas, because every button, input, panel and card stayed GitHub's grey (#212830, #151b23).
+       canvas, because every button, input, panel and card stayed GitHub's gray (#212830, #151b23).
        Those go onto the same near-black ladder Ultra uses everywhere -- canvas, a lifted surface,
        a raised overlay, then controls -- while borders stay GitHub's, so the structure holds. */
     const tokens = {
@@ -1007,8 +1007,8 @@
     const value = { bgOnText: p.bg };
     let vars = 'color-scheme:' + p.scheme + ' !important;';
     for (const role of Object.keys(DDG_ROLES)) {
-      const colour = value[role] || p[role];
-      for (const name of DDG_ROLES[role]) vars += '--theme-col-' + name + ':' + colour + ' !important;';
+      const color = value[role] || p[role];
+      for (const name of DDG_ROLES[role]) vars += '--theme-col-' + name + ':' + color + ' !important;';
     }
     for (const name of Object.keys(DDG_WASHES)) vars += '--theme-col-' + name + ':rgba(' + ink + ',' + DDG_WASHES[name] + ') !important;';
     for (const role of Object.keys(DDG_DS_ROLES)) {
@@ -1028,7 +1028,7 @@
       + '--calendar-header-border:' + p.border + ' !important;--hotel-offers-border:' + p.border + ' !important;'
       + '--theme-col-bg-dialog-overlay:rgba(0,0,0,' + (mode === 'light' ? '0.35' : '0.6') + ') !important;'
       + '--theme-shadow-card:0 1px 3px rgba(0,0,0,' + (mode === 'light' ? '0.12' : '0.5') + ') !important;';
-    /* Its dark theme also paints a few pieces with fixed colours. Backgrounds are pinned; text uses
+    /* Its dark theme also paints a few pieces with fixed colors. Backgrounds are pinned; text uses
        a stronger selector but no !important, so its class-level rules (result titles) still win. */
     const wash = 'rgba(' + ink + ',0.12)';
     return ':root,html,body{' + vars + '}'
@@ -1049,9 +1049,9 @@
       + ddgEach(['.ia-module--definitions .module--definitions__group ol li a.module--definitions__reference'], p.link);
   }
   /* Each selector keeps its own weight plus two elements: grouping them in :is() would lend every
-     one the heaviest, and a plain link would then outrank DuckDuckGo's own result title colour. */
-  function ddgEach(selectors, colour) {
-    return selectors.map((s) => 'html body ' + s).join(',') + '{color:' + colour + ';}';
+     one the heaviest, and a plain link would then outrank DuckDuckGo's own result title color. */
+  function ddgEach(selectors, color) {
+    return selectors.map((s) => 'html body ' + s).join(',') + '{color:' + color + ';}';
   }
 
   function hackerNewsCSS(mode) {

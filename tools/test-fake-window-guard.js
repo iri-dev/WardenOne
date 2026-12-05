@@ -151,7 +151,7 @@ function check(name, condition, extra) {
     kids: [titleStrip('✕ − □   login.microsoftonline.com')],
     password: true,
   });
-  check('minimise and maximise glyphs count as window controls', r.logs.length === 1, r.logs);
+  check('minimize and maximize glyphs count as window controls', r.logs.length === 1, r.logs);
 }
 
 {

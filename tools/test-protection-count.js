@@ -94,7 +94,7 @@ check('no duplicates in the shield list', new Set(SHIELDS).size === SHIELDS.leng
   const hasToggle = WATCH_ONLY.filter((k) => POPUP_HTML.includes('data-key="' + k + '"'));
   check('and none of them has a toggle', hasToggle.length === 0, hasToggle.join(', '));
 }
-/* The alias that started this. If someone gives it its own behaviour later, it stops being an
+/* The alias that started this. If someone gives it its own behavior later, it stops being an
    alias and this check is the reminder to count it again. */
 check('antiFingerprint is still only an alias of antiFingerprintNoise',
   /antiFingerprintNoise:gate\(cfg\.antiFingerprintNoise\|\|cfg\.antiFingerprint\)/.test(CONTENT));

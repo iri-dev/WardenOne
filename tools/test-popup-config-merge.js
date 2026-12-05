@@ -13,7 +13,7 @@
 // defaults-restored config), then flip any switch and the repair was gone.
 //
 // These tests drive the real popup.js functions against a fake chrome.storage so the
-// merge behaviour is asserted, not just the presence of a read-modify-write.
+// merge behavior is asserted, not just the presence of a read-modify-write.
 
 const assert = require('assert');
 const fs = require('fs');

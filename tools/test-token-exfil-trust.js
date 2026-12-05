@@ -242,16 +242,16 @@ assert.strictEqual(
   'including the artwork CDN those apps render from',
 );
 /* Vimeo showed "Rights issue" and never played when Edge fell back to PlayReady: the guard
-   refused the playback licence token on its way to ExpressPlay's licence server. */
+   refused the playback license token on its way to ExpressPlay's license server. */
 assert.strictEqual(
   isTrustedDestination('vimeo.com', 'pr.service.expressplay.com'),
   true,
-  'a player may send its licence token to the DRM licence service',
+  'a player may send its license token to the DRM license service',
 );
 assert.strictEqual(
   isTrustedDestination('vimeo.com', 'expressplay.com.evil.example'),
   false,
-  'a lookalike of the licence service gains no trust',
+  'a lookalike of the license service gains no trust',
 );
 /* The trust is one-directional and does not spread. */
 assert.strictEqual(

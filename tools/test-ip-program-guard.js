@@ -394,7 +394,7 @@ const eq = (a, b, message) => { assert.equal(a, b, message); checks++; };
   eq(external.els.foot.textContent, '', 'external hits keep the page\'s own footnote');
   const pageCopy = fs.readFileSync(path.join(ROOT, 'safe-browsing-block.html'), 'utf8')
     + fs.readFileSync(path.join(ROOT, 'safe-browsing-block.js'), 'utf8').replace(/^\/\*[\s\S]*?\*\//, '');
-  ok(!/&mdash;|—/.test(pageCopy), 'no em dashes in the page copy (the licence header keeps its own)');
+  ok(!/&mdash;|—/.test(pageCopy), 'no em dashes in the page copy (the license header keeps its own)');
 
   console.log('[ok] bare IP program guard: ' + checks + ' checks');
 })().catch((error) => { console.error(error); process.exit(1); });

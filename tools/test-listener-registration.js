@@ -97,7 +97,7 @@ if (start >= 0 && end > start) {
     check('when the first registration throws, the other six still register',
       b.registered.length === 6 && b.registered.map((r) => r.name).join(',') === 'webNavigation.onCompleted,webNavigation.onCreatedNavigationTarget,tabs.onCreated,windows.onCreated,tabs.onRemoved,webNavigation.onCommitted',
       b.registered.map((r) => r.name).join(', '));
-    check('and the failure is recorded by the name a reader would recognise', b.api.LISTENERS_NOT_REGISTERED.join(',') === 'redirect-hop recording', b.api.LISTENERS_NOT_REGISTERED.join(','));
+    check('and the failure is recorded by the name a reader would recognize', b.api.LISTENERS_NOT_REGISTERED.join(',') === 'redirect-hop recording', b.api.LISTENERS_NOT_REGISTERED.join(','));
     /* And the guard the card was most worried about still works through its listener. */
     const commit = b.registered.find((r) => r.name === 'webNavigation.onCommitted');
     let guardCalled = false;

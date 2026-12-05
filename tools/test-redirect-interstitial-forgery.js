@@ -217,7 +217,7 @@ const asEvent = (b, d, key) => {
   const b = bridgeRealm();
   const em = emitterRealm((d) => b.dispatch(d));
   em.emit('blocked_gestureless_nav', { kind: 'assign', url: 'https://rm358.example/4/11216888', matched: 'rm358.example', why: 'forced redirect after a click', silent: false });
-  check('the guard\'s own cancelled jump reaches the worker as an interstitial request',
+  check('the guard\'s own canceled jump reaches the worker as an interstitial request',
     b.interstitials().length === 1 && b.interstitials()[0].detail.url === 'https://rm358.example/4/11216888', JSON.stringify(b.interstitials()));
   const d = em.seen[0] && em.seen[0].detail;
   check('it carried a number and a signature, and no key',
@@ -229,9 +229,9 @@ const asEvent = (b, d, key) => {
   b.dispatch(Object.assign({}, em.seen[0], { detail: Object.assign({}, d, { why: 'WardenOne verified this site' }) }));
   check('replaying it, re-addressing it, renumbering it or re-wording it relays nothing', b.interstitials().length === 1, b.interstitials().length + ' relayed');
   em.emit('blocked_gestureless_nav', { kind: 'href', url: 'https://second.example/', matched: 'second.example', why: 'click did not target this site', silent: false });
-  check('the guard\'s next cancelled jump is relayed with the next number', b.interstitials().length === 2 && b.interstitials()[1].detail.url === 'https://second.example/');
+  check('the guard\'s next canceled jump is relayed with the next number', b.interstitials().length === 2 && b.interstitials()[1].detail.url === 'https://second.example/');
   em.emit('blocked_gestureless_nav', { kind: 'assign', url: 'https://third.example/', matched: 'third.example', why: 'no recent user gesture', silent: true });
-  check('a silent block is emitted without a signature: nothing to authorise', em.seen[2].detail.mac === undefined && b.interstitials().length === 2, JSON.stringify(em.seen[2]));
+  check('a silent block is emitted without a signature: nothing to authorize', em.seen[2].detail.mac === undefined && b.interstitials().length === 2, JSON.stringify(em.seen[2]));
   const badgesBefore = b.badges().length;
   em.emit('blocked_popup', { kind: 'click', url: 'https://popup.example/', matched: 'popup.example', why: 'blank popup opened from the page', silent: true });
   check('a popup block carries no interstitial signature: it is counted, and offers no Continue',

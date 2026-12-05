@@ -137,7 +137,7 @@ const QUIET_PAGE = 'https://app.example.com/page?ref=sidebar-widget-a';
   check('a benign 8 KiB fragment assigned repeatedly costs a memo hit (median < 150 us)', benignRepeated.medianUs < 150, benignRepeated);
   check('benign 8 KiB fragments that all differ cost the containment pass, not a tag walk (median < 250 us)', benignDistinct.medianUs < 250, benignDistinct);
   check('a benign 64 KiB fragment costs well under the old tag walk (median < 1200 us)', bigDistinct.medianUs < 1200, bigDistinct);
-  check('a matching fragment assigned repeatedly is analysed once (median < 150 us)', badRepeated.medianUs < 150, badRepeated);
+  check('a matching fragment assigned repeatedly is analyzed once (median < 150 us)', badRepeated.medianUs < 150, badRepeated);
   check('a matching 8 KiB fragment parses its fragments once per call (median < 1000 us)', badDistinct.medianUs < 1000, badDistinct);
   check('the shortcuts change no detection: repeated and distinct runs find the same', badRepeated.detections === 1 && badDistinct.detections === 1 && benignRepeated.detections === 0 && benignDistinct.detections === 0 && bigDistinct.detections === 0);
 }

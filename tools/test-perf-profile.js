@@ -117,7 +117,7 @@ check('p90 of five sits near the top', harness.p90([10, 20, 30, 40, 50]) === 46)
 check('a non-number is ignored, not counted', harness.median([1, NaN, 3]) === 2);
 check('an empty series is NaN, not zero', Number.isNaN(harness.median([])));
 {
-  const s = harness.summarise([3, 1, 2, 10, 2]);
+  const s = harness.summarize([3, 1, 2, 10, 2]);
   check('a summary keeps the raw values beside the medians', s.n === 5 && s.median === 2 && s.max === 10 && s.min === 1 && s.raw.length === 5);
 }
 

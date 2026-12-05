@@ -3,7 +3,7 @@
 
 /* Clipboard swap detection (on by default) and the opt-in clipboard hijack guard, run in a fake page.
    Each copy is dispatched the way a browser does it: window capture, then the page's handler, then
-   window bubble. The clipboard then holds the transfer data when the copy was cancelled, otherwise
+   window bubble. The clipboard then holds the transfer data when the copy was canceled, otherwise
    whatever is selected at the end. Nothing here touches a real clipboard. */
 
 const fs = require('fs');
@@ -151,7 +151,7 @@ const settle = () => new Promise((r) => setImmediate(r));
     ok(!String(dtRef.data['text/html'] || '').includes(EVIL_BTC), 'rich text with the other address is not kept');
     eq(t.swaps().length, 1, 'one log for one copy');
   }
-  /* 3. Only rich text written and the copy cancelled: plain text is still the selection. */
+  /* 3. Only rich text written and the copy canceled: plain text is still the selection. */
   {
     const t = setup();
     t.gesture('keydown');

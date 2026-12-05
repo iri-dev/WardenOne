@@ -110,7 +110,7 @@ function check(label, ok) {
   check('the change list is in the storage inventory with its limits',
     /owner: 'Settings change list'[^\n]*maxAgeDays: 30, maxItems: 40[^\n]*siteErase: 'keep'/.test(policy)
       && policy.includes("'wardenone_settings_recent'"));
-  check('favourites are in the storage inventory', policy.includes("'wardenone_settings_favorites'"));
+  check('favorites are in the storage inventory', policy.includes("'wardenone_settings_favorites'"));
 
   console.log('settings change log: ' + checks + ' checks passed');
 })().catch((error) => { console.error('FAIL - ' + (error && error.message || error)); process.exit(1); });

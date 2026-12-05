@@ -85,7 +85,7 @@ assert(/const ROTATE_OVERLAP_MS =/.test(rewind), 'rotation should overlap record
 assert(rotationBlock.indexOf('startRecordingSession') >= 0 && rotationBlock.indexOf('startRecordingSession') < rotationBlock.indexOf('stopRecorder'),
   'rotation must start the successor before stopping the old recorder');
 assert(/function pruneRecordings/.test(rewind) && /recordings\.shift\(\)/.test(rewind), 'eviction should drop whole aged-out recordings, never partial chunks');
-assert(/totalBytes > bufferBytes/.test(rewind) && /bufferSeconds \* 1000/.test(rewind), 'eviction should honour both the byte and time budgets');
+assert(/totalBytes > bufferBytes/.test(rewind) && /bufferSeconds \* 1000/.test(rewind), 'eviction should honor both the byte and time budgets');
 assert(/recordings\.length > maxRecordings/.test(rewind), 'recordings retained should scale with the configured buffer length');
 assert(!/function pruneSegments/.test(rewind), 'the old per-clip pruning must be gone');
 
@@ -102,7 +102,7 @@ assert(/function refreshFollow/.test(rewind) && /function recordingToContinue/.t
 assert(/showAsFront\(video, nextInfo, sessionToken, front\)/.test(rewind), 'a follow-live refresh should align the incoming surface to the outgoing position');
 assert(/function recoverReplay/.test(rewind) && /REPLAY_STALL_TIMEOUT_MS/.test(rewind), 'a stalled or errored replay should recover instead of freezing');
 assert(/REPLAY_MONITOR_MS/.test(rewind) && !/replayBoundaryRaf/.test(rewind), 'stall monitoring should use a low-frequency timer, not per-frame polling');
-assert(/REPLAY_LOAD_TIMEOUT_MS/.test(rewind) && /replayLoadControllers/.test(rewind), 'replay loads should be cancellable and have a hard watchdog');
+assert(/REPLAY_LOAD_TIMEOUT_MS/.test(rewind) && /replayLoadControllers/.test(rewind), 'replay loads should be cancelable and have a hard watchdog');
 assert(/function setReplayPaused\(paused\)/.test(rewind) && /replayPausedByUser/.test(rewind), 'intentional pause must not be treated as a playback stall');
 assert(/dataset\.wardenoneReplay/.test(rewind) && /video:not\(\[data-wardenone-replay\]\)/.test(rewind), 'replay surfaces must be excluded from live-video discovery');
 

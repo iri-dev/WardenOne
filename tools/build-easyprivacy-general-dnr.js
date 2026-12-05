@@ -113,7 +113,7 @@ const serialize = rules => '[\n' + rules.map(rule => '  ' + JSON.stringify(rule)
 function readSnapshot() {
   const text = fs.readFileSync(SNAPSHOT, 'utf8');
   const commit = /^! Commit: ([0-9a-f]{40})$/m.exec(text);
-  if (!commit || !/^! Version: \d{12}$/m.test(text) || !/^! Licence: /m.test(text)) throw new Error('the pinned excerpt lost its provenance header');
+  if (!commit || !/^! Version: \d{12}$/m.test(text) || !/^! License: /m.test(text)) throw new Error('the pinned excerpt lost its provenance header');
   const general = text.split('\n! [allowlist]\n')[0].split('\n! [general]\n')[1];
   const allowlist = text.split('\n! [allowlist]\n')[1];
   if (general === undefined || allowlist === undefined) throw new Error('the pinned excerpt lost its sections');
@@ -140,7 +140,7 @@ function build(source) {
   const { rules, usedExceptions } = compile(blockLines, allowlist);
   const snapshot = ['! WardenOne excerpt of EasyPrivacy, https://easylist.to/easylist/easyprivacy.txt',
     '! Version: ' + version, '! Commit: ' + commit,
-    '! Licence: the EasyList authors, dual licensed GPLv3 and CC BY-SA 3.0, https://easylist.to/pages/licence.html',
+    '! License: the EasyList authors, dual licensed GPLv3 and CC BY-SA 3.0, https://easylist.to/pages/licence.html',
     '! Selection: easyprivacy_general.txt rules whose pattern names a collector (collect, beacon, telemetry), and the',
     '! easyprivacy_allowlist exceptions that undo one of them. Payment, checkout, captcha and bot check sensor paths are',
     '! left out because WardenOne fails open on them. Built by tools/build-easyprivacy-general-dnr.js.',

@@ -45,7 +45,7 @@ function grabFn(name) {
   throw new Error('unterminated ' + name);
 }
 /* A function the fix introduced: absent on the pre-fix source, where the control run should
-   show the old behaviour failing rather than the lift crashing. */
+   show the old behavior failing rather than the lift crashing. */
 function grabFnOr(name, fallback) {
   return new RegExp('^(?:async )?function ' + name + '\\(', 'm').test(BG) ? grabFn(name) : fallback;
 }

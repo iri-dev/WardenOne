@@ -69,7 +69,7 @@ function frameFixture(port, phase) {
 
 function assertWarningResourceAccess(browserVersion, resource, stableUrl, resourceUrl, probes) {
   const major = Number(/\/(\d+)\./.exec(browserVersion)?.[1]);
-  assert(Number.isInteger(major) && major > 0, 'unrecognised Chromium version: ' + browserVersion);
+  assert(Number.isInteger(major) && major > 0, 'unrecognized Chromium version: ' + browserVersion);
   // Chrome first enforced use_dynamic_url in 130; older versions retain fixed URLs.
   if (major >= 130) {
     assert.notEqual(resourceUrl, stableUrl, resource + ' has a session URL');

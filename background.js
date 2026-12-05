@@ -274,7 +274,7 @@ function finishBadgeCountRecovery(stored) {
   for (const operation of badgePendingOperations.splice(0)) applyBadgeCountOperation(operation);
   badgeCountsReady = true;
 
-  // Normalise old tab-scoped empty strings to `null`, restore real block overrides, and prune
+  // Normalize old tab-scoped empty strings to `null`, restore real block overrides, and prune
   // counts for tabs that disappeared while the worker was asleep.
   try {
     chrome.tabs?.query?.({}, (tabs) => {
@@ -746,7 +746,7 @@ function persistHistBuffer() {
   if (__histPersistTimer) return;
   __histPersistTimer = setTimeout(persistHistBufferNow, 150);
 }
-// Discard query, fragment and unrecognised path segments before logging. Secrets can occur in paths
+// Discard query, fragment and unrecognized path segments before logging. Secrets can occur in paths
 // as well as parameters; retain only route vocabulary so unknown formats lose detail rather than leak.
 const LOG_URL_MAX = 300;
 const LOG_SEGMENT_MAX = 24;
@@ -898,7 +898,7 @@ async function pruneHistoryStore(reason) {
 function queueHistory(entry) {
   if (INCOGNITO_CONTEXT) return;
   if (WO_HISTORY.changing) return;
-  // Sanitised here, at the one choke point every history write already passes
+  // Sanitized here, at the one choke point every history write already passes
   // through, so no future caller can reintroduce this by forgetting to strip.
   const safe = Object.assign({}, entry);
   safe.url = safeUrlForLog(safe.url);
@@ -2047,7 +2047,7 @@ async function purgeTrackingBounces(chain, finalUrl, cfg) {
     if (!domains.length) return;
     for (const domain of domains) {
       /* history:false explicitly. This clears what a tracker stored on the way past; it
-         is not a licence to edit where the reader has been. */
+         is not a license to edit where the reader has been. */
       try { await wipeSiteData(domain, { history: false }, []); } catch (_) {}
     }
     queueHistory({
@@ -3143,7 +3143,7 @@ function sharedContentConfigSnapshot() {
     // Stamp revision before reading inputs so an old snapshot finishing late cannot outrank a newer push (MV3-04).
     const rev = Date.now();
     const store = await localGet(contentConfigInputKeys());
-    // The packaged seed first, so the cap favours it, then whatever the reader or a list added (BUG-10).
+    // The packaged seed first, so the cap favors it, then whatever the reader or a list added (BUG-10).
     const seed = await searchJunkSeed();
     return deepFreezeSnapshot({
       rev,
@@ -3605,7 +3605,7 @@ const SUPPLEMENTAL_SOURCE_URLS = SUPPLEMENTAL_LIST_SOURCES.concat(SUPPLEMENTAL_M
 const ADSHIELD_COSMETIC_MAX = 50000; // cap parsed selectors to keep memory sane (increased for better coverage)
 
 // Scriptlets the content-script library runs; a +js() rule naming anything else is dropped, never served. uBlock and
-// AdGuard names are normalised through aliases. IMPORTANT: keep in sync with SCRIPTLETS in the content script.
+// AdGuard names are normalized through aliases. IMPORTANT: keep in sync with SCRIPTLETS in the content script.
 const SCRIPTLET_ALIASES = {
   'abort-current-script': 'abort-current-script', 'acs': 'abort-current-script',
   'abort-current-inline-script': 'abort-current-script', 'acis': 'abort-current-script',
@@ -3701,7 +3701,7 @@ function splitScriptletArgs(str) {
 // Parse a scriptlet body into { name, args }. Handles both:
 //   uBlock:  +js(set-constant, foo, true)        body = "set-constant, foo, true"
 //   AdGuard: //scriptlet('set', 'foo', 'true')   body = "'set', 'foo', 'true'"
-// Returns null if the (normalised) name isn't one we implement.
+// Returns null if the (normalized) name isn't one we implement.
 function parseScriptlet(body) {
   let s = String(body || '').trim();
   if (s.startsWith('//scriptlet')) s = s.slice('//scriptlet'.length).trim();
@@ -5108,7 +5108,7 @@ let __initLearned = null;
 let __initBlockedDomains = null;
 
 /* Explicit user blocks bypass the never-block compatibility veto used for automatic learning.
-   Normalise the host without silently rejecting or pruning the user’s choice. */
+   Normalize the host without silently rejecting or pruning the user’s choice. */
 function normalizeUserBlockDomain(value) {
   const host = normalizeAllowlistHost(value);
   return host ? normalizeSiteTarget(host) : '';
@@ -5177,7 +5177,7 @@ async function applyLearnedRules() {
     Object.keys(LEARNED || {}).forEach((raw) => {
       const cur = LEARNED[raw] || {};
       /* A block the reader chose keeps the never-block list out of it. An
-         automatic one still honours it -- that is what it is for. Without this
+         automatic one still honors it -- that is what it is for. Without this
          split the prune below deletes the reader's choice and writes the deletion
          back to storage, which is why blocking YouTube never survived. */
       const d = cur.userBlocked === true
@@ -5242,7 +5242,7 @@ async function wardenDropSiteWorker(host) {
 }
 
 /* Confirm the installed rule before reporting success; Chrome can reject an otherwise valid site block
-   because of a shared budget, collision or neighbouring malformed rule. */
+   because of a shared budget, collision or neighboring malformed rule. */
 async function wardenBlockRuleLive(host) {
   try {
     /* The learned band is where "Block this site" writes; reading every dynamic rule to find it
@@ -5372,7 +5372,7 @@ function runFeedLoad(name, resume, load) {
   let failureState = { failures: 0 };
   const job = previousJob.then(async () => {
     if (!current()) return { ok: false, superseded: true };
-    /* Arm before storage acknowledgement: interruption at either boundary must leave a browser-owned wake. */
+    /* Arm before storage acknowledgment: interruption at either boundary must leave a browser-owned wake. */
     const recoveryAlarm = await armFeedLoadRetry(name, Date.now() + 30000, true);
     const key = FEED_LOAD_KEYS[name];
     const stored = await chrome.storage.session.get(key);
@@ -6415,7 +6415,7 @@ function logRedactPath(pathname) {
   return path.split('/').map((seg, i) => (i === 0 ? seg : logRedactSegment(seg))).join('/');
 }
 // A parameter name that is itself a token -- long, or an unbroken run of letters and digits --
-// is replaced too; the name is kept only because names are how parameters are recognised.
+// is replaced too; the name is kept only because names are how parameters are recognized.
 function logRedactKey(key) {
   const k = String(key || '');
   if (!k) return k;
@@ -6519,7 +6519,7 @@ function logOnBeforeRequest(d) {
     host: logHostOf(d.url),
     /* The parent the host sits under, so the page can offer "block just this
        host" and "block the whole domain" as the different things they are
-       rather than labelling one of them as both. */
+       rather than labeling one of them as both. */
     base: registrableDomainBg(logHostOf(d.url)) || '',
     type: d.type || 'other',
     party: d.type === 'main_frame' ? 'first' : logParty(d.url, d.initiator || d.documentUrl),
@@ -6768,11 +6768,11 @@ async function describeExtensionById(id, slugName, providedName) {
     nameSource: providedName ? 'store' : (installed ? 'installed' : (slugName ? 'link' : '')),
     installed,
     reputation,
-    /* Say the catalogue holds this id even when recognition was withheld for
+    /* Say the catalog holds this id even when recognition was withheld for
        want of a name. "No record" and "a record we cannot confirm is yours" are
        different answers and only one of them is fixed by pasting the store link. */
-    cataloguedAs: record && record.name ? String(record.name).slice(0, 160) : '',
-    catalogueStatus: record && record.status ? record.status : '',
+    catalogedAs: record && record.name ? String(record.name).slice(0, 160) : '',
+    catalogStatus: record && record.status ? record.status : '',
     datasetVersion: (database && database.datasetVersion) || '',
     entryCount: database && database.entries ? Object.keys(database.entries).length : 0,
   };
@@ -7007,7 +7007,7 @@ const FIREWALL_SESSION_RULE_MAX = FIREWALL_SESSION_RULES_BUDGET;
 const FIREWALL_KEY = 'wardenone_firewall';
 // Explicit firewall decisions outrank lists and compatibility exceptions. Within a row, specific
 // columns outrank All, cookie stripping outranks allows, and session allowances outrank stored rules.
-// Equal priorities are insufficient because Chrome resolves allow/block ties in favour of allow (H17).
+// Equal priorities are insufficient because Chrome resolves allow/block ties in favor of allow (H17).
 const FIREWALL_PRIORITY = 97000;         // the All column
 const FIREWALL_PRIORITY_COLUMN = 97001;  // Specific columns beat All.
 const FIREWALL_PRIORITY_COOKIE = 97002;  // strip beats an allow in the same row
@@ -7244,7 +7244,7 @@ async function firewallAllowOnce(site, domain, column) {
 }
 
 // With no site the whole band goes; with one, only the allowances that site made. A site that
-// does not normalise removes nothing rather than falling through to the whole band.
+// does not normalize removes nothing rather than falling through to the whole band.
 async function firewallClearSession(site) {
   return serializeSubsystem('firewall-session', async () => {
     if (!chrome.declarativeNetRequest || !chrome.declarativeNetRequest.updateSessionRules) return { ok: true, removed: 0 };
@@ -7473,7 +7473,7 @@ function loadTrackerLearner() {
         const raw = r && r[TRACKER_LEARNER_KEY];
         TRACKER_LEARNER = trackerStoreShape(raw);
         applyTrackerLearnerRules();
-        // Persist scope cleanup and legacy evidence minimisation before the next observation.
+        // Persist scope cleanup and legacy evidence minimization before the next observation.
         if (raw && typeof raw === 'object' && Number(raw.version) !== TRACKER_LEARNER_STORE_VERSION) {
           saveTrackerLearner(false).catch(() => {});
         }
@@ -9535,7 +9535,7 @@ function externalSummary(results) {
 
 async function checkSafeBrowsingUrl(rawUrl, apiKey) {
   const key = String(apiKey || '').trim();
-  // Minimised again here, so no caller can send more than the lookup above does.
+  // Minimized again here, so no caller can send more than the lookup above does.
   const url = reputationQueryUrl(rawUrl);
   if (!key || !url) return null;
   const endpoint = 'https://safebrowsing.googleapis.com/v4/threatMatches:find?key=' + encodeURIComponent(key);
@@ -10456,7 +10456,7 @@ function ipv4FromMappedIpv6(value) {
 }
 
 /* Share one IPv6 classifier across re-fetch, reputation and DNS-rebinding checks.
-   Canonicalise with URL, then test numeric prefixes: link-local fe80::/10 includes fe90 through febf.
+   Canonicalize with URL, then test numeric prefixes: link-local fe80::/10 includes fe90 through febf.
    Keep page/DNR copies aligned via test-ip-classifier-agreement.js. */
 function canonicalIpv6(value) {
   const ip = String(value || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
@@ -11730,7 +11730,7 @@ function warningDisplayUrl(raw) {
   return shown ? shown + (u.search ? '?…' : '') : '';
 }
 
-// The address the page may navigate to. Userinfo is dropped -- Chrome no longer honours it
+// The address the page may navigate to. Userinfo is dropped -- Chrome no longer honors it
 // for authentication, and it has no business in a stored record -- everything else is kept
 // exactly, because a redirect target with its query removed is usually a broken page.
 function warningTargetUrl(raw) {
@@ -11998,7 +11998,7 @@ function addSafeBrowsingBypass(handle, sender) {
         return { ok: false, error: 'This warning has expired.' };
       }
       const urlKey = await safeBrowsingBypassUrlKey(rec.url);
-      if (!urlKey) return { ok: false, error: 'Unrecognised address.' };
+      if (!urlKey) return { ok: false, error: 'Unrecognized address.' };
       const grants = await readSafeBrowsingBypasses();
       if (!await messageSenderStillCurrent(sender, true)) return { ok: false, error: 'This warning is no longer active.' };
       // The bare IP program rule blocks in the network layer too, so it needs its own exact allow.
@@ -12171,7 +12171,7 @@ async function findListRuleForHost(host, hint) {
 }
 
 /* Without a current index the browser's own record of the fired rule is the fallback (private windows never build one).
-   A cancelled page request is filed under tab -1, so either tab is accepted; the rule must still hold the host. */
+   A canceled page request is filed under tab -1, so either tab is accepted; the rule must still hold the host. */
 async function findListRuleViaFeedback(host, hint) {
   const at = Number(hint && hint.timeStamp) || Date.now();
   const evidence = await readMatchedRuleEvidence({ minTimeStamp: Math.max(0, at - 1000), requiredAt: at }, 'event');
@@ -14531,7 +14531,7 @@ async function reconcileEyeShieldInjection(cfgArg, updateOpenTabs = true) {
   const want = eyeShieldThemingActive(cfg);
   const bootstrap = eyeShieldUsesBootstrap(cfg);
   /* The bootstrap has to ask this worker for the site's mode before EyeShield is injected, so send the
-     mode hint in with it: the bootstrap lays the holding colour down at document_start instead of the
+     mode hint in with it: the bootstrap lays the holding color down at document_start instead of the
      page painting its own first. With no global mode there is no hint and nothing to lay down. */
   const files = bootstrap
     ? [eyeShieldPreloadFile(cfg), 'eyeshield-profiles.js', 'eyeshield-bootstrap.js'].filter(Boolean)
@@ -14713,7 +14713,7 @@ async function reconcileConsentRejectInjection(cfgArg, updateOpenTabs = true) {
 }
 
 // Consent wall lifting: consent-wall.js is opt-in, top frame only, and registered only while it is on.
-/* mail-shield.js neutralises tracking pixels in webmail; it is registered for mail clients only, never <all_urls>. */
+/* mail-shield.js neutralizes tracking pixels in webmail; it is registered for mail clients only, never <all_urls>. */
 const MAIL_SHIELD_SCRIPT_ID = 'wo-mail-shield-dynamic';
 let mailShieldLastPublishedState = null;
 const MAIL_SHIELD_MATCHES = [
@@ -18808,7 +18808,7 @@ function storeTransaction(key, task) {
   return serializeSubsystem('store:' + key, task);
 }
 // applyScriptShieldRules is deliberately absent: it already owns its own serialization chain
-// (__scriptShieldRuleUpdate), and it is the pattern this generalises rather than a gap in it.
+// (__scriptShieldRuleUpdate), and it is the pattern this generalizes rather than a gap in it.
 const SERIALIZED_STATE_APPLIERS = [
   'reconcilePrivacySignalsInjection',
   'reconcileTrackerObserver',
@@ -19068,7 +19068,7 @@ const REDIRECT_RESOURCES = {
   'noop-vmap1.0.xml': { path: '/redirect-resources/noop-vmap1.xml', types: ['xmlhttprequest', 'other'] },
 };
 
-/* A behavioural surrogate (uBlock's google-ima.js and the like) must imitate an SDK's API, so rules naming one we do not
+/* A behavioral surrogate (uBlock's google-ima.js and the like) must imitate an SDK's API, so rules naming one we do not
    ship are dropped, not half-served. Adding one: ship the stub, declare it above, credit it in CREDITS.md. */
 const REDIRECT_SURROGATE_NAMES = new Set(['google-ima.js', 'googlesyndication_adsbygoogle.js',
   'google-analytics_analytics.js', 'googletagservices_gpt.js', 'googletagmanager_gtm.js',
@@ -19225,7 +19225,7 @@ function parseModifierRules(text, maxRedirect, maxCsp) {
       const scope = resource ? modifierRuleScope(parts.opts) : null;
       const patternHost = networkRulePatternHost(candidatePattern);
       if (resource && scope && !redirectExempt.has(patternHost)) {
-        /* No request type: the resource's default applies. With one, it is honoured as written, but a navigation is
+        /* No request type: the resource's default applies. With one, it is honored as written, but a navigation is
            refused outright: never retargeted at subframes, and never answered with a local file. */
         const asked = scope.resourceTypes;
         const explicit = asked.filter((type) => type !== 'main_frame');
@@ -22463,7 +22463,7 @@ async function buildSiteDashboard(tab, withNetwork = true) {
   /* A page load with no readable start (a page the script could not reach) is not given every
      event the site ever had: only the last ten minutes, and the popup says the window it used. */
   const pageStart = since || (now - 10 * 60 * 1000);
-  /* A tally type's log entry is a once-per-page marker for the Activity Centre; its count comes
+  /* A tally type's log entry is a once-per-page marker for the Activity Center; its count comes
      from the tally, so the dashboard skips the marker rather than count it twice. */
   const pageEvents = all.filter((e) => Number(e.at) >= pageStart - 1000 && !SITE_TALLY_TYPES.has(String(e.type || '')))
     .sort((a, b) => Number(b.at) - Number(a.at));
@@ -22647,7 +22647,7 @@ async function recordPageTally(tab, type, n, pageStart) {
   let entry = state.tabs[tab.id];
   if (!entry || entry.start !== start || entry.host !== host) entry = { start, host, counts: {}, last: {} };
   const count = Math.max(1, Math.min(500, Math.floor(Number(n) || 1)));
-  /* These reach the Activity Centre once per kind per page (the bridge used to relay only blocked_, detected_, gated_
+  /* These reach the Activity Center once per kind per page (the bridge used to relay only blocked_, detected_, gated_
      and warned_), so a page of pinged links is one line in the log. The exact count stays in the tally. */
   if (SITE_TALLY_LOGGED_TYPES.has(type) && !entry.counts[type]) {
     queueHistory({ type, detail: {}, url: String(tab.url || '').slice(0, 200), at: Date.now() });
@@ -23574,7 +23574,7 @@ async function clearHiddenElements(hostname) {
   const all = await readHiddenElements();
   let hosts;
   if (hostname) {
-    /* One site. Normalised the same way add and remove do it, so "www.twitch.tv"
+    /* One site. Normalized the same way add and remove do it, so "www.twitch.tv"
        and "twitch.tv" clear the entry they wrote. */
     const host = normalizeAllowlistHost(hostname);
     if (!host) return { ok: false, error: 'Invalid site.' };
@@ -25100,7 +25100,7 @@ try {
 } catch (_) {}
 
 // ---- Consent-banner and tracking cookies, without signing anyone out ----------------------------
-// Delete only recognised consent/tracking names; unknown cookies must survive.
+// Delete only recognized consent/tracking names; unknown cookies must survive.
 // Keep helpers in worker scope so navigation listeners and messages share their state.
 const CONSENT_COOKIE_EXACT = new Set([
 // IAB TCF / generic consent strings
@@ -25562,7 +25562,7 @@ const PRIVACY_STORE_POLICY = Object.freeze([
   { owner: 'Private window history clear request', sensitivity: 'session state', area: 'local', maxAgeDays: null, maxItems: 1, retention: 'The request is removed once the normal window has cleared its history and kept for a retry if clearing failed; the last answer (an id, ok or an error, a time, no site data) stays until the next request', siteErase: 'keep', keys: [
     'wardenone_history_clear_request', 'wardenone_history_clear_result',
   ] },
-  { owner: 'Notification Centre', sensitivity: 'security records', area: 'local or session', maxAgeDays: null, maxItems: 300, retention: 'Normal: reader choice of unlimited, 1, 7 or 30 days; latest 300 notices. Session: until browser closes. Off: none.', siteErase: 'prune', keys: [
+  { owner: 'Notification Center', sensitivity: 'security records', area: 'local or session', maxAgeDays: null, maxItems: 300, retention: 'Normal: reader choice of unlimited, 1, 7 or 30 days; latest 300 notices. Session: until browser closes. Off: none.', siteErase: 'prune', keys: [
     'wardenone_notifications',
   ] },
   { owner: 'Site Dashboard counts', sensitivity: 'browsing records', area: 'local', maxAgeDays: 7, maxItems: 300, retention: '7 days by the hour; up to 300 sites; never from a private window', siteErase: 'prune', keys: [
@@ -26896,21 +26896,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  // ---- Local Extension Security Centre ----
+  // ---- Local Extension Security Center ----
   // Exact-ID reputation, access reach and inventory changes are separate signals.
-  // Unknown catalogue entries never imply safety.
+  // Unknown catalog entries never imply safety.
   if (msg && msg.kind === 'extension-security-report') {
     (async () => {
       try {
         sendResponse(await buildExtensionSecurityReport({
-          trigger: msg.trigger === 'manual' ? 'manual' : 'security-centre',
+          trigger: msg.trigger === 'manual' ? 'manual' : 'security-center',
           reloadDatabase: msg.reloadDatabase === true,
         }));
       } catch (e) { sendResponse({ ok: false, error: String(e) }); }
     })();
     return true;
   }
-  /* The Notification Centre's only way to change the store (M47): the worker owns it. */
+  /* The Notification Center's only way to change the store (M47): the worker owns it. */
   if (msg && msg.kind === 'notifications-update') {
     if (!messageSenderIsExtensionPath(sender, 'notifications.html')) {
       sendResponse({ ok: false, error: 'Not allowed from this page.' });
@@ -27807,7 +27807,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   /* The one step that leaves the machine, and only when asked. It buys two
      things: whether the listing is still there, and the name the store gives it
-     -- which is what lets an exact-ID catalogue match be corroborated at all. */
+     -- which is what lets an exact-ID catalog match be corroborated at all. */
   if (msg && msg.kind === 'extension-check-store') {
     (async () => {
       const parsed = parseExtensionReference(msg.reference);
@@ -27815,7 +27815,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const listing = await fetchWebStoreListing(parsed.id);
       if (!listing.ok) { sendResponse({ ok: false, error: listing.error }); return; }
       /* Re-run the local lookup with the store's own name: with a real name the
-         catalogue can corroborate, which a bare id can never do. */
+         catalog can corroborate, which a bare id can never do. */
       const described = await describeExtensionById(parsed.id, parsed.slugName, listing.name);
       sendResponse(Object.assign({}, described, { listing }));
     })();
@@ -28266,7 +28266,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Learned bad domains: list / remove (for the Activity Log section).
   // userBlocked travels with each row so the page can tell the two apart. A site
   // the reader blocked from the right-click menu is not something WardenOne
-  // "learned by behaviour", and presenting it that way credits their own
+  // "learned by behavior", and presenting it that way credits their own
   // decision to the extension.
   if (msg && msg.kind === 'list-learned') {
     loadLearned().then(() => {

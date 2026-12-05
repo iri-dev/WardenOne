@@ -125,7 +125,7 @@ assert.equal(videoQueries, 1, 'a stale initial reply is discarded without anothe
 assert.match(styles[0].textContent, /ytd-watch-flexy #cinematics,ytd-watch-flexy #cinematics-container \{ display: none !important; \}/,
   'the watch-page Ambient Mode glow is hidden');
 assert.match(styles[0].textContent, /#frosted-glass \{[^}]*backdrop-filter: none !important;/,
-  'the home header stops blurring thumbnail colours');
+  'the home header stops blurring thumbnail colors');
 assert.match(styles[0].textContent, /background-color: var\(--yt-spec-base-background, #fff\)/,
   'the cleared header follows the active YouTube or EyeShield background');
 assert.match(styles[0].textContent, /:root\[dark\][^}]*#0f0f0f/,
@@ -156,10 +156,10 @@ listeners.play({ target: manualLoopCardVideo });
 assert.equal(manualLoopCardVideo.paused, false, 'loop alone does not turn a user-started card video into a preview');
 assert.equal(manualLoopCardVideo.pauses, 0);
 assert.equal(queuedCardPreview.pauses, 0, 'a preview that was already paused is not paused again');
-assert.equal(queuedCardPreview.autoplay, false, 'a queued autoplay preview is still neutralised');
+assert.equal(queuedCardPreview.autoplay, false, 'a queued autoplay preview is still neutralized');
 cardPreview.play();
 listeners.play({ target: cardPreview });
-assert.equal(cardPreview.paused, true, 'a recognised preview stays blocked after WardenOne removes its autoplay marker');
+assert.equal(cardPreview.paused, true, 'a recognized preview stays blocked after WardenOne removes its autoplay marker');
 assert.equal(cardPreview.pauses, 2);
 
 const replay = makeVideo('card', { playsInline: true });

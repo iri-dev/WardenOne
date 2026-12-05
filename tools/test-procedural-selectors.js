@@ -201,7 +201,7 @@ function makeEngine(opts) {
   const { api } = makeEngine({ document: makeDocument('https://example.test/', [shout, quiet, long, tagged]) });
 
   const re = api.procSelect(api.compileProcedural('p:has-text(/^advertisement$/i)'), null);
-  check('a /regex/ text argument is honoured with its flags',
+  check('a /regex/ text argument is honored with its flags',
     re.length === 1 && re[0].id === 'shout', re.map((el) => el.id).join(' '));
 
   const negated = api.procSelect(api.compileProcedural('p:not(:has-text(ADVERTISEMENT))'), null);
@@ -217,7 +217,7 @@ function makeEngine(opts) {
     wildcard.length === 1 && wildcard[0].id === 'tagged', wildcard.map((el) => el.id).join(' '));
 
   const byRegex = api.procSelect(api.compileProcedural('a:matches-attr(/^on/=/Event/)'), null);
-  check('a /regex/ on both sides of :matches-attr() is honoured',
+  check('a /regex/ on both sides of :matches-attr() is honored',
     byRegex.length === 1 && byRegex[0].id === 'tagged', byRegex.map((el) => el.id).join(' '));
 
   const missing = api.procSelect(api.compileProcedural('a:matches-attr("data-*"="banner")'), null);
@@ -225,7 +225,7 @@ function makeEngine(opts) {
 
   check('an unanchored wildcard does not match a longer name',
     api.procPatternTest('"data-*"', 'x-data-slot') === false);
-  check('a quoted /regex/ is recognised after unquoting',
+  check('a quoted /regex/ is recognized after unquoting',
     api.procPatternTest('"/^R-A-/"', 'R-A-1') === true);
 }
 
@@ -255,7 +255,7 @@ function makeEngine(opts) {
 // ":matches-css()" in both the legacy and the current spelling.
 // ---------------------------------------------------------------------------
 {
-  const node = h('div', { id: 'labelled' });
+  const node = h('div', { id: 'labeled' });
   const styles = new Map([['::before|content', 'REKLAMA'], ['|background-image', 'url(https://cdn.test/ad.png)']]);
   const { api } = makeEngine({ document: makeDocument('https://example.test/', [node]), styles });
 

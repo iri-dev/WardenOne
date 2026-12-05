@@ -27,7 +27,7 @@
     { id: 'open-firewall', label: 'Open the site firewall', hint: 'decide what this site may load', keys: 'firewall matrix per-site allow block requests' },
     { id: 'open-file-shield', label: 'Check a file', hint: 'reads the real bytes, nothing is uploaded', keys: 'file shield scan download exe zip attachment' },
     { id: 'open-extension-check', label: 'Check an extension before installing it', hint: 'paste an ID or store link', keys: 'extension addon check install id webstore' },
-    { id: 'open-activity', label: 'Open the activity centre', hint: 'everything WardenOne did, and every block', keys: 'activity history log blocked events blocklist' },
+    { id: 'open-activity', label: 'Open the activity center', hint: 'everything WardenOne did, and every block', keys: 'activity history log blocked events blocklist' },
     { id: 'open-settings', label: 'Open WardenOne settings', hint: 'every switch', keys: 'settings options popup switches toggles preferences' },
   ];
 

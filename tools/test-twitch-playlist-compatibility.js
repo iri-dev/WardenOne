@@ -1009,7 +1009,7 @@ test('a clean backup hands its already-started edge segment to the player withou
     'https://video-edge-fixture.ttvnw.net/warm-edge-segment/99102.ts',
   ], 'a cold handoff did not start its two playable edge choices');
   assert(warmCalls.every((call) => call.init && call.init.signal && !call.init.headers),
-    'clean backup warm-up was not a cancellable full-segment request');
+    'clean backup warm-up was not a cancelable full-segment request');
 
   const playerRequest = runtime.fetch(warmCalls[1].url);
   await Promise.resolve();
@@ -1075,28 +1075,28 @@ test('a warmed segment handed to the player stops downloading when the player ca
     assert(warmCalls.length === 2, form + ': the player did not receive the already-started edge request');
     const reading = response.arrayBuffer().then(() => 'finished', (error) => 'failed: ' + error.message);
     player.abort();
-    assert(warmCalls[1].init.signal.aborted, form + ': the player cancelled, but the download it was handed kept going');
+    assert(warmCalls[1].init.signal.aborted, form + ': the player canceled, but the download it was handed kept going');
     assert(/^failed: /.test(await reading),
-      form + ': a cancelled handoff left the player waiting on a body that cannot finish');
+      form + ': a canceled handoff left the player waiting on a body that cannot finish');
     runtime.configure(false);
   }
 });
 
 /* The player waited on such a body and then skipped the gap; it never retried. */
-function stallingSegmentRuntime(path, behaviours) {
+function stallingSegmentRuntime(path, behaviors) {
   const cleanBackup = sequencedPlaylist({ sequence: 99100, startMs: SEQUENCE_BASE_TIME, title: 'live', path: path });
   const standardRoute = standardFetchRoute({ originalMedia: STITCHED_AD, backupMedia: cleanBackup });
   const segmentCalls = [];
   const runtime = createRuntime({
     fetchRoute(url, init, state) {
       if (new RegExp('/' + path + '/\\d+\\.ts(?:[?#]|$)').test(url)) {
-        const behaviour = behaviours[Math.min(segmentCalls.filter((call) => call.url === url).length, behaviours.length - 1)];
+        const behavior = behaviors[Math.min(segmentCalls.filter((call) => call.url === url).length, behaviors.length - 1)];
         segmentCalls.push({ url, init });
         const signal = init && init.signal;
         const body = new ReadableStream({
           async start(controller) {
             if (signal) signal.addEventListener('abort', () => { try { controller.error(new Error('aborted')); } catch (_) {} });
-            for (const step of behaviour) {
+            for (const step of behavior) {
               if (step === 'hang') return;
               if (typeof step === 'number') await new Promise((resolve) => setTimeout(resolve, step));
               else controller.enqueue(new Uint8Array(step));
@@ -1152,16 +1152,16 @@ test('a clean segment whose download goes quiet is fetched again and continued w
 
 test('Twitch\'s own segment whose download goes quiet is fetched again, but its prefetch hints are left alone', async () => {
   const calls = [];
-  const behaviours = { listed: [[[1, 2], 'hang'], [[1, 2, 3, 4]]], hint: [[2500, [9], [8]]] };
+  const behaviors = { listed: [[[1, 2], 'hang'], [[1, 2, 3, 4]]], hint: [[2500, [9], [8]]] };
   const runtime = createRuntime({
     fetchRoute: ((url, init, state) => {
       const kind = /\/own-native\/102\.ts/.test(url) ? 'listed' : /\/own-native\/104\.ts/.test(url) ? 'hint' : '';
       if (kind) {
-        const behaviour = behaviours[kind][Math.min(calls.filter((call) => call === kind).length, behaviours[kind].length - 1)];
+        const behavior = behaviors[kind][Math.min(calls.filter((call) => call === kind).length, behaviors[kind].length - 1)];
         calls.push(kind);
         const body = new ReadableStream({
           async start(controller) {
-            for (const step of behaviour) {
+            for (const step of behavior) {
               if (step === 'hang') return;
               if (typeof step === 'number') await new Promise((resolve) => setTimeout(resolve, step));
               else controller.enqueue(new Uint8Array(step));
@@ -1325,7 +1325,7 @@ test('a clean segment that stays quiet after its one retry is not fetched again'
   runtime.configure(false);
 });
 
-test('a warm handoff dropped mid-claim refetches instead of returning the body it cancelled', async () => {
+test('a warm handoff dropped mid-claim refetches instead of returning the body it canceled', async () => {
   const cleanBackup = sequencedPlaylist({
     sequence: 99100,
     startMs: SEQUENCE_BASE_TIME,
@@ -1393,7 +1393,7 @@ test('a fragmented-MP4 handoff starts its init and media resources and cancels b
           const signal = init && init.signal;
           const abort = () => {
             aborted.push(url);
-            const error = new Error('fixture warm resource cancelled');
+            const error = new Error('fixture warm resource canceled');
             error.name = 'AbortError';
             reject(error);
           };
@@ -2708,7 +2708,7 @@ test('a completed ad warning warms the clean edge before the native ad poll star
     'https://video-edge-fixture.ttvnw.net/warning-warm-edge/9403.ts',
   ], 'the warning did not start both playable clean-edge choices');
   assert(warmCalls.every((call) => call.init && call.init.signal && !call.init.headers),
-    'warning-time media warming did not use cancellable full requests');
+    'warning-time media warming did not use cancelable full requests');
 
   const replaced = await (await runtime.fetch(ORIGINAL_MEDIA_URL)).text();
   assert(replaced.includes('/warning-warm-edge/') && !replaced.includes('/warning-warm-native-ad/'),
@@ -3912,7 +3912,7 @@ test('worker re-announces the same blocking state after a config off/on cycle', 
 
 // Native fail-open does not synthesize a playlist: the player keeps its exact
 // LL-HLS contract so playback continues even when no clean session exists.
-test('native fail-open preserves low-latency signalling and media byte-for-byte', async () => {
+test('native fail-open preserves low-latency signaling and media byte-for-byte', async () => {
   const runtime = createRuntime({
     fetchRoute: standardFetchRoute({
       originalMedia: LOW_LATENCY_MIXED_AD,

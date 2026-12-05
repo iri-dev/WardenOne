@@ -86,7 +86,7 @@ SHIMS.__woObserver = 'var __woObserver=function(cb,extra){'
   + 'if(typeof MutationObserver==="undefined")throw new Error("sandbox has no MutationObserver");'
   + 'return new MutationObserver(cb,extra);};';
 
-// __woWarn is the registry the in-page warnings use to recognise their own node. A fresh, empty
+// __woWarn is the registry the in-page warnings use to recognize their own node. A fresh, empty
 // one per sandbox is exactly right: each suite starts with nothing shown, which is the state a
 // page load begins in.
 SHIMS.__woWarn = 'var __woWarn={seen:new Map(),up(id){var el=this.seen.get(id);return !!(el&&el.isConnected)},mark(id,el){this.seen.set(id,el)}};';
@@ -107,7 +107,7 @@ SHIMS.__woConfigStore = 'var __woConfigStore={};';
 // starting value; settling it is a document event nobody in a lifted fragment listens for.
 SHIMS.__woRealmRecord = 'var __woRealmRecord=null;';
 SHIMS.__woRealmSettled = 'var __woRealmSettled=function(){};';
-// Lifted config projections only need to accept the signed verdict. Prototype behaviour has its
+// Lifted config projections only need to accept the signed verdict. Prototype behavior has its
 // own focused suite, so this inert control keeps unrelated engine fragments scoped to their job.
 SHIMS.__woWebGLControl = 'var __woWebGLControl={set:function(){}};';
 SHIMS.__woClientHintsControl = 'var __woClientHintsControl={set:function(){}};';
@@ -117,7 +117,7 @@ SHIMS.__woRedirectChainControl = 'var __woRedirectChainControl={configure:functi
 SHIMS.__woOpenerAtStart = 'var __woOpenerAtStart=null;';
 SHIMS.__woInheritedRealm = 'var __woInheritedRealm=function(){return null};';
 
-// __woAmazonHost is data, not behaviour, so its shim is the engine's own value rather than a
+// __woAmazonHost is data, not behavior, so its shim is the engine's own value rather than a
 // stand-in. Lifted from source for the reason this module exists: a hand-copied regex here would
 // drift from the engine's, and then a suite exercising Amazon URL handling would be asserting
 // against the copy. If the declaration is ever renamed or removed, this throws at require time

@@ -103,7 +103,7 @@ const SEED = JSON.parse(SEED_TEXT);
     await ok.api.seed();
     check('...once per worker life when it succeeds', ok.state.fetched.length === 1);
     const merged = ok.api.sanitize(first.hosts.concat(ok.api.stored({ scraperHosts: ['added-by-reader.com', SEED.scraperHosts[0]] })));
-    check('the seed and the stored list merge into one sanitised set, deduplicated', merged.length === SEED.scraperHosts.length + 1 && merged.includes('added-by-reader.com') && merged.includes(SEED.scraperHosts[0]), merged.length);
+    check('the seed and the stored list merge into one sanitized set, deduplicated', merged.length === SEED.scraperHosts.length + 1 && merged.includes('added-by-reader.com') && merged.includes(SEED.scraperHosts[0]), merged.length);
     check('the stored list is read in either shape it was written in', JSON.stringify(ok.api.stored(['a.com'])) === '["a.com"]' && JSON.stringify(ok.api.stored({ scraperHosts: ['b.com'] })) === '["b.com"]' && JSON.stringify(ok.api.stored(null)) === '[]');
     for (const [label, answer, expectError] of [['a missing file', '404', /HTTP 404/], ['a refused fetch', 'throw', /Failed to fetch/], ['a file with no hosts', '{"version":1,"scraperHosts":[]}', /no scraperHosts/], ['a file of the wrong shape', '{"hosts":["x.com"]}', /no scraperHosts/]]) {
       const r = realm(answer);
@@ -143,7 +143,7 @@ const SEED = JSON.parse(SEED_TEXT);
     check('with the file readable nothing is recorded', fine.state.history.length === 0);
     const health = lift('buildProtectionHealthSummary') || '';
     check('Protection Health names an unreadable list while the switch is on', /cfg\.flagSearchJunk === true[\s\S]{0,200}await searchJunkSeed\(\);[\s\S]{0,300}addIssue\('warn', 'Flag scraper results is on, but its packaged list/.test(health));
-    check('the activity centre labels the record (it is a record, not a toast card, so the popup\'s card map leaves it alone)', /search_junk_seed_unavailable: 'Scraper list could not be read'/.test(HISTORY) && !/search_junk_seed_unavailable/.test(POPUP_JS));
+    check('the activity center labels the record (it is a record, not a toast card, so the popup\'s card map leaves it alone)', /search_junk_seed_unavailable: 'Scraper list could not be read'/.test(HISTORY) && !/search_junk_seed_unavailable/.test(POPUP_JS));
     check('the integrity check knows the pass\'s three files', /'search-junk\.js', 'search-loggers\.js', 'search-junk-domains\.json'/.test(BG));
   });
 

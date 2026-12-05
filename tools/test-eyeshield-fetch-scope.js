@@ -123,7 +123,7 @@ const ownSheet = (href) => ({ href, disabled: false, ownerNode: { id: '' }, cssR
     check('and nothing was asked of the worker', r.state.messages === 0, r.state.messages + ' message(s)');
     check('the timeout was cleared once the sheet arrived', r.state.timers.length === 0);
   }
-  /* A host that does not: the browser refuses the read, and the sheet keeps its colours. */
+  /* A host that does not: the browser refuses the read, and the sheet keeps its colors. */
   {
     const r = realm(async () => { throw new TypeError('Failed to fetch'); });
     const css = await fetched(r, 'https://strict-cdn.example/site.css');
@@ -143,11 +143,11 @@ const ownSheet = (href) => ({ href, disabled: false, ownerNode: { id: '' }, cssR
   /* Only stylesheets. */
   for (const ct of ['text/html', 'text/plain', 'application/json', '']) {
     const r = realm(async () => new Response('body{}', { status: 200, headers: ct ? { 'content-type': ct } : {} }));
-    check('a response labelled ' + JSON.stringify(ct) + ' is not a stylesheet', (await fetched(r, 'https://x.example/a')) === '');
+    check('a response labeled ' + JSON.stringify(ct) + ' is not a stylesheet', (await fetched(r, 'https://x.example/a')) === '');
   }
   for (const ct of ['text/css', 'text/css; charset=utf-8', 'TEXT/CSS', 'application/x-css', 'text/x-css']) {
     const r = realm(async () => new Response('b{}', { status: 200, headers: { 'content-type': ct } }));
-    check('a response labelled ' + JSON.stringify(ct) + ' is one', (await fetched(r, 'https://x.example/a')) === 'b{}');
+    check('a response labeled ' + JSON.stringify(ct) + ' is one', (await fetched(r, 'https://x.example/a')) === 'b{}');
   }
   {
     const r = realm(async () => new Response('', { status: 404 }));
@@ -159,15 +159,15 @@ const ownSheet = (href) => ({ href, disabled: false, ownerNode: { id: '' }, cssR
     check('a sheet declared over four megabytes is refused on its header', (await fetched(r, 'https://x.example/big.css')) === '');
   }
   {
-    let cancelled = false;
+    let canceled = false;
     const chunk = new Uint8Array(1024 * 1024).fill(97);
     const stream = new ReadableStream({
       pull(controller) { controller.enqueue(chunk); },
-      cancel() { cancelled = true; },
+      cancel() { canceled = true; },
     });
     const r = realm(async () => new Response(stream, { status: 200, headers: { 'content-type': 'text/css' } }));
     const css = await fetched(r, 'https://x.example/endless.css');
-    check('an undeclared body is read no further than four megabytes, then dropped', css === '' && cancelled, cancelled ? 'not cancelled' : 'stream still open');
+    check('an undeclared body is read no further than four megabytes, then dropped', css === '' && canceled, canceled ? 'not canceled' : 'stream still open');
   }
   {
     let aborted = false;

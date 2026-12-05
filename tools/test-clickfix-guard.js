@@ -114,7 +114,7 @@ function run(options) {
      that used to sit here had already drifted: the real one grew a strip() that
      subtracts WardenOne's own panel text from anything reading the page, and this
      stub had not, so the guard silently read an empty page and every instruction
-     phrase stopped being recognised. */
+     phrase stopped being recognized. */
   const warnRegistry = vm.runInNewContext(
     WARN_REGISTRY_SOURCE + NL + '__woWarn;', { Map, String });
   /* A WardenOne panel already on the page, registered the way the real one is,
@@ -220,7 +220,7 @@ async function check(name, fn) {
   // -------------------------------------------------------------------------
   /* A paste keystroke, the step a lure needs and a tutorial does not. */
   const PASTE_STEP = cmd(', then press Ctrl', String.fromCharCode(43), 'V');
-  await check('each ClickFix instruction phrase is recognised by name', () => {
+  await check('each ClickFix instruction phrase is recognized by name', () => {
     /* Each beside the paste that makes it a lure. Most of these on their own are what a
        command tutorial says, which is the check after this one. */
     const phrases = [
@@ -348,7 +348,7 @@ async function check(name, fn) {
     for (const host of ['www.google.com', 'google.com', 'www.google.co.uk', 'www.google.com.au', 'www.google.de',
       'www.bing.com', 'duckduckgo.com', 'html.duckduckgo.com', 'search.brave.com', 'search.yahoo.com',
       'uk.search.yahoo.com', 'www.ecosia.org', 'www.startpage.com']) {
-      assert(hostTest.test(host), host + ' is a results page and was not recognised');
+      assert(hostTest.test(host), host + ' is a results page and was not recognized');
     }
     /* The adult gate's old copy of this list took google.attacker.com. */
     for (const host of ['google.attacker.com', 'www.google.com.evil.tld', 'google.evilsite.com', 'sites.google.com',
@@ -398,14 +398,14 @@ async function check(name, fn) {
      It was reported as the scam it describes on every visit to the repo. */
   const README_PARAGRAPH = cmd('ClickFix scams get you to install the malware yourself. The page tells you to "prove you are',
     ' human", then press ', WIN_RUN(), ' and paste a command. Or open DevTools and type something it prepared.',
-    ' WardenOne recognises those instructions and stops the page quietly putting a suspicious command on',
+    ' WardenOne recognizes those instructions and stops the page quietly putting a suspicious command on',
     ' your clipboard. It warns you if you copy something dangerous yourself too. And it treats it as more',
     ' serious when the instructions and the command turn up together. Reading the instructions (the fake',
     ' CAPTCHA wording, the "press ', WIN_RUN(), '" steps) runs on the top-level page only. Embedded frames',
     ' get the clipboard half. So if a frame tries to put a command-shaped string on your clipboard the',
     ' write gets refused and the same warning shows over the page, but the frame\'s text isn\'t read.');
   await check('a paragraph that describes ClickFix is not ClickFix, on a docs host', () => {
-    const runtime = run({ body: 'WardenOne\nOne extension. Every defence.\n' + README_PARAGRAPH, page: 'https://github.com/iri-dev/WardenOne' });
+    const runtime = run({ body: 'WardenOne\nOne extension. Every defense.\n' + README_PARAGRAPH, page: 'https://github.com/iri-dev/WardenOne' });
     assert.strictEqual(runtime.activities().length, 0, JSON.stringify(runtime.activities()));
     assert.strictEqual(runtime.body.children.length, 0, 'a panel was raised over a description');
   });
@@ -714,7 +714,7 @@ async function check(name, fn) {
     }
   });
 
-  await check('turning the guard off removes its behaviour', async () => {
+  await check('turning the guard off removes its behavior', async () => {
     /* No gesture, so an enabled guard would refuse this one. */
     const runtime = run({ body: 'Ordinary page.', userActivated: false, enabled: false });
     await runtime.navigator.clipboard.writeText(ENCODED_PS());
@@ -731,7 +731,7 @@ async function check(name, fn) {
   // -------------------------------------------------------------------------
   // Delivery techniques, and the one that needs context
   // -------------------------------------------------------------------------
-  await check('the known delivery techniques are all recognised', async () => {
+  await check('the known delivery techniques are all recognized', async () => {
     const variants = [
       ['pwsh encoded', cmd('pw', 'sh.exe -en', 'c AAAA')],
       ['abbreviated -ec', cmd('power', 'shell.exe -e', 'c AAAA')],
@@ -747,7 +747,7 @@ async function check(name, fn) {
     for (const [name, sample] of variants) {
       const runtime = run({ body: 'Ordinary page.', userActivated: false });
       await assert.rejects(runtime.navigator.clipboard.writeText(sample), /Blocked by WardenOne/,
-        'not recognised: ' + name);
+        'not recognized: ' + name);
       runtime.flushTimers();
       assert.strictEqual(runtime.activities()[0].type, 'warned_clickfix_clipboard', 'not recorded: ' + name);
     }

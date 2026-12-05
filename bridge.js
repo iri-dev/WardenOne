@@ -404,10 +404,24 @@
   function installBadgeTheme() {
     if (!badgeControlsPanel) return;
     let selected = null, query = null;
-    woHold({ disconnect() { applyBadgeThemePreference = () => {}; badgeControlsPanel.close(); } });
+    /* EyeShield runs in this world and says when it has turned the page dark. The badge keeps its
+       dark style there whatever the appearance setting says: the light one sat on a black page as a
+       pale smudge with faint lettering. */
+    let pageDark = window.__wardenOneEyeShieldDark === true;
+    const pageDarkChanged = (dark) => {
+      if (pageDark === (dark === true)) return;
+      pageDark = dark === true;
+      if (selected !== null) apply();
+    };
+    window.__wardenOneBadgePageDark = pageDarkChanged;
+    woHold({ disconnect() {
+      applyBadgeThemePreference = () => {};
+      if (window.__wardenOneBadgePageDark === pageDarkChanged) window.__wardenOneBadgePageDark = undefined;
+      badgeControlsPanel.close();
+    } });
     try { query = window.matchMedia('(prefers-color-scheme: dark)'); } catch (_) {}
     const apply = () => {
-      badgeThemeResolved = selected === 'dark' || selected === 'system' && query?.matches ? 'dark' : 'light';
+      badgeThemeResolved = pageDark || selected === 'dark' || selected === 'system' && query?.matches ? 'dark' : 'light';
       badgeControlsPanel.setTheme(badgeThemeResolved);
       publishBadgeTheme();
     };
@@ -1203,7 +1217,7 @@
     // Dressed like the page engine's own warning panels (the clipboard-swap and fake-window
     // cards): the same alert border and tag, Quicksand and Nunito, and WardenOne's pink-purple
     // button, so a blocking warning from either half looks like one product.
-    /* The page engine's own panel for the same warning sits at the top centre too. Stack under it rather
+    /* The page engine's own panel for the same warning sits at the top center too. Stack under it rather
        than over it, so neither covers the other; a page that fakes or moves that panel gains nothing. */
     let top = 24;
     try {
@@ -1406,7 +1420,7 @@
 
   // Smart Script Shield recovery is deliberately driven by this isolated-world
   // signal, not by a page-visible CustomEvent. The evidence is intentionally
-  // narrow: an actual video, a recognised player library root, or a media-route
+  // narrow: an actual video, a recognized player library root, or a media-route
   // page containing a fullscreen/autoplay embed. Background still requires a
   // matching third-party script ERR_BLOCKED_BY_CLIENT before changing any rule.
   let smartPlayerEvidence = '';
@@ -1847,7 +1861,7 @@
 
   function setLearnedGrabberDomains(learned) {
     try {
-      // Reject malformed learned keys before normalising hosts. Normalisation first could turn
+      // Reject malformed learned keys before normalizing hosts. Normalization first could turn
       // a stored URL or edge-dotted key into a live auto-block. Validate once at the storage boundary.
       learnedGrabberDomains = sanitizeBridgeHostList(
         Object.keys(learned || {})
@@ -1884,7 +1898,7 @@
     return out;
   }
 
-  // Dedupe and cap, without re-normalising. Only safe for lists that already came out
+  // Dedupe and cap, without re-normalizing. Only safe for lists that already came out
   // of sanitizeBridgeHostList: normalizeBridgeHost is idempotent and that function's
   // output is a fixed point, so a second pass over it cannot change an entry -- it can
   // only cost time. Anything user- or remote-supplied must still go through
@@ -2589,7 +2603,7 @@
     if (BRIDGE_TOP_FRAME) {
       // The stored `raw.*Extra` lists are user/remote supplied and still need the full
       // gate. learnedGrabberDomains and supplementalLists.* already came out of it at the
-      // storage boundary, so they are merged by identity -- re-normalising them was the
+      // storage boundary, so they are merged by identity -- re-normalizing them was the
       // bulk of the per-frame cost, paid again on every page load in every frame.
       const pageHost = String(location.hostname || '').replace(/^www\./, '').toLowerCase();
       const pageSuffixes = new Set();

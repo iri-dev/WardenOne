@@ -751,7 +751,7 @@ async function extensionScanOnWorkerStart() {
   } catch (_) {}
   return true;
 }
-/* Deferred so background.js has finished initialising its storage helpers. */
+/* Deferred so background.js has finished initializing its storage helpers. */
 try { setTimeout(() => { extensionScanOnWorkerStart().catch(() => {}); }, 750); } catch (_) {}
 
 try {

@@ -115,7 +115,7 @@ async function run() {
     assert(signal.aborted, 'dismissing the review releases the retained blob');
     release({ ok: true, blob: async () => { reads++; return {}; } });
     await approval;
-    assert.equal(reads, 0, 'an approval that is cancelled never reads the file');
+    assert.equal(reads, 0, 'an approval that is canceled never reads the file');
     assert.equal(p.box.allowedHref, undefined);
   }
   {
@@ -346,7 +346,7 @@ async function run() {
       ['explicit CDN download', { gesture: { at: now, requested: true } }, 'setup.exe', false],
       ['ordinary document after a button', { gesture: { at: now, requested: false } }, 'report.pdf', false],
       ['active file from Play', { gesture: { at: now, requested: false } }, 'setup.exe', true],
-      ['mislabelled document', { gesture: { at: now, requested: true, claimed: 'report.pdf' } }, 'setup.exe', true],
+      ['mislabeled document', { gesture: { at: now, requested: true, claimed: 'report.pdf' } }, 'setup.exe', true],
       ['bound one-time choice', { gesture: { at: now, requested: true, label: 'Download once', href: item.url } }, 'setup.exe', false],
       ['unrelated one-time choice', { gesture: { at: now, requested: true, label: 'Download once', href: 'https://other.example/file.exe' } }, 'setup.exe', true],
       ['delayed export', { hadGesture: true }, 'setup.exe', false],

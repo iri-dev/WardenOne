@@ -18,7 +18,7 @@ const data = {};
 vm.runInNewContext(fs.readFileSync('settings-data.js', 'utf8') + ';this.data = SETTINGS_DATA;', data);
 const catalog = popupSections(html, popup);
 assert.deepEqual(plain(data.data.popupSections), catalog);
-assert(catalog.some(section => section.id === 'security-centre'));
+assert(catalog.some(section => section.id === 'security-center'));
 assert(catalog.some(section => section.id === 'browser-health'));
 const future = popupSections(html.replace('<h2>Privacy cleaner</h2>', '<h2>New section</h2><h2>Privacy cleaner</h2>'), popup);
 assert(future.some(section => section.id === 'new-section'), 'new popup sections reach Settings without a second hand-maintained table');
@@ -26,10 +26,10 @@ const defaults = catalog.map(section => section.id);
 assert.equal(new Set(defaults).size, defaults.length);
 const popupResolver = {};
 vm.runInNewContext(between(popup, 'function resolvePopupSectionOrder(', '\nfunction applyPopupSectionOrder('), popupResolver);
-const old = defaults.filter(id => !['security-centre', 'browser-health'].includes(id)).reverse();
+const old = defaults.filter(id => !['security-center', 'browser-health'].includes(id)).reverse();
 const resolver = { DATA: { popupSections: catalog } };
 vm.runInNewContext(between(settings, 'const POPUP_SECTION_ORDER_KEY =', '\nlet sectionOrder ='), resolver);
-for (const saved of [undefined, null, {}, [], old, defaults.slice().reverse(), ['browser-health', 'cleaner', 'security-centre'],
+for (const saved of [undefined, null, {}, [], old, defaults.slice().reverse(), ['browser-health', 'cleaner', 'security-center'],
   ['cleaner', 'cleaner', null, {}, '__proto__', 'removed-section'], Array(65).fill('removed').concat('cleaner', 'script-shield')]) {
   assert.deepEqual(plain(resolver.resolveSectionOrder(saved)), plain(popupResolver.resolvePopupSectionOrder(saved, defaults, defaults)));
 }

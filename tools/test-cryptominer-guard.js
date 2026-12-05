@@ -42,7 +42,7 @@ function num(name) {
    the right-hand side instead, in a sandbox seeded with the constants it may
    refer to. These assertions then check the value that actually ships rather
    than the shape the source happens to be written in -- which is the point,
-   since the invariants below are about behaviour, not syntax. */
+   since the invariants below are about behavior, not syntax. */
 function constDecl(name) {
   const at = BG.indexOf('const ' + name + ' =');
   assert(at >= 0, 'missing constant ' + name + ' in background.js');
@@ -131,7 +131,7 @@ function run() {
   check('seed miner hosts fit below the pool offset', SEED.minerHosts.length <= offset);
   check('seed pool hosts fit in the tail of the band', SEED.poolHosts.length <= max - offset);
 
-  // The band must not overlap the neighbouring feeds.
+  // The band must not overlap the neighboring feeds.
   const grabberBase = num('GRABBER_FEED_RULE_BASE');
   const grabberMax = num('GRABBER_FEED_MAX');
   const neverBlockBase = num('NEVER_BLOCK_ALLOW_RULE_BASE');

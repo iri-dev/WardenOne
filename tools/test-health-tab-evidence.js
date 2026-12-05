@@ -189,7 +189,7 @@ const TAB = (over) => Object.assign({ id: 7, url: 'https://shop.example/cart', d
   check('a failed page is raised as a top-level setup warning', /if \(tabEvidence\.state === 'failed'\) addIssue\('warn', tabEvidence\.text, true(?:, \{ fix: '[a-z:]+' \})?\);/.test(BG));
   check('and no other evidence state adds an issue', (BG.match(/tabEvidence\.state === '[a-z]+'\) addIssue/g) || []).length === 1);
 
-  /* ---- 3. the popup: the count is labelled as switches, the page line is shown -------- */
+  /* ---- 3. the popup: the count is labeled as switches, the page line is shown -------- */
   check('the popup labels the count as switches on, not active shields',
     /<strong id="health-active-count">-<\/strong><span>Switched on<\/span>/.test(POPUP_HTML) && !/Active shields/.test(POPUP_HTML));
   check('the popup names the tab it is open on when it asks', /kind: 'protection-health', tabId/.test(POPUP_HEALTH) && /chrome\.tabs\.query\(\{ active: true, currentWindow: true \}[\s\S]{0,200}ask\(/.test(POPUP_HEALTH));

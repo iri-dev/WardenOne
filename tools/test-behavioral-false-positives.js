@@ -4,7 +4,7 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* Run behavioural scoring against ordinary site patterns as well as malicious fixtures.
+/* Run behavioral scoring against ordinary site patterns as well as malicious fixtures.
    Run: node tools/test-behavioral-false-positives.js */
 'use strict';
 
@@ -207,7 +207,7 @@ test('mainstream sites receive no baseline behavioral scoring', () => {
   ];
   for (const [page, asset] of sites) {
     const result = runScan(Object.assign({ page, requests: [asset] }, BUSY_PAGE));
-    assert.strictEqual(result.warnings.length, 0, page + ' raised a suspicious-behaviour warning');
+    assert.strictEqual(result.warnings.length, 0, page + ' raised a suspicious-behavior warning');
     assert.strictEqual(result.risk, null, page + ' received baseline behavioral points');
     assert.strictEqual(result.ageRequests.length, 0, page + ' spent a domain-age lookup');
   }
@@ -365,7 +365,7 @@ void (async () => {
     }
   }
   if (failures) process.exitCode = 1;
-  else console.log('\n' + tests.length + ' behavioural false-positive tests passed.');
+  else console.log('\n' + tests.length + ' behavioral false-positive tests passed.');
 })().catch((error) => {
   console.error(error && error.stack ? error.stack : error);
   process.exitCode = 1;

@@ -174,7 +174,7 @@ async function main() {
     assert.strictEqual(BUNDLED_DATABASE.schema, 1);
     assert(/^\d{4}\.\d{2}\.\d{2}\./.test(BUNDLED_DATABASE.datasetVersion));
     const ids = Object.keys(BUNDLED_DATABASE.entries);
-    assert(ids.length >= 21, 'the local catalogue should contain the curated official identities and attributable incident records');
+    assert(ids.length >= 21, 'the local catalog should contain the curated official identities and attributable incident records');
     assert(ids.every((id) => /^[a-p]{32}$/.test(id)), 'database entries must be exact Chrome extension IDs');
     assert.strictEqual(new Set(ids).size, ids.length);
     assert(!JSON.stringify(BUNDLED_DATABASE).includes('known_safe'), 'the database must not invent an absolute safe state');
@@ -558,7 +558,7 @@ async function main() {
     const popup = fs.readFileSync('popup.js', 'utf8');
     const popupHtml = fs.readFileSync('popup.html', 'utf8');
     const background = fs.readFileSync('background.js', 'utf8');
-    assert(html.includes('Extension Security Centre'));
+    assert(html.includes('Extension Security Center'));
     assert(html.includes('No extension IDs uploaded'));
     /* The long "what this can and cannot prove" panel was removed from the page
        -- it was a wall of text at the bottom that nobody scrolled to. The claim
@@ -588,7 +588,7 @@ async function main() {
     'gesture-required management actions must not be relayed through the service worker');
     assert(html.includes('aria-pressed="true"') && html.includes('data-filter="changed"'));
     assert(/data-wardenone-theme-resolved="dark"[^\n]+\.summary-card/.test(html),
-      'the full centre must replace translucent light surfaces in dark mode');
+      'the full center must replace translucent light surfaces in dark mode');
     assert(REPUTATION_SOURCE.includes("chrome.runtime.getURL('extension-reputation.json')"));
     assert(!/fetch\(\s*['\"]https?:/i.test(REPUTATION_SOURCE), 'reputation worker must have no external fetch destination');
   }

@@ -498,7 +498,7 @@ console.log('\nhistory privacy checks passed');
 
   {
     const ui = fs.readFileSync('history.js', 'utf8');
-    check('M16 the Activity Log normalises a corrupt history value',
+    check('M16 the Activity Log normalizes a corrupt history value',
       /Array\.isArray\(raw\)\s*\?\s*raw\s*:\s*\[\]/.test(ui)
         && !/render\(\(x && x\.wardenone_history\) \|\| \[\]\)/.test(ui));
   }

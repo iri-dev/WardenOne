@@ -350,18 +350,18 @@ async function main() {
     const blocked = pending(sandbox, 351);
     assert.equal(blocked.autoBlocked, false);
     assert.equal(blocked.cleanupPending, true);
-    assert.equal(blocked.removed.cancelled, true);
+    assert.equal(blocked.removed.canceled, true);
     assert.equal(blocked.finishedBeforeStop, false);
     assert.equal(blocked.removed.removedFile, false, 'an in-flight download has no finished file to remove');
     assert.equal(blocked.removed.erased, false, 'cancellation alone does not establish disk cleanup');
-    assert(sandbox.downloadItems.includes(inFlight), 'the cancelled entry remains available in Chrome Downloads');
+    assert(sandbox.downloadItems.includes(inFlight), 'the canceled entry remains available in Chrome Downloads');
     assert.match(blocked.recommendation, /Retry file removal/);
     await guard.cleanupDownloadReviews(true);
     assert(pending(sandbox, 351), 'unconfirmed cleanup keeps its warning');
     const attempts = sandbox.calls.filter(([method]) => method === 'removeFile').length;
     await guard.runDownloadGuardScan(351, { id: 351 }, 'changed');
     assert.equal(sandbox.calls.filter(([method]) => method === 'removeFile').length, attempts + 1,
-      'a cancelled transfer still needs a cleanup retry');
+      'a canceled transfer still needs a cleanup retry');
     assert.equal(pending(sandbox, 351).cleanupPending, true);
 
     const landed = download(352, 'https://evil.example/second.exe', { danger: 'content', state: 'complete', endTime: new Date().toISOString() });
@@ -371,7 +371,7 @@ async function main() {
     assert.equal(removed.autoBlocked, true);
     assert.equal(removed.finishedBeforeStop, true);
     assert.equal(removed.removed.removedFile, true);
-    assert.deepEqual(sandbox.decisions, ['cancelled; cleanup unconfirmed', 'cancelled; cleanup unconfirmed', 'deleted after it finished']);
+    assert.deepEqual(sandbox.decisions, ['canceled; cleanup unconfirmed', 'canceled; cleanup unconfirmed', 'deleted after it finished']);
     console.log('  [ok] cancellation retains cleanup retries and history distinguishes confirmed deletion');
   }
 
@@ -385,9 +385,9 @@ async function main() {
     { name: 'cancellation lookup throws', lookupFailure: 'throw' },
     { name: 'cancellation lookup rejects', lookupFailure: 'reject' },
     { name: 'cancellation lookup has no item', lookupFailure: 'missing' },
-    { name: 'cancelled partial file survives removal', exists: true, cancelled: true },
-    { name: 'cancelled entry reports no final file', exists: false, cancelled: true },
-    { name: 'cancelled entry has no file status', cancelled: true },
+    { name: 'canceled partial file survives removal', exists: true, canceled: true },
+    { name: 'canceled entry reports no final file', exists: false, canceled: true },
+    { name: 'canceled entry has no file status', canceled: true },
     { name: 'deletion succeeds despite cancel failure', state: 'complete', cancelFails: true, deleted: true, finished: true },
     { name: 'deletion succeeds and erase fails', state: 'complete', eraseFails: true, deleted: true, finished: true },
     { name: 'deletion survives lookup callback error', state: 'complete', lookupFailure: 'callback', deleted: true, finished: true },
@@ -423,7 +423,7 @@ async function main() {
     assert.equal(review.interventionFailed, !scenario.deleted, scenario.name);
     assert.equal(review.paused, !!scenario.paused, scenario.name);
     assert.equal(review.finishedBeforeStop, !!scenario.finished, scenario.name);
-    assert.equal(review.removed.cancelled, !!scenario.cancelled, scenario.name);
+    assert.equal(review.removed.canceled, !!scenario.canceled, scenario.name);
     assert.equal(review.removed.removedFile, !!scenario.deleted, scenario.name);
     assert.equal(review.removed.verificationFailed, !!scenario.lookupFailure, scenario.name);
     assert.equal(review.removed.erased, !!scenario.deleted && !scenario.eraseFails, scenario.name);
@@ -432,7 +432,7 @@ async function main() {
     if (!scenario.deleted) assert(sandbox.downloadItems.includes(item), scenario.name + ': keep the recovery handle');
     if (scenario.exists) assert.equal(item.exists, true, scenario.name + ': the partial file survived');
     assert.equal(sandbox.decisions[0], scenario.deleted ? 'deleted after it finished'
-      : scenario.cancelled ? 'cancelled; cleanup unconfirmed' : 'automatic block failed', scenario.name);
+      : scenario.canceled ? 'canceled; cleanup unconfirmed' : 'automatic block failed', scenario.name);
     assert.equal(sandbox.store.wardenone_download_handled['361'].decision, scenario.deleted ? 'auto-blocked' : 'auto-block failed');
     await guard.cleanupDownloadReviews(true);
     assert(pending(sandbox, 361), scenario.name + ': cleanup discarded the notice');
@@ -454,9 +454,9 @@ async function main() {
         scenario.name + ': Close dismisses a confirmed-removal notice without retrying removal');
       continue;
     }
-    assert.equal(text('title'), scenario.cancelled ? 'Download stopped; file cleanup unconfirmed' : 'Download removal could not be confirmed');
-    assert.equal(text('cancel'), scenario.finished || scenario.cancelled ? 'Retry Delete File' : 'Retry Cancel Download');
-    assert.match(text('pause-note'), scenario.cancelled ? /could not confirm its file data was deleted/ : /could not confirm it was stopped or deleted/);
+    assert.equal(text('title'), scenario.canceled ? 'Download stopped; file cleanup unconfirmed' : 'Download removal could not be confirmed');
+    assert.equal(text('cancel'), scenario.finished || scenario.canceled ? 'Retry Delete File' : 'Retry Cancel Download');
+    assert.match(text('pause-note'), scenario.canceled ? /could not confirm its file data was deleted/ : /could not confirm it was stopped or deleted/);
     assert.equal(sandbox.downloadItems.includes(item), true, scenario.name + ': download remains available for retry');
     assert.notEqual(review.recommendation, 'Do not download this file again.');
     const denied = await guard.handleDownloadDecision(361, 'continue', {});
@@ -502,7 +502,7 @@ async function main() {
     await guard.runDownloadGuardScan(365, { id: 365 }, 'worker-restart');
     const restored = pending(sandbox, 365);
     assert.equal(restored.autoBlocked, false, 'legacy cancellation must not claim confirmed cleanup');
-    assert.equal(restored.removed.cancelled, true);
+    assert.equal(restored.removed.canceled, true);
     assert.equal(restored.cleanupPending, true);
     assert.equal(restored.createdAt, createdAt);
     assert.equal(sandbox.calls.filter(([method]) => method === 'removeFile').length, 2,
@@ -512,7 +512,7 @@ async function main() {
     const failed = await guard.handleDownloadDecision(365, 'cancel', {});
     assert.equal(failed.ok, false);
     assert.equal(failed.deleted, false);
-    assert.equal(failed.decision, 'cancelled; cleanup unconfirmed');
+    assert.equal(failed.decision, 'canceled; cleanup unconfirmed');
     assert.match(failed.error, /stopped this download, but could not confirm its file data was deleted/);
     assert.equal(sandbox.calls.filter(([method]) => method === 'removeFile').length, 3);
     assert(pending(sandbox, 365));
@@ -571,7 +571,7 @@ async function main() {
     assert.match(text('pause-note'), /could not pause this download/);
     assert.equal(text('cancel'), 'Cancel Download', 're-rendering resets the button labels');
 
-    show({ grade: 'F', autoBlocked: true, finishedBeforeStop: false, removed: { cancelled: true, removedFile: false } });
+    show({ grade: 'F', autoBlocked: true, finishedBeforeStop: false, removed: { canceled: true, removedFile: false } });
     assert.equal(text('title'), 'Download stopped; file cleanup unconfirmed');
     assert.match(text('pause-note'), /could not confirm its file data was deleted/);
     assert.equal(text('cancel'), 'Retry Delete File');

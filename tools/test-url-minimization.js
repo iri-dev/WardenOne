@@ -5,7 +5,7 @@
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
 /* Check provider requests and persisted review/report data omit userinfo, query and fragment secrets. (PRIV-03, PRIV-05, PRIV-06, CWS-01)
-   Run: node tools/test-url-minimisation.js */
+   Run: node tools/test-url-minimization.js */
 'use strict';
 
 const fs = require('fs');
@@ -508,5 +508,5 @@ function askedAbout(req) {
 
   console.log('');
   if (failures) { console.log(failures + ' check(s) failed'); process.exit(1); }
-  console.log('all URL-minimisation checks passed');
+  console.log('all URL-minimization checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

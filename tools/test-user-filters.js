@@ -251,7 +251,7 @@ for (const selector of ['article:has(.promo)', '[data-label=":-abp-contains(x)"]
 }
 {
   const mixed = parse('##.first\n##a:-abp-contains(x)\n##.last', box.BASE);
-  check('an unsupported cosmetic line is named without discarding its neighbours', mixed.errors.length === 1
+  check('an unsupported cosmetic line is named without discarding its neighbors', mixed.errors.length === 1
     && mixed.errors[0].line === 2 && mixed.genericCosmetic.join(',') === '.first,.last');
 }
 
@@ -275,7 +275,7 @@ for (const selector of ['article:has(.promo)', '[data-label=":-abp-contains(x)"]
   check('a block is a block', out.network[0].action.type === 'block');
   check('an exception is an allow', out.network[1].action.type === 'allow');
   /* An exception the reader wrote must beat an automatic block (2000) and the
-     hand-block (99000 is the user allowlist's neighbour), but must never beat
+     hand-block (99000 is the user allowlist's neighbor), but must never beat
      "this site is allowlisted". */
   check('an exception outranks a block', out.network[1].priority > out.network[0].priority);
   check('both sit above the learned/auto range', out.network[0].priority > 2000);

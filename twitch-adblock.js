@@ -1029,7 +1029,7 @@
   }
 
   /* Cache the last setting under WardenOne’s key because Twitch reads Low Latency before config arrives.
-     Use it only for an unset native preference; first visits retain native behaviour until config arrives. */
+     Use it only for an unset native preference; first visits retain native behavior until config arrives. */
   const STEADY_PLAYBACK_MEMORY_KEY = '__woTwitchSteadyPlayback';
   let nativeStorageGetItem = null;
   let nativeStorageSetItem = null;
@@ -1890,7 +1890,7 @@
         '.tw-ad-label',
         '.tw-ad-countdown'
       ];
-      // Substring supersets of markers Twitch has used, plus the aria-labelled
+      // Substring supersets of markers Twitch has used, plus the aria-labeled
       // chrome. Each of these can name a wrapper as easily as a badge, so none of
       // them is allowed to match an element that contains a video. The :where()
       // list additionally spares the player's own identities by name.
@@ -3406,7 +3406,7 @@
       return { active: !release, release: release, state: state };
     }
 
-    // A clean backup is a different HLS session and cannot honour the native
+    // A clean backup is a different HLS session and cannot honor the native
     // session's blocking part cursor. Serve it as ordinary HLS for the break.
     // Colon-anchored so part-only ad deltas can be recognized without also
     // matching EXT-X-PART-INF, which is configuration rather than media.

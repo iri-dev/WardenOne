@@ -50,7 +50,7 @@ function parsePrivateRules(text, section = 'PRIVATE') {
     if (body.startsWith('!')) { prefix = '!'; body = body.slice(1); }
     else if (body.startsWith('*.')) { prefix = '*.'; body = body.slice(2); }
     const ascii = toAscii(body.toLowerCase());
-    if (!ascii || !/^[a-z0-9.-]+$/.test(ascii) || ascii.includes('..')) throw new Error('rule did not survive normalisation: ' + line);
+    if (!ascii || !/^[a-z0-9.-]+$/.test(ascii) || ascii.includes('..')) throw new Error('rule did not survive normalization: ' + line);
     rules.add(prefix + ascii);
   }
   if (rules.size < 1000) throw new Error('only ' + rules.size + ' private rules parsed; the section markers or format changed');

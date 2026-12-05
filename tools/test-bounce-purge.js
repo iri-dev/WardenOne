@@ -187,7 +187,7 @@ check('an unanswerable question means no purge',
 /* ---- what is actually cleared ---------------------------------------------- */
 check('it clears site storage, not browsing history',
   /wipeSiteData\(domain, \{ history: false \}, \[\]\)/.test(BG),
-  'clearing what a tracker stored is not a licence to edit where the reader has been');
+  'clearing what a tracker stored is not a license to edit where the reader has been');
 check('a failed wipe cannot stop the others',
   /try \{ await wipeSiteData\(domain[^\n]*\} catch \(_\) \{\}/.test(BG));
 check('the purge cannot delay the interstitial',

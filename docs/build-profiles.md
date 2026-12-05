@@ -54,6 +54,6 @@ Each popup section maps to the package purpose below.
 | Interface | How WardenOne shows itself -- badge, toasts, silent mode. Presentation of the protection, not a feature of its own. |
 | Settings backup | Export and import of WardenOne's own settings. Housekeeping for the extension itself. |
 | Privacy cleaner | Reader-selected browsing-data cleanup, protected origins, previews and opt-in scheduling; removes extension-owned permission rules: privacy. |
-| Security Centre | Reviews extension changes, startup findings and site permission chains: browser security. |
+| Security Center | Reviews extension changes, startup findings and site permission chains: browser security. |
 | Browser health | Directs readers to browser update settings and reports supported version checks: browser security. |
 | This site | Per-site pause, allowlist and per-protection switches for the page in front of you. Control of the protection, not a feature of its own. |

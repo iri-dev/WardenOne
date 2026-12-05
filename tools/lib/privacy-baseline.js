@@ -72,10 +72,10 @@ function summarize(runs) {
   return [...groups.values()].map(group => ({
     build: group.build, name: group.name, profile: group.profile, n: group.samples.length,
     statuses: Object.fromEntries([...STATUSES].map(status => [status, group.samples.filter(sample => sample.status === status).length]).filter(([, n]) => n)),
-    latencyMs: profile.summarise(group.samples.map(sample => sample.latencyMs).filter(Number.isFinite)),
-    browserCpuMs: profile.summarise(group.samples.map(sample => sample.browserCpuMs).filter(Number.isFinite)),
-    rendererHeapBytes: profile.summarise(group.samples.map(sample => sample.rendererHeapBytes).filter(Number.isFinite)),
-    extensionHeapBytes: profile.summarise(group.samples.map(sample => sample.extensionHeapBytes).filter(Number.isFinite)),
+    latencyMs: profile.summarize(group.samples.map(sample => sample.latencyMs).filter(Number.isFinite)),
+    browserCpuMs: profile.summarize(group.samples.map(sample => sample.browserCpuMs).filter(Number.isFinite)),
+    rendererHeapBytes: profile.summarize(group.samples.map(sample => sample.rendererHeapBytes).filter(Number.isFinite)),
+    extensionHeapBytes: profile.summarize(group.samples.map(sample => sample.extensionHeapBytes).filter(Number.isFinite)),
   }));
 }
 

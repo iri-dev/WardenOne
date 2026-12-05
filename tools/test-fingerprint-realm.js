@@ -369,7 +369,7 @@ section('same-origin child adopts synchronously', () => {
   check('canvas export retains its native result', c.HTMLCanvasElement.prototype.toDataURL.call({}) === c.__native.toDataURL.call({}));
   {
     const noisy = c.CanvasRenderingContext2D.prototype.getImageData.call({}).data, clean = c.__native.getImageData.call({}).data;
-    check('canvas readback moves a colour by one step at most', noisy.length === clean.length
+    check('canvas readback moves a color by one step at most', noisy.length === clean.length
       && Array.from(noisy).every((v, i) => Math.abs(v - clean[i]) <= 1 && (i % 4 !== 3 || v === clean[i])));
   }
   const rects = new c.Element().getClientRects();

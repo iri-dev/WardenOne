@@ -50,7 +50,7 @@ rules.forEach((rule, index) => {
 });
 ok(seen.size >= 3000, 'trained coverage regressed: ' + seen.size);
 
-/* ---- behaviour: the shipped rules against Privacy Badger's own decision ------------------------ */
+/* ---- behavior: the shipped rules against Privacy Badger's own decision ------------------------ */
 const under = (host, list) => !!list && list.some(d => host === d || host.endsWith('.' + d));
 const byDomain = new Map();
 const index = (list, rule) => { for (const d of list.condition.requestDomains) { if (!byDomain.has(d)) byDomain.set(d, []); byDomain.get(d).push(rule); } };

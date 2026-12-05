@@ -202,7 +202,7 @@ check('until-tomorrow means tomorrow, not 24 hours',
 /* ---- what the page says --------------------------------------------------- */
 check('the panel offers all three durations',
   /value="forever"/.test(HTML) && /value="tomorrow"/.test(HTML) && /value="session"/.test(HTML));
-check('the input exists and is labelled',
+check('the input exists and is labeled',
   /id="block-input"/.test(HTML) && /aria-label="Site, address or link to block"/.test(HTML));
 check('the page says a site name covers its subdomains',
   /already blocks/.test(HTML),

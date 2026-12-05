@@ -39,7 +39,7 @@ async function run() {
   for (const site of SITES) await canvas(draw, site);
   assert.equal(entry(draw).automatic, 'block');
   assert.equal(entry(draw).sessions, 1);
-  assert.equal(entry(draw).evidence.network, undefined, 'canvas is not mislabelled as a native network request');
+  assert.equal(entry(draw).evidence.network, undefined, 'canvas is not mislabeled as a native network request');
   const saved = rig();
   for (const site of SITES) await storage(saved, site);
   assert.equal(entry(saved).automatic, 'block');

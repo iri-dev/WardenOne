@@ -196,7 +196,7 @@ async function main() {
     const review = pending(sandbox, item.id);
     assert.equal(review.blockRequired, true, source);
     assert.equal(review.autoBlocked, false, source);
-    assert.equal(review.removed.cancelled, true, source);
+    assert.equal(review.removed.canceled, true, source);
     assert.equal(review.cleanupPending, true, source);
     const page = loadReviewPage();
     page.show(review);
@@ -225,7 +225,7 @@ async function main() {
     if (hit) {
       const review = pending(sandbox, item.id);
       assert.equal(review.autoBlocked, false);
-      assert.equal(review.removed.cancelled, true);
+      assert.equal(review.removed.canceled, true);
       assert.equal(review.cleanupPending, true);
       assert.equal(review.fileHash.exactFile, false, 'the URL re-fetch caveat is preserved');
     } else {

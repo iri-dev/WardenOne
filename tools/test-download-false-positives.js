@@ -18,7 +18,7 @@ const DOMAIN_UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8')
 const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
 
 // background-downloads.js is an importScripts sibling of background.js, so it closes over helpers
-// declared there. Lift the real ones rather than stubbing: a stub that normalises hosts even
+// declared there. Lift the real ones rather than stubbing: a stub that normalizes hosts even
 // slightly differently would move every publisher-match result in this suite.
 function liftFn(source, name) {
   const start = source.indexOf('function ' + name + '(');
@@ -126,7 +126,7 @@ check('the rig can still produce a critical grade',
     check('a known publisher stays silent: ' + name, g === 'A' || g === 'B',
       'graded ' + g + ' -- a mainstream download would still interrupt the user');
   }
-  check('the newly added vendors really are recognised',
+  check('the newly added vendors really are recognized',
     ['malwarebytes.com', 'brave.com', 'telegram.org', 'razer.com', 'libreoffice.org', 'proton.me']
       .every((d) => sandbox.__pub(d)));
 }

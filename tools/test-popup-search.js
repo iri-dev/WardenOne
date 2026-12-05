@@ -175,7 +175,7 @@ const groupsEl = new FakeElement({ id: 'groups', classes: ['group'] });
 const downloadHeading = groupsEl.append(new FakeElement({ tagName: 'H2', text: 'Download Shield' }));
 const downloadGroup = groupsEl.append(new FakeElement({ classes: ['card-group'] }));
 const trustedDownloadRow = downloadGroup.append(nameRow('Trusted download sites', 'Trusted sources are graded more gently; a permanent list.'));
-const securityHeading = groupsEl.append(new FakeElement({ tagName: 'H2', text: 'Security Centre' }));
+const securityHeading = groupsEl.append(new FakeElement({ tagName: 'H2', text: 'Security Center' }));
 const securityGroup = groupsEl.append(new FakeElement({ classes: ['card-group'] }));
 const cookieHeading = groupsEl.append(new FakeElement({ tagName: 'H2', text: 'Cookie protection' }));
 groupsEl.append(cookieGroup);
@@ -198,7 +198,7 @@ const updateAction = blocklistGroup.append(new FakeElement({ classes: ['list-upd
 /* The footer under the settings list: reachable by id, as in the real popup. */
 const footerButtons = [
   ['allowlist', 'Allowlist this site'], ['verify-repair', 'Verify & repair'],
-  ['open-activity', 'Activity log'], ['open-notifications', 'Notification centre'], ['open-network', 'Network (DNS)'],
+  ['open-activity', 'Activity log'], ['open-notifications', 'Notification center'], ['open-network', 'Network (DNS)'],
 ].map(([id, text]) => new FakeElement({ id, tagName: 'BUTTON', text }));
 
 const byId = new Map([

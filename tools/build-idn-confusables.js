@@ -63,7 +63,7 @@ function parseSource(text) {
     sourceMappings++;
     if (from.length !== 1) throw new Error('UTS #39 source is no longer one code point: ' + fields[0]);
     const target = String.fromCodePoint(...to);
-    /* ASCII labels already go through the detector's established visual normaliser. Keeping
+    /* ASCII labels already go through the detector's established visual normalizer. Keeping
        only non-ASCII sources also leaves the generated skeleton directly comparable with the
        existing ASCII brand tables (UTS #39 maps ASCII m to "rn", for example). */
     if (from[0] <= 0x7f || !/^[A-Za-z0-9]+$/.test(target)) continue;

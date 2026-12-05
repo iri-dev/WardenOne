@@ -4,7 +4,7 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* Offer per-site overrides only for protections whose runtime can honour them. (FEAT-01)
+/* Offer per-site overrides only for protections whose runtime can honor them. (FEAT-01)
    Run: node tools/test-site-override-scope.js */
 'use strict';
 
@@ -216,7 +216,7 @@ check('the list of what is off says it too', /' — page part off here \(network
 check('the panel explains the marking', /one marked <em>page part only<\/em> also has a network part that keeps working here/.test(POPUP_HTML));
 check('the one-time note has a place', /id="site-off-stale"/.test(POPUP_HTML) && /Removed ' \+ stale\.length \+ ' earlier setting/.test(POPUP));
 
-/* ---- the bridge honours the override for its own gates ------------------------------- */
+/* ---- the bridge honors the override for its own gates ------------------------------- */
 {
   const ctx = { Object, String, RegExp };
   vm.createContext(ctx);

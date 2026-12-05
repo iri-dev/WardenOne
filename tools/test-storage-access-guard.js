@@ -260,7 +260,7 @@ pending.push((async function theTopFrameIsNotAnEmbed() {
   check('the top frame asking for itself is untouched', r.ok && t.calls.request === 1);
 }()));
 
-pending.push((async function switchesAreHonoured() {
+pending.push((async function switchesAreHonored() {
   for (const over of [{ storageAccessGuard: false }, { enabled: false }, { allowlist: ['doubleclick.net'] }]) {
     const t = build({ hostname: 'doubleclick.net', topHostname: 'news.example' });
     t.sendConfig(Object.assign({ storageAccessGuard: true }, over));

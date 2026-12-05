@@ -98,7 +98,7 @@ function loadMemoryShield(options = {}) {
           if (props && props.active) state.tabs.forEach((t) => { t.active = (t.id === id); });
           return state.tabs.find((t) => t.id === id) || null;
         },
-        // Modelled on what Chromium 150 actually does, measured against the shipped
+        // Modeled on what Chromium 150 actually does, measured against the shipped
         // extension: the discard succeeds even on the active on-screen tab, it returns
         // the discarded tab, and that tab has a NEW id -- the one we asked about is gone
         // from chrome.tabs.get by the time it resolves. Anything that confirms a sleep by
@@ -253,14 +253,14 @@ async function main() {
   await testColdStartsKeepTheSweepDeadline();
   await testSafetySwitchParity();
   await testAudioExemptionFollowsSwitch();
-  await testNeverSleepIsExactAndHonoured();
+  await testNeverSleepIsExactAndHonored();
   await testTabActionsByHand();
 
   console.log('[ok] memory shield tests passed');
 }
 
 // ---------------------------------------------------------------------------
-// M19 failure 1 -- scheduled ageing used to restart from "now".
+// M19 failure 1 -- scheduled aging used to restart from "now".
 //
 // tabActivity is heap-only and MV3 restarts the worker constantly; the sweep alarm is itself what
 // wakes a fresh one. Reading only that map meant a cold sweep saw nothing, assumed every tab had
@@ -897,7 +897,7 @@ async function testSafetySwitchParity() {
   }
 }
 
-async function testNeverSleepIsExactAndHonoured() {
+async function testNeverSleepIsExactAndHonored() {
   const { memory } = loadMemoryShield();
   const base = Object.assign({}, memory.MEMORY_DEFAULTS, {
     _allowlist: [], _minutes: 30, _mode: 'balanced', _neverSleep: ['ordinary.example'],
@@ -933,7 +933,7 @@ async function testNeverSleepIsExactAndHonoured() {
   assert.strictEqual((await store.sandbox.memorySetNeverSleep('youtube.com', 'true')).ok, false,
     'the worker rejects a non-boolean change');
 
-  // And the sweep -- the thing the mark exists to stop -- actually honours it.
+  // And the sweep -- the thing the mark exists to stop -- actually honors it.
   const marked = loadMemoryShield({
     config: { memoryShield: true, memoryMode: 'balanced', memoryNeverSleepHosts: ['ordinary.example'] },
     tabs: [sleepableTab(1, 120)],
@@ -952,7 +952,7 @@ function pageTab(id, extra) {
 }
 
 async function testTabActionsByHand() {
-  // The active tab is slept, and focus moves to the neighbour first. Discard works on
+  // The active tab is slept, and focus moves to the neighbor first. Discard works on
   // an on-screen tab -- it just leaves the reader staring at a blank one that comes back
   // only when they click it, which is indistinguishable from having broken it.
   //

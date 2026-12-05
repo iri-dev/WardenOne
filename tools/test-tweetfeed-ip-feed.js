@@ -94,7 +94,7 @@ ok(/parseListPublisherDate\(text\),\s*tweetFeed \? 'tweetfeed-ip' : 'list'\s*\)/
   'the integrity check is told which reader produced the entries');
 const licensing = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'source-licensing.json'), 'utf8'));
 const profile = licensing.profiles.tweetfeed;
-ok(profile && profile.license.id === 'CC0-1.0' && profile.urls.includes(api.url), 'licence recorded');
+ok(profile && profile.license.id === 'CC0-1.0' && profile.urls.includes(api.url), 'license recorded');
 ok(profile.compliance.implementation.some((line) => /IPv4/.test(line)), 'the register says only addresses are kept');
 
 console.log('[ok] feed IP addresses (TweetFeed, URLhaus online, security feeds): ' + checks + ' checks');

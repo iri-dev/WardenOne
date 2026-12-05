@@ -74,7 +74,7 @@ const LIFTED = [
   grabFn(BG, 'sanitizeSearchJunkForContent'), grabFn(BG, 'emptySupplementalLists'), grabFn(BG, 'supplementalListCap'),
   grabFn(BG, 'normalizeSupplementalListDomain'), grabFn(BG, 'sanitizeSupplementalBucket'), grabFn(BG, 'sanitizeSupplementalLists'),
   grabFn(BG, 'readHiddenElements'), grabFn(BG, 'hiddenSelectorsForHost'), grabFn(BG, 'hiddenEntriesForHost'),
-  /* The fix's own pieces; on the pre-fix source the stand-ins are the old behaviour. */
+  /* The fix's own pieces; on the pre-fix source the stand-ins are the old behavior. */
   orElse('invalidateContentConfigMemo', 'function invalidateContentConfigMemo() {}'),
   orElse('contentConfigNeeds', 'function contentConfigNeeds() { return null; }'),
   /* The packaged seed list is read by the worker since BUG-10 and merged into the snapshot; the
@@ -90,7 +90,7 @@ const LIFTED = [
 ].join('\n');
 
 /* ---- a store at the caps -------------------------------------------------------------------- */
-/* .com, not .example: the real normaliser treats the reserved TLDs as private and drops them. */
+/* .com, not .example: the real normalizer treats the reserved TLDs as private and drops them. */
 function hosts(prefix, n) { const out = []; for (let i = 0; i < n; i++) out.push(prefix + i + '.com'); return out; }
 function store() {
   const learned = {};

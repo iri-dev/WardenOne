@@ -111,18 +111,18 @@ check('a 1px-tall divider rule is left alone',
 check('a tracker parked in data-src is caught',
   !!verdict({ 'data-src': 'https://x.list-manage.com/track/open.php?u=1', width: '1', height: '1' }),
   'webmail parks the real URL there and swaps it in later');
-/* Sliced to neutralise(). The first version compared indexes across the whole
+/* Sliced to neutralize(). The first version compared indexes across the whole
    file, so the 'data-lazy-src' it anchored on was the one in classify() far
-   above -- the ordering check stayed true however neutralise() was rewritten. */
-const neutraliseFn = SRC.slice(SRC.indexOf('function neutralise('), SRC.indexOf('let lastWhy'));
-check('the neutraliser body is where the slice expects it', neutraliseFn.length > 0);
-check('the neutraliser clears the lazy attributes too',
-  /for \(const attr of \['srcset', 'data-src'/.test(neutraliseFn));
+   above -- the ordering check stayed true however neutralize() was rewritten. */
+const neutralizeFn = SRC.slice(SRC.indexOf('function neutralize('), SRC.indexOf('let lastWhy'));
+check('the neutralizer body is where the slice expects it', neutralizeFn.length > 0);
+check('the neutralizer clears the lazy attributes too',
+  /for \(const attr of \['srcset', 'data-src'/.test(neutralizeFn));
 check('and clears them BEFORE src',
-  neutraliseFn.indexOf('data-lazy-src') < neutraliseFn.indexOf("img.setAttribute('src', PIXEL)"),
+  neutralizeFn.indexOf('data-lazy-src') < neutralizeFn.indexOf("img.setAttribute('src', PIXEL)"),
   'cleaning src first lets the client swap the real URL back in afterwards');
 
-/* ---- neutralise, do not block ------------------------------------------- */
+/* ---- neutralize, do not block ------------------------------------------- */
 check('the replacement is a transparent pixel, not a removal',
   /const PIXEL = 'data:image\/gif;base64,/.test(SRC) && !/\.remove\(\)/.test(SRC),
   'a refused request leaves broken-image icons through a newsletter');
@@ -169,10 +169,10 @@ check('the popup admits the limit when a provider leaves no trace',
 /* Measured against a local server: a data-src pixel never reaches the log, one
    already in src shows as ERR_ABORTED. Claiming nothing is ever requested would
    be wrong for the second case. */
-check('the file records the prevented-versus-cancelled distinction',
+check('the file records the prevented-versus-canceled distinction',
   /in-flight\s+request may show ERR_ABORTED rather than be prevented/.test(SRC));
 check('the popup does not claim nothing is requested',
-  !/nothing is requested/.test(popupRow) && /cancelled mid-flight/.test(popupRow), popupRow.slice(0,140));
+  !/nothing is requested/.test(popupRow) && /canceled mid-flight/.test(popupRow), popupRow.slice(0,140));
 check('the popup admits a provider may have fetched it server-side',
   /outside what any extension can see/.test(popupRow),
   'stopping the browser fetching a proxied image says nothing about the provider fetching it');

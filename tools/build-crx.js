@@ -110,7 +110,7 @@ function signedMessage(signedHeaderData, archive) {
   return Buffer.concat([SIGNED_DATA_PREFIX, length, signedHeaderData, archive]);
 }
 
-/* Fields in number order, as protobuf serialises them, so the bytes match Chromium's own packer. */
+/* Fields in number order, as protobuf serializes them, so the bytes match Chromium's own packer. */
 function encodeHeader(publicKeyDer, signature, crxId) {
   return Buffer.concat([
     field(2, Buffer.concat([field(1, publicKeyDer), field(2, signature)])),

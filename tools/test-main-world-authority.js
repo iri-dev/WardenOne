@@ -644,12 +644,12 @@ function holdsKey(pads, hex) {
     && ['"safe-browsing"', '"bg-response"', '"frame-clickfix"', '"dispose"'].every((k) => MIN.indexOf('__woVerify(' + k) !== -1));
   check('a verdict that does not verify leaves the request pending',
     /if\(!__woVerify\("safe-browsing",id\+"\\n"\+JSON\.stringify\(m\.result\),m\)\)return;\s*const pending=safeBrowsingPending\.get\(id\)/.test(MIN));
-  const minimised = [...MIN.matchAll(/__woAuth\.hmac\(/g)].length;
+  const minimized = [...MIN.matchAll(/__woAuth\.hmac\(/g)].length;
   /* verify, installed, pong -- and since every security event and report is signed (bridge.js
      eventSigned): signing an event, signing a report, and checking an event before believing it --
      and signing the notice mute and shown requests the bridge relays (SEC-14) -- and checking the
      config's host lists, which carry their own MAC under the config's sequence number. */
-  check('the shipped engine uses the HMAC exactly eight times: verify, config lists, installed, pong, sign event, sign report, check event, sign request', minimised === 8, String(minimised));
+  check('the shipped engine uses the HMAC exactly eight times: verify, config lists, installed, pong, sign event, sign report, check event, sign request', minimized === 8, String(minimized));
   check('the other MAIN security consumers take their key from wo-key too',
     ['anti-redirect.js', 'permission-chain.js', 'cryptominer-detect.js'].every((f) => {
       const src = fs.readFileSync(path.join(ROOT, f), 'utf8');

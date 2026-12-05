@@ -191,7 +191,7 @@ function runChain(api, tabId) {
     check('the download that follows an unrelated redirect still finds its chain',
       !!found && found.matchedOn === 'download-url' && found.hops === 3, JSON.stringify(found));
 
-    /* ---- the TTL is honoured, not ignored -------------------------------------------- */
+    /* ---- the TTL is honored, not ignored -------------------------------------------- */
     b.state.clock += 9 * 60 * 1000;
     const inside = await download(wake(b), FINAL);
     check('nine minutes on, the chain is still there', !!inside && inside.hops === 3);

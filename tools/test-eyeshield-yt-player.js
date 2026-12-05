@@ -6,7 +6,7 @@
    with the date, and to keep these notices intact. */
 /* Keep EyeShield out of YouTube's player chrome. The player shell stays black
    and its controls keep YouTube's own backgrounds; only text needs a light
-   colour. The readability guard must also skip inline player controls. */
+   color. The readability guard must also skip inline player controls. */
 'use strict';
 
 const fs = require('fs');
@@ -50,9 +50,9 @@ CSS.replace(/([^{}]+)\{([^{}]*)\}/g, (_, sel, body) => {
 });
 check('the player stylesheet parses into rules', RULES.length >= 4, RULES.length + ' rules');
 
-/* The shell carries the colour, so anything no rule claims still inherits white
-   rather than the page's text colour -- which in light mode is near-black. */
-check('the player shell sets its own text colour',
+/* The shell carries the color, so anything no rule claims still inherits white
+   rather than the page's text color -- which in light mode is near-black. */
+check('the player shell sets its own text color',
   /#player,#player-container,#movie_player,\.html5-video-player\{background-color:#000000 !important;color:#ffffff !important;\}/.test(CSS),
   'without it, uncovered controls inherit near-black text onto a black player');
 
@@ -73,7 +73,7 @@ RULES.forEach((rule) => {
 check('no net clears the bottom chrome', !/\.ytp-chrome-bottom :where\(/.test(CSS),
   'it flattened every pill in the redesigned player');
 const buttonRules = RULES.filter((r) => r.selectors.indexOf('#movie_player .ytp-button' + NOT_SWATCH) >= 0);
-check('the button rule sets a colour and nothing else',
+check('the button rule sets a color and nothing else',
   buttonRules.length === 1 && /color:#f1f1f1 !important/.test(buttonRules[0].body)
     && !PAINT.test(buttonRules[0].body) && !/border-color/.test(buttonRules[0].body),
   'play, next and the chapter title are buttons, and each sits on a pill');
@@ -130,11 +130,11 @@ check('and the elapsed time keeps the brighter shade YouTube gives it',
 check('and it does come after it',
   CSS.indexOf('.ytp-time-current{color:#ffffff') > CSS.indexOf('.ytp-time-display *'));
 
-/* The bar and the knob are the channel's colour -- yellow on the video this was
+/* The bar and the knob are the channel's color -- yellow on the video this was
    first reported from, not red -- so nothing may paint them at all. */
 check('nothing paints the swatch',
   !RULES.some((r) => r.selectors.some((s) => /ytp-swatch-background-color$/.test(s))),
-  'the play progress and scrubber knob carry the channel colour');
+  'the play progress and scrubber knob carry the channel color');
 check('and the button rule still steps round the scrubber knob',
   NOT_SWATCH === ':not(.ytp-swatch-background-color)'
     && CSS.indexOf('[class*="button" i]' + NOT_SWATCH) >= 0,
@@ -144,7 +144,7 @@ check('and the button rule still steps round the scrubber knob',
    theme passes white rather than its own near-black text. */
 check('the light theme still paints the player white',
   /youtubePlayerCSS\('#ffffff'\)/.test(source));
-check('the dark theme still passes its text colour',
+check('the dark theme still passes its text color',
   /youtubePlayerCSS\(p\.text\)/.test(source));
 check('the version records the change',
   /yt-native-player-controls/.test(source) && /yt-player-keeps-own-pills/.test(source));

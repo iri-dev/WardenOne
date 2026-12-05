@@ -51,7 +51,7 @@ const line = (name, fallback) => { const m = new RegExp('^(?:const|let) ' + name
 
 const LIFTED = [
   line('LOG_URL_MAX'), line('LOG_SEGMENT_MAX'),
-  /* The route-word shape the path sanitiser keeps (PRIV-08). */
+  /* The route-word shape the path sanitizer keeps (PRIV-08). */
   line('LOG_ROUTE_PART', "const LOG_ROUTE_PART = '';"), line('LOG_ROUTE_WORD', 'const LOG_ROUTE_WORD = /^$/;'),
   line('LOG_SENSITIVE_ROUTE'),
   grabFn(BG, 'safeLogSegment'), grabFn(BG, 'safeLogPath'),
@@ -183,7 +183,7 @@ const seen = (text, secret) => String(text || '').indexOf(secret) >= 0;
   check('redaction runs before the entry is stored, and the stored url is the redacted one',
     /const red = logRedactUrl\(d\.url\);[\s\S]{0,400}url: red\.url,/.test(BG));
   check('the export writes the stored url and nothing rawer', /party: e\.party, page: e\.page, url: e\.url, rule: e\.rule/.test(PAGE_JS) && !/d\.url|rawUrl|originalUrl/.test(PAGE_JS));
-  check('the page says what is kept rather than promising to recognise every secret',
+  check('the page says what is kept rather than promising to recognize every secret',
     /Sign-in details, query values, the fragment and any part of a path that is not plain route vocabulary are removed/.test(PAGE_HTML)
       && !/Anything that looks like a token, key, password or address is replaced/.test(PAGE_HTML));
   check('the README makes the same promise',

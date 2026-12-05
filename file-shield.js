@@ -161,7 +161,7 @@ function detectFormat(head, size, isoProbe) {
     }
     if (!nul && printable / probe > 0.95) return { label: 'Plain text', cls: 'text', id: 'text' };
   }
-  return { label: 'Not a format WardenOne recognises', cls: 'unknown', id: '' };
+  return { label: 'Not a format WardenOne recognizes', cls: 'unknown', id: '' };
 }
 
 /* ---- ZIP central directory ---------------------------------------------- */
@@ -210,7 +210,7 @@ async function readZip(file, tail, findings, shouldContinue = () => true) {
   let p = 0;
   async function ensureBytes(n) {
     while (cd.length - p < n && nextRead < scanEnd) {
-      if (!shouldContinue()) throw new Error('Scan cancelled');
+      if (!shouldContinue()) throw new Error('Scan canceled');
       const end = Math.min(nextRead + ZIP_READ_CHUNK, scanEnd);
       const part = new Uint8Array(await file.slice(nextRead, end).arrayBuffer());
       if (!part.length) break;
@@ -351,7 +351,7 @@ async function readZip(file, tail, findings, shouldContinue = () => true) {
 
 /* ---- Windows shortcut --------------------------------------------------- */
 /* A .lnk is a tiny program: it names a target and a command line. That is what
-   makes it a favourite delivery format, and it is fully readable here -- so the
+   makes it a favorite delivery format, and it is fully readable here -- so the
    report can show the actual command rather than warning about the extension. */
 function readLnk(bytes) {
   if (bytes.length < 76) return null;
@@ -413,7 +413,7 @@ function normalizeApi(name) {
   return String(name).replace(/(?:Ex)?[AW]$/, '').replace(/Ex$/, '').toLowerCase();
 }
 /* Built through normalizeApi as well. Keying it on the raw lowercase name while
-   looking up a normalised one meant every entry written with an Ex suffix --
+   looking up a normalized one meant every entry written with an Ex suffix --
    SetWindowsHookEx among them -- could never match anything. */
 const PE_CAPABILITY_INDEX = (() => {
   const index = new Map();
@@ -802,7 +802,7 @@ async function hashFile(file) {
 }
 
 /* ---- the scan ----------------------------------------------------------- */
-async function analyse(file, onStage, shouldContinue = () => true) {
+async function analyze(file, onStage, shouldContinue = () => true) {
   const findings = [];
   const name = file.name || '(no name)';
   const ext = extensionOf(name);
@@ -955,7 +955,7 @@ async function analyse(file, onStage, shouldContinue = () => true) {
   }
 
   onStage('Hashing…');
-  if (!shouldContinue()) throw new Error('Scan cancelled');
+  if (!shouldContinue()) throw new Error('Scan canceled');
   const hash = await hashFile(file);
 
   /* This is the real file you picked, not a URL re-fetch. The bundled signature
@@ -1263,7 +1263,7 @@ async function scan(files) {
     if (run !== SCAN_RUN) return;
     const prefix = list.length > 1 ? '(' + (i + 1) + ' of ' + list.length + ') ' + list[i].name + ' — ' : '';
     try {
-      const report = await analyse(list[i], (stage) => {
+      const report = await analyze(list[i], (stage) => {
         if (run === SCAN_RUN) $('progress').textContent = prefix + stage;
       }, () => run === SCAN_RUN);
       batch.push(report);

@@ -32,7 +32,7 @@ function check(label, condition, extra) {
   /* The shipped expression, read out of the built engine rather than the pretty source,
      because the built file is what runs. */
   const m = /onAllowlist=([^;]*?)\.some\(h=>hostMatchesSite\(host,h\)\)/.exec(MIN);
-  check('the allowlist expression is still recognisable', !!m,
+  check('the allowlist expression is still recognizable', !!m,
     'if this stops matching, this whole suite silently stops testing anything');
   if (m) {
     const expr = m[1];

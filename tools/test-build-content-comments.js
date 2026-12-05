@@ -40,7 +40,7 @@ const pairs = [
 for (const [code, want] of pairs) ok(strip(code) === want, JSON.stringify(code) + ' -> ' + JSON.stringify(strip(code)) + ', wanted ' + JSON.stringify(want));
 ok(strip('let q = 1;/* multi\n   line\n   note */let r = 2;') === 'let q = 1;let r = 2;', 'a comment over several lines goes whole');
 
-/* 3. The licence header, region markers and directives stay. */
+/* 3. The license header, region markers and directives stay. */
 for (const kept of ['/* WardenOne — Copyright (C) 2026 iri */', '/* AUTH-BEGIN shared code */', '/* AUTH-END */', '/* @wardenone-include AUTH */'])
   ok(KEPT_COMMENT_RE.test(kept) && strip(kept + 'x();').startsWith(kept), 'kept: ' + kept);
 ok(!KEPT_COMMENT_RE.test('/* A note that mentions AUTH-BEGIN later */'), 'a note naming a marker later is still removed');
@@ -57,11 +57,11 @@ probe += source.slice(last);
 try { new vm.Script(probe, { filename: 'probe.js' }); ok(true, 'every removed span is a comment to V8'); }
 catch (e) { assert.fail('a removed span was not a comment: ' + e.message); }
 
-/* 5. The shipped runtime is that build, parses, and keeps its markers and licence. */
+/* 5. The shipped runtime is that build, parses, and keeps its markers and license. */
 const runtime = fs.readFileSync('content.min.js', 'utf8');
 ok(buildFromSource(source) === runtime, 'content.min.js is the stripped build of src/content.js');
 ok(new vm.Script(runtime, { filename: 'content.min.js' }) instanceof vm.Script, 'the runtime parses');
-ok(/^\/\* WardenOne — Copyright/.test(runtime), 'the licence header ships');
+ok(/^\/\* WardenOne — Copyright/.test(runtime), 'the license header ships');
 for (const name of ['AUTH', 'WEBGL-SAVER', 'CLIENT-HINTS', 'FINGERPRINT-NOISE'])
   ok(runtime.includes('/* ' + name + '-BEGIN') && runtime.includes('/* ' + name + '-END */'), 'region markers ship: ' + name);
 ok((runtime.match(/\/\*/g) || []).length < 20, 'ordinary comments are gone from the runtime');

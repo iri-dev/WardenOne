@@ -132,7 +132,7 @@
     return null;
   }
 
-  function neutralise(img, verdict) {
+  function neutralize(img, verdict) {
     if (img.getAttribute(MARK) && img.getAttribute('src') === PIXEL
       && ['data-src', 'data-original-src', 'data-lazy-src'].every((attr) =>
         !img.hasAttribute(attr) || img.getAttribute(attr) === PIXEL)) return false;
@@ -146,7 +146,7 @@
       img.setAttribute('src', PIXEL);
       /* Same declared size, so a spacer GIF keeps spacing exactly as before. */
       img.setAttribute('alt', img.getAttribute('alt') || '');
-      img.title = 'Tracking pixel neutralised by WardenOne — ' + verdict.why;
+      img.title = 'Tracking pixel neutralized by WardenOne — ' + verdict.why;
     } catch (_) { return false; }
     removed++;
     if (verdict.wasProxied) proxied++;
@@ -185,7 +185,7 @@
           !img.hasAttribute(attr) || img.getAttribute(attr) === PIXEL)) continue;
       seen.add(img);
       const verdict = classify(img);
-      if (verdict) neutralise(img, verdict);
+      if (verdict) neutralize(img, verdict);
     }
   }
 
@@ -195,7 +195,7 @@
         /* The client swapping a lazy URL into src. seen-ness does not apply:
            this is a new URL on an element already looked at. */
         const verdict = classify(r.target);
-        if (verdict) neutralise(r.target, verdict);
+        if (verdict) neutralize(r.target, verdict);
         continue;
       }
       for (const added of (r.addedNodes || [])) sweep(added);

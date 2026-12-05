@@ -270,13 +270,13 @@ check('the compact badge shows shared page/network counts, visible rule IDs and 
   t.manager.close(); t.manager.toggle();
   assert.equal(t.queries.length, 1, 'reopening reuses the short-lived snapshot rather than polling Chrome');
 });
-check('partial network data is labelled and Activity opens only after its own trusted click', () => {
+check('partial network data is labeled and Activity opens only after its own trusted click', () => {
   const t = build({ activity: { ok: true, current: { total: 3, trackers: 1, ads: 0, other: 2, observed: 0, networkAvailable: false } } });
   t.manager.toggle();
   assert.match(t.text, /Recent network counts are unavailable/);
   assert.match(t.text, /3\+ blocked/);
-  t.click(t.button('Open Activity Centre'), false); assert.equal(t.messages.length, 0);
-  t.click(t.button('Open Activity Centre'));
+  t.click(t.button('Open Activity Center'), false); assert.equal(t.messages.length, 0);
+  t.click(t.button('Open Activity Center'));
   assert.deepEqual(t.messages, [{ kind: 'badge-open-activity' }]);
 });
 check('beacon-only pages identify what was recorded and offer a scoped block control', () => {
@@ -441,7 +441,7 @@ check('a saved site pause remains restorable on a fresh page with no new finding
 check('a disconnected extension offers a working local Reload rather than dead Activity actions', () => {
   const t = build({ activity: { ok: false, reloadRequired: true } }); t.manager.toggle();
   assert.match(t.text, /Refresh this page to reconnect/);
-  assert.equal(t.button('Open Activity Centre').disabled, true);
+  assert.equal(t.button('Open Activity Center').disabled, true);
   t.click(t.button('Reload page to apply paused protections'), false); assert.equal(t.reloads.length, 0);
   t.click(t.button('Reload page to apply paused protections'));
   assert.deepEqual(t.reloads, ['local']); assert.equal(t.messages.length, 0);

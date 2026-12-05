@@ -263,8 +263,8 @@ function paintMemoryModes() {
 function paintForgetMe() {
   const toggle = $('forget-enable');
   if (!toggle) return;
-  // The old "Chosen sites" mode was retired in favour of one global toggle.
-  // Normalise any leftover 'list' config to off so the UI and behaviour agree.
+  // The old "Chosen sites" mode was retired in favor of one global toggle.
+  // Normalize any leftover 'list' config to off so the UI and behavior agree.
   if (config.forgetMeMode === 'list') {
     config.forgetMeMode = 'off';
     config.forgetMeList = [];
@@ -354,7 +354,7 @@ const TOAST_TITLES = {
   warned_payment_card_entry: 'Check this checkout',
   warned_fake_update: 'Fake update scam',
   warned_keystroke_pressure: 'Heavy text-input monitoring',
-  warned_honeytoken_read: 'Suspicious script behaviour detected',
+  warned_honeytoken_read: 'Suspicious script behavior detected',
   detected_manual_check: 'WardenOne check',
   behavioral_risk: 'Suspicious site behavior',
 };
@@ -1019,7 +1019,7 @@ function importSettingsFromFile(file) {
     applyToUI();
     saveConfig('Settings imported', reloadActiveHttpTab);
     settingsIoStatus('Applied ' + applied.length + ' settings'
-      + (result.ignored ? ', ignored ' + result.ignored + ' unrecognised' : '')
+      + (result.ignored ? ', ignored ' + result.ignored + ' unrecognized' : '')
       + '. Your API keys were left as they are.', false);
   };
   reader.readAsText(file);
@@ -3177,7 +3177,7 @@ function renderNotificationUnread(value) {
   }
   const unread = (Array.isArray(value) ? value : []).filter((item) => item && !item.read).length;
   /* Keep unread count in the accessible name without adding a second visual badge. */
-  button.setAttribute('aria-label', 'Notification centre' + (unread ? ', ' + unread + ' unread' : ''));
+  button.setAttribute('aria-label', 'Notification center' + (unread ? ', ' + unread + ' unread' : ''));
 }
 
 function labelToggleControls() {
@@ -3228,7 +3228,7 @@ function labelToggleControls() {
   // Everything else in a row that carries no name of its own -- the number fields for
   // buffer length, tab cap and idle minutes had neither a label nor even a placeholder,
   // so they announced as a bare spin button. They sit in the same row shape, so the same
-  // backwards walk finds their name. Controls labelled directly in the markup are skipped
+  // backwards walk finds their name. Controls labeled directly in the markup are skipped
   // by the aria-label check in apply().
   document.querySelectorAll('.row input, .row select').forEach((control, index) => {
     if (control.type === 'checkbox' || control.type === 'radio' || control.type === 'hidden') return;
@@ -3740,7 +3740,7 @@ function finishClear(ok, rowEl, btnEl, f) {
     rowEl.style.opacity = '0.45';
     const done = document.createElement('div');
     done.style.cssText = 'font-size:9.5px;color:var(--wo-success);font-weight:700;margin-top:4px;';
-    // A URL value is not deleted, it is stopped from travelling any further --
+    // A URL value is not deleted, it is stopped from traveling any further --
     // history and any referrer already sent are gone for good.
     done.textContent = (f && /^URL/.test(f.where)) ? 'Removed from the address bar' : 'Removed';
     rowEl.appendChild(done);
@@ -3940,7 +3940,7 @@ function renderSession(out, data, cookies) {
   addFact('Connection', data.onHttps ? 'HTTPS' : 'HTTP (insecure)', data.onHttps ? 'var(--wo-success)' : 'var(--wo-danger)');
   addFact('JWT found', jwtFound ? 'Yes' : 'No');
   addFact('Tokens stored in', storedIn);
-  /* Coloured by the VERDICT, not by whether any finding exists at all. Painting
+  /* Colored by the VERDICT, not by whether any finding exists at all. Painting
      every weak cookie danger-red made a C look like an emergency: on YouTube the
      panel showed a red row and a red seven-item list, which is a frightening way
      to describe a site whose own scripts read its own session. Red is for the
@@ -4321,7 +4321,7 @@ function loadExtensionAlerts() {
       if (databaseEl) databaseEl.textContent = '';
       emptyEl.style.display = '';
       emptyEl.style.color = 'var(--wo-popup-soft-danger)';
-      emptyEl.textContent = 'Extension Security Centre could not build the local report. ' +
+      emptyEl.textContent = 'Extension Security Center could not build the local report. ' +
         String((runtimeError && runtimeError.message) || (res && res.error) || 'Reload WardenOne and try again.');
       return;
     }
@@ -4337,7 +4337,7 @@ function loadExtensionAlerts() {
       && ['medium', 'high', 'critical'].includes(a.severity));
     /* A verdict already explains the same underlying event better than the raw
        watcher record. Show it once, and keep routine/reviewed version events in
-       the full Centre timeline instead of making this popup noisy forever. */
+       the full Center timeline instead of making this popup noisy forever. */
     const visibleChanges = unread.filter((a) => !urgentIds.has(a.id));
     if (summaryEl) {
       const decisions = Number(summary.attention) || 0;
@@ -4349,7 +4349,7 @@ function loadExtensionAlerts() {
       databaseEl.style.color = database.available ? '' : 'var(--wo-popup-soft-danger)';
       databaseEl.textContent = database.available
         ? (Number(database.verifiedIdentityRecordCount) || 0) + ' publisher-verified identities · '
-          + (Number(database.cataloguedListingRecordCount) || 0) + ' catalogue references · local only'
+          + (Number(database.catalogedListingRecordCount) || 0) + ' catalog references · local only'
         : 'The local database is unavailable; access and change analysis still works, but no reassuring match result is shown.';
     }
     emptyEl.style.color = '';
@@ -4554,10 +4554,10 @@ $('startup-clear')?.addEventListener('click', () => {
   chrome.runtime.sendMessage({ kind: 'clear-startup-report' }, () => { void chrome.runtime.lastError; loadStartupReport(); });
 });
 
-function openExtensionSecurityCentre() {
+function openExtensionSecurityCenter() {
   chrome.tabs.create({ url: chrome.runtime.getURL('extensions.html') });
 }
-$('ext-review-open')?.addEventListener('click', openExtensionSecurityCentre);
+$('ext-review-open')?.addEventListener('click', openExtensionSecurityCenter);
 $('ext-review')?.addEventListener('click', () => {
   const out = $('ext-result');
   const btn = $('ext-review');
@@ -4595,7 +4595,7 @@ $('ext-review')?.addEventListener('click', () => {
       : 'No action needed', attention.length ? 'var(--wo-warning)' : 'var(--wo-success)', true));
     out.appendChild(makeLine(extensions.length + ' monitored · '
       + (Number(summary.verifiedIdentities) || 0) + ' publisher-verified · '
-      + (Number(summary.catalogued) || 0) + ' catalogue-only · '
+      + (Number(summary.cataloged) || 0) + ' catalog-only · '
       + incidents + ' incident match' + (incidents === 1 ? '' : 'es'), 'var(--wo-text-soft)'));
     if (!database.available) {
       out.appendChild(makeLine('The local database is unavailable. Access and change analysis still works, but no identity result is assumed.',
@@ -4630,15 +4630,15 @@ $('ext-review')?.addEventListener('click', () => {
         .replace(/^./, (c) => c.toUpperCase());
       top.appendChild(badge);
       card.appendChild(top);
-      card.appendChild(makeLine(item.recommendedAction || 'Review this extension in the full Centre.', 'var(--wo-text)'));
+      card.appendChild(makeLine(item.recommendedAction || 'Review this extension in the full Center.', 'var(--wo-text)'));
       if (item.pendingChange) card.appendChild(makeLine(item.pendingChange.summary, 'var(--wo-text-soft)'));
       out.appendChild(card);
     });
     if (attention.length > 5) {
       out.appendChild(makeLine('+' + (attention.length - 5) + ' more decision' + (attention.length - 5 === 1 ? '' : 's')
-        + ' in the full Security Centre.', 'var(--wo-text-soft)'));
+        + ' in the full Security Center.', 'var(--wo-text-soft)'));
     }
-    out.appendChild(makeLine('Open the full Security Centre for evidence, the complete change timeline, and access decisions.', 'var(--ink-faint)'));
+    out.appendChild(makeLine('Open the full Security Center for evidence, the complete change timeline, and access decisions.', 'var(--ink-faint)'));
   });
 });
 
@@ -4816,7 +4816,7 @@ function reconcileForgetHistoryPermission() {
 
   toggle.addEventListener('change', () => {
     if (toggle.checked) {
-      const ok = window.confirm('Turn on "Never let sites remember me"?\n\nWhen you close a site, WardenOne will clear its cookies and stored data — so you\'ll be logged out and it can\'t recognise you next time. Sites on your allowlist are left alone.');
+      const ok = window.confirm('Turn on "Never let sites remember me"?\n\nWhen you close a site, WardenOne will clear its cookies and stored data — so you\'ll be logged out and it can\'t recognize you next time. Sites on your allowlist are left alone.');
       if (!ok) { toggle.checked = false; return; }
       config.forgetMeMode = 'all';
       config.forgetMeAllConfirmedAt = Date.now();
@@ -4996,7 +4996,7 @@ function reconcileForgetHistoryPermission() {
       if (!confirm('Clear saved WardenOne records for ' + plan.site + '?\n\n'
         + plan.affected.length + ' datasets will change. Shared reputation caches, tracker learning and Script Drift baselines may be cleared for other sites too. Restarting WardenOne also clears temporary session records. Website cookies and browser history are untouched.')) {
         eraseSite.disabled = false;
-        result.textContent = 'Site erasure cancelled.';
+        result.textContent = 'Site erasure canceled.';
         return;
       }
       const answer = await ask({ kind: 'privacy-data-erase-site', host });
@@ -5149,7 +5149,7 @@ function changeWebglSaverHost(raw, addHost) {
 // ----- Memory Shield UI -----
 /* The build profile (CWS-03). The Store package includes EyeShield, Memory Shield and Tab Limit;
    every element marked data-feature for an omitted utility is
-   removed before the popup paints, a heading with a fallback label is relabelled, and nothing
+   removed before the popup paints, a heading with a fallback label is relabeled, and nothing
    below asks the worker for a feature this package does not carry. In the full build the omitted
    list is empty and this does nothing. */
 function applyBuildProfile() {
@@ -6584,8 +6584,8 @@ function wireSiteDashboard() {
     if (section) section.classList.toggle('is-folded', on);
     if (!fold) return;
     fold.setAttribute('aria-expanded', String(!on));
-    fold.setAttribute('aria-label', on ? 'Show the whole site card' : 'Minimise the site card');
-    fold.title = on ? 'Show more' : 'Minimise';
+    fold.setAttribute('aria-label', on ? 'Show the whole site card' : 'Minimize the site card');
+    fold.title = on ? 'Show more' : 'Minimize';
   };
   if (fold) fold.addEventListener('click', () => {
     const next = !$('site-card').classList.contains('is-folded');
@@ -6628,7 +6628,7 @@ const POPUP_SECTION_IDS = {
   'sessionshield \u2014 login & session protection': 'sessionshield', 'blocklist (auto-updating)': 'blocklist',
   'eyeshield': 'eyeshield', 'what wardenone watches': 'watches', 'interface': 'interface',
   'settings backup': 'backup', 'privacy cleaner': 'cleaner',
-  'security centre': 'security-centre', 'browser health': 'browser-health'
+  'security center': 'security-center', 'browser health': 'browser-health'
 };
 function popupSectionId(heading) {
   const text = (heading.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -6659,7 +6659,8 @@ const POPUP_SECTION_DEFAULT = popupSectionRuns().map((run) => run.id);
 function resolvePopupSectionOrder(saved, present, defaults) {
   const known = new Set(present);
   const order = [];
-  (Array.isArray(saved) ? saved.slice(0, 64) : []).forEach((id) => {
+  /* Orders saved by 1.0.4 and earlier use the Security Center's previous id. */
+  (Array.isArray(saved) ? saved.slice(0, 64).map((id) => (id === 'security-centre' ? 'security-center' : id)) : []).forEach((id) => {
     if (typeof id === 'string' && known.has(id) && order.indexOf(id) === -1) order.push(id);
   });
   const base = defaults.filter((id) => known.has(id)).concat(present.filter((id) => defaults.indexOf(id) === -1));
@@ -6881,9 +6882,9 @@ function wireArrangeDrag(list) {
     const box = over.getBoundingClientRect();
     list.insertBefore(d.item, y > box.top + box.height / 2 ? over.nextSibling : over);
   };
-  const finish = (d, cancelled) => {
+  const finish = (d, canceled) => {
     clear(d);
-    if (cancelled) { if (d.moved) renderArrangeList(); return; }
+    if (canceled) { if (d.moved) renderArrangeList(); return; }
     if (!d.moved) return;
     const order = Array.from(list.querySelectorAll('.arrange-item')).map((li) => li.dataset.id);
     if (order.every((id, i) => id === popupSectionRuns()[i].id)) return;

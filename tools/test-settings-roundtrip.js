@@ -86,7 +86,7 @@ const back = api.sanitizeImportedSettings(exported);
 const expected = Object.assign({}, live);
 Object.keys(expected).filter((k) => /Key$/.test(k)).forEach((k) => { delete expected[k]; });
 delete expected.siteRecoveryUntil;
-check('everything the exporter wrote comes back, nothing counted unrecognised', back.ignored === 0, 'ignored ' + back.ignored);
+check('everything the exporter wrote comes back, nothing counted unrecognized', back.ignored === 0, 'ignored ' + back.ignored);
 check('the import equals the export, deeply', JSON.stringify(back.settings) === JSON.stringify(exported),
   Object.keys(exported).filter((k) => JSON.stringify(back.settings[k]) !== JSON.stringify(exported[k])).join(', '));
 check('the import equals the live configuration minus secrets and temporary trials', JSON.stringify(back.settings) === JSON.stringify(expected),
@@ -118,7 +118,7 @@ check('the import-only defaults match the worker\'s', wrongDefault.length === 0,
 }
 
 /* the status line can no longer report a blanked map as applied */
-check('the importer reports what it ignored', /ignored ' \+ result\.ignored \+ ' unrecognised/.test(POPUP));
+check('the importer reports what it ignored', /ignored ' \+ result\.ignored \+ ' unrecognized/.test(POPUP));
 
 console.log('');
 if (failures) { console.log(failures + ' check(s) failed'); process.exit(1); }

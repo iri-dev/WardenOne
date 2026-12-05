@@ -501,7 +501,7 @@
         },
         {
           "url": "https://malware-filter.gitlab.io/urlhaus-filter/urlhaus-filter-dnscrypt-blocked-ips-online.txt",
-          "finding": "Header names the same homepage, licence link and URLhaus API source as the other urlhaus-filter files; 1,282 bare IPv4 lines and nothing else on 13 November 2026."
+          "finding": "Header names the same homepage, license link and URLhaus API source as the other urlhaus-filter files; 1,282 bare IPv4 lines and nothing else on 13 November 2026."
         }
       ],
       "upstream": [
@@ -509,7 +509,7 @@
           "name": "URLhaus / abuse.ch",
           "url": "https://urlhaus.abuse.ch/",
           "license": "CC0-1.0",
-          "note": "As labelled by malware-filter. abuse.ch's current terms state CC0 only for Feodo Tracker, SSL Blacklist and YARAify and make URLhaus free for not-for-profit use, which covers WardenOne's noncommercial use."
+          "note": "As labeled by malware-filter. abuse.ch's current terms state CC0 only for Feodo Tracker, SSL Blacklist and YARAify and make URLhaus free for not-for-profit use, which covers WardenOne's noncommercial use."
         },
         {
           "name": "Tranco",
@@ -567,7 +567,7 @@
         },
         {
           "url": "https://malware-filter.gitlab.io/urlhaus-filter/urlhaus-filter-dnscrypt-blocked-ips-online.txt",
-          "finding": "Header names the same homepage, licence link and URLhaus API source as the other urlhaus-filter files; 1,282 bare IPv4 lines and nothing else on 13 November 2026."
+          "finding": "Header names the same homepage, license link and URLhaus API source as the other urlhaus-filter files; 1,282 bare IPv4 lines and nothing else on 13 November 2026."
         }
       ],
       "upstream": [
@@ -575,7 +575,7 @@
           "name": "URLhaus / abuse.ch",
           "url": "https://urlhaus.abuse.ch/",
           "license": "CC0-1.0",
-          "note": "As labelled by malware-filter. abuse.ch's current terms state CC0 only for Feodo Tracker, SSL Blacklist and YARAify and make URLhaus free for not-for-profit use, which covers WardenOne's noncommercial use."
+          "note": "As labeled by malware-filter. abuse.ch's current terms state CC0 only for Feodo Tracker, SSL Blacklist and YARAify and make URLhaus free for not-for-profit use, which covers WardenOne's noncommercial use."
         },
         {
           "name": "Tranco",
@@ -633,7 +633,7 @@
         },
         {
           "url": "https://malware-filter.gitlab.io/urlhaus-filter/urlhaus-filter-dnscrypt-blocked-ips-online.txt",
-          "finding": "Header names the same homepage, licence link and URLhaus API source as the other urlhaus-filter files; 1,282 bare IPv4 lines and nothing else on 13 November 2026."
+          "finding": "Header names the same homepage, license link and URLhaus API source as the other urlhaus-filter files; 1,282 bare IPv4 lines and nothing else on 13 November 2026."
         }
       ],
       "upstream": [
@@ -641,7 +641,7 @@
           "name": "URLhaus / abuse.ch",
           "url": "https://urlhaus.abuse.ch/",
           "license": "CC0-1.0",
-          "note": "As labelled by malware-filter. abuse.ch's current terms state CC0 only for Feodo Tracker, SSL Blacklist and YARAify and make URLhaus free for not-for-profit use, which covers WardenOne's noncommercial use."
+          "note": "As labeled by malware-filter. abuse.ch's current terms state CC0 only for Feodo Tracker, SSL Blacklist and YARAify and make URLhaus free for not-for-profit use, which covers WardenOne's noncommercial use."
         },
         {
           "name": "Tranco",
@@ -900,14 +900,14 @@
       "compliance": {
         "status": "implemented",
         "conditions": [
-          "CC0 1.0 public-domain dedication with fallback licence and warranty disclaimer; no attribution or other condition attaches to the feed data.",
+          "CC0 1.0 public-domain dedication with fallback license and warranty disclaimer; no attribution or other condition attaches to the feed data.",
           "The optional external corroboration block in /v1/ioc responses comes from abuse.ch and is not CC0. WardenOne reads only month.csv, which the README says never contains that block."
         ],
         "implementation": [
           "Direct runtime download of month.csv; nothing is bundled or mirrored.",
           "Only bare IPv4 addresses are kept: reported IPs and the hosts of reported URLs that are IP literals. Domains are left to HaGeZi TIF, which already takes TweetFeed as an input.",
           "Private, local and documentation ranges and a short list of public resolvers are never blocked.",
-          "Source and licence notices in CREDITS.md and the packaged THIRD_PARTY_NOTICES.html."
+          "Source and license notices in CREDITS.md and the packaged THIRD_PARTY_NOTICES.html."
         ],
         "noticeFiles": [
           "CREDITS.md",
@@ -919,11 +919,11 @@
         {
           "url": "https://raw.githubusercontent.com/0xDanielLopez/TweetFeed/master/LICENSE",
           "documentSha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
-          "finding": "Verbatim Creative Commons CC0 1.0 Universal legal code; Git blob 0e259d42c996742e9e3cba14c677129b2c1b6311 checked on 13 November 2026. GitHub reports the repository licence as CC0-1.0."
+          "finding": "Verbatim Creative Commons CC0 1.0 Universal legal code; Git blob 0e259d42c996742e9e3cba14c677129b2c1b6311 checked on 13 November 2026. GitHub reports the repository license as CC0-1.0."
         },
         {
           "url": "https://github.com/0xDanielLopez/TweetFeed#license",
-          "finding": "The README licence section says the data feeds and public API responses are released under CC0 1.0 Universal, no rights reserved, reuse freely, no attribution required, with one exception: the optional external corroboration block from abuse.ch in /v1/ioc responses, which never enters the feed data itself. Checked 13 November 2026."
+          "finding": "The README license section says the data feeds and public API responses are released under CC0 1.0 Universal, no rights reserved, reuse freely, no attribution required, with one exception: the optional external corroboration block from abuse.ch in /v1/ioc responses, which never enters the feed data itself. Checked 13 November 2026."
         },
         {
           "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/sources.md",
@@ -1147,7 +1147,7 @@
       },
       "permission": {
         "status": "not-required",
-        "scope": "The Lite feed header identifies MPLv2 and links the published licence. Direct download and local processing follow those terms; no personal permission reply is inferred or required."
+        "scope": "The Lite feed header identifies MPLv2 and links the published license. Direct download and local processing follow those terms; no personal permission reply is inferred or required."
       },
       "attribution": "1Hosts Lite by badmojr and contributors; upstream curators are credited in https://github.com/badmojr/1Hosts/blob/master/-data/lists/assets.txt.",
       "compliance": {
@@ -1157,7 +1157,7 @@
         ],
         "implementation": [
           "Direct runtime download; raw 1Hosts data is not bundled or mirrored.",
-          "Source, author, licence and local-processing notices in CREDITS.md and packaged THIRD_PARTY_NOTICES.html.",
+          "Source, author, license and local-processing notices in CREDITS.md and packaged THIRD_PARTY_NOTICES.html.",
           "The complete MPL-2.0 text is already bundled in licenses/MPL-2.0.txt.",
           "AdShield source classification, protected-service compatibility and third-party resource scope remain in force."
         ],
@@ -1171,11 +1171,11 @@
       "evidence": [
         {
           "url": "https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/adblock.txt",
-          "finding": "The checked Lite header explicitly states Licence: MPLv2 and links Mozilla MPL 2.0, identifies the 1Hosts homepage and credits its upstream curators."
+          "finding": "The checked Lite header explicitly states License: MPLv2 and links Mozilla MPL 2.0, identifies the 1Hosts homepage and credits its upstream curators."
         },
         {
           "url": "https://github.com/badmojr/1Hosts/blob/master/LICENSE",
-          "finding": "The current repository licence is Mozilla Public License Version 2.0; Git blob a612ad9813b006ce81d1ee438dd784da99a54007 was checked on 1 November 2026."
+          "finding": "The current repository license is Mozilla Public License Version 2.0; Git blob a612ad9813b006ce81d1ee438dd784da99a54007 was checked on 1 November 2026."
         }
       ],
       "checkedAt": "2026-11-01"
@@ -2194,19 +2194,19 @@
       },
       "permission": {
         "status": "not-required",
-        "scope": "The publisher's FAQ answers \"Under which license are the oisd lists distributed?\" with GNU General Public License v3.0 and links the repository licence. Direct download and local processing follow those terms; no personal permission reply is inferred or required."
+        "scope": "The publisher's FAQ answers \"Under which license are the oisd lists distributed?\" with GNU General Public License v3.0 and links the repository license. Direct download and local processing follow those terms; no personal permission reply is inferred or required."
       },
-      "attribution": "oisd big, compiled by Stephan van Ruth. The lists it aggregates remain the work of their own maintainers, enumerated with per-entry licence links at https://oisd.nl/includedlists/big.",
+      "attribution": "oisd big, compiled by Stephan van Ruth. The lists it aggregates remain the work of their own maintainers, enumerated with per-entry license links at https://oisd.nl/includedlists/big.",
       "compliance": {
         "status": "implemented",
         "conditions": [
           "GPL-3.0 terms govern the published compilation; retain notices and provide corresponding source when conveying covered derivatives.",
-          "The compilation aggregates roughly 300 upstream lists, enumerated by the publisher at https://oisd.nl/includedlists/big with a licence link per entry. Several of those entries are labelled CC BY-NC-SA 4.0 and a few carry custom or unstated terms, so upstream conditions travel with individual records and are not settled by the compilation licence alone.",
+          "The compilation aggregates roughly 300 upstream lists, enumerated by the publisher at https://oisd.nl/includedlists/big with a license link per entry. Several of those entries are labeled CC BY-NC-SA 4.0 and a few carry custom or unstated terms, so upstream conditions travel with individual records and are not settled by the compilation license alone.",
           "WardenOne is free of charge and fetches the feed at runtime, so no upstream record is redistributed in the package."
         ],
         "implementation": [
           "Direct runtime download; raw oisd data is not bundled or mirrored.",
-          "Source, author, licence and local-processing notices in CREDITS.md and the packaged THIRD_PARTY_NOTICES.html.",
+          "Source, author, license and local-processing notices in CREDITS.md and the packaged THIRD_PARTY_NOTICES.html.",
           "Local parsing changes format, normalization, deduplication and rule caps; raw runtime feeds are not shipped.",
           "The complete GPL-3.0 text is already bundled in LICENSE."
         ],
@@ -2219,7 +2219,7 @@
       "evidence": [
         {
           "url": "https://oisd.nl/faq",
-          "finding": "The FAQ's licence entry asks \"Under which license are the oisd lists distributed?\" and answers \"GNU General Public License v3.0\", linking https://github.com/sjhgvr/oisd/blob/main/LICENSE. Checked 6 November 2026. The site states no attribution requirement, no noncommercial condition and no restriction on third-party use, mirroring or runtime fetching."
+          "finding": "The FAQ's license entry asks \"Under which license are the oisd lists distributed?\" and answers \"GNU General Public License v3.0\", linking https://github.com/sjhgvr/oisd/blob/main/LICENSE. Checked 6 November 2026. The site states no attribution requirement, no noncommercial condition and no restriction on third-party use, mirroring or runtime fetching."
         },
         {
           "url": "https://raw.githubusercontent.com/sjhgvr/oisd/main/LICENSE",
@@ -2228,11 +2228,11 @@
         },
         {
           "url": "https://oisd.nl/includedlists/big",
-          "finding": "The publisher enumerates the lists aggregated into oisd big, each with homepage and licence links. Entries labelled CC BY-NC-SA 4.0 include MajkiIT polish-ads-filter, d3ward's d3Host List and the Official Polish Filters; B Tasker and Spam404 carry custom or indirect licence links. The page records no upstream permission and makes no compliance claim of its own."
+          "finding": "The publisher enumerates the lists aggregated into oisd big, each with homepage and license links. Entries labeled CC BY-NC-SA 4.0 include MajkiIT polish-ads-filter, d3ward's d3Host List and the Official Polish Filters; B Tasker and Spam404 carry custom or indirect license links. The page records no upstream permission and makes no compliance claim of its own."
         },
         {
           "url": "https://raw.githubusercontent.com/sjhgvr/oisd/main/domainswild2_big.txt",
-          "finding": "The feed header names the licence link, the maintainer, the oisd.nl homepage, a one-hour expiry and the syntax \"Domains (wildcards) without *.\", and states that a listed domain and its subdomains should be blocked. 232,734 entries at 4.3 MB when checked on 6 November 2026, within the 18 MB per-source cap."
+          "finding": "The feed header names the license link, the maintainer, the oisd.nl homepage, a one-hour expiry and the syntax \"Domains (wildcards) without *.\", and states that a listed domain and its subdomains should be blocked. 232,734 entries at 4.3 MB when checked on 6 November 2026, within the 18 MB per-source cap."
         }
       ],
       "checkedAt": "2026-11-06"
@@ -2565,7 +2565,7 @@
       "compliance": {
         "status": "implemented",
         "conditions": [
-          "Credit ThreatView as the feed source. This scoped permission records the current direct-download/local-processing use; it does not establish an open licence or access to the separate commercial API/platform."
+          "Credit ThreatView as the feed source. This scoped permission records the current direct-download/local-processing use; it does not establish an open license or access to the separate commercial API/platform."
         ],
         "implementation": [
           "Direct runtime download and local processing; raw feed data is not bundled or mirrored.",
@@ -2586,12 +2586,12 @@
         },
         {
           "url": "https://threatview.io/",
-          "finding": "Checked 1 November 2026: publisher advertises free community feeds and security-product ingestion; no current feed licence text was located on the checked page."
+          "finding": "Checked 1 November 2026: publisher advertises free community feeds and security-product ingestion; no current feed license text was located on the checked page."
         },
         {
           "url": "https://threatview.io/Downloads/DOMAIN-High-Confidence-Feed.txt",
           "documentSha256": "60f18b1e5bccbf1eb715eea839903ec5d8a17b46634302b4a01083cc3f12eeba",
-          "finding": "Reviewed plaintext domain snapshot has no licence header; parser replay accepts 550309 hosts after excluding 40 invalid or non-web entries. This is format evidence, not a permission grant."
+          "finding": "Reviewed plaintext domain snapshot has no license header; parser replay accepts 550309 hosts after excluding 40 invalid or non-web entries. This is format evidence, not a permission grant."
         }
       ],
       "checkedAt": "2026-11-02"
@@ -3714,7 +3714,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "52a6948df75fea8216fdc4e963d1d764abcf60bb85a72059ecaa63779a910b3e"
+      "sha256": "08843b9760a4e39a272cb592f51f9175ae7c359f806aebe731ce0e3d8c2930fa"
     },
     {
       "file": "supplemental-manifest.json",
@@ -3756,7 +3756,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "b246a7b6217fe70b1db2250ca99156e97841b8eb3b99787a6b35b863ce6ebe0e"
+      "sha256": "ca1ef0614991f5589b19bb17eacb46cc0a8c0ecdae0ab9eaa572fc735c96ddd2"
     },
     {
       "file": "rules-grabber-compat.json",
@@ -3957,7 +3957,7 @@
     },
     {
       "file": "tracker-network-data.js",
-      "license": "See contributing input licences; generator GPL-3.0-or-later",
+      "license": "See contributing input licenses; generator GPL-3.0-or-later",
       "provenance": "Observation scopes derived from the licensed CNAME mapping, packaged tracker conditions and WardenOne fingerprint-library inventory.",
       "builtBy": "tools/build-tracker-network-data.js",
       "modifications": "Exact CNAME hosts and full supported tracker request/initiator/type conditions, with no per-site DNS lookup.",

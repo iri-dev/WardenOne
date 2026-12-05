@@ -13,9 +13,9 @@
   },
   "screenshots": [
     {
-      "file": "01-activity-centre.png",
-      "source": "docs/screenshots/03-activity-centre.png",
-      "caption": "Activity Centre: every block, warning and exception, kept on your device.",
+      "file": "01-activity-center.png",
+      "source": "docs/screenshots/03-activity-center.png",
+      "caption": "Activity Center: every block, warning and exception, kept on your device.",
       "controlled": false
     },
     {

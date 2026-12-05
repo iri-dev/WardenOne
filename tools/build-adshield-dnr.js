@@ -29,7 +29,7 @@ const PINNED_BLOCK_RULES = [
   { action: { type: 'block' }, condition: { urlFilter: '/d/search/p/godaddy/', resourceTypes: ['xmlhttprequest'] }, priority: 1, kind: 'block' },
 ];
 
-// EasyList option key -> DNR resource type. null = recognised but unsupported
+// EasyList option key -> DNR resource type. null = recognized but unsupported
 // (the whole filter is skipped; dropping an option silently would change scope).
 const TYPE_MAP = {
   script: 'script',
@@ -51,7 +51,7 @@ const TYPE_MAP = {
   doc: 'document',
 };
 
-// Recognised-but-unconvertible options. Any filter carrying one is skipped.
+// Recognized-but-unconvertible options. Any filter carrying one is skipped.
 const UNSUPPORTED = new Set([
   'popup', 'popunder', 'important', 'badfilter', 'redirect', 'redirect-rule',
   'csp', 'removeparam', 'queryprune', 'replace', 'header', 'empty', 'mp4',
@@ -77,7 +77,7 @@ function parseOptions(optStr) {
 
     // $all = block every resource type (incl. the page navigation). DNR expresses
     // this as a block rule with NO resourceTypes filter, which already matches all
-    // types including main_frame. We can't honour $all's implied popup blocking,
+    // types including main_frame. We can't honor $all's implied popup blocking,
     // but the network block still applies -- so convert rather than skip.
     if (key === 'all') { if (neg) { out.unsupported = true; return out; } out.hasAll = true; continue; }
     if (key === 'third-party' || key === '3p') { out.domainType = neg ? 'firstParty' : 'thirdParty'; continue; }

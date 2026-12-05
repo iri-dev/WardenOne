@@ -4,7 +4,7 @@
 
 # WardenOne
 
-<p><strong>One extension. Every defence.</strong></p>
+<p><strong>One extension. Every defense.</strong></p>
 
 **Blocks scams, password theft, dodgy downloads, trackers, fingerprinting, pop-ups and forced
 redirects. It keeps an eye on your other extensions too. And it all runs on your device.**
@@ -54,7 +54,7 @@ Custom cosmetic rules are checked individually in the browser, so one invalid se
 does not disable the other rules. Unsupported procedural list operators are reported as
 skipped; native CSS selectors such as `:has()` remain available.
 
-**Inspect it for yourself:** [Privacy policy](PRIVACY.md) · [Permissions explained](permissions.html) · [Security policy](SECURITY.md) · [Source](https://github.com/iri-dev/WardenOne) · [Licence](LICENSE)
+**Inspect it for yourself:** [Privacy policy](PRIVACY.md) · [Permissions explained](permissions.html) · [Security policy](SECURITY.md) · [Source](https://github.com/iri-dev/WardenOne) · [License](LICENSE)
 
 <p align="center">
   <a href="docs/screenshots/01-popup-overview-2026-10.webp">
@@ -107,7 +107,7 @@ sign-ins or purchases. Choosing Recommended again preserves advanced choices you
 use the individual switches in Settings to undo them.
 
 Then pick **Normal** notifications or **Silent mode**. Silent mode still protects you, it just
-hides the routine pop-ups and badges. Everything's still in the Notification Centre if you want
+hides the routine pop-ups and badges. Everything's still in the Notification Center if you want
 to look.
 
 The on-page badge opens a compact list of triggered rules, with their IDs and site-specific
@@ -194,7 +194,7 @@ A few rules I've stuck to while building it:
 If WardenOne doesn't know, it says it doesn't know.
 
 A file with nothing weird in its structure doesn't get called harmless. An extension that isn't
-in the local catalogue doesn't get called trusted. Search results never get a green tick just
+in the local catalog doesn't get called trusted. Search results never get a green tick just
 because nothing matched. And if a privacy check can't really be measured it says untestable,
 not passed.
 
@@ -263,7 +263,7 @@ path, page contents or anything you typed. The answer is cached locally. You can
 choose Don’t ask again here for that exact host.
 
 The clearest look-alikes get a blocking screen with a choice to leave, visit the real site or
-continue. Behavioural detection can warn about an unknown site that acts like a tracker or scam
+continue. Behavioral detection can warn about an unknown site that acts like a tracker or scam
 even when no list knows it. Risky-site mode applies stricter checks to third-party scripts,
 frames, media and background calls on suspicious-looking domains.
 
@@ -310,7 +310,7 @@ left alone unless the spoofing signs are there.
 
 ClickFix scams get you to install the malware yourself. The page tells you to "prove you are
 human", then press `Win+R` and paste a command. Or open DevTools and type something it prepared.
-WardenOne recognises those instructions and stops the page quietly putting a suspicious command on
+WardenOne recognizes those instructions and stops the page quietly putting a suspicious command on
 your clipboard. It warns you if you copy something dangerous yourself too. And it treats it as
 more serious when the instructions and the command turn up together.
 
@@ -347,16 +347,16 @@ and tells you it's the page doing this. Not your computer.
 Some pages try to talk you into pressing **Allow** on notifications. Fake CAPTCHAs, fake download
 steps, made up security warnings, that kind of thing. WardenOne catches it while it's happening.
 The wording gets checked locally and thrown away and only the type of event goes into the
-Activity Centre. One limit though: a push notification sent later by a service worker happens
+Activity Center. One limit though: a push notification sent later by a service worker happens
 outside the page, where this can't see it.
 
-## XSS Behaviour Guard
+## XSS Behavior Guard
 
 This watches values coming in from the URL, `window.name`, `postMessage` or the referrer and checks
 if they end up somewhere code actually runs. It records where the value came from and where it
 went and how serious it looks. Not the value itself.
 
-It's a record of behaviour. It's not a promise that WardenOne finds every cross-site scripting bug
+It's a record of behavior. It's not a promise that WardenOne finds every cross-site scripting bug
 (it won't). Findings that come from the page stay as warnings and can't quietly turn into a
 blocking rule.
 
@@ -399,7 +399,7 @@ the ad and opens the link you pressed when the intended tab did not open on its 
 the link shown by the page; it cannot verify a file host hidden behind later redirects.
 This also covers “Click Here” links beneath a nearby Download Links or Download Mirrors heading.
 Visible URL links followed immediately by an archive filename qualify too. A recently pressed
-download link can stop a cancellable script redirect to a different site before navigation starts.
+download link can stop a cancelable script redirect to a different site before navigation starts.
 If the page swaps a new-tab download link during the click, WardenOne cancels it and opens only
 the address captured when you pressed it. Recovery opens that host page once and removes its opener.
 This covers same-tab and same-site download links, keyboard and touch activation, and native or
@@ -419,7 +419,7 @@ it keeps the warning open with manual instructions. These protections do not ver
 contents of a file.
 
 After the current page has had a popup or redirect blocked, a download button that hides its
-destination requires a one-time review before a cross-site popup or cancellable script navigation
+destination requires a one-time review before a cross-site popup or cancelable script navigation
 opens it. The review shows the destination and states that neither it nor its files have been
 verified. This applies to that document; it does not label an entire site as malicious. Forms,
 sign-in flows and pages without that blocked-action evidence retain their normal behavior.
@@ -480,7 +480,7 @@ page's request APIs (and its frames) for those exact values and blocks a call it
 to an unrelated domain.
 
 Player URLs supplied in API or playlist responses can carry service-issued identifiers,
-including Bilibili's video URLs. Token Guard recognises that response evidence while still
+including Bilibili's video URLs. Token Guard recognizes that response evidence while still
 checking request bodies and headers. Watching a video still tells its provider your IP address
 and which video you request.
 
@@ -488,7 +488,7 @@ Hostile page code can get around those page-level hooks. The browser's network r
 though and still block the destinations they cover.
 
 Services that are known to be noisy get logged more quietly, without weakening anything. And the
-token itself never gets copied into the Activity Centre. Not even to explain what was caught.
+token itself never gets copied into the Activity Center. Not even to explain what was caught.
 
 ### Form Skimmer & Magecart Guard
 
@@ -752,7 +752,7 @@ flowchart TB
 ```
 
 Chrome doesn't let extensions read your saved files. And downloading it again from the same
-link isn't reliable, because signed or personalised or one-time links can give back different
+link isn't reliable, because signed or personalized or one-time links can give back different
 bytes. So File Shield only reads the actual file you hand it. Nothing gets uploaded, opened,
 extracted or run.
 
@@ -800,7 +800,7 @@ using whatever you already have to protect your PC.
 
 **Find it:** WardenOne → Download Shield → Open File Shield.
 
-## Network and device defence
+## Network and device defense
 
 <sub><strong>PROTECTION SUITE · IP, PRIVATE NETWORK & DEVICE ACCESS</strong></sub>
 
@@ -922,7 +922,7 @@ location to allow, block or ask. Chrome is still the one that applies it.
 <sub><strong>WATCH-ONLY · LOCAL EVIDENCE, NO PAGE MODIFICATION</strong></sub>
 
 Some things are worth knowing about but not worth blocking. These three only write an entry in the
-local Activity Centre. Where a permission decision is needed Chrome already asks you anyway.
+local Activity Center. Where a permission decision is needed Chrome already asks you anyway.
 
 <details>
 <summary><strong>Exactly what gets recorded, and what doesn't</strong></summary>
@@ -947,7 +947,7 @@ more of the page's access.
 </p>
 <p align="center"><em>WardenOne only protects this browser. The guide explains how DNS filtering can cover your other devices too.</em></p>
 
-## Extension Security Centre
+## Extension Security Center
 
 <sub><strong>INTERFACE · INSTALLED EXTENSION IDENTITY & CHANGE HISTORY</strong></sub>
 
@@ -957,26 +957,26 @@ Extensions can change after you install them. An update can add new permissions.
 can have really similar names and completely different IDs. So WardenOne tracks all of that
 separately.
 
-The Extension Security Centre lists every extension you've got installed. Exact ID, version,
+The Extension Security Center lists every extension you've got installed. Exact ID, version,
 whether it's on, how it got installed, Chrome's permission warnings, and what its permissions add
-up to. It checks the exact IDs against an incident and identity catalogue that ships with
+up to. It checks the exact IDs against an incident and identity catalog that ships with
 WardenOne, so your extension list never gets uploaded anywhere.
 
 Once you've reviewed an extension a plain version update doesn't undo that. A change to its
 permissions, identity, install source or reputation does reopen it though, and version changes
 still show up in the history. Permission exposure, trust evidence and suspicious changes are
-assessed separately. Powerful permissions or a missing catalogue entry alone are informational.
+assessed separately. Powerful permissions or a missing catalog entry alone are informational.
 Access outside a publisher's documented purpose asks for review once per unchanged snapshot;
 documented incident warnings remain visible regardless of review or disabled state. Ordinary
 re-enabling is informational. An unknown ID never gets called safe. There are buttons to disable an extension or ask Chrome to remove
 it (Chrome asks you to confirm). WardenOne never removes anything on its own.
 
 <p align="center">
-  <a href="docs/screenshots/06-extension-centre.webp">
-    <img src="docs/screenshots/06-extension-centre.webp" alt="WardenOne's local Extension Security Centre, inventory controls and local reputation database" width="900">
+  <a href="docs/screenshots/06-extension-center.webp">
+    <img src="docs/screenshots/06-extension-center.webp" alt="WardenOne's local Extension Security Center, inventory controls and local reputation database" width="900">
   </a>
 </p>
-<p align="center"><em>Everything on one page. What changed, and what the local catalogue knows about each one.</em></p>
+<p align="center"><em>Everything on one page. What changed, and what the local catalog knows about each one.</em></p>
 
 ### Extension Change Monitoring
 
@@ -991,8 +991,8 @@ Without losing any change that happened while WardenOne's background worker was 
 ### Pre-install Extension Check
 
 Paste a Chrome Web Store link or a 32-character ID to check an extension before you install it.
-You don't have to install it at all. The exact ID gets checked against the same catalogue the
-Security Centre uses, and a known incident stays attached to an ID even if the extension gets
+You don't have to install it at all. The exact ID gets checked against the same catalog the
+Security Center uses, and a known incident stays attached to an ID even if the extension gets
 renamed.
 
 There's a separate optional button that asks the Web Store what name is currently published under
@@ -1000,7 +1000,7 @@ that ID. It's separate because it tells Google which extension you're looking at
 sends the ID. No cookies, no Web Store session.
 
 If there's no listing it says **removed or never existed**, because from the outside those look
-exactly the same. If the catalogue has no record it says **unexamined**, not cleared. Chrome
+exactly the same. If the catalog has no record it says **unexamined**, not cleared. Chrome
 doesn't let one extension see another extension's code or permissions before it's installed, so
 this is checking identity and the listing. It's not a code review.
 
@@ -1009,7 +1009,7 @@ this is checking identity and the listing. It's not a code review.
 
 <p align="center">
   <a href="docs/screenshots/06-extension-check-result.webp">
-    <img src="docs/screenshots/06-extension-check-result.webp" alt="The pre-install Extension Check distinguishes an exact local catalogue match from an identity confirmed by the Chrome Web Store" width="900">
+    <img src="docs/screenshots/06-extension-check-result.webp" alt="The pre-install Extension Check distinguishes an exact local catalog match from an identity confirmed by the Chrome Web Store" width="900">
   </a>
 </p>
 <p align="center"><em>An exact ID match is useful. WardenOne just doesn't stretch it into more than that.</em></p>
@@ -1273,7 +1273,7 @@ https://example.com/article?utm_source=email&utm_campaign=sale&id=42
 https://example.com/article?id=42
 ```
 
-Only recognised tracking values get removed. Unknown parameters, paths and fragments stay exactly
+Only recognized tracking values get removed. Unknown parameters, paths and fragments stay exactly
 as they were. The site-specific rules used when you copy a link aren't applied to the live address
 bar either, because things like Amazon's search state or Spotify's context can be part of how the
 site works.
@@ -1345,10 +1345,10 @@ flowchart TB
     Proxy --> Blind["At the network layer the tracker hostname is gone<br/>a blocklist has nothing left to match"]
     Proxy --> Kept["But the original address survives in the link fragment<br/>a fragment is never sent to a server"]
     Kept --> Recover["Mail Shield reads it inside the webmail page"]
-    Recover --> Neutralise["Pixel replaced with a transparent image of the same declared size"]
+    Recover --> Neutralize["Pixel replaced with a transparent image of the same declared size"]
     classDef warden fill:#51203c,stroke:#c45ca7,color:#ffffff
     classDef dead fill:#3a1a30,stroke:#7a3562,color:#e6c8dc
-    class Pixel,Proxy,Kept,Recover,Neutralise warden
+    class Pixel,Proxy,Kept,Recover,Neutralize warden
     class Blind dead
     linkStyle default stroke:#c45ca7
 ```
@@ -1366,7 +1366,7 @@ suspected pixel for a transparent one rather than removing it because older HTML
 tiny spacer images for layout.
 
 A pixel that hasn't loaded yet can be stopped before anything goes out. One that's already loading
-can be cancelled but some of it might've reached the network already. If a provider strips every
+can be canceled but some of it might've reached the network already. If a provider strips every
 trace of the original address there's only the image's shape left to go on. And whether the
 provider fetched the image on its own servers is something no browser extension can see. Mail
 Shield doesn't claim to stop all email tracking.
@@ -1376,7 +1376,7 @@ Shield doesn't claim to stop all email tracking.
 ## Anti-fingerprinting
 
 There are two levels. The fingerprint shield is on for everyone. What your browser draws on a canvas
-and the audio it renders read back very slightly differently on every site and every visit, a colour
+and the audio it renders read back very slightly differently on every site and every visit, a color
 moving by one step at most, so the pictures look the same to you. Your core count, memory and screen
 work area are reported in a few common sizes. That way those readings stop linking your visits,
 without touching anything a site needs to work. Your fonts, language and browser version still show.
@@ -1505,7 +1505,7 @@ missing.
 ```mermaid
 flowchart TB
     Event["Something happens"] --> Protection["Protection acts"]
-    Protection --> Activity["Activity Centre"]
+    Protection --> Activity["Activity Center"]
     Activity --> Logger["Network Logger"]
     Logger --> Firewall["Site Firewall / My Rules"]
     Firewall --> Decision["Your decision"]
@@ -1514,7 +1514,7 @@ flowchart TB
     linkStyle default stroke:#c45ca7
 ```
 
-## Activity Centre
+## Activity Center
 
 Settings → Clean-up & backup lets you keep Activity and notification history with normal
 retention, keep it only until the browser closes, or save none. Changing this choice clears
@@ -1534,8 +1534,8 @@ Sensitive events are redacted. A warning about a token or a clipboard value or a
 doesn't need to repeat the secret (or the harmful command) just to prove it saw one.
 
 <p align="center">
-  <a href="docs/screenshots/03-activity-centre.webp">
-    <img src="docs/screenshots/03-activity-centre.webp" alt="The local WardenOne Activity Centre with its protection record, recent events and blocked-site controls" width="900">
+  <a href="docs/screenshots/03-activity-center.webp">
+    <img src="docs/screenshots/03-activity-center.webp" alt="The local WardenOne Activity Center with its protection record, recent events and blocked-site controls" width="900">
   </a>
 </p>
 <p align="center"><em>Stays on this device. Keeps the reason, not the secret.</em></p>
@@ -1545,13 +1545,13 @@ doesn't need to repeat the secret (or the harmful command) just to prove it saw 
 
 <p align="center">
   <a href="docs/screenshots/03-activity-timeline.webp">
-    <img src="docs/screenshots/03-activity-timeline.webp" alt="Activity Centre timeline with recent protection decisions, blocked sites and trusted-site controls" width="900">
+    <img src="docs/screenshots/03-activity-timeline.webp" alt="Activity Center timeline with recent protection decisions, blocked sites and trusted-site controls" width="900">
   </a>
 </p>
 
 </details>
 
-## Notification Centre
+## Notification Center
 
 <sub><strong>INTERFACE · NOTICE CONTROL</strong></sub>
 
@@ -1566,8 +1566,8 @@ notice history for a day, a week, a month or until you clear it. Repeated notice
 and an optional unread count can appear on the toolbar icon.
 
 <p align="center">
-  <a href="docs/screenshots/12-notification-centre.webp">
-    <img src="docs/screenshots/12-notification-centre.webp" alt="WardenOne Notification Centre showing its local notice record and user-controlled preferences" width="900">
+  <a href="docs/screenshots/12-notification-center.webp">
+    <img src="docs/screenshots/12-notification-center.webp" alt="WardenOne Notification Center showing its local notice record and user-controlled preferences" width="900">
   </a>
 </p>
 <p align="center"><em>Notices stay here after the pop-up fades. Hiding them doesn't switch anything off.</em></p>
@@ -1736,7 +1736,7 @@ keeps up to date.
 
 **What it does:** names the exact request behind an event, whether it was blocked or allowed, and which rule decided.
 
-The Activity Centre tells you something happened. The Network Logger tells you which request it
+The Activity Center tells you something happened. The Network Logger tells you which request it
 was. If a site breaks start here, not by switching protections off at random.
 
 Each row shows the request type, the page, whether it's first or third party, what happened to it
@@ -1845,7 +1845,7 @@ modes because "this page won't run any scripts" and "untrusted third-party scrip
 are really different promises.
 
 Script drift guard separately remembers the hash of a third-party script at a URL and warns when
-that URL later serves changed code with new behaviour or outbound hosts. It is on by default.
+that URL later serves changed code with new behavior or outbound hosts. It is on by default.
 
 <p align="center">
   <img src="docs/divider-wardenone.svg" alt="" width="100%">
@@ -1910,7 +1910,7 @@ ad from a song, preview or podcast. The web player's other media is also let thr
 and tracker lists so podcast audio delivered through an analytics prefix can play; malware rules
 still take priority.
 
-**Third, a fallback** for an ad that still makes it to the player unchanged. It's recognised from
+**Third, a fallback** for an ad that still makes it to the player unchanged. It's recognized from
 Spotify's own metadata and muted before it plays, then skipped to near the end. But only once
 Spotify confirms that ad is the one playing right now. Each confirmed ad gets skipped at most once
 so preloads and retries can't set off a chain of skips. Without that confirmation the ad stays
@@ -1938,7 +1938,7 @@ and Brave's AI answer panels is optional. For Google WardenOne uses Google's own
 which asks for the classic ten blue links in the first place, so there's no panel that flashes up
 and then gets hidden.
 
-Answer-scraper sites get dimmed and labelled with a **Show anyway** button. Never quietly deleted.
+Answer-scraper sites get dimmed and labeled with a **Show anyway** button. Never quietly deleted.
 If a search filter hid the one useful result you'd never know it happened, and that's worse than a
 mistake you can see.
 
@@ -2152,10 +2152,10 @@ media you select through its player or controls; unrelated media stays blocked. 
 media abuse off releases its playback block in open tabs without a reload.
 
 An optional YouTube control hides Ambient Mode's decorative watch-page glow and stops the home
-header blurring thumbnail colours into its background. It may reduce rendering work on some
+header blurring thumbnail colors into its background. It may reduce rendering work on some
 systems. It leaves playback and YouTube's own preference alone.
 
-Another optional control stops recognised muted card and hover previews across sites. It leaves
+Another optional control stops recognized muted card and hover previews across sites. It leaves
 normal players, videos with controls and manually started inline videos alone. On YouTube it also
 hides the inline-preview layer so the static thumbnail remains visible.
 
@@ -2183,13 +2183,13 @@ can stop working without WebGL. The popup has a current-site action; Settings ma
 
 The popup keeps the mode pills and brightness slider in one card. Its scope chip switches between
 the **All sites** default, custom settings for the current site, and turning EyeShield off there.
-Changes save automatically. Contrast, saturation, warmth and greyscale live under **More reading
+Changes save automatically. Contrast, saturation, warmth and grayscale live under **More reading
 controls**; the sliders announce their values as percentages. Security warnings
 keep their keyboard and screen-reader support whether EyeShield's on or not. A spoken screen-reader pass remains pending.
 
 ## WardenOne Themes
 
-WardenOne's own pages come in light and dark and both keep warnings, status colours and disabled
+WardenOne's own pages come in light and dark and both keep warnings, status colors and disabled
 buttons easy to tell apart. Light is the default. Pick Dark in the popup (or its Interface section,
 or onboarding) to switch every page, or System to follow your operating system. Even if it changes
 while you're browsing.
@@ -2283,7 +2283,7 @@ cover. They don't look inside a random request for your secret.
 flowchart TB
     Page["Web page"] --> PageLayer["Page and session layer<br/>deceptive interfaces · credential flows · privacy APIs · links"]
     Net["Browser requests"] --> NetLayer["Browser network layer<br/>listed destinations · direct private-network targets"]
-    Dl["Download"] --> DlLayer["Download Shield<br/>origin · identity · behaviour"]
+    Dl["Download"] --> DlLayer["Download Shield<br/>origin · identity · behavior"]
 
     PageLayer --> Worker
     NetLayer --> Worker
@@ -2425,11 +2425,11 @@ harmful payloads in a public issue.** Read [SECURITY.md](SECURITY.md) and use Gi
 [private vulnerability report](https://github.com/iri-dev/WardenOne/security/advisories/new)
 instead. I'd much rather hear about it than not 💜
 
-# Licence & credits
+# License & credits
 
 Copyright (C) 2026 iri. WardenOne is licensed under the **GNU General Public License v3 or later**;
 see [LICENSE](LICENSE), [NOTICE](NOTICE) and [CREDITS.md](CREDITS.md). You're welcome to share
-modified versions under the licence, as long as the changes are marked and the notices are kept.
+modified versions under the license, as long as the changes are marked and the notices are kept.
 
 WardenOne wouldn't exist without the open-source blocking community. AdGuard, EasyList,
 EasyPrivacy, TwitchAdSolutions, scamorza/TwitchAdBlock, GosuDRM/TTV-AB, uBlock Origin uAssets and

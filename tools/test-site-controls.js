@@ -42,7 +42,7 @@ for (const name of ['bridgeCleanHost', 'bridgeHostMatchesList', 'bridgeActiveAll
   vm.runInContext(grabFn(BRIDGE, name, 'bridge.js'), sandbox);
 }
 /* Every host in this file is public, so the private-address branch of the
-   background's normaliser is not what is under test here. */
+   background's normalizer is not what is under test here. */
 sandbox.isLocalOrPrivateHost = () => false;
 for (const name of ['normalizeAllowlistHost', 'normalizeAllowlistHosts', 'activeAllowlist', 'hostMatchesAllowlist']) {
   vm.runInContext(grabFn(BACKGROUND, name, 'background.js'), sandbox);
@@ -173,7 +173,7 @@ function is(name, got, want, extra) {
 }
 
 // ---------------------------------------------------------------------------
-// 5. anti-redirect.js honours the allowlist at all.
+// 5. anti-redirect.js honors the allowlist at all.
 //
 //    It is a separate <all_urls> content script, statically declared so it cannot
 //    be skipped per host at injection time, and the bridge hands it the raw

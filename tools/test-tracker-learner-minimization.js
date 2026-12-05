@@ -5,7 +5,7 @@
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
 /* Retain bounded counts/sketches, coarse times and expiry without durable site-to-tracker edges. (PRIV-01)
-   Run: node tools/test-tracker-learner-minimisation.js */
+   Run: node tools/test-tracker-learner-minimization.js */
 'use strict';
 
 const fs = require('fs');
@@ -131,7 +131,7 @@ const sections = [];
 function section(name, fn) { sections.push([name, fn]); }
 
 (async () => {
-  console.log('\ntracker learner minimisation\n');
+  console.log('\ntracker learner minimization\n');
 
   /* ---- 1. what the store says after ordinary observation ------------------------------- */
   section('what the store says after ordinary observation', async () => {
@@ -358,7 +358,7 @@ function section(name, fn) { sections.push([name, fn]); }
     && /id="cl-learning"/.test(POPUP_HTML) && /id="cl-drift"/.test(POPUP_HTML));
   check('the popup says how much is held and for how long', /watchingCount/.test(POPUP_JS) && /ttlDays/.test(POPUP_JS));
   check('the popup calls this session\'s count what it is', /this session/.test(POPUP_JS.slice(POPUP_JS.indexOf('const siteHits = Number(item.siteHits'), POPUP_JS.indexOf('const siteHits = Number(item.siteHits') + 300)));
-  check('this suite is wired into the gate', /test-tracker-learner-minimisation\.js/.test(GATE));
+  check('this suite is wired into the gate', /test-tracker-learner-minimization\.js/.test(GATE));
 
   for (const [name, fn] of sections) {
     try { await fn(); } catch (e) { check(name, false, 'could not run: ' + (e && e.message || e)); }

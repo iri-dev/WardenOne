@@ -2,7 +2,7 @@
 # src/content.js -> content.min.js rebuild, the security posture check, and every
 # tools/test-*.js suite. No dependencies to install.
 #
-# Runs on Linux although development is on Windows. .gitattributes normalises text
+# Runs on Linux although development is on Windows. .gitattributes normalizes text
 # files to LF in the working tree on every platform, so the byte-exact rebuild
 # check compares the same bytes here as it does locally.
 name: Gate
@@ -16,7 +16,7 @@ on:
 permissions:
   contents: read
 
-# Each test job cancels its own stale run. Publication is serialised and never cancelled once
+# Each test job cancels its own stale run. Publication is serialized and never canceled once
 # started; a complete commit-tagged release becomes Latest only after both assets are verified.
 jobs:
   gate:

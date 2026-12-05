@@ -235,7 +235,7 @@ for (const [name, beforePush] of [
 }
 
 {
-  /* A route normalised on load, before anyone has touched anything, still goes through. */
+  /* A route normalized on load, before anyone has touched anything, still goes through. */
   const w = backWorld();
   w.push('/home'); w.push('/home?ready=1');
   check('a couple of pushes on load are ordinary, not a flood', w.pushed.length === 2);
@@ -605,7 +605,7 @@ function capWorld(options) {
      heuristics, which is exactly the line that decides whether something gets a switch. So it
      has one again, on by default, and is counted among the switchable protections. */
   check('backTrapGuard ships on by default', /backTrapGuard:!0/.test(SOURCE));
-  check('backTrapGuard honours its own toggle, not just the master switch',
+  check('backTrapGuard honors its own toggle, not just the master switch',
     /backTrapGuard:gate\(cfg\.backTrapGuard\)/.test(SOURCE));
   check('backTrapGuard has a toggle, because it refuses things',
     /data-key="backTrapGuard"/.test(POPUP_HTML) && /'backTrapGuard'/.test(POPUP_JS));

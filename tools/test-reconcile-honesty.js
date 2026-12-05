@@ -56,9 +56,9 @@ function fakeSession() {
 }
 
 /* A worker: the shipped config cache and orchestrator, with every applier replaced by a stub
-   whose behaviour the scenario chooses. `session` is shared across workers to model a worker
+   whose behavior the scenario chooses. `session` is shared across workers to model a worker
    that died and came back. */
-function worker({ session, config, configUnreadable, behaviour, grabberFeedReady }) {
+function worker({ session, config, configUnreadable, behavior, grabberFeedReady }) {
   const calls = [];
   const alarms = new Map();
   const ctx = {
@@ -114,9 +114,9 @@ function worker({ session, config, configUnreadable, behaviour, grabberFeedReady
   for (const { name, fn } of RUN_CALLS) {
     ctx[fn] = (...args) => {
       calls.push(name);
-      const b = behaviour && behaviour[name];
+      const b = behavior && behavior[name];
       if (b === 'false') return Promise.resolve(false);
-      if (b === 'false-once') { behaviour[name] = undefined; return Promise.resolve(false); }
+      if (b === 'false-once') { behavior[name] = undefined; return Promise.resolve(false); }
       if (b === 'reject') return Promise.reject(new Error('chrome said no'));
       if (b === 'sync-false') return false;
       if (b === 'stall') return new Promise(() => {});
@@ -160,7 +160,7 @@ const settle = (ms) => new Promise((r) => setTimeout(r, ms || 40));
   /* ---- 2. a swallowed failure is a failure --------------------------------------- */
   {
     const session = fakeSession();
-    const w = worker({ session, config: {}, behaviour: { allowlist: 'false' } });
+    const w = worker({ session, config: {}, behavior: { allowlist: 'false' } });
     w.api.refreshExtensionState();
     await settle();
     check('an applier that resolved false does not let the key commit', w.api.key() === '',
@@ -180,7 +180,7 @@ const settle = (ms) => new Promise((r) => setTimeout(r, ms || 40));
   /* a rejection and a synchronous false are failures too */
   for (const [kind, label] of [['reject', 'a rejected applier'], ['sync-false', 'an applier that returns false synchronously']]) {
     const session = fakeSession();
-    const w = worker({ session, config: {}, behaviour: { headerShield: kind } });
+    const w = worker({ session, config: {}, behavior: { headerShield: kind } });
     w.api.refreshExtensionState();
     await settle();
     check(label + ' is a failure', w.api.key() === '' && session.__store.wardenone_reconcile_degraded.failed.join(',') === 'headerShield');
@@ -189,7 +189,7 @@ const settle = (ms) => new Promise((r) => setTimeout(r, ms || 40));
   /* several failures are all named */
   {
     const session = fakeSession();
-    const w = worker({ session, config: {}, behaviour: { allowlist: 'false', intranet: 'false', eyeShield: 'reject' } });
+    const w = worker({ session, config: {}, behavior: { allowlist: 'false', intranet: 'false', eyeShield: 'reject' } });
     w.api.refreshExtensionState();
     await settle();
     const m = session.__store.wardenone_reconcile_degraded;
@@ -199,11 +199,11 @@ const settle = (ms) => new Promise((r) => setTimeout(r, ms || 40));
   /* ---- 3. a new desired state starts the budget over ------------------------------ */
   {
     const session = fakeSession();
-    const w1 = worker({ session, config: {}, behaviour: { allowlist: 'false' } });
+    const w1 = worker({ session, config: {}, behavior: { allowlist: 'false' } });
     w1.api.refreshExtensionState(); await settle();
     w1.api.refreshExtensionState(); await settle();
     check('two failures for one state', session.__store.wardenone_reconcile_degraded.attempts === 2);
-    const w2 = worker({ session, config: { forceHttps: true }, behaviour: { allowlist: 'false' } });
+    const w2 = worker({ session, config: { forceHttps: true }, behavior: { allowlist: 'false' } });
     w2.api.refreshExtensionState(); await settle();
     check('a different desired state failing starts at one attempt', session.__store.wardenone_reconcile_degraded.attempts === 1);
   }
@@ -211,7 +211,7 @@ const settle = (ms) => new Promise((r) => setTimeout(r, ms || 40));
   /* ---- 4. the cold worker retries ------------------------------------------------- */
   {
     const session = fakeSession();
-    const dying = worker({ session, config: { allowlist: ['a.example'] }, behaviour: { allowlist: 'false' } });
+    const dying = worker({ session, config: { allowlist: ['a.example'] }, behavior: { allowlist: 'false' } });
     dying.api.refreshExtensionState();
     await settle();
     check('the first worker left a marker', !!session.__store.wardenone_reconcile_degraded);
@@ -231,7 +231,7 @@ const settle = (ms) => new Promise((r) => setTimeout(r, ms || 40));
   /* the budget */
   {
     const session = fakeSession();
-    const dying = worker({ session, config: { forceHttps: true }, behaviour: { allowlist: 'stall' } });
+    const dying = worker({ session, config: { forceHttps: true }, behavior: { allowlist: 'stall' } });
     dying.api.refreshExtensionState();
     await settle();
     check('an unfinished reconcile records intent before owners run', !!session.__store.wardenone_reconcile_pending);
@@ -291,13 +291,13 @@ const settle = (ms) => new Promise((r) => setTimeout(r, ms || 40));
   /* A feed that finished loading during a failed pass has already looked for a pass to retry. */
   {
     const session = fakeSession();
-    const w = worker({ session, config: {}, behaviour: { grabberFeed: 'false-once' }, grabberFeedReady: true });
+    const w = worker({ session, config: {}, behavior: { grabberFeed: 'false-once' }, grabberFeedReady: true });
     w.api.refreshExtensionState();
     await settle(400);
     const passes = w.calls.filter((c) => c === 'grabberFeed').length;
     check('a grabber feed that became ready during the pass is retried without waiting for a wake',
       passes === 2 && w.api.key() !== '' && !session.__store.wardenone_reconcile_degraded, passes + ' grabber passes');
-    const loading = worker({ session: fakeSession(), config: {}, behaviour: { grabberFeed: 'false-once' } });
+    const loading = worker({ session: fakeSession(), config: {}, behavior: { grabberFeed: 'false-once' } });
     loading.api.refreshExtensionState();
     await settle(400);
     check('a feed still loading leaves the retry to its loader',

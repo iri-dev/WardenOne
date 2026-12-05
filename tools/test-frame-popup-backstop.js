@@ -366,7 +366,7 @@ const attempt = (w, overrides = {}, armed = true) => {
     { siteOverrides: { 'playmogo.com': { blockForcedPopups: false } } },
   ]) {
     w = world(config); await attempt(w);
-    assert.deepStrictEqual(w.removed, [], 'reader exemption must be honoured: ' + JSON.stringify(config));
+    assert.deepStrictEqual(w.removed, [], 'reader exemption must be honored: ' + JSON.stringify(config));
     assert.deepStrictEqual(w.notices, [], 'reader exemptions must not announce a block');
   }
   for (const config of [{ enabled: false }, { blockForcedPopups: false }, { strictPopupShield: false }, { allowlist: ['pawchive.pw'] }]) {

@@ -55,7 +55,7 @@ check('real publisher header formats are recognized', () => {
     Date.parse('2023-04-05T00:00:00Z'), 'publisher dates without a time use UTC midnight');
 });
 
-check('unlabelled, missing, invalid and body-only dates remain unknown', () => {
+check('unlabeled, missing, invalid and body-only dates remain unknown', () => {
   const examples = [
     '# 2026-09-28\n0.0.0.0 bad.example',
     '! Version: 202609280923\n||ads.example^',

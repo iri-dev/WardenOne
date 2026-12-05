@@ -124,7 +124,7 @@ function page({ host = 'www.example.co.uk', cookies = {}, activation = false, on
   check('a script calling AllowAll on its own changes nothing', p.win.OnetrustActiveGroups === ',C0001,' && WOConsentState.rejected('onetrust', p.consent()) && heard === 0);
   p.win.navigator.userActivation.isActive = true;
   p.win.OneTrust.AllowAll();
-  check('a real click on the site\'s own accept is honoured', p.win.OnetrustActiveGroups === ',C0001,C0002,C0003,C0004,C0005,'
+  check('a real click on the site\'s own accept is honored', p.win.OnetrustActiveGroups === ',C0001,C0002,C0003,C0004,C0005,'
     && /groups=C0001:1,C0002:1/.test(p.consent()) && heard === 1);
   p.win.OneTrust.RejectAll(); p.win.OneTrust.ToggleInfoDisplay(); p.win.OneTrust.Close();
   check('the other calls a site makes are answered without throwing', true);

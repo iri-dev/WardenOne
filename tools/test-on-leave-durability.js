@@ -171,7 +171,7 @@ const forgetRecord = (tabId, host, at) => ({ wardenone_forget_tab_hosts: { [tabI
     check('the tab close still finds the site and clears the cookies', woken.state.removedCookies.includes('_ga') && woken.state.removedCookies.includes('euconsent-v2'), woken.state.removedCookies);
     check('...the sign-in still stays', !woken.state.removedCookies.includes('sessionid'));
     check('...and the service worker is still removed', woken.state.swCleared.length === 1, woken.state.swCleared);
-    check('...and both are written to the Activity Centre', woken.state.history.some((h) => h.type === 'cleaned_site_cookies') && woken.state.history.some((h) => h.type === 'cleaned_site_service_worker'), woken.state.history.map((h) => h.type));
+    check('...and both are written to the Activity Center', woken.state.history.some((h) => h.type === 'cleaned_site_cookies') && woken.state.history.some((h) => h.type === 'cleaned_site_service_worker'), woken.state.history.map((h) => h.type));
     await woken.flush();
     check('the used records are gone from storage.session afterwards', !(session.data.wardenone_consent_accepted || {})['shop.com'] && !(session.data.wardenone_sw_registered || {})['shop.com'], session.data);
   }

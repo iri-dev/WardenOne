@@ -152,7 +152,7 @@ async function checkCdpLifecycle() {
       await failed;
       assert.deepEqual(await closing, {});
       checks++;
-      check('shutdown without a Browser.close acknowledgement drains pending commands', cdp.pending.size === 0);
+      check('shutdown without a Browser.close acknowledgment drains pending commands', cdp.pending.size === 0);
       await rejects('send after close rejects immediately', cdp.send('Target.getTargets'), /Target\.getTargets: devtools socket closed/);
     }
     for (const method of ['Target.detachedFromTarget', 'Inspector.detached']) {

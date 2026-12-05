@@ -1,13 +1,13 @@
 # Design direction: true to the product, evidence first
 
-I want the site to look like the thing it describes. Its colours come straight from the
+I want the site to look like the thing it describes. Its colors come straight from the
 extension's `theme.css`: violet `#783593`, pink `#a33b72`, and the deep plum stage (`#120b18` →
-`#432157`) the extension's own pages use. Someone who installs WardenOne should recognise the
+`#432157`) the extension's own pages use. Someone who installs WardenOne should recognize the
 popup they just saw on the website.
 
 The first screen has one job: show a real WardenOne warning at the moment a scam instruction
-appears. The captures are real. Anything around them is labelled as framing for the page, and the
-installation diagrams are labelled as illustrations. The claims stay as careful as the README's:
+appears. The captures are real. Anything around them is labeled as framing for the page, and the
+installation diagrams are labeled as illustrations. The claims stay as careful as the README's:
 nothing is ever called "safe", and the limits are said out loud.
 
 ## Structure
@@ -18,13 +18,13 @@ nothing is ever called "safe", and the limits are said out loud.
 - **Hero.** A browser window showing the real ClickFix warning, with the real popup overlapping
   it and two numbered callouts. The caption says the captures were arranged for the page.
 - **Numbers.** Protections, network rules that ship with the extension, public lists, and zero
-  accounts. Every figure comes from `src/data/catalogue.json`, which `sync-data.js` writes from the
+  accounts. Every figure comes from `src/data/catalog.json`, which `sync-data.js` writes from the
   extension repository.
 - **Product tour.** One set of tabs over six real captures (scam warning, download review,
-  Activity Centre, Site Firewall, Element Zapper and Self Test). The Zapper tab is a slider
+  Activity Center, Site Firewall, Element Zapper and Self Test). The Zapper tab is a slider
   between before and after. Without JavaScript, every panel is shown one after another.
 - **Principles.** "Unknown does not mean safe" and the README's three rules, in a stage panel.
-- **Feature catalogue.** Every feature, control and tool, grouped into six categories, with the
+- **Feature catalog.** Every feature, control and tool, grouped into six categories, with the
   extension's own descriptions and default labels. With JavaScript you can search and filter it;
   without it, everything is listed in full.
 - **Verify.** Terminal cards with the exact commands from the README (`gh attestation verify`,

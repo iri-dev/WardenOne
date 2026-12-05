@@ -356,8 +356,8 @@ test('a single-feed listing is dropped for the domain and www only, and everythi
    blocklist". Two causes. MetaMask's own phishing config keeps the real sites its look-alike
    matching protects under "fuzzylist", and the parser read that key as blocks, so metamask.io,
    etherscan.io and opensea.io were listed by the very feed that protects them. And one feed,
-   HaGeZi's threat intelligence list, names the help centre itself. */
-test('a feed\'s fuzzylist is never read as blocks, and the MetaMask help centre comes out alone', () => {
+   HaGeZi's threat intelligence list, names the help center itself. */
+test('a feed\'s fuzzylist is never read as blocks, and the MetaMask help center comes out alone', () => {
   const { parseList } = loadNetworkParsers();
   const config = {
     version: 2,
@@ -525,7 +525,7 @@ test('redirect length alone is log-only and known auth chains are never interrup
   );
 });
 
-test('a known identity provider remains recognised at the start of a redirect chain', () => {
+test('a known identity provider remains recognized at the start of a redirect chain', () => {
   const { resetRedirectChain, noteRedirectHop, redirectChainShouldInterrupt, chains } = loadRedirectPolicy();
   for (const [i, origin, auth] of [
     [1, 'https://accounts.google.com/o/oauth2/v2/auth', true],

@@ -37,12 +37,12 @@ function buildFromSource(source) {
   return stripBlockComments(String(source || '')).replace(/\r?\n[ \t]*/g, '');
 }
 
-/* Kept in the runtime: the licence header, the region markers the realm build and its tests find, and directives. */
+/* Kept in the runtime: the license header, the region markers the realm build and its tests find, and directives. */
 const KEPT_COMMENT_RE = /^\/\*\s*(?:WardenOne\b[^\n]*Copyright|[A-Z][A-Z0-9-]*-(?:BEGIN|END)\b|@wardenone-)/;
 
 /* What touches a removed comment once the build has joined the lines: a space or tab that survives the join is a
    separator; a line break and the indentation after it are removed. */
-function joinedNeighbour(chars, index, step) {
+function joinedNeighbor(chars, index, step) {
   for (let i = index; i >= 0 && i < chars.length; i += step) {
     const ch = chars[i];
     if (ch === '\r' || ch === '\n') continue;
@@ -94,8 +94,8 @@ function stripBlockComments(source, removed) {
       const comment = input.slice(i, end + 2);
       if (KEPT_COMMENT_RE.test(comment)) out.push(comment);
       else {
-        const before = joinedNeighbour(out, out.length - 1, -1);
-        const after = joinedNeighbour(input, end + 2, 1);
+        const before = joinedNeighbor(out, out.length - 1, -1);
+        const after = joinedNeighbor(input, end + 2, 1);
         if (before && after && before !== ' ' && after !== ' ' && !/[;,{}()[\]]/.test(before + after)) {
           /* Only a line break and indentation can trail here, and the join would remove them and this space too. */
           while (out.length && /^[ \t\r\n]$/.test(out[out.length - 1])) out.pop();

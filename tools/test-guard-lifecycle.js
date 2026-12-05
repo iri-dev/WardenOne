@@ -211,7 +211,7 @@ check('all nine registry blocks are byte-identical',
 }
 
 // ---------------------------------------------------------------------------
-// 6. Behaviour. Lift each guard's real preamble and prove the release, against Node's own
+// 6. Behavior. Lift each guard's real preamble and prove the release, against Node's own
 //    AbortController and EventTarget rather than a mock that would agree with the code.
 // ---------------------------------------------------------------------------
 for (const g of GUARDS) {
@@ -446,7 +446,7 @@ for (const g of GUARDS.filter((x) => !x.refreshes && !x.versionExpr)) {
   check('bridge: registry core is identical to the other nine',
     sharedRegistryCore(bridge, { dispose: '__wardenOneBridgeDispose', disposeDecl: 'window.__wardenOneBridgeDispose = () => {' }) === registries[0]);
 
-  // Behaviour of the guard decision, which is where the defect was.
+  // Behavior of the guard decision, which is where the defect was.
   const gFrom = bridge.indexOf("  const BRIDGE_VERSION = '");
   const gTo = bridge.indexOf('  window.__wardenOneBridgeVersion = BRIDGE_VERSION;')
     + '  window.__wardenOneBridgeVersion = BRIDGE_VERSION;'.length;

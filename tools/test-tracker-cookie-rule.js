@@ -128,7 +128,7 @@ pending.push((async function repeatedCallsDoNotRewrite() {
 (function theBlanketRuleIsUnchanged() {
   /* If someone later "fixes" the narrow rule by widening it, sign-in breaks on
      whichever provider they did not test. That is the whole reason the wide
-     behaviour arrived as a separate, scoped rule instead. */
+     behavior arrived as a separate, scoped rule instead. */
   const narrow = resourceTypes.resolve('THIRD_PARTY_COOKIE_RESOURCE_TYPES', BG);
   check('the blanket rule still covers image and ping only',
     narrow.length === 2 && narrow.indexOf('image') >= 0 && narrow.indexOf('ping') >= 0,

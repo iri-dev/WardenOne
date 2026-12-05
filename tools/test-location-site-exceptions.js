@@ -4,7 +4,7 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* Site pauses must restore Chrome’s native location permission behaviour. (COMPAT-02)
+/* Site pauses must restore Chrome’s native location permission behavior. (COMPAT-02)
    Run: node tools/test-location-site-exceptions.js */
 'use strict';
 

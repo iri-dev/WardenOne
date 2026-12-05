@@ -1,5 +1,5 @@
-/* WardenOne notification settings and event catalogue.
- * Shared by the service worker and Notification Centre page. */
+/* WardenOne notification settings and event catalog.
+ * Shared by the service worker and Notification Center page. */
 
 var WARDEN_NOTIFICATION_SECTIONS = [
   { id: 'security', label: 'Security', description: 'Threats, dangerous actions and credential protection' },
@@ -81,7 +81,7 @@ var WARDEN_NOTIFICATION_RULES = {
   },
   suspicious_redirect: {
     section: 'security', label: 'Popup or redirect prevented',
-    description: 'Forced navigation, popup tricks and trapped-page behaviour',
+    description: 'Forced navigation, popup tricks and trapped-page behavior',
     icon: 'redirect', severity: 'warning', enabled: true, mode: 'toast', duration: '10000', sound: 'warning',
   },
   tracker_blocked: {
@@ -116,7 +116,7 @@ var WARDEN_NOTIFICATION_RULES = {
   },
   experimental_warning: {
     section: 'wardenone', label: 'Experimental feature warning',
-    description: 'Important behaviour from features marked experimental',
+    description: 'Important behavior from features marked experimental',
     icon: 'flask', severity: 'warning', enabled: true, mode: 'history', duration: 'default', sound: 'warning',
   },
   /* Results of a check the reader explicitly asked for. Kept a category like

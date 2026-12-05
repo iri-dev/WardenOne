@@ -106,7 +106,7 @@ function build(sessionId) {
 async function forge(rig, site, domain, signal) {
   await rig.note('https://' + site + '/', { domain, signal: signal || 'tracking-path' });
 }
-// Look up the normalised site key so missing entries cannot make the approval checks pass vacuously.
+// Look up the normalized site key so missing entries cannot make the approval checks pass vacuously.
 const stateOf = (rig, d) => ((rig.state.learner.domains || {})[rig.norm(d)] || {}).state;
 // Since SEC-04 the thresholds end in a PROPOSAL, never a rule: 'learned' exists only behind the
 // reader's approval (tools/test-tracker-learner-consent.js drives that). What this suite pins is

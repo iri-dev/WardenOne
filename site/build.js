@@ -5,7 +5,7 @@ const root = __dirname;
 const source = path.join(root, 'src');
 const output = path.join(root, 'dist');
 const siteUrl = 'https://iri-dev.github.io/WardenOne/';
-const data = JSON.parse(fs.readFileSync(path.join(source, 'data', 'catalogue.json'), 'utf8'));
+const data = JSON.parse(fs.readFileSync(path.join(source, 'data', 'catalog.json'), 'utf8'));
 const pages = [
   ['home', '', 'WardenOne — stop the risky page, see why', 'A free, open-source browser extension that interrupts scams, blocks known bad destinations and shows you why. No account, no telemetry, no WardenOne server.'],
   ['features', 'features/', `Features — all ${data.stats.protections} protections | WardenOne`, `Every WardenOne protection, control and tool, with what it does and whether it is on from the first run. Generated from the extension's own settings data.`],
@@ -86,15 +86,15 @@ function badge(tag) {
   return tag ? `<span class="badge${kind ? ` ${kind}` : ''}">${escapeHtml(tag)}</span>` : '';
 }
 
-function catalogueHtml() {
+function catalogHtml() {
   return data.categories.map(category => `<section class="cat-section" id="cat-${category.id}" data-category="${category.id}" aria-labelledby="cat-${category.id}-title">
   <div class="cat-head"><span class="cap-icon">${icon(category.icon)}</span><div><h2 id="cat-${category.id}-title">${escapeHtml(category.title)}</h2><p>${escapeHtml(category.intro)}</p></div><span class="count">${category.count} entries</span></div>
   ${category.groups.map(group => `<div class="cat-group" data-group><h3>${escapeHtml(group.title)}</h3><ul class="cat-items">${group.items.map(item => `<li class="cat-item" data-item><div class="cat-item-head"><strong>${escapeHtml(item.name)}</strong>${badge(item.tag)}</div>${item.desc ? `<p>${escapeHtml(item.desc)}</p>` : ''}</li>`).join('')}</ul></div>`).join('\n  ')}
 </section>`).join('\n');
 }
 
-function catalogueChips() {
-  return `<button class="chip" type="button" data-filter="all" aria-pressed="true">All <small>${data.stats.catalogueEntries}</small></button>${data.categories
+function catalogChips() {
+  return `<button class="chip" type="button" data-filter="all" aria-pressed="true">All <small>${data.stats.catalogEntries}</small></button>${data.categories
     .map(category => `<button class="chip" type="button" data-filter="${category.id}" aria-pressed="false">${escapeHtml(category.title)} <small>${category.count}</small></button>`).join('')}`;
 }
 
@@ -104,20 +104,20 @@ const examples = {
   downloads: ['Download Shield', 'File Shield', 'Check download domain age', 'Manual VirusTotal URL scanner'],
   privacy: ['Block trackers & ad analytics', 'Auto-reject cookie banners', 'Stop email tracking pixels', 'Anti-fingerprinting noise'],
   content: ['AdShield: YouTube', 'AdShield: Twitch', 'Element Zapper', 'Hide sponsored search results'],
-  control: ['Activity Centre', 'Site Firewall', 'Privacy Self-Test', 'Sleep inactive tabs']
+  control: ['Activity Center', 'Site Firewall', 'Privacy Self-Test', 'Sleep inactive tabs']
 };
 function capabilitiesHtml(prefix) {
   return data.categories.map(category => {
     const names = category.groups.flatMap(group => group.items.map(item => item.name));
-    for (const name of examples[category.id]) if (!names.includes(name)) throw new Error(`Example "${name}" is not in the ${category.id} catalogue`);
+    for (const name of examples[category.id]) if (!names.includes(name)) throw new Error(`Example "${name}" is not in the ${category.id} catalog`);
     return `<a class="cap-card reveal" href="${prefix}features/#cat-${category.id}"><span class="cap-icon">${icon(category.icon)}</span><span class="count">${category.count} entries</span><h3>${escapeHtml(category.title)}</h3><p>${escapeHtml(category.intro)}</p><ul class="cap-examples">${examples[category.id].map(name => `<li>${escapeHtml(name)}</li>`).join('')}</ul><span class="text-link">Explore ${escapeHtml(category.title.toLowerCase())} ${icon('arrow-right')}</span></a>`;
   }).join('');
 }
 
 function render(fragment, prefix) {
   return fragment
-    .replaceAll('{{catalogue}}', catalogueHtml())
-    .replaceAll('{{catalogue-chips}}', catalogueChips())
+    .replaceAll('{{catalog}}', catalogHtml())
+    .replaceAll('{{catalog-chips}}', catalogChips())
     .replaceAll('{{capabilities}}', capabilitiesHtml(prefix))
     .replace(/\{\{icon:([a-z-]+)\}\}/g, (_, name) => icon(name))
     .replace(/\{\{stat:([a-zA-Z]+)\}\}/g, (_, key) => {
@@ -189,7 +189,7 @@ function shell({ page, prefix, canonical, title, description, ogType = 'website'
       'Installed extension change monitoring and permission checks',
       'Site Firewall, custom filter lists and individual site exceptions',
       'Element Zapper, EyeShield page theming, Memory Shield and Resource Saver',
-      'Activity Centre, Network Logger, Protection Health and Privacy Self-Test'
+      'Activity Center, Network Logger, Protection Health and Privacy Self-Test'
     ],
     url: siteUrl,
     codeRepository: 'https://github.com/iri-dev/WardenOne',

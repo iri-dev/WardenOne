@@ -157,7 +157,7 @@ check('the refresh path and the config path share one applier',
     doc.styles.length === 1 && doc.styles[0].textContent === '#ad-banner{display:none!important;}\n.promo{display:none!important;}', doc.styles[0] && doc.styles[0].textContent);
   check('and refuses the unsafe ones', !/bad|html\{|xxxx/.test(doc.styles[0].textContent));
   ctx.apply(['#ad-banner', 'a[href=', 'a[title="unfinished', '[title="valid"]', '.promo']);
-  check('parse failures and CSS recovery cannot consume neighbouring rules',
+  check('parse failures and CSS recovery cannot consume neighboring rules',
     doc.styles[0].textContent === '#ad-banner{display:none!important;}\n[title="valid"]{display:none!important;}\n.promo{display:none!important;}');
   const mark = (selector) => ({
     marked: true, matches: (s) => s === selector,
@@ -220,7 +220,7 @@ check('the refresh path and the config path share one applier',
   check('a child frame\'s config carries no host lists, inside or beside it',
     child.message.lists === undefined && child.message.listsMac === undefined
     && !/adult\.example|grab\.example|pay\.example|learned\.example/.test(JSON.stringify(child.message)), JSON.stringify(child.message));
-  check('...and its bridge normalises none of them', !child.sanitized.some((l) => Array.isArray(l) && l.indexOf('own-adult.example') !== -1));
+  check('...and its bridge normalizes none of them', !child.sanitized.some((l) => Array.isArray(l) && l.indexOf('own-adult.example') !== -1));
   const top = run(true);
   check('the top frame\'s signed config text leaves the lists out',
     !/adult\.example|grab\.example|pay\.example|learned\.example/.test(top.message.signedText), top.message.signedText);

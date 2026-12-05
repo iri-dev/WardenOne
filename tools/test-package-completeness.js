@@ -177,7 +177,7 @@ check('the scan covers a realistic surface', required.size >= 30, required.size 
  * largest non-runtime file in the package -- not because a rule kept them but because no rule
  * removed them, while the comment above the rules said PRIVACY.md was "intentionally kept" and a
  * rule fourteen lines down excluded it. The intent is now written once, in .gitattributes, and
- * checked here against the archive itself: the licence files travel with the work because the GPL
+ * checked here against the archive itself: the license files travel with the work because the GPL
  * requires it, CREDITS.md carries the upstream attribution, and no other document is in the zip.
  * Every excluded document is excluded by a rule with its name on it, and the comments name nothing
  * as kept that a rule removes. */

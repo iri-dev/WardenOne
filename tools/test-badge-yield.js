@@ -160,7 +160,7 @@ function run(options) {
 
 /* Discord's member pane occupies the chip's corner on guild routes. Switching between
    guild channels and DMs is an SPA navigation, so the same mounted badge must change
-   without a reload. Profiles and lookalike hosts must keep the ordinary behaviour. */
+   without a reload. Profiles and lookalike hosts must keep the ordinary behavior. */
 {
   const r = run({ host: 'discord.com', path: '/channels/@me/123', panelOpen: true });
   assert.strictEqual(r.toggled.away, false, 'Discord DMs keep the badge');
@@ -697,7 +697,7 @@ assert(/new ResizeObserver\(\(\)=>\{\s*clearTimeout\(twitchChatT\),\s*twitchChat
 assert(/__woHold\(new ResizeObserver/.test(wiring),
   'the Twitch chat observer must be registered with engine teardown');
 assert(/twitchChatRo&&__woHold\(twitchChatCleanup\)/.test(wiring),
-  'the Twitch chat debounce must be cancelled during engine teardown');
+  'the Twitch chat debounce must be canceled during engine teardown');
 assert(/querySelectorAll\(BADGE_TWITCH_CHAT_SELECTOR\)[\s\S]{0,120}twitchChatRo\.observe\(n\)/.test(wiring),
   'the observer must watch the chat columns the yield decision reads');
 assert(/setTimeout\(recheckBadge,\s*1500\)/.test(wiring) && /setTimeout\(recheckBadge,1500\),setTimeout\(recheckBadge,4000\)/.test(wiring),

@@ -228,7 +228,7 @@ function world(opts) {
 }());
 
 (function theBoxSaysWhereItSends() {
-  /* An unlabelled password field inside a browser extension is, visually, the
+  /* An unlabeled password field inside a browser extension is, visually, the
      exact thing this extension warns people about. Trust here cannot come from
      the box asserting it is trustworthy -- it comes from naming the service and
      letting someone go and look at it. */

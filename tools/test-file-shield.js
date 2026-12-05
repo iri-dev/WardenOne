@@ -62,13 +62,13 @@ const head = (bytes, len) => {
 };
 const fmt = (bytes, size) => api.detectFormat(head(bytes), size || 4096, null);
 
-check('a PE executable is recognised', fmt([0x4D, 0x5A, 0x90, 0x00]).cls === 'executable');
-check('an ELF binary is recognised', fmt([0x7F, 0x45, 0x4C, 0x46]).cls === 'executable');
-check('a ZIP is recognised', fmt([0x50, 0x4B, 0x03, 0x04]).id === 'zip');
-check('a PNG is recognised', fmt([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]).id === 'png');
-check('a PDF is recognised', fmt([0x25, 0x50, 0x44, 0x46, 0x2D]).id === 'pdf');
-check('a compound file is recognised', fmt([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]).id === 'ole');
-check('a Windows shortcut is recognised',
+check('a PE executable is recognized', fmt([0x4D, 0x5A, 0x90, 0x00]).cls === 'executable');
+check('an ELF binary is recognized', fmt([0x7F, 0x45, 0x4C, 0x46]).cls === 'executable');
+check('a ZIP is recognized', fmt([0x50, 0x4B, 0x03, 0x04]).id === 'zip');
+check('a PNG is recognized', fmt([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]).id === 'png');
+check('a PDF is recognized', fmt([0x25, 0x50, 0x44, 0x46, 0x2D]).id === 'pdf');
+check('a compound file is recognized', fmt([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]).id === 'ole');
+check('a Windows shortcut is recognized',
   fmt([0x4C, 0x00, 0x00, 0x00, 0x01, 0x14, 0x02, 0x00]).id === 'lnk');
 /* RIFF needs the second tag: without it WAV, WebP and AVI are the same bytes. */
 const riff = (tag) => fmt([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0].concat([...tag].map((c) => c.charCodeAt(0))));
@@ -78,7 +78,7 @@ check('an unknown binary is reported as unknown, not guessed',
   fmt([0x00, 0x01, 0x02, 0x00, 0xFF, 0x00]).cls === 'unknown');
 /* Text detection must not claim binary is text. */
 const textBytes = [...'hello, this is a plain text file'].map((c) => c.charCodeAt(0));
-check('plain text is recognised', api.detectFormat(new Uint8Array(textBytes), textBytes.length, null).id === 'text');
+check('plain text is recognized', api.detectFormat(new Uint8Array(textBytes), textBytes.length, null).id === 'text');
 const withNul = new Uint8Array([...textBytes, 0x00, ...textBytes]);
 check('bytes containing NUL are not called text', api.detectFormat(withNul, 100, null).cls === 'unknown');
 
@@ -188,14 +188,14 @@ async function readArchive(entries) {
 
   const many = buildZip(Array.from({ length: 2000 }, (_, i) => ({ name: 'item-' + i + '.txt' })));
   let reads = 0;
-  let cancelled = false;
+  let canceled = false;
   try {
     await api.readZip({ size: many.length, slice(a, b) {
       reads++;
       return { arrayBuffer: async () => many.slice(a, b).buffer };
     } }, { start: 0, bytes: many }, [], () => reads < 1);
-  } catch (e) { cancelled = /cancelled/.test(String(e)); }
-  check('superseded archive scans stop before another chunk read', cancelled && reads === 1);
+  } catch (e) { canceled = /canceled/.test(String(e)); }
+  check('superseded archive scans stop before another chunk read', canceled && reads === 1);
 
   const z64Tail = new Uint8Array(42);
   const z64v = new DataView(z64Tail.buffer);
@@ -392,7 +392,7 @@ async function readArchive(entries) {
   const chromeLike = certBox.cn(new Uint8Array([
     ...cnBytes('DigiCert Trusted G4 Code Signing RSA4096 SHA384 2021 CA1'),
     ...cnBytes('Google LLC'), ...cnBytes('DigiCert Assured ID Root CA')]));
-  check('an intermediate ending in CA1 is still recognised as an authority',
+  check('an intermediate ending in CA1 is still recognized as an authority',
     chromeLike[0] === 'Google LLC', chromeLike.join(' | '));
   check('the facts row does not call a catalog-signed file unsigned',
     !/'nobody — there is no signature'/.test(JS) && /signs its own through a catalog/.test(JS));
@@ -461,7 +461,7 @@ async function readArchive(entries) {
     /<input type="file" id="picker" multiple hidden>/.test(HTML_RAW) && /function renderBatch/.test(JS),
     'the situation this exists for is rarely one file');
   check('they are scanned in sequence, not all at once',
-    /for \(let i = 0; i < list\.length; i\+\+\) \{[\s\S]{0,400}await analyse/.test(JS),
+    /for \(let i = 0; i < list\.length; i\+\+\) \{[\s\S]{0,400}await analyze/.test(JS),
     'hashing is the slow part; six at once only makes each one slower');
   /* Both found by an adversarial audit rather than by use. */
   check('a crafted import table cannot force unbounded reads',
@@ -493,18 +493,18 @@ async function readArchive(entries) {
   /* ---- the offline known-malware list ---- */
   box.crypto = require('crypto').webcrypto;
   box.setTimeout = () => 0;
-  const analyse = vm.runInContext('analyse', box);
+  const analyze = vm.runInContext('analyze', box);
   for (const diagnostic of [true, false]) {
     box.chrome.runtime.sendMessage = (_message, callback) => callback({ ok: true, hit: true, diagnostic,
       listSize: diagnostic ? 1 : 2, signatureCount: diagnostic ? 0 : 1 });
-    const result = await analyse(new File(['fixture'], 'sample.bin'), () => {});
+    const result = await analyze(new File(['fixture'], 'sample.bin'), () => {});
     const finding = result.findings.find((entry) => /EICAR diagnostic|local malware signature/.test(entry.title));
     check(diagnostic ? 'an EICAR hit is diagnostic information' : 'a configured signature hit remains dangerous',
       finding && finding.level === (diagnostic ? 'info' : 'danger'));
   }
   box.chrome.runtime.sendMessage = (_message, callback) => callback({ ok: true, hit: true, diagnostic: false,
     matchedList: 'feed', listSize: 3, signatureCount: 2, feedSignatureCount: 2 });
-  const feedResult = await analyse(new File(['fixture'], 'sample.bin'), () => {});
+  const feedResult = await analyze(new File(['fixture'], 'sample.bin'), () => {});
   const feedFinding = feedResult.findings.find((entry) => /known malware sample/.test(entry.title));
   check('a hash-feed hit is dangerous and names the feed',
     feedFinding && feedFinding.level === 'danger' && /hash feed/.test(feedFinding.detail)

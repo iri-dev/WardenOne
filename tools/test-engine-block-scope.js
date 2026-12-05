@@ -137,7 +137,7 @@ function patternNames(toks, open, close) {
   return out;
 }
 
-function analyse(src) {
+function analyze(src) {
   const toks = tokenize(src);
   const match = new Array(toks.length).fill(-1);
   const depth = new Array(toks.length).fill(0);
@@ -261,19 +261,19 @@ console.log('\nengine block scope\n');
   /* The shape this suite exists for, reduced: a helper declared in a bare block, used after it. */
   const bug = '!function(){"use strict";{const REDIRECT=["u"],regDom=regDomain,u2=s=>{try{return new URL(s,location.href)}catch{return null}};let last=0}'
     + 'const localAdminTarget=raw=>{try{const u=u2(raw);return!!u&&regDom(u.hostname)}catch(_){return!1}};localAdminTarget("x")}();';
-  const r = analyse(bug);
+  const r = analyze(bug);
   const names = r.leaks.map((l) => l.name).sort().join(',');
   check('the scanner catches the bug shape (u2 and regDom used after their block)', names === 'regDom,u2', names || 'nothing found');
   const fine = '!function(){"use strict";const u2=s=>s;{const u2=t=>t,o={u2:1};o.u2}u2(1);const f=(regDom)=>regDom;'
     + '{const helper=1;helper}const o2={helper(){return 1}};x?.helper;if(a){const k=/}{/.test(b)}const s=`${1}{`}();';
-  const r2 = analyse(fine);
+  const r2 = analyze(fine);
   check('shadowing, keys, methods, regex and template braces are not mistaken for leaks',
     r2.leaks.length === 0, JSON.stringify(r2.leaks));
 }
 
 let shipped = null;
 try {
-  shipped = analyse(MIN);
+  shipped = analyze(MIN);
 } catch (e) {
   check('the shipped engine tokenizes cleanly', false, e.message);
 }

@@ -42,7 +42,7 @@ function grabFn(src, name) {
 }
 const has = (src, name) => new RegExp('^(?:async )?function ' + name + '\\(', 'm').test(src);
 /* On the pre-fix source the helpers the fix introduced are absent; the stand-ins reproduce what
-   the old loaders did, so a control run reports the old behaviour instead of a missing symbol. */
+   the old loaders did, so a control run reports the old behavior instead of a missing symbol. */
 const orElse = (name, fallback) => (has(BG, name) ? grabFn(BG, name) : fallback);
 const constLine = (name, fallback) => { const m = new RegExp('^const ' + name + ' = [^;]+;', 'm').exec(BG); return m ? m[0] : fallback; };
 

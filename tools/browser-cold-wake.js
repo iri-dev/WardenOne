@@ -37,7 +37,7 @@ function parseArgs(argv) {
   return options;
 }
 
-function summariseTrace(events, browserPid) {
+function summarizeTrace(events, browserPid) {
   const threads = new Map();
   for (const e of events) if (e.ph === 'M' && e.name === 'thread_name') threads.set(e.pid + ':' + e.tid, e.args.name);
   const tasks = events.filter((e) => e.pid === browserPid && e.ph === 'X'
@@ -98,7 +98,7 @@ async function traceUiThread(cdp, action, windowMs, tracePath) {
       fs.writeFileSync(tracePath, JSON.stringify({ traceEvents: events }));
     }
     const compile=events.filter(e=>e.ph==='X'&&/compile|parse/i.test(e.name)&&Number.isFinite(e.dur));
-    return { ...summariseTrace(events, before.id), elapsedMs, browserCpuMs: Math.round((after.cpuTime - before.cpuTime) * 1000),
+    return { ...summarizeTrace(events, before.id), elapsedMs, browserCpuMs: Math.round((after.cpuTime - before.cpuTime) * 1000),
       compileEvents:compile.map(e=>({pid:e.pid,name:e.name,durationMs:e.dur/1000,url:e.args?.data?.url||e.args?.url||null})) };
   } finally { off(); }
 }
@@ -270,7 +270,7 @@ async function run(options) {
   console.log('[ok] a cold wake leaves the browser UI thread free: no rule-API stalls closing a tab or opening the popup');
 }
 
-module.exports = { parseArgs, summariseTrace, browserProcess, traceUiThread };
+module.exports = { parseArgs, summarizeTrace, browserProcess, traceUiThread };
 if (require.main === module) {
   profile.mustFinish(() => run(parseArgs(process.argv.slice(2))), 'cold-wake profile')
     .catch((error) => { console.error(error.stack || error); process.exitCode = 1; });

@@ -4,7 +4,7 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* Security Centre verdict regressions: expected powerful access stays quiet, while
+/* Security Center verdict regressions: expected powerful access stays quiet, while
    unexpected access and documented incidents still demand review. */
 'use strict';
 
@@ -53,7 +53,7 @@ function loadEngine() {
 
 const engine = loadEngine();
 
-/* The database as the engine sees it: sanitised, with each entry carrying its
+/* The database as the engine sees it: sanitized, with each entry carrying its
    own id, which is what lookupExtensionReputation expects. */
 function database() {
   const result = engine.validateExtensionReputationDatabase(DB, { origin: 'bundled' });
@@ -91,8 +91,8 @@ function assess(id, overrides, reviews, alerts, db) {
   });
   check('an official password manager is not put in Needs attention',
     a.verdict.needsAttention === false, a.verdict.label + ' / ' + a.recommendedAction);
-  check('it is not labelled REVIEW ACCESS', a.verdict.label !== 'REVIEW ACCESS', a.verdict.label);
-  check('it reads as recognised', a.verdict.code === 'recognized_expected', a.verdict.code);
+  check('it is not labeled REVIEW ACCESS', a.verdict.label !== 'REVIEW ACCESS', a.verdict.label);
+  check('it reads as recognized', a.verdict.code === 'recognized_expected', a.verdict.code);
   check('its tone is calm, so the card is not styled as a problem',
     a.verdict.tone === 'calm', a.verdict.tone);
   /* And it explains WHY it is fine, rather than just going quiet. */
@@ -144,13 +144,13 @@ function assess(id, overrides, reviews, alerts, db) {
     sideloaded.verdict.code);
 }());
 
-(function theOtherRecognisedKindsAreAlsoQuiet() {
+(function theOtherRecognizedKindsAreAlsoQuiet() {
   const cases = [
     [UBLOCK, { permissions: ['storage', 'webRequest', 'scripting'], hostPermissions: ['<all_urls>'] }, 'a content blocker'],
     [NORDVPN, { permissions: ['storage', 'proxy', 'webRequest'], hostPermissions: ['<all_urls>'] }, 'a VPN'],
   ];
   cases.forEach((entry) => {
-    if (!entry[0]) { failures.push('missing catalogue entry for ' + entry[2]); return; }
+    if (!entry[0]) { failures.push('missing catalog entry for ' + entry[2]); return; }
     const a = assess(entry[0], entry[1]);
     check(entry[2] + ' doing its job is not an alarm',
       a.verdict.needsAttention === false, entry[2] + ': ' + a.verdict.label + ' / ' + a.recommendedAction);
@@ -160,17 +160,17 @@ function assess(id, overrides, reviews, alerts, db) {
 // --- the part that must still fire ------------------------------------------
 
 (function unexpectedAccessOnARecognisedExtensionStillFires() {
-  /* The whole point of a profile: not "recognised means quiet", but "recognised
+  /* The whole point of a profile: not "recognized means quiet", but "recognized
      means we know what it should need". A password manager has no business
      routing traffic through a proxy, and this is the case the naive fix
-     ("trust recognised extensions") would have silently swallowed. */
+     ("trust recognized extensions") would have silently swallowed. */
   const a = assess(BITWARDEN, {
     permissions: ['storage', 'scripting', 'nativeMessaging', 'proxy'],
     hostPermissions: ['<all_urls>'],
   });
-  check('a recognised extension with capability outside its profile still warns',
+  check('a recognized extension with capability outside its profile still warns',
     a.verdict.needsAttention === true, a.verdict.label + ' / ' + a.recommendedAction);
-  check('it is labelled as unexpected rather than merely powerful',
+  check('it is labeled as unexpected rather than merely powerful',
     a.verdict.code === 'unexpected_capability', a.verdict.code);
   check('the advice names the specific capability, not "review access"',
     /proxy/i.test(a.recommendedAction), a.recommendedAction);
@@ -213,11 +213,11 @@ function assess(id, overrides, reviews, alerts, db) {
     permissions: ['storage', 'scripting', 'webRequest'],
     hostPermissions: ['<all_urls>'],
   });
-  check('an unrecognised powerful extension has informational exposure',
+  check('an unrecognized powerful extension has informational exposure',
     !a.verdict.needsAttention && a.verdict.tone === 'info'
       && a.verdict.category === 'powerful_permissions', a.verdict.label);
   check('and the advice says it is unknown rather than merely powerful',
-    /not in the local catalogue/i.test(a.recommendedAction), a.recommendedAction);
+    /not in the local catalog/i.test(a.recommendedAction), a.recommendedAction);
 }());
 
 (function anOrdinaryUnknownExtensionIsLeftAlone() {
@@ -230,10 +230,10 @@ function assess(id, overrides, reviews, alerts, db) {
     a.verdict.needsAttention === false, a.verdict.label + ' / ' + a.recommendedAction);
 }());
 
-// --- the catalogue itself ---------------------------------------------------
+// --- the catalog itself ---------------------------------------------------
 
-(function everyRecognisedKindHasAProfile() {
-  /* Every recognised identity needs a profile to explain its powerful access. */
+(function everyRecognizedKindHasAProfile() {
+  /* Every recognized identity needs a profile to explain its powerful access. */
   const profiles = DB.capabilityProfiles || {};
   const known = new Set((DB.capabilitySignatures || []).map((signature) => signature.id).concat([
     'all-site-data', 'tab-metadata', 'history-access', 'cookie-access', 'network-observation',
@@ -248,7 +248,7 @@ function assess(id, overrides, reviews, alerts, db) {
     if (entry.status !== 'recognized_identity') return;
     if (!entry.capabilityProfile || !profiles[entry.capabilityProfile]) orphans.push(entry.name);
   });
-  check('every recognised entry has a capability profile', orphans.length === 0, orphans.join(', '));
+  check('every recognized entry has a capability profile', orphans.length === 0, orphans.join(', '));
 
   Object.entries(profiles).forEach(([name, profile]) => {
     check('profile ' + name + ' says what it is', !!profile.label);
@@ -272,9 +272,9 @@ function assess(id, overrides, reviews, alerts, db) {
   const statuses = new Set(Object.values(DB.entries).map((e) => e.status));
   statuses.forEach((s) => {
     check('status "' + s + '" is one the engine understands',
-      ['known_harmful', 'reported_harmful', 'historical_incident', 'recognized_identity', 'catalogued_listing'].indexOf(s) >= 0);
+      ['known_harmful', 'reported_harmful', 'historical_incident', 'recognized_identity', 'cataloged_listing'].indexOf(s) >= 0);
   });
-  check('the catalogue says recognition is not a guarantee',
+  check('the catalog says recognition is not a guarantee',
     /not a safety guarantee/i.test(JSON.stringify(DB.description) + JSON.stringify(DB.entries[BITWARDEN])));
 }());
 
@@ -287,9 +287,9 @@ function assess(id, overrides, reviews, alerts, db) {
     ? null
     : null;
   void report;
-  check("the report exposes a recognised count for the panel",
+  check("the report exposes a recognized count for the panel",
     /recognized: assessments.filter/.test(SOURCE), "summary.recognized is missing");
-  check("it counts the calm recognised verdict, not merely a database hit",
+  check("it counts the calm recognized verdict, not merely a database hit",
     /verdict.code === .recognized_expected./.test(SOURCE));
   const POPUP = fs.readFileSync(path.join(ROOT, "popup.js"), "utf8");
   check("the panel no longer prints a Reputation/Access/Change debug dump",
@@ -297,9 +297,9 @@ function assess(id, overrides, reviews, alerts, db) {
   check("the panel leads with the specific advice instead",
     /item.recommendedAction || item.reputation.label/.test(POPUP));
 }());
-(function aWrongIdFailsClosedRatherThanFalselyRecognising() {
-  /* The catalogue is hand-recorded, so it will eventually contain a wrong ID.
-     In the RECOGNISED direction that is the dangerous kind of mistake: it would
+(function aWrongIdFailsClosedRatherThanFalselyRecognizing() {
+  /* The catalog is hand-recorded, so it will eventually contain a wrong ID.
+     In the RECOGNIZED direction that is the dangerous kind of mistake: it would
      tell someone an unknown extension is the official Bitwarden. Recognition
      therefore also requires the installed name to corroborate the record, so a
      bad ID costs a missing reassurance instead of a false one. */
@@ -308,11 +308,11 @@ function assess(id, overrides, reviews, alerts, db) {
   check("and says why, rather than going silent", /calls itself something else/i.test(a.reputation.reason), a.reputation.reason);
   check("the extension is then treated as unknown and powerful", a.verdict.needsAttention === true, a.verdict.label);
 
-  /* Loose on purpose: publishers shorten and localise their own names, and
+  /* Loose on purpose: publishers shorten and localize their own names, and
      demanding an exact string would withhold recognition from the very
      extensions this exists to reassure people about. */
   const short = assess(BITWARDEN, { name: "Bitwarden", permissions: ["storage", "scripting", "nativeMessaging"], hostPermissions: ["<all_urls>"] });
-  check("a shortened publisher name still recognises", short.verdict.code === "recognized_expected", short.verdict.label);
+  check("a shortened publisher name still recognizes", short.verdict.code === "recognized_expected", short.verdict.label);
 
   /* A documented compromise applies on ID alone. An attacker renaming their
      copy must not be able to shed its history. */
@@ -337,9 +337,9 @@ function assess(id, overrides, reviews, alerts, db) {
     fields.indexOf('reputationRecord') >= 0, fields.join(', '));
 }());
 
-(function theCatalogueIsSubstantialAndInternallyConsistent() {
+(function theCatalogIsSubstantialAndInternallyConsistent() {
   const ids = Object.keys(DB.entries);
-  check("the catalogue is no longer a token list", ids.length >= 60, ids.length + " entries");
+  check("the catalog is no longer a token list", ids.length >= 60, ids.length + " entries");
   check("every id is a valid Chrome extension id",
     ids.every((id) => /^[a-p]{32}$/.test(id)), ids.filter((id) => !/^[a-p]{32}$/.test(id)).join(", "));
   const names = {};
@@ -382,20 +382,20 @@ function assess(id, overrides, reviews, alerts, db) {
   const guard = SOURCE.slice(start, end);
   check("it requires no ADVERSE record, not merely no record at all",
     /reputationRank < EXT_REPUTATION_STATUS_RANK.historical_incident/.test(guard),
-    'a recognised extension with no reach could not reach the floor');
+    'a recognized extension with no reach could not reach the floor');
   check("it requires no meaningful reach", /accessRank <= EXT_ACCESS_RANK.low/.test(guard));
   check("it requires no unreviewed change", /!unreadChange/.test(guard));
   check("it requires no unexpected capability", /!capabilities.unexpected.length/.test(guard));
 }());
 
 (function learningAnExtensionsNameDoesNotReopenReview() {
-  /* Adding entries to the catalogue moved every newly recognised extension's
+  /* Adding entries to the catalog moved every newly recognized extension's
      reputation digest, which re-armed review on things people had already
      looked at. Learning something good about an extension is not a change in
      the extension. */
   const stored = { id: BITWARDEN, name: "Bitwarden", installType: "normal", permissions: ["storage"], reputationRecord: "", reputationStatus: "no_record" };
   const nowKnown = { id: BITWARDEN, name: "Bitwarden", installType: "normal", permissions: ["storage"], reputationRecord: "abc123", reputationStatus: "recognized_identity" };
-  check("becoming recognised does not invalidate a review",
+  check("becoming recognized does not invalidate a review",
     engine.sameExtensionReviewSnapshot(stored, nowKnown) === true);
   const nowBad = { id: BITWARDEN, name: "Bitwarden", installType: "normal", permissions: ["storage"], reputationRecord: "def456", reputationStatus: "known_harmful" };
   check("but new adverse evidence does",
@@ -418,7 +418,7 @@ function assess(id, overrides, reviews, alerts, db) {
   check("the review does go stale on a rename", renamed.review.stale === true);
   check("but a harmless extension is still kept out of the attention list",
     renamed.verdict.needsAttention === false, renamed.verdict.label);
-  check("and it is labelled as such", renamed.verdict.code === "nothing_of_note", renamed.verdict.code);
+  check("and it is labeled as such", renamed.verdict.code === "nothing_of_note", renamed.verdict.code);
   /* The wording has to stay true: something DID change here. */
   check("the advice does not claim nothing changed",
     !/nothing has changed/i.test(renamed.recommendedAction), renamed.recommendedAction);
@@ -429,12 +429,12 @@ function assess(id, overrides, reviews, alerts, db) {
   check("an extension that can reach every site is not floored",
     withReach.verdict.needsAttention === true, withReach.verdict.label);
 }());
-(function theSecurityCentreCardWasFixedToo() {
+(function theSecurityCenterCardWasFixedToo() {
   /* The popup was fixed first and this page was left rendering the old three-row
      Reputation / Access / Change dump plus every Chrome permission string. Two
      surfaces show these verdicts; fixing one is not fixing it. */
   const PAGE = fs.readFileSync(path.join(ROOT, "extensions.js"), "utf8");
-  check("the Security Centre no longer builds labelled signal rows",
+  check("the Security Center no longer builds labeled signal rows",
     PAGE.indexOf("makeSignal(") < 0, "the old signal rows are back");
   check("it leads with the answer", /class=.*ext-answer|.ext-answer./.test(PAGE));
   check("capabilities are grouped by whether they are expected",
@@ -459,16 +459,16 @@ function assess(id, overrides, reviews, alerts, db) {
   check("the collapsed evidence control is keyboard focusable",
     /evidence-summary:focus-visible/.test(STYLES));
 }());
-(function claudeIsRecognisedWithoutPretendingItIsHarmless() {
+(function claudeIsRecognizedWithoutPretendingItIsHarmless() {
   const CLAUDE = "fcoeoabgfenejglbffodgkkbkcdhcgfn";
-  check("the official Claude identity is in the catalogue", !!DB.entries[CLAUDE], "missing");
+  check("the official Claude identity is in the catalog", !!DB.entries[CLAUDE], "missing");
   const a = assess(CLAUDE, { name: "Claude",
     permissions: ["storage", "scripting", "debugger", "tabs", "cookies"], hostPermissions: ["<all_urls>"] });
-  check("it is recognised rather than flagged", a.verdict.needsAttention === false, a.verdict.label);
+  check("it is recognized rather than flagged", a.verdict.needsAttention === false, a.verdict.label);
   check("the debugger is expected for a browser agent, not unexpected",
     a.capabilities.expected.some((c) => c.id === "debugger-control")
       && !a.capabilities.unexpected.length, JSON.stringify(a.capabilities.unexpected));
-  /* The honesty that has to survive being recognised: this is the most access
+  /* The honesty that has to survive being recognized: this is the most access
      on the list and the card should say so rather than quietly bless it. */
   check("the copy says plainly how much access this is",
     /most access on this list/i.test(a.recommendedAction), a.recommendedAction);
@@ -487,7 +487,7 @@ function assess(id, overrides, reviews, alerts, db) {
     impostor.verdict.label);
 }());
 
-(function theChromeOfTheCentreIsCalmerNow() {
+(function theChromeOfTheCenterIsCalmerNow() {
   const STYLES = fs.readFileSync(path.join(ROOT, "extensions.html"), "utf8");
   const POPUP_HTML = fs.readFileSync(path.join(ROOT, "popup.html"), "utf8");
   /* A whole phrase set in capitals reads as shouting and wraps badly, and these
@@ -499,7 +499,7 @@ function assess(id, overrides, reviews, alerts, db) {
   const PAGE = fs.readFileSync(path.join(ROOT, "extensions.js"), "utf8");
   check("but the point it made survives in the database panel",
     /not that it is safe/i.test(PAGE), "the no-record-is-not-safe wording was lost with the box");
-  /* The LOCAL tag inherited a bold heading and a brand colour, so it read as
+  /* The LOCAL tag inherited a bold heading and a brand color, so it read as
      part of the title instead of a label about it. */
   check("the LOCAL tag is no longer brand-purple heading text",
     !/>LOCAL</.test(POPUP_HTML) || POPUP_HTML.indexOf('letter-spacing:.05em;">LOCAL') < 0);
@@ -513,8 +513,8 @@ function assess(id, overrides, reviews, alerts, db) {
 }());
 (function theWorstThingsAreShownFirst() {
   /* The old ordering multiplied reputation rank by 100, and recognized_identity
-     is rank 1 -- so a recognised, entirely quiet extension outranked an
-     unrecognised one that needed attention. Knowing what something is should
+     is rank 1 -- so a recognized, entirely quiet extension outranked an
+     unrecognized one that needed attention. Knowing what something is should
      decide how it is JUDGED, never whether it is shown first. */
   const score = engine.extensionAssessmentSortScore;
   check("the sort scorer is exposed for testing", typeof score === "function");
@@ -523,20 +523,20 @@ function assess(id, overrides, reviews, alerts, db) {
   const incident = assess(GREAT_SUSPENDER, { permissions: ["storage", "scripting"], hostPermissions: ["<all_urls>"] });
   const unknownPowerful = assess("abcdefghijklmnopabcdefghijklmnop", { name: "Shiny New Tab",
     permissions: ["storage", "scripting", "webRequest"], hostPermissions: ["<all_urls>"] });
-  const recognised = assess(BITWARDEN, { permissions: ["scripting", "storage", "webRequest"], hostPermissions: ["<all_urls>"] });
+  const recognized = assess(BITWARDEN, { permissions: ["scripting", "storage", "webRequest"], hostPermissions: ["<all_urls>"] });
   const unexpected = assess(BITWARDEN, { permissions: ["scripting", "storage", "proxy"], hostPermissions: ["<all_urls>"] });
 
   check("a documented incident sorts above everything",
     score(incident) > score(unexpected) && score(incident) > score(unknownPowerful));
   check("an unexpected capability sorts above an unidentified extension",
     score(unexpected) > score(unknownPowerful));
-  /* The exact regression: a powerful recognised extension must not outrank a
-     finding just for being in the catalogue. */
-  check("an unidentified extension sorts above a recognised quiet one",
-    score(unknownPowerful) > score(recognised),
+  /* The exact regression: a powerful recognized extension must not outrank a
+     finding just for being in the catalog. */
+  check("an unidentified extension sorts above a recognized quiet one",
+    score(unknownPowerful) > score(recognized),
     "recognition is outweighing the finding again");
   check("a disabled extension sinks within its band",
-    score(Object.assign({}, recognised, { enabled: false })) < score(recognised));
+    score(Object.assign({}, recognized, { enabled: false })) < score(recognized));
 }());
 
 (function theSummaryTilesSayWhatTheNumberMeans() {
@@ -555,14 +555,14 @@ function assess(id, overrides, reviews, alerts, db) {
 (function theQuietOnesFoldAway() {
   const PAGE = fs.readFileSync(path.join(ROOT, "extensions.js"), "utf8");
   const HTML = fs.readFileSync(path.join(ROOT, "extensions.html"), "utf8");
-  check("recognised-and-expected extensions collapse into one row",
+  check("recognized-and-expected extensions collapse into one row",
     PAGE.indexOf("quiet-fold") >= 0 && PAGE.indexOf("publisher-verified, expected access") >= 0);
-  /* An extension that changed is not quiet, however well recognised it is. */
+  /* An extension that changed is not quiet, however well recognized it is. */
   check("an unreviewed change keeps an extension out of the fold",
     PAGE.indexOf("!(item.latestChange && !item.latestChange.reviewed)") >= 0);
   /* If the reader filtered or searched, they asked for these specifically. */
   check("folding is skipped once the reader narrows the list",
-    PAGE.indexOf("centreState.filter === 'all' && !centreState.query") >= 0);
+    PAGE.indexOf("centerState.filter === 'all' && !centerState.query") >= 0);
   check("the folded names are listed without expanding",
     PAGE.indexOf("quiet-names") >= 0);
   check("the fold is styled and keyboard focusable",
@@ -606,34 +606,34 @@ function assess(id, overrides, reviews, alerts, db) {
 (function nonLatinNamesAreActuallyChecked() {
   /* The corroboration check split names on [^a-z0-9] and returned true when
      nothing survived -- so for every Chinese, Korean, Japanese or Russian name
-     in the catalogue it silently did nothing, and a wrong ID there would have
-     been recognised instead of withheld. Found by verifying the catalogue. */
+     in the catalog it silently did nothing, and a wrong ID there would have
+     been recognized instead of withheld. Found by verifying the catalog. */
   const entry = Object.entries(DB.entries).find(([, e]) => !/[a-z]/i.test(e.name));
-  check("the catalogue contains a non-Latin name to test with", !!entry);
+  check("the catalog contains a non-Latin name to test with", !!entry);
   if (!entry) return;
   const [id, record] = entry;
   const right = assess(id, { name: record.name, permissions: ["storage", "scripting"], hostPermissions: ["<all_urls>"] });
   const wrong = assess(id, { name: "Totally Unrelated Toolbar", permissions: ["storage", "scripting"], hostPermissions: ["<all_urls>"] });
-  check("the real non-Latin name still matches its catalogue entry", right.reputation.status === "catalogued_listing", right.reputation.status);
+  check("the real non-Latin name still matches its catalog entry", right.reputation.status === "cataloged_listing", right.reputation.status);
   check("a different name at that id is withheld", wrong.reputation.status === "no_record", wrong.reputation.status);
 }());
 
-(function theCatalogueIsActuallyLarge() {
+(function theCatalogIsActuallyLarge() {
   const ids = Object.keys(DB.entries);
-  check("the catalogue is a real database, not a sample", ids.length >= 400, ids.length + " entries");
+  check("the catalog is a real database, not a sample", ids.length >= 400, ids.length + " entries");
   check("every id is a valid Chrome extension id", ids.every((id) => /^[a-p]{32}$/.test(id)));
-  /* The bug this prevents: a recognised entry with no profile falls through to
+  /* The bug this prevents: a recognized entry with no profile falls through to
      being judged as an unknown, so a powerful one lands back in the warning
      list. At 400+ entries that has to be structural, not remembered. */
   const orphans = Object.values(DB.entries).filter((e) => e.status === "recognized_identity"
     && (!e.capabilityProfile || !DB.capabilityProfiles[e.capabilityProfile]));
-  check("every recognised entry has a capability profile", orphans.length === 0,
+  check("every recognized entry has a capability profile", orphans.length === 0,
     orphans.slice(0, 3).map((e) => e.name).join(", "));
   /* Bulk entries are judged by a deliberately plain profile, so reaching
      outside the browser is still surfaced on them. */
-  const cataloguedWithProfiles = Object.values(DB.entries).filter((e) => e.status === 'catalogued_listing' && e.capabilityProfile);
-  check("catalogue-only entries cannot inherit a generic capability profile",
-    cataloguedWithProfiles.length === 0, cataloguedWithProfiles.slice(0, 3).map((e) => e.name).join(', '));
+  const catalogedWithProfiles = Object.values(DB.entries).filter((e) => e.status === 'cataloged_listing' && e.capabilityProfile);
+  check("catalog-only entries cannot inherit a generic capability profile",
+    catalogedWithProfiles.length === 0, catalogedWithProfiles.slice(0, 3).map((e) => e.name).join(', '));
 }());
 
 (function everyPowerfulChromeFactMustFitTheExactContract() {
@@ -641,7 +641,7 @@ function assess(id, overrides, reviews, alerts, db) {
     permissions: ['storage', 'scripting', 'nativeMessaging', 'webRequestBlocking'],
     hostPermissions: ['<all_urls>'],
   });
-  check('Bitwarden cannot hide a newly modelled blocking-web-request permission',
+  check('Bitwarden cannot hide a newly modeled blocking-web-request permission',
     blocking.verdict.code === 'unexpected_capability', blocking.verdict.code);
   check('the unexpected result names the blocking capability',
     blocking.capabilities.unexpected.some((c) => c.id === 'blocking-web-request'),
@@ -793,17 +793,17 @@ function assess(id, overrides, reviews, alerts, db) {
       && /support\.claude\.com/.test(DB_READY.capabilityProfiles.browser_agent.reference));
 }());
 
-(function catalogueIdentityIsNotPublisherVerification() {
-  const entry = Object.entries(DB.entries).find(([, e]) => e.status === 'catalogued_listing');
-  check('the expanded database contains catalogue-only listings', !!entry);
+(function catalogIdentityIsNotPublisherVerification() {
+  const entry = Object.entries(DB.entries).find(([, e]) => e.status === 'cataloged_listing');
+  check('the expanded database contains catalog-only listings', !!entry);
   if (!entry) return;
   const [id, record] = entry;
   const low = assess(id, { name: record.name, permissions: ['storage'], hostPermissions: [] });
-  check('a quiet catalogue match is informative rather than alarming',
-    low.verdict.code === 'catalogued_listing' && !low.verdict.needsAttention, low.verdict.code);
+  check('a quiet catalog match is informative rather than alarming',
+    low.verdict.code === 'cataloged_listing' && !low.verdict.needsAttention, low.verdict.code);
   const powerful = assess(id, { name: record.name, permissions: ['scripting'], hostPermissions: ['<all_urls>'] });
-  check('a catalogue listing retains powerful exposure without a security accusation',
-    powerful.verdict.code === 'catalogued_powerful' && !powerful.verdict.needsAttention
+  check('a catalog listing retains powerful exposure without a security accusation',
+    powerful.verdict.code === 'cataloged_powerful' && !powerful.verdict.needsAttention
       && powerful.capabilities.profile === null && powerful.access.level !== 'low', powerful.verdict.code);
 }());
 

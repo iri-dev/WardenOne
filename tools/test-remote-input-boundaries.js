@@ -23,10 +23,10 @@ async function run() {
   ]) {
     const policy=h.ctx.validateRemoteListSource(url,true);
     assert.equal(policy.ok,true);assert.equal(policy.maxBytes,expectedMaxBytes);
-    let cancelled=false;
-    h.ctx.fetch=async()=>({ok:true,status:200,headers:{get:()=>null},body:{getReader:()=>({read:async()=>({done:false,value:new Uint8Array(policy.maxBytes+1)}),cancel:async()=>{cancelled=true;}})}});
+    let canceled=false;
+    h.ctx.fetch=async()=>({ok:true,status:200,headers:{get:()=>null},body:{getReader:()=>({read:async()=>({done:false,value:new Uint8Array(policy.maxBytes+1)}),cancel:async()=>{canceled=true;}})}});
     const over=await h.ctx.fetchRemoteListTextRaw(policy,100);
-    assert.equal(over.ok,false);assert.equal(over.integrityRejected,true);assert.equal(cancelled,true);
+    assert.equal(over.ok,false);assert.equal(over.integrityRejected,true);assert.equal(canceled,true);
     assert.equal(h.ctx.validateRemoteListSource(url+'?unreviewed=1',true).ok,false,'growth allowance does not admit a new URL');
   }
   for (const text of [deep, '{"domains":[', '{"__proto__":{"grabberDomainsExtra":["first.example"]}}']) {
@@ -37,13 +37,13 @@ async function run() {
   let result = await h.ctx.fetchRemoteListTextRaw({ url: 'https://feed.example/list', maxBytes: 1024 }, 100);
   assert.equal(result.ok, false); assert.equal(result.integrityRejected, true);
   assert.equal(requests[0].options.redirect, 'manual'); assert.equal(requests[0].options.credentials, 'omit');
-  let cancelled = false, chunk = 0;
+  let canceled = false, chunk = 0;
   h.ctx.fetch = async () => ({ ok: true, status: 200, headers: { get: () => '1' }, body: { getReader: () => ({
     async read() { return chunk++ ? { done: true } : { done: false, value: new Uint8Array(1025) }; },
-    async cancel() { cancelled = true; },
+    async cancel() { canceled = true; },
   }) } });
   result = await h.ctx.fetchRemoteListTextRaw({ url: 'https://feed.example/list', maxBytes: 1024 }, 100);
-  assert.equal(result.ok, false); assert.equal(result.integrityRejected, true); assert.equal(cancelled, true);
+  assert.equal(result.ok, false); assert.equal(result.integrityRejected, true); assert.equal(canceled, true);
   for (const url of ['http://feed.example/list', 'https://feed.example:8443/list', 'https://feed.example@evil.example/list', 'https://127.0.0.1/list']) {
     assert.equal(h.ctx.validateRemoteListSource(url, true).ok, false);
   }

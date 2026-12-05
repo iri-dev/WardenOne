@@ -1708,17 +1708,17 @@
       makeRnd=seed=>{let s=(seed>>>0)||1;return()=>(s=1664525*s+1013904223>>>0,s/4294967296)},
       seededTiny=(key,scale=0.01)=>(makeRnd(mixSeed(key))()-.5)*scale,
       cloak=(fn,name)=>{try{__woCloak.set(fn,name)}catch(_){}return fn};
-      /* Read-back noise, at both levels. About one in eight pixels along edges and text has one colour channel's low bit
+      /* Read-back noise, at both levels. About one in eight pixels along edges and text has one color channel's low bit
          flipped, at places drawn from this page load and site, so a picture reads the same for the whole page but never
-         the same twice across sites or visits. A colour moves by one step at most and reading it again cannot drift. */
+         the same twice across sites or visits. A color moves by one step at most and reading it again cannot drift. */
       try{
         const __woLoad=(_sc^_st)>>>0,
         TAP=Object.getPrototypeOf(Uint8Array.prototype),
         taTag=Object.getOwnPropertyDescriptor(TAP,Symbol.toStringTag).get,
         taLen=Object.getOwnPropertyDescriptor(TAP,"length").get,
-        /* Native getters read the internal slots, so arrays made in another frame of the page are recognised and a
+        /* Native getters read the internal slots, so arrays made in another frame of the page are recognized and a
            shadowed length is ignored. Only the w by h pixels at `off` are touched, and only where a pixel differs from
-           the one beside it: flat colour stays exact, so exported pictures compress as before. */
+           the one beside it: flat color stays exact, so exported pictures compress as before. */
         flipPixels=(data,w,h,off)=>{
           if(!__woLive())return;
           off=off>>>0;
@@ -1760,7 +1760,7 @@
         const OC=window.OffscreenCanvasRenderingContext2D&&OffscreenCanvasRenderingContext2D.prototype,
         ogid=OC&&OC.getImageData;
         ogid&&(keep(OC,"getImageData"),OC.getImageData=cloak({getImageData(sx,sy,sw,sh){const img=ogid.apply(this,arguments);try{flipPixels(img.data,img.width,img.height)}catch(_){}return img}}.getImageData,"getImageData"));
-        /* WebGL read-back only at the stronger level: 3D apps pick objects by reading back exact colours. */
+        /* WebGL read-back only at the stronger level: 3D apps pick objects by reading back exact colors. */
         const patchRead=proto=>{
           const rp=proto&&proto.readPixels;
           if(!rp)return;
@@ -6634,8 +6634,8 @@
         "spotify.com",
         "scdn.co",
         "spotifycdn.com",
-        /* DRM licence services receive a player's playback licence token by design. Vimeo uses
-           ExpressPlay's PlayReady licence path whenever Edge cannot use Widevine. */
+        /* DRM license services receive a player's playback license token by design. Vimeo uses
+           ExpressPlay's PlayReady license path whenever Edge cannot use Widevine. */
         "expressplay.com",
         /* A consent manager stores the visitor's choice with its own consent token; refusing it loses the refusal. */
         "onetrust.com",
@@ -7056,7 +7056,7 @@
       ISSUED_SCAN_MAX=2097152,
       ISSUED_HINT=/(?:[?&#;]|\\u0026|&amp;)[A-Za-z0-9_.-]{0,40}(?:token|auth|sess|jwt|bearer|secret|credential|passw|key)[A-Za-z0-9_.-]{0,40}=|ey[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\./i,
       /* Stored identifiers can trigger the request guard without a sensitive key name.
-         The response prefilter must recognise them too, including Bilibili's buvid. */
+         The response prefilter must recognize them too, including Bilibili's buvid. */
       issuedHint=text=>ISSUED_HINT.test(text)||hasKnownTokenPrefix(text),
       issuedLinks=new Map,
       issuedPatterns=[],
@@ -9494,7 +9494,7 @@
               scamShown||dlgTimes.length>3)return scamShown||showScamPanel("repeated pop-up dialogs (browser lock)"),
               safeRet;
               /* A native dialog is the page talking to the reader by construction, so it counts as
-                 the scam's own behaviour for a minute, and what it says is read with the page. */
+                 the scam's own behavior for a minute, and what it says is read with the page. */
               if(scamDialogAt=now,
               scamScan(String(arguments[0]||"").slice(0,
               2e3)+"\n"+bodyTextCapped(2e4)))return safeRet
@@ -11549,7 +11549,7 @@
         for(const sel of selectors.slice(0,5000)){
           if("string"!=typeof sel||!sel.length||sel.length>=400||bad.some(c=>sel.indexOf(c)>=0))continue;
           try{
-            /* A malformed selector must not invalidate neighbours. Require the hide
+            /* A malformed selector must not invalidate neighbors. Require the hide
                declaration to survive CSS recovery before serializing the selector. */
             sheet.insertRule(sel+"{display:none!important;}",0);
             const rule=sheet.cssRules[0],
@@ -17045,7 +17045,7 @@
           if(navigator.gpu)observeFingerprintMethod(Object.getPrototypeOf(navigator.gpu),"requestAdapter","WebGPU adapter probe")
         }catch(_){}
         /* Record bursts of media-capability enumeration, not ordinary player probes.
-           This detector leaves answers unchanged; normalisation belongs to the separate noise setting. */
+           This detector leaves answers unchanged; normalization belongs to the separate noise setting. */
         try{
           const MEDIA_PROBE_BURST=12,
           MEDIA_PROBE_WINDOW_MS=1e4;
@@ -17057,7 +17057,7 @@
               mediaProbeAt.push(now),
               mediaProbeAt=mediaProbeAt.filter(t=>now-t<=MEDIA_PROBE_WINDOW_MS),
               /* Noted once. A script that fires fifty of these would otherwise spend the
-              whole fingerprint budget on one behaviour and crowd out every other kind. */
+              whole fingerprint budget on one behavior and crowd out every other kind. */
               mediaProbeAt.length>=MEDIA_PROBE_BURST&&!mediaProbeNoted&&(mediaProbeNoted=!0,
               noteFingerprint("Media codec capability enumeration"))
             }
@@ -18032,7 +18032,7 @@
           value:!0
         }))
       }
-      /* An IP-lookup endpoint reached over WebTransport deanonymises exactly as
+      /* An IP-lookup endpoint reached over WebTransport deanonymizes exactly as
          well as one reached over a socket. */
       if(window.WebTransport){
         const RealWT=window.WebTransport;
@@ -18852,7 +18852,7 @@
           risk:mediaRisk.screen,
           why:gestureDetail()
         };
-        /* Never pre-authorised: Chrome keeps no standing grant for the screen and puts its
+        /* Never pre-authorized: Chrome keeps no standing grant for the screen and puts its
            picker up every time, so presence is the whole test. Nobody at the page, no picker. */
         return!1===WO.blockScreenCapture||trustedMediaHost||present?(noteMedia(present?"warned_screen_capture":"warned_hidden_screen_capture",
         detail),
@@ -19469,7 +19469,7 @@
           why:existing
             ?location.hostname+" already had a service worker, and asked for it again on this visit. Nothing new was installed. A worker sits in front of every request to "+(whole?"the whole site":"part of the site")+" and stays until the site's data is cleared."
             :location.hostname+" installed a service worker. It stays after you close the tab and sits in front of every request to "+(whole?"the whole site":"part of the site")+" from then on, including visits you make later. That is how sites work offline and how push notifications arrive, so it is ordinary -- but it is also the one thing a page can leave behind.",
-          action:"Nothing to do if you use this site. If you do not recognise it, clearing the site's data in Chrome removes the worker with it.",
+          action:"Nothing to do if you use this site. If you do not recognize it, clearing the site's data in Chrome removes the worker with it.",
           outcome:"Recorded only; the worker was registered. The address it was registered from is not stored, only how much of the site it covers."
         })
       })
@@ -21976,7 +21976,7 @@
           why:"This page is monitoring text input heavily  -  it attached an unusually large number of keystroke/paste listeners. Not proof of theft, but unusual. Be careful what you type here."
         },
         warned_honeytoken_read:{
-          title:"Suspicious script behaviour detected",
+          title:"Suspicious script behavior detected",
           why:"A script on this page read a decoy credential WardenOne planted in memory. Real site code has no reason to read a secret it didn't create  -  this is how credential-stealing scripts probe. Be cautious here."
         },
         detected_manual_check:{

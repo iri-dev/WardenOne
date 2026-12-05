@@ -217,11 +217,11 @@ async function run() {
 
     /* 2. The first press on the timeline is a seek. Every navigation the player frame starts is
           noted on the page, which outlives the frame if it leaves, so a frame that got away says
-          how: listening after WardenOne's guard, this sees whether the guard cancelled it. */
+          how: listening after WardenOne's guard, this sees whether the guard canceled it. */
     if (!CONTROL) {
       await inPlayer("(w.navigation.addEventListener('navigate', (e) => { (window.__woFrameNavigations = window.__woFrameNavigations || []).push({"
         + " at: Date.now(), url: e.destination && e.destination.url, type: e.navigationType, cancelable: e.cancelable,"
-        + " cancelled: e.defaultPrevented, userInitiated: e.userInitiated, activation: !!(w.navigator.userActivation && w.navigator.userActivation.isActive),"
+        + " canceled: e.defaultPrevented, userInitiated: e.userInitiated, activation: !!(w.navigator.userActivation && w.navigator.userActivation.isActive),"
         + " playerPressAt: Number(w.__wardenOnePlayerPressAt) || 0 }); }), true)");
     }
     const rail = await inPlayer("(() => { const r = d.getElementById('rail').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()");

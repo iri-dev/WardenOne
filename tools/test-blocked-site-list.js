@@ -69,14 +69,14 @@ check('the never-block set really is grown past its literal',
 check('the veto refuses twitch.tv, which is what made Remove silent',
   box.norm('twitch.tv') === '',
   'if this returns a domain the bug is gone and the fallback can be reconsidered');
-check('an ordinary domain still normalises', box.norm('evil.example') === 'evil.example');
+check('an ordinary domain still normalizes', box.norm('evil.example') === 'evil.example');
 
-/* ---- so removal keys on the map, not the normaliser --------------------- */
+/* ---- so removal keys on the map, not the normalizer --------------------- */
 const rm = BG.slice(BG.indexOf("msg.kind === 'remove-learned'"), BG.indexOf("msg.kind === 'clear-learned'"));
 check('removal looks for the key that is actually in the map first',
   /const key = Object\.prototype\.hasOwnProperty\.call\(LEARNED, raw\)/.test(rm),
-  'normalising first is what dropped twitch.tv on the floor');
-check('and still falls back to the normaliser for anything else',
+  'normalizing first is what dropped twitch.tv on the floor');
+check('and still falls back to the normalizer for anything else',
   /: normalizeLearnedDomain\(msg\.domain\);/.test(rm),
   'a row written by an older build may not match its key verbatim');
 check('the raw key is lowercased and www-stripped the way the map keys are',

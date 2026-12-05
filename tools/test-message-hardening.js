@@ -118,13 +118,13 @@ const noSender = undefined;
 const spoofedId = { id: 'some-other-extension', url: 'chrome-extension://some-other-extension/popup.html' };
 const tabClaimingExtUrl = { id: EXT_ID, tab: { id: 9, url: 'https://evil.example/x' }, url: 'chrome-extension://' + EXT_ID + '/popup.html' };
 
-check('extension page is recognised', api.messageSenderIsExtensionPage(extPage) === true);
+check('extension page is recognized', api.messageSenderIsExtensionPage(extPage) === true);
 check('a different extension id is rejected', api.messageSenderIsExtensionPage(spoofedId) === false);
 check('another extension origin is rejected even with our sender id',
   api.messageSenderIsExtensionPage({ ...spoofedId, id: EXT_ID }) === false);
 check('undefined sender is not an extension page', api.messageSenderIsExtensionPage(noSender) === false);
 check('undefined sender is not a tab', api.messageSenderIsTab(noSender) === false);
-check('real tab is recognised as a tab', api.messageSenderIsTab(realTab) === true);
+check('real tab is recognized as a tab', api.messageSenderIsTab(realTab) === true);
 check('extension page is not treated as a tab', api.messageSenderIsTab(extPage) === false);
 check('a tab cannot promote itself by claiming an extension URL',
   api.messageSenderIsTab(tabClaimingExtUrl) === false
@@ -154,7 +154,7 @@ check('prefix confusion is rejected', api.messageSenderMatchesHost(realTab, 'htt
 check('empty host is rejected', api.messageSenderMatchesHost(realTab, '') === false);
 check('non-host junk is rejected',
   api.messageCleanHost('javascript:alert(1)') === '' && api.messageCleanHost('a b c') === '');
-check('www. is normalised, not a bypass', api.messageSameHost('https://www.example.com', 'https://example.com') === true);
+check('www. is normalized, not a bypass', api.messageSameHost('https://www.example.com', 'https://example.com') === true);
 check('a www tenant cannot claim its private hosting platform', !api.messageSameHost('www.webflow.io', 'webflow.io'));
 check('unrelated private tenants cannot claim one another', !api.messageSameHost('alice.webflow.io', 'bob.webflow.io'));
 

@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: Check the feature list first
     url: https://github.com/iri-dev/WardenOne#readme
-    about: Most behaviour is toggleable in the popup — skim the README before filing.
+    about: Most behavior is toggleable in the popup — skim the README before filing.

@@ -368,7 +368,7 @@ pending.push((async function overlappingRuleUpdatesUseTheProductionQueue() {
 // --- the in-page front door -------------------------------------------------
 
 (function bothGuardsRefuseWorkerConstruction() {
-  /* Defence in depth, and the part that gives the attempt a name in the log: the
+  /* Defense in depth, and the part that gives the attempt a name in the log: the
      network rule drops the request but cannot say which page tried to spawn what.
      Both guards must cover both constructors — the same per-guard drift that left
      WebTransport and EventSource half-covered applies here. */

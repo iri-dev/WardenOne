@@ -11,7 +11,7 @@
  * tools/build-settings-data.js --check keeps settings-data.js in step with the popup and the
  * worker. This keeps the page itself honest about them: every switch the popup offers has a place
  * on it, nothing is a hand copy or a placeholder, a utility a package leaves out takes its controls
- * with it, and the Store package can strip Twitch Rewind from both files. The page's behaviour in
+ * with it, and the Store package can strip Twitch Rewind from both files. The page's behavior in
  * a real browser is tools/browser-settings-data.js and tools/browser-settings-arrange.js.
  */
 'use strict';

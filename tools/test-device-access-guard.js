@@ -38,7 +38,7 @@ function run(options) {
     navigator[name] = {
       [request](...args) {
         calls.push(name + '.' + request);
-        if (o.requestRejects) return Promise.reject(new Error('user cancelled'));
+        if (o.requestRejects) return Promise.reject(new Error('user canceled'));
         return Promise.resolve(o.requestResult === undefined ? { name: 'SECRET DEVICE NAME' } : o.requestResult);
       },
       [enumerate](...args) {
@@ -228,7 +228,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
     const r = run({ requestRejects: true });
     let threw = null;
     try { await r.navigator.usb.requestDevice({ filters: [] }); } catch (e) { threw = e; }
-    check('cancelling still rejects, the way the page expects', !!threw && /cancelled/.test(threw.message));
+    check('canceling still rejects, the way the page expects', !!threw && /canceled/.test(threw.message));
   }
 
   {

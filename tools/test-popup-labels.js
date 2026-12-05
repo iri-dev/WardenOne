@@ -126,14 +126,14 @@ check('no markup id already uses the generated wo-lbl-/wo-desc- prefix',
 
 // Wiring: the pass must exist, run before anything that can throw, and not be
 // accidentally reordered behind start-up work.
-check('popup.js defines the labelling pass', /^function labelToggleControls\(\)/m.test(js));
+check('popup.js defines the labeling pass', /^function labelToggleControls\(\)/m.test(js));
 check('it points aria-labelledby at the name element', /setAttribute\('aria-labelledby'/.test(js));
 check('it exposes the description too', /setAttribute\('aria-describedby'/.test(js));
-check('it searches only previous siblings, so a name cannot come from a neighbouring row',
+check('it searches only previous siblings, so a name cannot come from a neighboring row',
   /previousElementSibling/.test(js) && !/nextElementSibling[\s\S]{0,200}aria-labelledby/.test(js));
 // Deliberately not pinned to a variable name. The first version of this assertion
 // matched `input.getAttribute('aria-label')` literally and broke the moment the pass was
-// generalised and the parameter became `control` -- a passing rename reading as a
+// generalized and the parameter became `control` -- a passing rename reading as a
 // regression. Match the intent: check both attributes before writing either.
 check('it never overwrites an existing label',
   /getAttribute\('aria-labelledby'\)\s*\|\|\s*[A-Za-z_$][\w$]*\.getAttribute\('aria-label'\)/.test(js));

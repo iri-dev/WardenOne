@@ -3,7 +3,7 @@
 'use strict';
 
 /* 2026-10-31: Smart Script Shield left FileDitch blank by refusing fileditchassets.b-cdn.net, the site's own
-   folder on BunnyCDN. A folder a site names after itself on a shared CDN is now recognised as the site's own. */
+   folder on BunnyCDN. A folder a site names after itself on a shared CDN is now recognized as the site's own. */
 const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');

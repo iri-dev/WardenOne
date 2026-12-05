@@ -62,7 +62,7 @@ function run(world) {
     URL,
     log: (type, detail) => logs.push({ type, detail }),
     /* Link cleanup's other half. Held to identity so this suite can only ever fail on
-       the ping behaviour, never on redirect unwrapping changing somewhere else. */
+       the ping behavior, never on redirect unwrapping changing somewhere else. */
     stripTracking: () => { throw new Error('live link cleaning rewrote a destination'); },
   };
   vm.createContext(sandbox);

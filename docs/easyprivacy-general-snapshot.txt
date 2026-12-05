@@ -1,7 +1,7 @@
 ! WardenOne excerpt of EasyPrivacy, https://easylist.to/easylist/easyprivacy.txt
 ! Version: 202611191911
 ! Commit: 9d4fe5d1882dde4dd7914e53f9e80e75b943378f
-! Licence: the EasyList authors, dual licensed GPLv3 and CC BY-SA 3.0, https://easylist.to/pages/licence.html
+! License: the EasyList authors, dual licensed GPLv3 and CC BY-SA 3.0, https://easylist.to/pages/licence.html
 ! Selection: easyprivacy_general.txt rules whose pattern names a collector (collect, beacon, telemetry), and the
 ! easyprivacy_allowlist exceptions that undo one of them. Payment, checkout, captcha and bot check sensor paths are
 ! left out because WardenOne fails open on them. Built by tools/build-easyprivacy-general-dnr.js.

@@ -240,12 +240,12 @@ async function main() {
     assert.strictEqual(alerts(h)[2].reviewedAt, null);
   }
 
-  /* WardenOne must never appear in its own Security Centre.
+  /* WardenOne must never appear in its own Security Center.
      It is skipped when the current inventory is taken, but the removal pass
      walks the stored BASELINE -- so a baseline written before that exclusion
      existed still carries our own id, the id is missing from the current scan,
      and the reader is told "WardenOne was removed" by WardenOne. Reported as
-     "the extension centre thing is flagging warden one thats so dumb". */
+     "the extension center thing is flagging warden one thats so dumb". */
   {
     const h = createHarness({ extensions: [makeExtension('existing')] });
     /* A baseline from the older build: it has us in it. */
@@ -356,7 +356,7 @@ async function main() {
     const importantBefore = alerts(h).filter((event) => !event.reviewedAt && ['medium', 'high', 'critical'].includes(event.severity));
     assert(importantBefore.length > 0);
     await h.watch.acknowledgeExtensionAlerts();
-    assert(alerts(h).every((event) => event.reviewedAt), 'acknowledgement should be explicit and durable');
+    assert(alerts(h).every((event) => event.reviewedAt), 'acknowledgment should be explicit and durable');
     assert.strictEqual(h.state.badge, '');
 
     const notificationId = h.state.notifications[0].id;
@@ -432,7 +432,7 @@ async function main() {
     assert(!startup.includes('await snapshotExtensionBaseline()'), 'startup must not overwrite a change before it is recorded');
     assert(popupHtml.includes('id="ext-alerts-ack"'), 'important changes need an explicit review action');
     assert(popup.includes("kind: 'ack-extension-alerts'"));
-    assert(popup.includes('Extension Security Centre could not build the local report'), 'watcher failures must replace the reassuring empty state');
+    assert(popup.includes('Extension Security Center could not build the local report'), 'watcher failures must replace the reassuring empty state');
     assert(popup.includes('changes.wardenone_ext_alerts || changes.wardenone_ext_reviews'), 'an open popup should refresh when a change arrives');
     assert(popup.includes("chrome.runtime.getURL('extensions.html')"), 'the popup should open the full local review surface');
     const alertLoader = popup.slice(popup.indexOf('function loadExtensionAlerts()'), popup.indexOf("$('ext-alerts-clear')"));

@@ -94,7 +94,7 @@ check('the popup names what is only partly paused', partly.length > 0);
 check('what the popup calls partly paused is on the list', partly.every((k) => PAUSED.includes(k)));
 check('and is partly run elsewhere, which is why', partly.every((k) => fs.readFileSync('anti-redirect.js', 'utf8').includes(k)));
 const popupHost = /function siteDashIsEducation\(host\) \{\s*return (\/[^\n]+\/i)\.test/.exec(POPUP);
-check('the popup recognises university sites with the engine\'s own test', !!popupHost && popupHost[1] === HOST.toString(),
+check('the popup recognizes university sites with the engine\'s own test', !!popupHost && popupHost[1] === HOST.toString(),
   popupHost ? popupHost[1] + ' vs ' + HOST : 'not found');
 check('the popup says why', /Paused' \+ ' here so sign-in and classes work'|here so sign-in and classes work/.test(POPUP));
 

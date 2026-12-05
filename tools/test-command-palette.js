@@ -138,7 +138,7 @@ const gateTests = (async () => {
     await opener.open({ id: 7, url: 'https://shop.example/' });
     const nonce = opener.nonce();
     const successor = makeGate(store);        // a new worker: empty memory, same session store
-    check('a new worker honours a grant it did not make', (await successor.claim(7, nonce)) === true,
+    check('a new worker honors a grant it did not make', (await successor.claim(7, nonce)) === true,
       'the pick used to wake an empty worker, which refused a palette that was visibly open');
     check('and the old worker cannot spend it again', (await opener.claim(7, nonce)) === false,
       'the grant was consumed in the store both workers read');

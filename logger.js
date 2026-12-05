@@ -336,7 +336,7 @@ function detailRow(e) {
     add('CNAME source', e.cname.source);
   }
   /* Most rows carry the mark now: anything not plainly harmless is withheld, not only what
-     was recognised as a secret, so the label says what happened rather than what was found. */
+     was recognized as a secret, so the label says what happened rather than what was found. */
   add('URL', e.url + (e.redacted ? '   (parts withheld)' : ''));
   if (e.action === 'blocked') {
     add('Rule', e.rule

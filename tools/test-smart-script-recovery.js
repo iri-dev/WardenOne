@@ -791,7 +791,7 @@ async function testRestartRehydrationAndCaps() {
   }
 }
 
-// H13. The evidence test asked for artefacts the blocking removes, so a player built entirely in
+// H13. The evidence test asked for artifacts the blocking removes, so a player built entirely in
 // script could never satisfy it -- a deadlock, not a missing selector. 'route-blocked' reports the
 // absence instead. The whole safety of that rests on it granting nothing by itself, so that is the
 // first thing asserted here.

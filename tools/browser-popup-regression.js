@@ -645,7 +645,7 @@ async function run() {
     await until("new Promise(r => chrome.storage.local.get('wardenone_config', d => r(!(d.wardenone_config?.memoryNeverSleepHosts || []).includes('music-site.wardenone-smoke.com'))))", 'site allowed to sleep again');
     await until("!document.getElementById('mem-site-add').disabled", 'never-sleep manager to finish removing the site');
     await value("document.getElementById('mem-site-input').value = 'https://www.youtube.com/watch?v=abc'; document.getElementById('mem-site-add').click()");
-    await until("new Promise(r => chrome.storage.local.get('wardenone_config', d => r((d.wardenone_config?.memoryNeverSleepHosts || []).includes('youtube.com'))))", 'typed URL normalised to its saved host');
+    await until("new Promise(r => chrome.storage.local.get('wardenone_config', d => r((d.wardenone_config?.memoryNeverSleepHosts || []).includes('youtube.com'))))", 'typed URL normalized to its saved host');
     await until("document.getElementById('mem-site-status').textContent.includes('youtube.com')", 'the manager to show the host it actually saved');
     assert(await value("document.getElementById('wo-build-update').hidden"), 'source copies do not show a stale-build warning');
     await value(`(() => {

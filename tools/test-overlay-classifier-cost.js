@@ -116,7 +116,7 @@ for (let i = 0; i < 16000; i++) {
 assert.ok(positives > 50, 'the fuzz reached too few overlays to mean anything: ' + positives);
 assert.ok(skippedReads > 50, 'the early exit skipped too few text reads: ' + skippedReads);
 
-/* A carousel slide: absolutely positioned, low z-index, off centre, no dialog role. Its text is never read. */
+/* A carousel slide: absolutely positioned, low z-index, off center, no dialog role. Its text is never read. */
 {
   const reads = { count: 0 };
   seed = 7;

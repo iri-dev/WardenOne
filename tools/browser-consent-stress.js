@@ -72,7 +72,7 @@ function fixture(test) {
     const fixed = 'position:fixed;right:20px;bottom:20px;background:white;color:black;z-index:99999;';
     return '<!doctype html><meta charset="utf-8"><title>Consent stress: ' + test.name + '</title><style>.cmplz-hidden,.cmplz-manage-consent{display:none}.cmplz-manage-consent.cmplz-show{display:block}</style><header><a href="#policy">Cookie Policy</a></header><input id="editor" value="works"><main>' + 'A readable article. '.repeat(120) + '</main>'
       + '<div id="cmplz-cookiebanner-container"><div class="cmplz-cookiebanner" id="banner" role="dialog" style="' + fixed + 'width:520px;padding:20px">'
-      + '<p>To provide the best experiences, we use technologies like cookies to store and access device information. Consenting to these technologies will allow us to process data such as browsing behaviour.</p>'
+      + '<p>To provide the best experiences, we use technologies like cookies to store and access device information. Consenting to these technologies will allow us to process data such as browsing behavior.</p>'
       + '<button id="accept">Accept</button><button id="deny">Deny</button><button id="prefs">View preferences</button></div></div>'
       + '<div id="cmplz-manage-consent"><button id="manage" class="cmplz-btn cmplz-manage-consent manage-consent-1" aria-haspopup="dialog" aria-controls="banner" style="' + fixed + 'padding:8px">Manage consent</button></div>'
       + '<script>document.body.className="cmplz-functional cmplz-uk cmplz-optin";window.fixtureActions=[];const b=document.getElementById("banner"),m=document.getElementById("manage");'

@@ -428,7 +428,7 @@ function checkContentBuild() {
   'tools/test-bridge-host-lists.js',
   'tools/test-login-age-offer.js',
   'tools/test-login-age-choice-worker.js',
-  'tools/test-main-config-minimisation.js',
+  'tools/test-main-config-minimization.js',
   'tools/test-verification-compatibility.js',
   'tools/test-bridge-bounds.js',
   'tools/test-message-hardening.js',
@@ -540,7 +540,7 @@ function checkContentBuild() {
   'tools/test-shared-host-exemptions.js',
   'tools/test-engine-coverage.js',
   'tools/test-tenant-isolation.js',
-  'tools/test-tracker-learner-minimisation.js',
+  'tools/test-tracker-learner-minimization.js',
   'tools/test-store-profile.js',
   'tools/test-location-site-exceptions.js',
   'tools/test-on-leave-durability.js',
@@ -639,7 +639,7 @@ function checkContentBuild() {
   'tools/browser-cold-wake.js',
   'tools/perf-profile.js',
   // Shipped root scripts. Several of these were only ever parsed incidentally, by whichever
-  // behavioural test happened to read them -- and a test that regex-reads a file has not parsed it.
+  // behavioral test happened to read them -- and a test that regex-reads a file has not parsed it.
   // A syntax error in any of them shipped without the gate noticing.
   'anti-redirect.js',
   'anti-adblock-shield.js',
@@ -778,7 +778,7 @@ checkCommand('bridge payload bound tests', ['tools/test-bridge-bounds.js']);
 checkCommand('bridge host list tests', ['tools/test-bridge-host-lists.js']);
 checkCommand('login age offer tests', ['tools/test-login-age-offer.js']);
 checkCommand('login age choice worker tests', ['tools/test-login-age-choice-worker.js']);
-checkCommand('MAIN config minimisation tests', ['tools/test-main-config-minimisation.js']);
+checkCommand('MAIN config minimization tests', ['tools/test-main-config-minimization.js']);
 checkCommand('hostile message hardening tests', ['tools/test-message-hardening.js']);
 checkCommand('message trust boundary tests', ['tools/test-message-boundaries.js']);
 checkCommand('history storage mode tests', ['tools/test-history-modes.js']);
@@ -942,7 +942,7 @@ checkCommand('procedural selector tests', ['tools/test-procedural-selectors.js']
 checkCommand('scriptlet library tests', ['tools/test-scriptlet-library.js']);
 checkCommand('redirect resources match their generator', ['tools/build-redirect-resources.js', '--check']);
 checkCommand('$redirect and $csp tests', ['tools/test-redirect-resources.js']);
-checkCommand('filter list catalogue tests', ['tools/test-filter-catalog.js']);
+checkCommand('filter list catalog tests', ['tools/test-filter-catalog.js']);
 checkCommand('filter parsing benchmark tests', ['tools/test-filter-parsing-benchmark.js']);
 checkCommand('filter compilation tests', ['tools/test-filter-compilation.js']);
 checkCommand('privacy baseline tests', ['tools/test-privacy-baseline.js']);
@@ -1004,7 +1004,7 @@ checkCommand('hosted page engine coverage', ['tools/test-engine-coverage.js']);
 checkCommand('psl-private.js is well-formed and current', ['tools/build-psl.js', '--check']);
 checkCommand('UTS #39 IDN confusable data is well-formed and current', ['tools/build-idn-confusables.js', '--check']);
 checkCommand('tenant isolation tests', ['tools/test-tenant-isolation.js']);
-checkCommand('tracker learner minimisation tests', ['tools/test-tracker-learner-minimisation.js']);
+checkCommand('tracker learner minimization tests', ['tools/test-tracker-learner-minimization.js']);
 checkCommand('the Store package profile, guards and record agree', ['tools/build-store-package.js', '--check']);
 checkCommand('Store profile tests', ['tools/test-store-profile.js']);
 checkCommand('location site exception tests', ['tools/test-location-site-exceptions.js']);
@@ -1036,7 +1036,7 @@ checkCommand('config handshake recovery tests', ['tools/test-config-handshake-re
 checkCommand('Store asset tests', ['tools/test-store-assets.js']);
 checkCommand('frame-aware init tests', ['tools/test-frame-aware-init.js']);
 checkCommand('user-rule honesty tests', ['tools/test-user-rules-honesty.js']);
-checkCommand('URL minimisation tests', ['tools/test-url-minimisation.js']);
+checkCommand('URL minimization tests', ['tools/test-url-minimization.js']);
 checkCommand('MAIN-world authority tests', ['tools/test-main-world-authority.js']);
 checkCommand('tracker learner consent tests', ['tools/test-tracker-learner-consent.js']);
 checkCommand('settings round-trip tests', ['tools/test-settings-roundtrip.js']);
@@ -1046,7 +1046,7 @@ checkCommand('guided site recovery tests', ['tools/test-site-recovery.js']);
 checkCommand('permission sweep tests', ['tools/test-permission-sweep.js']);
 checkCommand('device access guard tests', ['tools/test-device-access-guard.js']);
 checkCommand('notification guard tests', ['tools/test-notification-guard.js']);
-checkCommand('Notification Centre tests', ['tools/test-notification-center.js']);
+checkCommand('Notification Center tests', ['tools/test-notification-center.js']);
 checkCommand('system notification privacy tests', ['tools/test-system-notification-privacy.js']);
 checkCommand('offscreen document lifecycle tests', ['tools/test-offscreen-lifecycle.js']);
 checkCommand('capability guard tests', ['tools/test-capability-guards.js']);
@@ -1098,7 +1098,7 @@ checkCommand('warning accessibility tests', ['tools/test-warning-accessibility.j
 checkCommand('phishing false-positive tests', ['tools/test-phishing-false-positives.js']);
 checkCommand('phishing differential tests', ['tools/test-phishing-differential.js']);
 checkCommand('phishing path-intent tests', ['tools/test-phishing-path-intent.js']);
-checkCommand('behavioural false-positive tests', ['tools/test-behavioral-false-positives.js']);
+checkCommand('behavioral false-positive tests', ['tools/test-behavioral-false-positives.js']);
 checkCommand('google cleanup tests', ['tools/test-google-cleanup.js']);
 checkCommand('payment card guard tests', ['tools/test-payment-card-guard.js']);
 checkCommand('clean copy tests', ['tools/test-clean-copy.js']);

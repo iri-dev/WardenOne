@@ -156,10 +156,10 @@ function oddReleaseLinks(text) {
       && /run: node tools\/browser-memory-frames\.js/.test(settings)
       && /run: node tools\/browser-resource-saver\.js/.test(settings)
       && /run: node tools\/browser-player-ad-layers\.js/.test(settings));
-  /* Publication stays serialised while a draft is prepared and promoted. */
+  /* Publication stays serialized while a draft is prepared and promoted. */
   const head = WORKFLOW.split(/\njobs:\n/)[0];
   check('no workflow-wide concurrency can cancel the publish job', !/^concurrency:/m.test(head));
-  check('the publish job is serialised and never cancelled once started',
+  check('the publish job is serialized and never canceled once started',
     /concurrency:\s*\n\s*group: publish-latest-build\s*\n\s*cancel-in-progress: false/.test(rolling));
   check('each test job still cancels its own stale run',
     ['gate', 'browser-popup', 'browser-settings', 'browser-minimum'].every((id) => /concurrency:\s*\n\s*group: gate-\$\{\{ github\.ref \}\}-[a-z]+(?:-\$\{\{ matrix\.shard \}\})?\s*\n\s*cancel-in-progress: true/.test(job(id))));

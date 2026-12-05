@@ -152,7 +152,7 @@ if (doc) {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Behaviour: a cache written by an older build cannot supply commands.
+// 3. Behavior: a cache written by an older build cannot supply commands.
 //    This is the migration path -- an upgrade keeps whatever was already in storage.
 // ---------------------------------------------------------------------------
 {
@@ -186,7 +186,7 @@ if (doc) {
     fetch: () => Promise.resolve({ json: () => Promise.resolve(PACKAGED) }),
     __cosmeticMem: null,
     // The load is shared and generation-guarded now (M18); the state that carries lives outside
-    // the lifted function. tools/test-state-serialization.js is what exercises that behaviour --
+    // the lifted function. tools/test-state-serialization.js is what exercises that behavior --
     // here it only has to exist so the provenance rules can be read.
     __cosmeticLoad: null,
     __cosmeticGeneration: 0,

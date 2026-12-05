@@ -159,7 +159,7 @@ const hmacHex = (keyHex, text) => crypto.createHmac('sha256', Buffer.from(keyHex
   {
     const b = bridgeRealm();
     b.dispatch({ token: TOKEN, kind: 'top-nav-authorized', host: 'evil.example' });
-    check('the attack as written: a token-only authorisation is not relayed', b.state.relayed.length === 0, JSON.stringify(b.state.relayed));
+    check('the attack as written: a token-only authorization is not relayed', b.state.relayed.length === 0, JSON.stringify(b.state.relayed));
     b.dispatch({ token: TOKEN, kind: 'gesture' });
     check('nor a token-only gesture', b.state.relayed.length === 0);
     b.dispatch({ token: TOKEN, kind: 'top-nav-authorized', host: 'evil.example', seq: 1, mac: 'f'.repeat(64) });
@@ -167,7 +167,7 @@ const hmacHex = (keyHex, text) => crypto.createHmac('sha256', Buffer.from(keyHex
     b.dispatch({ token: TOKEN, kind: 'top-nav-authorized', host: 'evil.example', seq: 1, mac: hmacHex(PAGE_KEY, 'nav-signal\n1\ntop-nav-authorized\nevil.example') });
     check('a beacon signed with a key of the page\'s own is not relayed', b.state.relayed.length === 0);
     b.dispatch({ token: TOKEN, kind: 'top-nav-authorized', seq: 1, mac: hmacHex(KEY, 'nav-signal\n1\ntop-nav-authorized\n') });
-    check('an authorisation that names no host is not relayed, even correctly signed', b.state.relayed.length === 0);
+    check('an authorization that names no host is not relayed, even correctly signed', b.state.relayed.length === 0);
     for (let i = 0; i < 40; i++) b.dispatch({ token: TOKEN, kind: 'top-nav-authorized', host: 'evil.example', seq: 100 + i, mac: crypto.randomBytes(32).toString('hex') });
     check('forty guesses a second still relay nothing', b.state.relayed.length === 0);
   }
@@ -243,7 +243,7 @@ const hmacHex = (keyHex, text) => crypto.createHmac('sha256', Buffer.from(keyHex
     const seen = [];
     const em = emitterRealm((detail) => { seen.push(detail); b.dispatch(detail); });
     em.signal('top-nav-authorized', { host: 'payments.example' });
-    check('the guard\'s own authorisation reaches the worker', b.state.relayed.length === 1 && b.state.relayed[0].host === 'payments.example', JSON.stringify(b.state.relayed));
+    check('the guard\'s own authorization reaches the worker', b.state.relayed.length === 1 && b.state.relayed[0].host === 'payments.example', JSON.stringify(b.state.relayed));
     check('it carried a number and a signature, and no key', seen.length === 1 && Number.isInteger(seen[0].seq) && /^[0-9a-f]{64}$/.test(seen[0].mac) && JSON.stringify(seen[0]).indexOf(KEY) === -1, JSON.stringify(seen[0]));
     /* The page saw that event too. Everything it can do with it: */
     b.dispatch(seen[0]);
@@ -270,7 +270,7 @@ const hmacHex = (keyHex, text) => crypto.createHmac('sha256', Buffer.from(keyHex
     check('with the token but no key yet, the emitter sends nothing rather than something unsigned', seen.length === 0, JSON.stringify(seen));
   }
 
-  /* ---- 3. the worker: an authorisation is for one destination ----------------------------------- */
+  /* ---- 3. the worker: an authorization is for one destination ----------------------------------- */
   const EVIL = 'https://rm358.example/4/11216888?var=1&ymid=2';
   {
     const w = workerRealm();
@@ -300,14 +300,14 @@ const hmacHex = (keyHex, text) => crypto.createHmac('sha256', Buffer.from(keyHex
     w.committed(1, 'https://yomi.to/watch/x');
     const r = w.signal(1, 'top-nav-authorized', 'decoy.example');
     await w.forced(1, EVIL);
-    check('an authorisation for one host does not explain a jump to another', w.updates.length === 1, JSON.stringify({ r, updates: w.updates.length }));
+    check('an authorization for one host does not explain a jump to another', w.updates.length === 1, JSON.stringify({ r, updates: w.updates.length }));
   }
   {
     const w = workerRealm();
     w.committed(1, 'https://shop.example/cart');
     w.signal(1, 'top-nav-authorized', 'payments.example');
     await w.forced(1, 'https://payments.example/checkout');
-    check('an authorisation for the host actually navigated to does', w.updates.length === 0 && w.history.length === 0, JSON.stringify(w.updates));
+    check('an authorization for the host actually navigated to does', w.updates.length === 0 && w.history.length === 0, JSON.stringify(w.updates));
   }
   {
     const w = workerRealm();
@@ -321,7 +321,7 @@ const hmacHex = (keyHex, text) => crypto.createHmac('sha256', Buffer.from(keyHex
     w.committed(1, 'https://yomi.to/watch/x');
     const r = w.signal(1, 'top-nav-authorized');
     await w.forced(1, EVIL);
-    check('an authorisation with no host is refused and arms nothing', r && r.ok === false && w.updates.length === 1 && !w.state.TOP_NAV_OWNED_AT[1], JSON.stringify(r));
+    check('an authorization with no host is refused and arms nothing', r && r.ok === false && w.updates.length === 1 && !w.state.TOP_NAV_OWNED_AT[1], JSON.stringify(r));
     const r2 = w.signal(1, 'top-nav-authorized', 'not a host!');
     check('nor one with a host that is not a host', r2 && r2.ok === false && !w.state.TOP_NAV_OWNED_AT[1]);
   }
@@ -378,9 +378,9 @@ const hmacHex = (keyHex, text) => crypto.createHmac('sha256', Buffer.from(keyHex
     w.committed(1, 'https://shop.example/cart');
     w.signal(1, msg.signal, msg.host);
     await w.forced(1, 'https://payments.example/checkout');
-    check('end to end: the guard authorises a checkout and the worker lets that checkout through', w.updates.length === 0, JSON.stringify(w.updates));
+    check('end to end: the guard authorizes a checkout and the worker lets that checkout through', w.updates.length === 0, JSON.stringify(w.updates));
     await w.forced(1, EVIL);
-    check('and still interposes on a jump the authorisation was not for', w.updates.length === 1);
+    check('and still interposes on a jump the authorization was not for', w.updates.length === 1);
   }
 
   /* ---- 4. the wiring, in the shipped files ---------------------------------------------------- */

@@ -211,7 +211,7 @@ section('worker: the config answer carries the site', () => {
 section('worker: navigation ownership binds to the tenant', () => {
   worker.noteNavSignal(7, 'top-nav-authorized', VICTIM);
   const now = Date.now();
-  check('an authorisation for the victim tenant covers the victim tenant', worker.topNavOwnedFor(7, worker.siteIdentityBg ? worker.siteIdentityBg(VICTIM) : worker.registrableDomainBg(VICTIM), now, 10000) === true);
+  check('an authorization for the victim tenant covers the victim tenant', worker.topNavOwnedFor(7, worker.siteIdentityBg ? worker.siteIdentityBg(VICTIM) : worker.registrableDomainBg(VICTIM), now, 10000) === true);
   check('...and does not cover the sibling tenant', worker.topNavOwnedFor(7, worker.siteIdentityBg ? worker.siteIdentityBg(ATTACKER) : worker.registrableDomainBg(ATTACKER), now, 10000) === false);
   const forced = grabFn(BG, 'maybeBlockForcedTopRedirect');
   check('the forced top-redirect check compares site identities', /const fromHost = siteIdentityBg\(fromParsed\.hostname\)/.test(forced) && /const toHost = siteIdentityBg\(toUrl\.hostname\)/.test(forced) && !/registrableDomainBg\(/.test(forced));

@@ -579,7 +579,7 @@ const encoded = encodeURIComponent(payload);
   assert(/not confirmed a vulnerability/.test(result.activities[0].detail.why));
   assert.strictEqual(result.activities[0].detail.outcome, 'Observed locally; no request or page action was blocked.');
   assert(!JSON.stringify(result.logs).includes('alert(1)'), 'raw payload leaked into a log');
-  console.log('ok - DOM-XSS activity is specific, confidence-labelled, and payload-private');
+  console.log('ok - DOM-XSS activity is specific, confidence-labeled, and payload-private');
 }
 
 {
@@ -1945,7 +1945,7 @@ for (const takeover of [
 console.log('ok - script URLs score on who serves the script, not on appended parameters');
 
 {
-  /* The old executable-position test could only recognise a breakout whose body
+  /* The old executable-position test could only recognize a breakout whose body
      called one of a fixed list of functions, so ";alert(1);//" was caught and
      ";window.__pwn=1;//" walked straight through. Compare the code after the
      closing quote instead. */
@@ -1958,12 +1958,12 @@ console.log('ok - script URLs score on who serves the script, not on appended pa
   assert.strictEqual(result.activities.length, 1, 'a string breakout without a known call name was missed');
   assert.strictEqual(result.activities[0].type, 'warned_potential_xss_script_injection');
   const quoted = run({
-    page: 'https://victim.example.com/?q=' + encodeURIComponent('plain-catalogue-value'),
+    page: 'https://victim.example.com/?q=' + encodeURIComponent('plain-catalog-value'),
     sink: 'script.textContent',
-    sinkValue: 'window.query="plain-catalogue-value"',
+    sinkValue: 'window.query="plain-catalog-value"',
   });
   assert.strictEqual(quoted.activities.length, 0, 'a safely quoted value was read as a breakout');
-  console.log('ok - string breakouts are recognised by their code, not by a list of call names');
+  console.log('ok - string breakouts are recognized by their code, not by a list of call names');
 }
 
 {

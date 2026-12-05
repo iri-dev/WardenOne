@@ -158,8 +158,8 @@
          the link still works -- the reader is told, not overruled. */
       /* Bing removes inserted result nodes. Use attribute-backed pseudo-element text, which survives its sweep and cannot
          inject markup. */
-      /* No box and no colour of its own: the symbol carries the warning, the words say what
-         it is, and the page's own text colour keeps it readable on a light page and a dark
+      /* No box and no color of its own: the symbol carries the warning, the words say what
+         it is, and the page's own text color keeps it readable on a light page and a dark
          one alike (the page's theme is not the OS theme, so nothing here may key on
          prefers-color-scheme). */
       + '[' + WARN_LABEL_ATTR + ']::before{content:attr(' + WARN_LABEL_ATTR + ');display:block;'

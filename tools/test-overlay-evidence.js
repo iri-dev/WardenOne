@@ -169,7 +169,7 @@ const el = (o) => Object.assign({ className: '', id: '', attrs: '', text: '' }, 
     attrs: 'Advertisement',
     text: 'Some article text that happens to be here',
   });
-  check('an aria-labelled advertisement is still removed', strongAdEvidence(ariaNamed) === true);
+  check('an aria-labeled advertisement is still removed', strongAdEvidence(ariaNamed) === true);
 }());
 
 // --- the boundary itself ----------------------------------------------------

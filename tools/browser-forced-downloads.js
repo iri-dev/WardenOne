@@ -233,7 +233,7 @@ async function run() {
       assert.equal(current.paused, true, kind + ' is paused');
       assert.equal(current.state, 'in_progress');
       await evaluate(`handleDownloadDecision('${item.id}','cancel',{})`);
-      console.log('[ok] ' + kind + ' attachment held and cancelled through review');
+      console.log('[ok] ' + kind + ' attachment held and canceled through review');
     }
     {
       /* Adversarial: the page starts an unrelated installer inside the window the real click opened. */

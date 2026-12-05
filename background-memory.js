@@ -846,7 +846,7 @@ async function tabWorkInProgressReason(tab, cfg) {
 
 // The tab Chrome would have put you on anyway: the next one to the right, else the
 // nearest to the left. Jumping to the far end of the strip is disorienting.
-async function neighbourTabOf(tab) {
+async function neighborTabOf(tab) {
   try {
     const tabs = await chrome.tabs.query({ windowId: tab.windowId });
     const others = (tabs || []).filter((t) => t && typeof t.id === 'number' && t.id !== tab.id);
@@ -871,11 +871,11 @@ async function memorySleepTabByHand(tabArg) {
       + '. Sleeping reloads the tab, so that would be gone.' };
   }
 
-  // Activate a neighbour before discarding so the current page does not turn blank in place.
-  // Chrome also permits discarding the sole tab, so a missing neighbour is not a refusal.
+  // Activate a neighbor before discarding so the current page does not turn blank in place.
+  // Chrome also permits discarding the sole tab, so a missing neighbor is not a refusal.
   if (tab.active) {
-    const neighbour = await neighbourTabOf(tab);
-    if (neighbour) { try { await chrome.tabs.update(neighbour.id, { active: true }); } catch (_) {} }
+    const neighbor = await neighborTabOf(tab);
+    if (neighbor) { try { await chrome.tabs.update(neighbor.id, { active: true }); } catch (_) {} }
   }
 
   // Use discard’s returned tab to confirm success; the original ID may no longer resolve.
@@ -996,7 +996,7 @@ try {
       MEMORY_NEVER_SLEEP_MAX,
       memoryNeverSleepHas,
       tabWorkInProgressReason,
-      neighbourTabOf,
+      neighborTabOf,
       tabKeepReason,
       tabMemoryPressure,
       mapLimited,

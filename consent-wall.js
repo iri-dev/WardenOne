@@ -179,7 +179,7 @@
 
   // Hit-testing a few points beats walking every element twice over: it asks the engine what
   // is actually on top instead of re-deriving it, and it does not force style resolution on a
-  // whole document. Walking body * and serialising outerHTML is what hung the renderer on a
+  // whole document. Walking body * and serializing outerHTML is what hung the renderer on a
   // heavy news front page during the sweep, badly enough to need the tab reset.
   function candidates() {
     const vw = window.innerWidth;

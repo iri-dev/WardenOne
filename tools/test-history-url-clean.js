@@ -102,7 +102,7 @@ function install(world) {
   const h = install({});
   const url = 'https://app.example/search?q=boots&page=3&sort=price&sessionToken=xyz';
   h.history.pushState({}, '', url);
-  check('an unrecognised parameter is never removed', h.calls[0] && h.calls[0][1] === url,
+  check('an unrecognized parameter is never removed', h.calls[0] && h.calls[0][1] === url,
     'got ' + (h.calls[0] || [])[1] + '; deleting an unknown parameter is deleting app state');
   check('and with nothing to clean, the page\'s own argument goes through untouched',
     h.calls[0] && h.calls[0][1] === url,

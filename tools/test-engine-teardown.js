@@ -107,7 +107,7 @@ check('the shipped runtime has no raw observer constructor',
   (MIN.split('new MutationObserver(').length - 1) + ' occurrences (1 = the factory only)');
 
 // ---------------------------------------------------------------------------
-// 5. Behaviour: the registry/dispose contract in isolation, and the property that
+// 5. Behavior: the registry/dispose contract in isolation, and the property that
 //    matters most -- installing twice in one page must not throw.
 // ---------------------------------------------------------------------------
 {
@@ -122,7 +122,7 @@ check('the shipped runtime has no raw observer constructor',
   const win = {};
   const cleared = [];
   // Node's real AbortController and EventTarget, deliberately: signal-based listener removal
-  // is the spec behaviour the engine relies on, so proving it against the real
+  // is the spec behavior the engine relies on, so proving it against the real
   // implementation is worth more than proving it against a mock that agrees with me.
   const ctx = vm.createContext({
     window: win, console, Object, Array, Number, String, Boolean,

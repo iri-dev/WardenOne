@@ -115,7 +115,7 @@ async function run() {
   assert.deepStrictEqual(Object.keys(compiled).sort(), ['acceptedDomainEntries', 'cspRules', 'domains', 'optionRules', 'redirectRules']);
   assert.equal(compiled.acceptedDomainEntries, 3, 'accepted domain entries count duplicates before the domain set');
   /* $redirect and $csp are compiled beside the block rules but kept apart, because they go into
-     their own id bands. tools/test-redirect-resources.js owns their behaviour.
+     their own id bands. tools/test-redirect-resources.js owns their behavior.
      The "unsupported.example" line in the input above carries $csp: it used to be skipped as an
      option with no representation, and it now compiles to a header append. */
   assert.deepStrictEqual(plain(compiled.redirectRules), []);

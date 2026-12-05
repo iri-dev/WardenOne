@@ -37,7 +37,7 @@ function liftMountBlocker(source) {
 const FN = liftMountBlocker(SRC);
 
 // A DOM with only what mountBlocker touches. isConnected is the property the fix turns on, so it
-// is modelled honestly rather than stubbed true.
+// is modeled honestly rather than stubbed true.
 function makeDom() {
   const byId = new Map();
   const observers = [];
@@ -145,7 +145,7 @@ const ID = 'rg-phish-block';
   const el = m.onScreen();
   check('a pre-planted decoy does not suppress the real warning', !!(el && el.__wo),
     'paint never ran; the element on screen belongs to the page');
-  check('the page is not hidden in favour of the decoy alone',
+  check('the page is not hidden in favor of the decoy alone',
     !(m.styleUp() && !(el && el.__wo)),
     'WardenOne hid the page and left the attacker element as the only thing visible');
 }

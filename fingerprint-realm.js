@@ -83,7 +83,7 @@
   if (early) settle(early.noise, early.webglBlocked === true, early, early.clientHints === true);
   /* A third-party frame's fingerprinting runs before its signed settings arrive, so the registered early script arms
      the level at document_start. It can only add noise. It only knows this frame's own address, so a frame stays
-     shielded on a site that switched the shield off; the noise moves a colour by one step at most. */
+     shielded on a site that switched the shield off; the noise moves a color by one step at most. */
   for (const [type, level] of [['wo-fingerprint-early-on', 'max'], ['wo-fingerprint-early-standard', 'standard']]) {
     try {
       document.addEventListener(type, () => {

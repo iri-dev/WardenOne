@@ -5,7 +5,7 @@
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
 /*
- * Behavioural tests for the real Spotify Web Player module (spotify-adblock.js).
+ * Behavioral tests for the real Spotify Web Player module (spotify-adblock.js).
  *
  * Spotify's state machine and real media URLs must remain untouched. The player's own loader
  * is handed a one-second silent clip for anything Spotify labels an ad; the network redirect
@@ -387,8 +387,8 @@ function controlShape(payload) {
   {
     const h = makeHarness(); h.load();
     const pending = [];
-    h.sandbox.setTimeout = (fn, ms) => { const task = { fn, ms, cancelled: false }; pending.push(task); return task; };
-    h.sandbox.clearTimeout = (task) => { task.cancelled = true; };
+    h.sandbox.setTimeout = (fn, ms) => { const task = { fn, ms, canceled: false }; pending.push(task); return task; };
+    h.sandbox.clearTimeout = (task) => { task.canceled = true; };
     const good = new Response('license', { status: 200 });
     h.underlying.next = good;
     check('successful audio license returns its original Response with no hold',
@@ -402,7 +402,7 @@ function controlShape(payload) {
       !resolved && pending.length === 1 && pending[0].ms === 10000 && h.underlying.calls.length === 2);
     pending[0].fn();
     check('held license returns the identical server response after its bounded wait',
-      await held === throttled && pending[0].cancelled && h.underlying.calls.length === 2);
+      await held === throttled && pending[0].canceled && h.underlying.calls.length === 2);
     for (const [url, init] of [
       [LICENSE_URL, { method: 'GET' }],
       ['https://example.com/widevine-license/v1/audio/license', { method: 'POST' }],
@@ -415,8 +415,8 @@ function controlShape(payload) {
   {
     const h = makeHarness(); h.load();
     const pending = [];
-    h.sandbox.setTimeout = (fn, ms) => { const task = { fn, ms, cancelled: false }; pending.push(task); return task; };
-    h.sandbox.clearTimeout = (task) => { task.cancelled = true; };
+    h.sandbox.setTimeout = (fn, ms) => { const task = { fn, ms, canceled: false }; pending.push(task); return task; };
+    h.sandbox.clearTimeout = (task) => { task.canceled = true; };
     const throttled = new Response(null, { status: 429 });
     h.underlying.next = throttled;
     const controller = new AbortController();
@@ -424,18 +424,18 @@ function controlShape(payload) {
     await settle();
     controller.abort();
     check('an aborted license request releases the failed response immediately',
-      await held === throttled && pending.length === 1 && pending[0].cancelled && h.underlying.calls.length === 1);
+      await held === throttled && pending.length === 1 && pending[0].canceled && h.underlying.calls.length === 1);
     const second = h.window.fetch(LICENSE_URL, { method: 'POST' });
     await settle();
     const link = auth.handshake(h.dispatchDoc, h.fireWindow);
     link.sendConfig({ adShield: false });
     check('disabling AdShield releases a pending license without waiting',
-      await second === throttled && pending[1].cancelled);
+      await second === throttled && pending[1].canceled);
     link.sendConfig({ adShield: true });
     const third = h.window.fetch(LICENSE_URL, { method: 'POST' });
     await settle();
     link.sendDispose();
-    check('disposing the module releases pending licenses', await third === throttled && pending[2].cancelled);
+    check('disposing the module releases pending licenses', await third === throttled && pending[2].canceled);
   }
 
   /* The worker observer may discover generic ad URLs. Its socket and fetch wrappers must
@@ -458,7 +458,7 @@ function controlShape(payload) {
     ws.onmessage = (ev) => { received = ev; };
     ws.listener(event);
     check('dealer event is delivered as the identical original object', received === event);
-    check('dealer frame reports only explicitly labelled ad URL candidates',
+    check('dealer frame reports only explicitly labeled ad URL candidates',
       notices.length === 1 && notices[0][WORKER_AD_NOTICE][0] === fileUrl(songMachineForcedAd(), 1).file_url);
     ws.listener({ data: JSON.stringify({ payloads: [currentAdMachine()] }) });
     check('dealer frame distinguishes a current ad from a future candidate',

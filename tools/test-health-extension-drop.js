@@ -34,7 +34,7 @@ console.log('worker');
 const WORKER_BLOCK = between(BG, '  const alerts = Array.isArray(store && store[EXT_ALERTS_KEY])',
   '  const extensionWatchStatusValue', 'the extension-alert block');
 const ADD_ISSUE = between(BG, '  const addIssue = (severity, text, topLevel, extra) => {', '\n\n', 'addIssue');
-function summarise(alerts) {
+function summarize(alerts) {
   const issues = [];
   // eslint-disable-next-line no-new-func
   new Function('store', 'EXT_ALERTS_KEY', 'issues', ADD_ISSUE + '\n' + WORKER_BLOCK)({ k: alerts }, 'k', issues);
@@ -48,7 +48,7 @@ const alert = (n, fields) => Object.assign({
 }, fields || {});
 
 {
-  const issues = summarise([alert(1, { severity: 'high' }), alert(2, { reviewedAt: now }), alert(3, { severity: 'low' })]);
+  const issues = summarize([alert(1, { severity: 'high' }), alert(2, { reviewedAt: now }), alert(3, { severity: 'low' })]);
   const note = issues.find((i) => i.kind === 'extension-alerts');
   check('one unread important change gives a note that carries it', !!note && note.total === 1 && note.alerts.length === 1, JSON.stringify(issues));
   check('the sentence is unchanged', note && note.text === '1 important extension change needs review.');
@@ -63,15 +63,15 @@ const alert = (n, fields) => Object.assign({
 {
   const many = [];
   for (let i = 1; i <= 8; i++) many.push(alert(i));
-  const note = summarise(many).find((i) => i.kind === 'extension-alerts');
+  const note = summarize(many).find((i) => i.kind === 'extension-alerts');
   check('eight changes: the count is all eight, the newest five travel', note && note.total === 8 && note.alerts.length === 5
     && note.text === '8 important extension changes need review.');
   check('medium-only changes make a warning, not a danger', note && note.severity === 'warn');
-  const long = summarise([alert(1, { name: 'x'.repeat(500), summary: 'y'.repeat(900), reasons: ['z'.repeat(900)] })])[0];
+  const long = summarize([alert(1, { name: 'x'.repeat(500), summary: 'y'.repeat(900), reasons: ['z'.repeat(900)] })])[0];
   check('long text from an extension\'s manifest is cut short',
     long.alerts[0].name.length <= 80 && long.alerts[0].summary.length <= 160 && long.alerts[0].reasons[0].length <= 200);
 }
-check('no unread changes, no note', !summarise([alert(1, { reviewedAt: now })]).length);
+check('no unread changes, no note', !summarize([alert(1, { reviewedAt: now })]).length);
 
 /* ---- the popup: the note opens into them ------------------------------------------------ */
 
@@ -96,14 +96,14 @@ const document = { createElement: (tag) => new El(tag) };
 const chrome = { runtime: { lastError: undefined, sendMessage: (msg, cb) => { sent.push(msg); cb(answer); } } };
 const BUILDER = between(POPUP, 'let healthExtensionDropOpen = false;', '\nfunction renderProtectionHealth() {', 'healthExtensionDrop');
 // eslint-disable-next-line no-new-func
-const build = new Function('document', 'chrome', 'fmtAlertAge', 'openExtensionSecurityCentre', 'renderProtectionHealth', 'loadExtensionAlerts',
+const build = new Function('document', 'chrome', 'fmtAlertAge', 'openExtensionSecurityCenter', 'renderProtectionHealth', 'loadExtensionAlerts',
   BUILDER + '\nreturn healthExtensionDrop;')(document, chrome, () => '42m ago', () => { opened++; }, () => { rerendered++; }, () => { reloadedList++; });
 
 const item = {
   severity: 'danger', text: '2 important extension changes need review.', kind: 'extension-alerts', total: 3,
   alerts: [
     { name: 'Tab Saver Pro', severity: 'high', summary: 'Gained access to all websites', fromVersion: '2.4.1', toVersion: '2.5.0', enabled: true, when: now, reasons: ['New permission: all websites'] },
-    { name: 'Colour Picker', severity: 'medium', summary: 'Turned back on', fromVersion: '1.0', toVersion: '1.0', enabled: false, when: now, reasons: [] },
+    { name: 'Color Picker', severity: 'medium', summary: 'Turned back on', fromVersion: '1.0', toVersion: '1.0', enabled: false, when: now, reasons: [] },
   ],
 };
 const first = build(item);
@@ -118,24 +118,24 @@ const byClass = (cls) => drop.all((e) => (' ' + e.className + ' ').indexOf(' ' +
 check('the note is a dropdown', drop.tagName === 'DETAILS' && / health-drop /.test(' ' + drop.className + ' '));
 check('its summary row is the note\'s own sentence', drop.children[0].tagName === 'SUMMARY'
   && byClass('health-drop-text')[0].textContent === item.text);
-check('it keeps the note\'s severity colour', / is-danger /.test(' ' + drop.className + ' '));
+check('it keeps the note\'s severity color', / is-danger /.test(' ' + drop.className + ' '));
 const cards = byClass('health-drop-card');
 check('one card per change', cards.length === 2);
 check('a card names the extension and says what changed', /Tab Saver Pro/.test(cards[0].textContent) && /Gained access to all websites/.test(cards[0].textContent));
 check('with its level and when', /High · 42m ago/.test(cards[0].textContent));
 check('a high change has the danger edge, a medium one does not', / is-danger /.test(' ' + cards[0].className + ' ') && !/ is-danger /.test(' ' + cards[1].className + ' '));
 check('a version change is shown, an unchanged version is not', /2\.4\.1 → 2\.5\.0/.test(cards[0].textContent) && !/Version/.test(cards[1].textContent));
-check('a disabled extension says so', /Colour Picker \(disabled\)/.test(cards[1].textContent));
-check('changes beyond the ones sent are counted, not dropped', /\+ 1 more in the Security Centre/.test(drop.textContent));
+check('a disabled extension says so', /Color Picker \(disabled\)/.test(cards[1].textContent));
+check('changes beyond the ones sent are counted, not dropped', /\+ 1 more in the Security Center/.test(drop.textContent));
 const buttons = drop.all((e) => e.tagName === 'BUTTON');
 const ack = buttons.find((b) => /reviewed/i.test(b.textContent));
-const open = buttons.find((b) => /Security Centre/.test(b.textContent));
+const open = buttons.find((b) => /Security Center/.test(b.textContent));
 check('it offers "Mark all reviewed" when there is more than one', ack && ack.textContent === 'Mark all reviewed');
-check('and the Security Centre', !!open);
+check('and the Security Center', !!open);
 open.click();
-check('the Security Centre button opens it', opened === 1);
+check('the Security Center button opens it', opened === 1);
 ack.click();
-check('marking reviewed sends the same acknowledgement as the Security Centre section',
+check('marking reviewed sends the same acknowledgment as the Security Center section',
   sent.length === 1 && sent[0].kind === 'ack-extension-alerts');
 check('and then re-reads the card and the extension list', rerendered === 1 && reloadedList === 1);
 check('a new note after that starts closed again', build(item).open === false);

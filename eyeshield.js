@@ -4,7 +4,7 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* EyeShield remaps CSSOM, custom-property and inline colours by foreground/background/border role.
+/* EyeShield remaps CSSOM, custom-property and inline colors by foreground/background/border role.
    Preserve hue and leave images, video and canvas alone. Brightness uses a separate dimming scrim. */
 (function () {
   'use strict';
@@ -231,7 +231,7 @@
     return !!managedThemeHostName();
   }
 
-  /* YouTube Music in light: its shared YouTube colours switch natively (the `dark` attribute),
+  /* YouTube Music in light: its shared YouTube colors switch natively (the `dark` attribute),
      but its own stylesheets hard-code white text and icons for a dark app. Those -- and only
      those -- are rewritten from its own sheets, so it needs the var-role scan and the watch for
      late stylesheets that the generic remap has. */
@@ -245,7 +245,7 @@
   }
 
   /* Sites switched to their OWN light or dark theme paint their own page, so the core header
-     leaves the page background to them instead of laying a flat colour of its own under them. */
+     leaves the page background to them instead of laying a flat color of its own under them. */
   function ownsPageBackground(remap) {
     const host = managedThemeHostName();
     if (host === 'chatgpt') return true;
@@ -264,9 +264,9 @@
   } catch (e) {}
   try { window.localStorage.removeItem(LEGACY_MODE_CACHE_KEY); } catch (e) {}
   function removePreload() { const p = document.getElementById(PRELOAD_ID); if (p) p.remove(); }
-  /* Sites animate their own colour changes (GitHub fades text over 0.2 s), so a theme switch showed
+  /* Sites animate their own color changes (GitHub fades text over 0.2 s), so a theme switch showed
      the new background under the old text for a moment: pale text on white. Hold every transition
-     off until the new colours have been drawn once. Animations are untouched. */
+     off until the new colors have been drawn once. Animations are untouched. */
   let transitionHoldFrames = 0;
   function holdTransitionsForSwitch() {
     const root = document.head || document.documentElement;
@@ -379,6 +379,17 @@
   function clean(rgba) { return rgba && rgba.length >= 3 && rgba.slice(0, 3).every((n) => !Number.isNaN(n)) ? rgba : null; }
   function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 
+  /* The page base of each dark mode, as HSL: paletteFor(mode).bg, which must stay the same color. */
+  const PAGE_BASE = { dark: '#111316', ultra: '#000000' };
+  const baseHslMemo = Object.create(null);
+  function baseSurfaceHsl(mode) {
+    if (!baseHslMemo[mode]) {
+      const c = hexToRgb(PAGE_BASE[mode] || PAGE_BASE.dark);
+      baseHslMemo[mode] = rgbToHsl(c[0], c[1], c[2]);
+    }
+    return baseHslMemo[mode];
+  }
+
   // role: fg | bg | border; mode: dark | ultra | light.
   // Map roles into absolute brightness bands while preserving ordering within each band.
   // Inversion would darken text that was already light.
@@ -410,9 +421,23 @@
       else l = 0.18 + l0 * 0.12; // borders subtle
     }
     l = clamp01(l);
+    let h = hsl[0];
     let s = hsl[1];
+    if (role === 'bg' && mode !== 'light') {
+      /* Near-neutral surfaces (white, and the faintly warm or cool grays design systems use for
+         panels and rows) take the theme's own base tone. Kept as they were, a tint too faint to
+         see on white came out as a visible brown or blue at this lightness, so neighboring panels
+         ended up different colors: Fluent UI's #faf9f8 and #f3f2f1 rows striped brown on a
+         blue-gray page. White is the page itself, so it becomes the page base exactly. */
+      if (s * (1 - Math.abs(2 * l0 - 1)) < 0.05) {
+        const base = baseSurfaceHsl(mode);
+        h = base[0];
+        s = base[1];
+        if (l0 >= 0.97) l = base[2];
+      }
+    }
     // Preserve original chroma, not HSL saturation, when moving text lightness.
-    // Near-white saturated tints must not become vivid colours; hue stays unchanged.
+    // Near-white saturated tints must not become vivid colors; hue stays unchanged.
     if (role === 'fg') {
       const c0 = s * (1 - Math.abs(2 * l0 - 1));
       const den = 1 - Math.abs(2 * l - 1);
@@ -421,7 +446,7 @@
     if (mode === 'light' && role === 'bg' && s > 0.32) s = 0.32; // clean, low-tint surfaces
     else if (mode === 'light' && role === 'border' && s > 0.24) s = 0.24;
     else if (role === 'bg' && s > 0.5) s = 0.5; // tame loud backgrounds
-    const rgb = hslToRgb(hsl[0], s, l);
+    const rgb = hslToRgb(h, s, l);
     const a = rgba[3] == null ? 1 : rgba[3];
     return a >= 1 ? 'rgb(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ')'
       : 'rgba(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ', ' + (+a.toFixed(3)) + ')';
@@ -464,7 +489,7 @@
     return value.length;
   }
   /* role 'tint': a translucent white wash -- how a dark app lifts a chip or a hover off its
-     page -- becomes the faint dark wash a light theme uses for the same job. Every other colour
+     page -- becomes the faint dark wash a light theme uses for the same job. Every other color
      is left exactly as written. */
   function tintToken(c) {
     const a = c[3] == null ? 1 : c[3];
@@ -649,10 +674,10 @@
     if (used) return used;
     if (/(^|[-_])(bg|background|surface|fill|backdrop|paper|canvas|elevation|scrim|overlay|shadow)([0-9-_]|$)/i.test(name)) return 'bg';
     // NB: "color" is deliberately NOT a foreground signal. Design systems prefix
-    // EVERY colour token with it (Twitch & GitHub `--color-*`, Material
+    // EVERY color token with it (Twitch & GitHub `--color-*`, Material
     // `--color-background-*`, etc.), so treating "color" as foreground routed whole
-    // dark palettes — surfaces, black scrims, colour ramps — down the bright path
-    // and washed their surfaces out to light grey.
+    // dark palettes — surfaces, black scrims, color ramps — down the bright path
+    // and washed their surfaces out to light gray.
     if (/(^|[-_])(text|fg|foreground|ink|label|content|heading|title|link|icon|on)([0-9-_]|$)/i.test(name)) return 'fg';
     if (/(border|outline|divider|stroke|separator|rule)/i.test(name)) return 'border';
     const c = clean(parseFunc(value)) || clean(hexToRgb((value.match(HEX) || [])[0] || ''));
@@ -666,7 +691,7 @@
     return 'fg';
   }
 
-  /* A variable that only ever colours text or icons. The text-only remap (below) touches no
+  /* A variable that only ever colors text or icons. The text-only remap (below) touches no
      variable that is also used as a surface or a border anywhere: sites use one token for both
      the text and an inverted chip behind it, and darkening that token would darken the chip. */
   function varIsTextOnly(name) {
@@ -691,7 +716,7 @@
       }
     }
     // Treat background-clip:text as foreground only with transparent or unspecified text fill.
-    // An opaque text colour can leave a genuine background box that still needs surface treatment.
+    // An opaque text color can leave a genuine background box that still needs surface treatment.
     const clip = style.getPropertyValue('-webkit-background-clip') || style.getPropertyValue('background-clip') || '';
     const fillVal = style.getPropertyValue('-webkit-text-fill-color');
     const colorVal = style.getPropertyValue('color');
@@ -729,24 +754,89 @@
     }
   }
 
+  function themeRulesCSS(rules, mode, textOnly, out) {
+    eachStyleRule(rules, '', (rule, cond) => {
+      try {
+        const d = transformDecl(rule.style, mode, textOnly);
+        if (!d) return;
+        const body = rule.selectorText + '{' + d + '}';
+        out.push(cond ? '@media ' + cond + '{' + body + '}' : body);
+      } catch (e) { /* skip pathological rule */ }
+    });
+    return out;
+  }
   function buildThemeCSS(mode, sheets, textOnly) {
-    let css = '';
+    const out = [];
     for (let i = 0; i < sheets.length; i++) {
       const sheet = sheets[i];
       if (sheet.ownerNode && sheet.ownerNode.id === THEME_ID) continue;
       let rules;
       try { rules = sheet.cssRules; } catch (e) { continue; } // cross-origin: unreadable
       if (!rules) continue;
-      eachStyleRule(rules, '', (rule, cond) => {
-        try {
-          const d = transformDecl(rule.style, mode, textOnly);
-          if (!d) return;
-          const body = rule.selectorText + '{' + d + '}';
-          css += cond ? '@media ' + cond + '{' + body + '}\n' : body + '\n';
-        } catch (e) { /* skip pathological rule */ }
-      });
+      themeRulesCSS(rules, mode, textOnly, out);
     }
-    return css;
+    return out.length ? out.join('\n') + '\n' : '';
+  }
+
+  /* CSS-in-JS libraries (Fluent UI, emotion, styled-components) add rules with insertRule as
+     components mount. No style text changes and no style element arrives, so the observer never
+     hears of them: the panels they paint stayed light, and the computed fallback boxed each one in.
+     Rules the last full theme did not see are themed into a sheet of their own. */
+  let seenPageRules = new WeakSet();
+  let pageRuleCounts = new WeakMap();
+  let lateThemeEl = null;
+  function isPageStyleSheet(sheet) {
+    try {
+      const owner = sheet && sheet.ownerNode;
+      return !!owner && owner.tagName === 'STYLE' && !/^wardenone-/.test(owner.id || '')
+        && !owner.hasAttribute('data-wo-eyeshield') && !isWardenOneOwnedNode(owner);
+    } catch (e) { return false; }
+  }
+  function markPageRulesSeen() {
+    seenPageRules = new WeakSet();
+    pageRuleCounts = new WeakMap();
+    lateThemeEl = null;
+    const sheets = document.styleSheets || [];
+    for (let i = 0; i < sheets.length; i++) {
+      if (!isPageStyleSheet(sheets[i])) continue;
+      try {
+        const rules = sheets[i].cssRules;
+        for (let j = 0; j < rules.length; j++) seenPageRules.add(rules[j]);
+        pageRuleCounts.set(sheets[i], rules.length);
+      } catch (e) { /* cross-origin or not a real sheet */ }
+    }
+  }
+  function themeLateRules(mode) {
+    const fresh = [];
+    const sheets = document.styleSheets || [];
+    for (let i = 0; i < sheets.length; i++) {
+      if (!isPageStyleSheet(sheets[i])) continue;
+      try {
+        const rules = sheets[i].cssRules;
+        if (pageRuleCounts.get(sheets[i]) === rules.length) continue;
+        pageRuleCounts.set(sheets[i], rules.length);
+        for (let j = 0; j < rules.length; j++) {
+          if (!seenPageRules.has(rules[j])) { seenPageRules.add(rules[j]); fresh.push(rules[j]); }
+        }
+      } catch (e) { /* cross-origin or not a real sheet */ }
+    }
+    if (!fresh.length) return false;
+    const css = themeRulesCSS(fresh, mode, false, []);
+    if (!css.length) return false;
+    if (!lateThemeEl || !lateThemeEl.isConnected) {
+      lateThemeEl = document.createElement('style');
+      lateThemeEl.id = THEME_ID;
+      lateThemeEl.setAttribute('data-wo-eyeshield', '1');
+      lateThemeEl.setAttribute('data-wo-eyeshield-mode', mode);
+      lateThemeEl.setAttribute('data-wo-late', '1');
+      try { (document.head || document.documentElement).appendChild(lateThemeEl); } catch (e) { lateThemeEl = null; return false; }
+      themeEls.push(lateThemeEl);
+    }
+    /* insertRule, not text: appending text would reparse every late rule each time. */
+    const sheet = lateThemeEl.sheet;
+    if (!sheet) return false;
+    for (let i = 0; i < css.length; i++) { try { sheet.insertRule(css[i], sheet.cssRules.length); } catch (e) {} }
+    return true;
   }
 
   // Apply the theme to the document AND into every shadow root (its own override
@@ -775,7 +865,7 @@
     themeEls = [];
     removeAllThemeStyleEls();
     removeForeignEls();
-    clearContrastFixes(); // revert any forced high-contrast text colours from the contrast guard
+    clearContrastFixes(); // revert any forced high-contrast text colors from the contrast guard
   }
   /* Opera's video toolbar uses an open shadow root with a transparent host. */
   function isBrowserOverlayRoot(root) {
@@ -842,8 +932,8 @@
   }
   function ewContrast(a, b) { const hi = Math.max(ewLum(a), ewLum(b)); const lo = Math.min(ewLum(a), ewLum(b)); return (hi + 0.05) / (lo + 0.05); }
   const ewRgbCss = (c) => 'rgb(' + Math.round(c.r) + ', ' + Math.round(c.g) + ', ' + Math.round(c.b) + ')';
-  // Preserve hue for meaningful colours such as Twitch usernames; change only lightness for contrast.
-  // Near-greys can use the ordinary fallback.
+  // Preserve hue for meaningful colors such as Twitch usernames; change only lightness for contrast.
+  // Near-grays can use the ordinary fallback.
   function ewReadableVariant(fg, bg, threshold) {
     let hsl;
     try { hsl = rgbToHsl(fg.r, fg.g, fg.b); } catch (_) { return null; }
@@ -925,7 +1015,7 @@
     } catch (_) {}
   }
   /* A surface is not always a background-color. Mozilla's cards, Google's AI panels and plenty of
-     marketing pages paint theirs with a gradient, which the colour-only walk below reads straight
+     marketing pages paint theirs with a gradient, which the color-only walk below reads straight
      through: it then assumes the theme's dark base, decides white text is fine, and leaves it sitting
      on a pale card. Take the most opaque stop, preferring the last, since that is where a fade ends. */
   function ewBgImageColor(cs) {
@@ -1000,7 +1090,7 @@
       const bg = ewEffectiveBg(el) || fallbackBg;
       const threshold = ewContrastThreshold(cs);
       if (ewContrast(fg, bg) >= threshold) return;
-      // Try to keep the colour first, and only flatten it when its hue cannot be made readable.
+      // Try to keep the color first, and only flatten it when its hue cannot be made readable.
       const kept = ewReadableVariant(fg, bg, threshold);
       const safe = kept ? ewRgbCss(kept)
         : (ewLum(bg) > 0.45 ? '#121318' : (mode === 'ultra' ? '#f5f6f8' : '#eef0f4'));
@@ -1123,7 +1213,7 @@
       if (el.matches(nativeGoogleSel)) continue;
       // Leave the search box + autocomplete dropdown entirely to googleSearchBoxCSS.
       // This JS pass writes inline styles with !important (setTrackedInline), which
-      // beat the panel stylesheet and repaint the dropdown's layers grey/transparent
+      // beat the panel stylesheet and repaint the dropdown's layers gray/transparent
       // -> the "light dropdown looks wrong / dingy" bug. Skip the whole subtree.
       if (el.closest && el.closest('.UUbT9,form[role="search"],#searchform')) continue;
       let cs;
@@ -1145,8 +1235,14 @@
     }
   }
 
-  // Bounded computed-color fallback covers inaccessible CSS on unmanaged hosts. Set background-color only so images and
-  // sprites survive.
+  const BORDER_SIDES = [
+    ['borderTopWidth', 'borderTopColor', 'border-top-color'],
+    ['borderRightWidth', 'borderRightColor', 'border-right-color'],
+    ['borderBottomWidth', 'borderBottomColor', 'border-bottom-color'],
+    ['borderLeftWidth', 'borderLeftColor', 'border-left-color'],
+  ];
+  // Bounded computed-color fallback covers inaccessible CSS on unmanaged hosts. Set colors only, never background
+  // images, so images and sprites survive.
   function applyComputedBgFix(mode, root) {
     if (isManagedThemeHost() || (mode !== 'dark' && mode !== 'ultra')) return;
     const pal = paletteFor(mode);
@@ -1169,8 +1265,18 @@
       let cs; try { cs = getComputedStyle(el); } catch (e) { continue; }
       let isMedia = false; try { isMedia = el.matches(mediaSel); } catch (e) {}
       if (!isMedia) {
+        /* The same remap the stylesheet theme gives that color. One flat raised gray for every
+           panel it reached drew a box around each of them, lighter than the themed page around. */
         const bgL = lightnessOfPaint(cs.backgroundColor);
-        if (bgL != null && bgL > 0.6) setTrackedInline(el, 'background-color', pal.raised);
+        if (bgL != null && bgL > 0.6) setTrackedInline(el, 'background-color', replaceColors(cs.backgroundColor, mode, 'bg'));
+        /* Borders from the same unreadable sheet stayed white and outlined every panel. */
+        for (let b = 0; b < BORDER_SIDES.length; b++) {
+          const side = BORDER_SIDES[b];
+          if (!(parseFloat(cs[side[0]]) > 0)) continue;
+          const bc = cs[side[1]];
+          const bcL = lightnessOfPaint(bc);
+          if (bcL != null && bcL > 0.6) setTrackedInline(el, side[2], replaceColors(bc, mode, 'border'));
+        }
       }
       let isText = false; try { isText = el.matches(textSel); } catch (e) {}
       if (isText) {
@@ -1317,7 +1423,7 @@
   function disconnectObserver() { if (observer) { observer.disconnect(); observer = null; } observedRoots = new WeakSet(); pendingSheet = false; pendingNodes = []; }
   /* Sites themed through their own variables or classes. The general remap and its readability
      pass misread them: on Spotify a late rebuild stacked a second theme and wrote wrong inline
-     colours onto the Log in and Create playlist buttons. */
+     colors onto the Log in and Create playlist buttons. */
   function hasOwnThemePath() {
     return isSpotifyHost() || isDiscordHost() || /(^|\.)tiktok\.com$/i.test(String(location.hostname || ''));
   }
@@ -1337,6 +1443,7 @@
         const roots = themeRootsForCurrentHost();
         if (!isManagedThemeHost() || managedRemapsOwnText(activeRemap)) buildVarRoles(roots);
         applyTheme(activeRemap, roots);
+        if (!isManagedThemeHost()) markPageRulesSeen();
         if (isGoogleHost() && activeRemap === 'light') applyGoogleLightInline();
         else if (!isManagedThemeHost()) { applyInline(activeRemap); applyComputedBgFix(activeRemap); }
         applyForeignCSS(activeRemap, roots);
@@ -1345,6 +1452,8 @@
         // components they brought in (so lazily-mounted YouTube components don't
         // stay in YouTube's own theme -> the half-dark/half-light mix).
         const nodes = pendingNodes; pendingNodes = [];
+        // Rules a script added for these nodes first, so the fallback below sees them themed.
+        if (!isManagedThemeHost()) themeLateRules(activeRemap);
         for (let i = 0; i < nodes.length; i++) {
           if (!nodes[i].isConnected) continue;
           if (isGoogleHost() && activeRemap === 'light') applyGoogleLightInline(nodes[i]);
@@ -1357,8 +1466,8 @@
   }
 
   // ---------- cross-origin (foreign) stylesheets ----------
-  // Fetch unreadable sheet text in the page’s context and run the same colour transform.
-  // Emit only recoloured declarations so relative asset URLs keep their original base.
+  // Fetch unreadable sheet text in the page’s context and run the same color transform.
+  // Emit only recolored declarations so relative asset URLs keep their original base.
   const FOREIGN_MAX_SHEETS = 64;
   const FOREIGN_CACHE_MAX_CHARS = 4 * 1024 * 1024;
   const FOREIGN_XFORM_MAX_CHARS = 2 * 1024 * 1024;
@@ -1587,8 +1696,8 @@
       text: '#111318',
       muted: '#555c68',
       link: '#1558c0',
-      // Which of these have you already opened? Every mode forces one colour
-      // onto every link, and a forced link colour silently takes :visited with
+      // Which of these have you already opened? Every mode forces one color
+      // onto every link, and a forced link color silently takes :visited with
       // it -- so a page of search results all looked equally unread. This is
       // the one piece of state the browser keeps FOR the reader, and it is the
       // difference between a results page and a list.
@@ -1651,7 +1760,7 @@
     const p = paletteFor(mode);
     const isGH = /(^|\.)github\.com$/i.test(String(location.hostname || '').toLowerCase());
     const isXSite = /(^|\.)(x|twitter)\.com$/i.test(String(location.hostname || '').toLowerCase());
-    /* X is dark already and colours its own controls, so this repair only undid work the site had got
+    /* X is dark already and colors its own controls, so this repair only undid work the site had got
        right: dim composer icons turned white, the flat row under a post gained a pill behind every
        reply, repost and like, and its own text area became a filled box. Leave the site alone in the
        dark modes. Light has nothing native to fall back on, so it keeps the X block further down. */
@@ -1662,12 +1771,25 @@
       : 'html,body,#root,#__next,#app,#application,.app,.application,[data-reactroot],main,[role="main"]';
     const shell = ':where(header,nav,aside,footer,[role="banner"],[role="navigation"],[role="complementary"],[role="contentinfo"],[role="toolbar"],[role="menubar"],[class*="navbar" i],[class*="topbar" i],[class*="toolbar" i],[class*="sidebar" i],[class*="sidenav" i],[class*="header" i],[class*="footer" i])';
     const surface = ':where(section,article,table,thead,tbody,tfoot,tr,[role="region"],[role="tabpanel"],[role="tablist"],[role="status"],[role="alert"],[role="log"],[role="feed"],[class*="card" i],[class*="panel" i],[class*="pane" i],[class*="surface" i],[class*="paper" i],[class*="sheet" i],[class*="tile" i],[class*="badge" i],[class*="chip" i],[class*="tag" i],[class*="pill" i],[class*="chat" i],[class*="message" i],[class*="comment" i])';
-    const raised = ':where(dialog,[popover],[open][role="dialog"],[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="tooltip"],[class*="modal" i],[class*="dialog" i],[class*="drawer" i],[class*="popover" i],[class*="dropdown" i],[class*="menu" i],[class*="toast" i],[class*="tooltip" i],[class*="flyout" i])';
+    /* An overlay known only by its class name. The same names sit on the in-page pieces that open
+       or hold one, and those are not raised: on the Marketplace, Fluent UI's ms-TooltipHost wrappers,
+       the cellTooltip layer over every column header, a contextmenu-wrapper and a menu-item-icon
+       each became a gray box. A tooltip is matched by its role alone, which every library that
+       draws one sets, because "tooltip" in a class name nearly always marks the thing it explains.
+       Wrapped in :where so the exclusions add no weight to the rule. */
+    const raisedByClass = ':where(:where([class*="modal" i],[class*="dialog" i],[class*="drawer" i],[class*="popover" i],[class*="dropdown" i],[class*="menu" i],[class*="toast" i],[class*="flyout" i])'
+      + ':not([class*="host" i],[class*="wrapper" i],[class*="container" i],[class*="trigger" i],[class*="toggle" i],[class*="icon" i],[class*="button" i],[class*="btn" i],[class*="item" i],[class*="menubar" i],[class*="menu-bar" i]))';
+    const raised = ':where(dialog,[popover],[open][role="dialog"],[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="tooltip"]),' + raisedByClass;
     const text = ':where(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,small,strong,em,blockquote,figcaption,summary,legend,caption,th,td,button,[role="heading"],[class*="text" i],[class*="title" i],[class*="label" i],[class*="caption" i],[class*="description" i],[class*="subtitle" i],[class*="headline" i],[class*="message" i],[class*="comment" i])';
     const muted = ':where([class*="muted" i],[class*="secondary" i],[class*="subtle" i],[class*="meta" i],[class*="timestamp" i],[aria-disabled="true"],[disabled])';
     const field = ':where(input:not([type="image"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]),textarea,select,[contenteditable="true"],[role="textbox"])';
     const button = ':where(button,input[type="button"],input[type="submit"],input[type="reset"],summary,[role="button"],a[class*="button" i],.btn,[class~="button" i],[class$="-button" i])';
-    const buttonSafe = button + ':not(.ytp-button):not([class*="player" i]):not([class*="video" i]):not([class*="media" i])';
+    /* Not every role="button" is a button the page fills in. Tabs, the entries of a menu or command
+       bar, a column header's title and its resize handle sit flat on the bar that holds them, and
+       Fluent UI's action, command and icon buttons are transparent by design. Filled in, a table
+       header became a row of mismatched boxes. Wrapped in :where so the exclusions add no weight. */
+    const buttonFlat = ':not(:where([role="tab"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="columnheader"] *,[class*="sizer" i],[class*="resize" i],.ms-Button--action,.ms-Button--command,.ms-Button--icon))';
+    const buttonSafe = button + ':not(.ytp-button):not([class*="player" i]):not([class*="video" i]):not([class*="media" i])' + buttonFlat;
     const selectedControl = ':where(button,[role="button"],.btn,[class~="button" i],[class$="-button" i],[role="tab"]):where([aria-pressed="true"],[aria-selected="true"],[aria-current="page"],.active,.selected,.is-active,[data-active="true"])';
     const primaryControl = ':where(button,input[type="submit"],[role="button"],.btn,[class~="button" i],[class$="-button" i]):where([type="submit"],[class*="primary" i],[class*="accent" i],[class*="brand" i],[data-variant*="primary" i],[data-primary="true"])';
     const dangerControl = ':where(button,[role="button"],.btn,[class~="button" i],[class$="-button" i]):where([class*="danger" i],[class*="destructive" i],[class*="delete" i],[class*="remove" i],[data-variant*="danger" i])';
@@ -1721,7 +1843,7 @@
       + app + '{background-color:' + p.bg + ' !important;color:' + p.text + ' !important;}'
       // shell (header/nav/sidebar/footer): like surface, don't invent a bg/border box — the
       // remap darkens the nav's own background, so forcing p.surface just made a lighter bar
-      // + a border line at the top. Recolour text only; real nav bg comes from the remap.
+      // + a border line at the top. Recolor text only; real nav bg comes from the remap.
       + shell + '{color:' + p.text + ' !important;}'
       // Recolor text in generic content containers without inventing surfaces. Keep backgrounds for raised overlays and
       // navigation shells.
@@ -1730,12 +1852,12 @@
       + text + '{color:' + p.text + ' !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important;}'
       + muted + '{color:' + p.muted + ' !important;-webkit-text-fill-color:currentColor !important;}'
       + 'a[href],[role="link"]{color:' + p.link + ' !important;-webkit-text-fill-color:currentColor !important;}'
-      // Restore :visited after forcing link colours. Repeat -webkit-text-fill-color:currentColor
+      // Restore :visited after forcing link colors. Repeat -webkit-text-fill-color:currentColor
       // because an explicit fill otherwise paints over the visited color.
       + 'a[href]:visited,[role="link"]:visited{color:' + p.visited + ' !important;-webkit-text-fill-color:currentColor !important;}'
       + field + '{color:' + p.text + ' !important;-webkit-text-fill-color:currentColor !important;caret-color:' + p.text + ' !important;border-color:' + p.border + ' !important;box-shadow:none !important;}'
-      /* A real field owns its box, so it takes the input colour. A contenteditable is usually an app's own
-         inline editor sitting directly on a card -- X's composer -- where an input colour paints a visible
+      /* A real field owns its box, so it takes the input color. A contenteditable is usually an app's own
+         inline editor sitting directly on a card -- X's composer -- where an input color paints a visible
          box inside the card. Text, caret, placeholder and border still apply to both. */
       + field + ':not([contenteditable="true"]){background-color:' + p.input + ' !important;}'
       + field + '::placeholder{color:' + p.muted + ' !important;-webkit-text-fill-color:' + p.muted + ' !important;opacity:1 !important;}'
@@ -1779,7 +1901,7 @@
         : '');
   }
 
-  /* Anything painted by the channel swatch keeps its own colour. */
+  /* Anything painted by the channel swatch keeps its own color. */
   const NOT_SWATCH = ':not(.ytp-swatch-background-color)';
 
 
@@ -1840,7 +1962,7 @@
       + '--yt-spec-text-secondary:' + text + ' !important;';
   }
 
-  /* Light keeps YouTube's own Subscribe: a black pill that turns into a soft grey one once you have
+  /* Light keeps YouTube's own Subscribe: a black pill that turns into a soft gray one once you have
      subscribed. An outlined white button read as heavier than the page around it. */
   function youtubeSubscribePalette(p) {
     const light = p.scheme === 'light';
@@ -2066,7 +2188,7 @@
   function isSpotifyHost() { return SPOTIFY_HOST_RE.test(String(location.hostname || '').toLowerCase()); }
   // Spotify web themes itself entirely through its Encore CSS variables. Drive THOSE per mode
   // (instead of the generic remap, which strips its panel backgrounds and blanks the main view).
-  // Brand/semantic colours (green/blue/red/orange) are left untouched. !important + the encore
+  // Brand/semantic colors (green/blue/red/orange) are left untouched. !important + the encore
   // class selectors override Spotify's own theme rule; our <style> is appended last so it wins.
   function spotifyThemeCSS(mode) {
     var p;
@@ -2093,7 +2215,7 @@
     var chromeShell = 'html body :is([data-testid="global-nav-bar"],#global-nav-bar,[data-testid="now-playing-bar"],[data-testid="left-sidebar"],[data-testid="right-sidebar"],.Root__globalNav,.Root__top-bar,.Root__now-playing-bar,.Root__nav-bar,.Root__right-sidebar,.main-topBar-container,.main-nowPlayingBar-container)';
     var panelShell = 'html body :is(.main-yourLibraryX-library,.main-yourLibraryX-entryPoints,.main-card-card,.main-shelf-shelf,.main-trackList-trackList,[data-testid="playlist-tracklist"],[data-testid="tracklist-row"],[data-testid="artist-page"],[data-testid="album-page"],[data-testid="playlist-page"],[data-testid="home-page"],[data-testid="right-sidebar"])';
     /* entityTitle is the page's <h1> text, not a surface. Giving it a panel background painted an
-       opaque box across the playlist header artwork, so it takes the panel colour only. */
+       opaque box across the playlist header artwork, so it takes the panel color only. */
     var titleText = 'html body [data-testid="entityTitle"]';
     var controls = 'html :where(input:not([type="range"]),textarea,select,[role="textbox"],[contenteditable="true"],button,[role="button"],a[role="button"],[data-testid*="button" i])';
     var contrastSets = '.encore-inverted-light-set,.encore-inverted-dark-set,.encore-bright-accent-set,.encore-over-media-set';
@@ -2154,7 +2276,7 @@
       + titleText + '{background-color:transparent !important;background-image:none !important;color:' + p.text + ' !important;box-shadow:none !important;}'
       + controls + '{color:var(--text-base,' + p.text + ') !important;-webkit-text-fill-color:currentColor !important;border-color:' + p.border + ' !important;box-shadow:none !important;}'
       /* A tint, never an opaque fill: Spotify's list rows put a full-size role="button" overlay ON TOP of the
-         row, so an opaque hover colour paints out the playlist name and subtitle underneath it. */
+         row, so an opaque hover color paints out the playlist name and subtitle underneath it. */
       + controls + ':not(:where(' + contrastSets + ')):where(:hover,[aria-expanded="true"],[aria-pressed="true"],[aria-selected="true"]){background-color:' + p.tintedHi + ' !important;color:var(--text-base,' + p.text + ') !important;}'
       + 'html :where(input:not([type="range"]),textarea,select,[role="textbox"],[contenteditable="true"]){background-color:' + p.input + ' !important;color:' + p.text + ' !important;-webkit-text-fill-color:currentColor !important;caret-color:' + p.text + ' !important;}'
       + icons + '{color:currentColor !important;fill:currentColor !important;stroke:currentColor !important;}'
@@ -2168,14 +2290,14 @@
           + lightGradientBits + '{background:' + p.elev + ' !important;background-image:none !important;color:' + p.text + ' !important;box-shadow:none !important;}'
           + lightHomeFilterBackdrop + ',' + lightHomeFilterBackdrop + '[class]{background-color:' + p.elev + ' !important;background-image:none !important;box-shadow:none !important;}'
           + lightHomeFilterBackdrop + '::before,' + lightHomeFilterBackdrop + '::after{background:transparent !important;background-color:transparent !important;background-image:none !important;box-shadow:none !important;}'
-          /* The home and page headers take a colour from the top item and lay 60% black over it, a dark
-             band in Light. Keep a faint wash of that colour instead. */
+          /* The home and page headers take a color from the top item and lay 60% black over it, a dark
+             band in Light. Keep a faint wash of that color instead. */
           + 'html body .main-view-container__scroll-node main > div > div[style*="background-color"]:first-child{background-image:linear-gradient(rgba(255,255,255,.92) 0%,' + p.elev + ' 100%) !important;}'
           /* The row scroll fades are dark (rgba(18,18,18,.7)) and smeared the covers at each edge. */
           + 'html body section[data-shelf] > div[style*="--scrollAnimationRange"]::before{background-image:linear-gradient(90deg,' + p.elev + 'd9 0%,transparent 100%) !important;}'
           + 'html body section[data-shelf] > div[style*="--scrollAnimationRange"]::after{background-image:linear-gradient(-90deg,' + p.elev + 'd9 0%,transparent 100%) !important;}'
           /* Spotify's white pills (Log in, Explore Premium, the chosen filter) vanished on the white page.
-             A soft grey keeps their shape and their native black text. */
+             A soft gray keeps their shape and their native black text. */
           + 'html.spotify__container--is-web body .encore-inverted-light-set{--background-base:#e3e6eb !important;--background-highlight:#d8dce3 !important;--background-press:#cbd0d9 !important;}'
           + lightGradientBits + '::before,' + lightGradientBits + '::after{background:' + p.elev + ' !important;background-image:none !important;box-shadow:none !important;}'
           + lightPlayerBar + '{background:' + p.elev + ' !important;background-image:none !important;border-top:0 !important;box-shadow:0 -8px 0 0 ' + p.elev + ' !important;outline-color:transparent !important;}'
@@ -2190,32 +2312,32 @@
           + 'html body :is(.Root__nav-bar,[data-testid="left-sidebar"],.Root__right-sidebar,[data-testid="right-sidebar"],.Root__now-playing-bar,[data-testid="now-playing-bar"])::before,html body :is(.Root__nav-bar,[data-testid="left-sidebar"],.Root__right-sidebar,[data-testid="right-sidebar"],.Root__now-playing-bar,[data-testid="now-playing-bar"])::after{background:' + p.elev + ' !important;background-image:none !important;}'
         : '')
       // Spotify is dark-built: a lot of its text is HARDCODED white (rgba(255,255,255,.x)),
-      // not driven by --text-base — so on a light background it's invisible (the "empty" centre).
+      // not driven by --text-base — so on a light background it's invisible (the "empty" center).
       // In LIGHT mode only, force content text dark. Encore wraps text in [data-encore-id="text"/"type"];
       // also cover raw text in the main view, sidebars, top nav, and player bar. Album art is untouched.
       + (mode === 'light'
-        /* Text follows the colour of the scope it is in: dark on the page, white in the parts left as
-           Spotify draws them. Text Spotify marks as muted takes the scope's muted colour. Both are set
+        /* Text follows the color of the scope it is in: dark on the page, white in the parts left as
+           Spotify draws them. Text Spotify marks as muted takes the scope's muted color. Both are set
            outright, because Spotify also hard-codes white on some of the same elements. */
         ? textScopes + ' :where(h1,h2,h3,h4,h5,h6,p,span,a,li,button,small,strong,em,[role="text"],[data-encore-id="text"],[data-encore-id="type"]):not([class*="encore-internal-color-text-subdued"]),' +
           'html :is([data-encore-id="text"],[data-encore-id="type"]):not([class*="encore-internal-color-text-subdued"]){background-color:transparent !important;color:var(--text-base,#121212) !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important;}'
           + 'html body [class*="encore-internal-color-text-subdued"]{color:var(--text-subdued,' + p.sub + ') !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important;}'
           + 'html body :is(a,button):hover [class*="encore-internal-color-text-subdued"],html body a[class*="encore-internal-color-text-subdued"]:hover{color:var(--text-base,' + p.text + ') !important;}'
-          /* Header and player bar controls are a soft grey, like Spotify's own, and go dark under the
+          /* Header and player bar controls are a soft gray, like Spotify's own, and go dark under the
              pointer. A control that is switched on keeps Spotify's green. */
           + barControls + ',' + barControls + ' :where(svg,path,use){color:' + p.sub + ' !important;-webkit-text-fill-color:currentColor !important;fill:currentColor !important;stroke:currentColor !important;}'
           + barControls + ':is(:hover,:focus-visible),' + barControls + ':is(:hover,:focus-visible) :where(svg,path,use){color:' + p.text + ' !important;}'
-          /* Spotify's quiet icon buttons (shuffle, download, more) are its muted colour, not full black. */
+          /* Spotify's quiet icon buttons (shuffle, download, more) are its muted color, not full black. */
           + tertiary + ',' + tertiary + ' :where(svg,path,use){color:var(--text-subdued,' + p.sub + ') !important;-webkit-text-fill-color:currentColor !important;fill:currentColor !important;}'
           + bars + ' svg[class*="-logo"],' + bars + ' svg[class*="-logo"] :where(path,use){color:#1db954 !important;fill:#1db954 !important;}'
           /* Spotify draws these bars in white on its dark page. */
           + 'html body :is([data-testid="playback-progressbar"],[data-testid="volume-bar"]) :where(div){--bg-color:#0000002e !important;--fg-color:' + p.text + ' !important;}'
           + 'html body :is([data-testid="playback-progressbar"],[data-testid="volume-bar"]):hover :where(div){--fg-color:#1db954 !important;}'
-          /* The bar that slides in over a playlist takes a dark colour from the cover, with 60% black on it. */
+          /* The bar that slides in over a playlist takes a dark color from the cover, with 60% black on it. */
           + topbarFill + '{background-color:' + p.elev + ' !important;box-shadow:0 1px 0 ' + p.border + ' !important;}'
           + topbarFill + ' > div{background-color:transparent !important;background-image:none !important;}'
-          /* A playlist, album or artist header is a dark block in a colour taken from the cover. Keep that
-             colour as a pale tint, and give the text inside it the page's own colours: Spotify sets
+          /* A playlist, album or artist header is a dark block in a color taken from the cover. Keep that
+             color as a pale tint, and give the text inside it the page's own colors: Spotify sets
              near-white ones inline for the dark version. */
           + entityHeader + '{background-color:' + p.elev + ' !important;background-image:linear-gradient(color-mix(in srgb,var(--background-base) 24%,#ffffff),color-mix(in srgb,var(--background-base) 10%,#ffffff)) !important;}'
           + entityHeader + '::before,' + entityHeader + '::after{background:transparent !important;background-image:none !important;}'
@@ -2708,9 +2830,9 @@
     } catch (_) {}
   }
 
-  /* YouTube declares its colours, hashed names included, for [light] and [dark] scopes. Marking
+  /* YouTube declares its colors, hashed names included, for [light] and [dark] scopes. Marking
      <body> with the scope for the chosen mode hands every component YouTube's own palette for it,
-     so parts this file has no rule for are no longer left in the other theme's colours. */
+     so parts this file has no rule for are no longer left in the other theme's colors. */
   let ytScope = null;
   let ytScopeObserver = null;
   let ytScopeBody = null;
@@ -3014,7 +3136,7 @@
       if (brightness < 100) ensureScrim(brightness); else removeScrim();
       // NEVER put the Extras filter on Spotify: a `filter` on <html> creates a containing
       // block that collapses Spotify's absolutely-positioned center pane (black middle). The
-      // Encore var theme recolours it without a filter; Extras (contrast/sat) are dropped here.
+      // Encore var theme recolors it without a filter; Extras (contrast/sat) are dropped here.
       removeAdjustFilter();
       if (mode !== lastAppliedMode || !themeEls.length) {
         injectSpotifyTheme(mode);
@@ -3051,7 +3173,7 @@
       return;
     }
 
-    // Only rebuild the colour theme when the MODE actually changes (or it isn't
+    // Only rebuild the color theme when the MODE actually changes (or it isn't
     // applied yet). Brightness / contrast / saturation slider tweaks keep the same
     // mode, so we skip the expensive remove+rebuild that was flashing the page on
     // every drag step. The remap is absolute by role, so re-running it is a no-op
@@ -3067,9 +3189,10 @@
       const roots = themeRootsForCurrentHost();
       if (!isManagedThemeHost() || managedRemapsOwnText(mode)) buildVarRoles(roots);
       applyTheme(mode, roots);
+      if (!isManagedThemeHost()) markPageRulesSeen();
       if (isGoogleHost() && mode === 'light') applyGoogleLightInline();
       else if (!isManagedThemeHost()) { applyInline(mode); applyComputedBgFix(mode); }
-      applyForeignCSS(mode, roots); // recolour cross-origin (CDN) sheets we can't read directly
+      applyForeignCSS(mode, roots); // recolor cross-origin (CDN) sheets we can't read directly
       lastAppliedMode = mode;
     }
     applyNativeTheme(mode);
@@ -3098,6 +3221,24 @@
       apply();
     }
   }
+  function applyConfig(raw) {
+    setConfig(raw);
+    tellBadgeTheme();
+  }
+
+  /* The page badge is drawn by the bridge, in this same world. It takes its dark style while this
+     page is dark, so it is told each time the settings land (the bridge reads the flag if it starts
+     after this). Top frame only: the badge lives there. */
+  function tellBadgeTheme() {
+    if (window !== window.top) return;
+    try {
+      const mode = normalizeMode(cfg.eyeShieldMode);
+      const dark = cfg.enabled !== false && (mode === 'dark' || mode === 'ultra');
+      window.__wardenOneEyeShieldDark = dark;
+      const tell = window.__wardenOneBadgePageDark;
+      if (typeof tell === 'function') tell(dark);
+    } catch (_) {}
+  }
 
   /* The settings snapshot, asked for through the bridge when it has run here (MV3-04). The
      isolated bridge owns acquisition: it retries when the worker dies mid-reply and answers from
@@ -3120,11 +3261,11 @@
       if (chrome.runtime.lastError || !res || !res.ok) return;
       const rev = Number(res.rev) || 0;
       if (lastPushAt && rev && rev < lastPushAt) return;
-      setConfig(res.overrides || {});
+      applyConfig(res.overrides || {});
     });
   }
 
-  window.__wardenOneEyeShieldApplyConfig = setConfig;
+  window.__wardenOneEyeShieldApplyConfig = applyConfig;
   window.__wardenOneEyeShieldRefresh = function () {
     loadConfig();
   };
@@ -3141,7 +3282,7 @@
   try {
     woOnMessage((msg) => {
       if (!msg) return;
-      if (msg.kind === 'config-update') { lastPushAt = Date.now(); setConfig(msg.overrides || {}); }
+      if (msg.kind === 'config-update') { lastPushAt = Date.now(); applyConfig(msg.overrides || {}); }
       /* A tick later, so the bridge -- told the same thing in the same dispatch -- has started
          its own re-fetch first, and this request waits for that instead of taking the old one. */
       if (msg.kind === 'content-config-refresh') woTimeout(loadConfig, 0);

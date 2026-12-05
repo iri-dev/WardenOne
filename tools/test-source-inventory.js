@@ -44,7 +44,7 @@ for (const source of [...inventory.sources, ...inventory.buildSources]) {
   assert(source.license && source.permission && source.attribution && source.compliance.conditions.length);
   if (source.compliance.status === 'implemented') assert(documented(source), source.url);
   else assert(source.compliance.issueIds.length, source.url);
-  assert(!('licenceVerified' in source), 'Unrelated decisions must not collapse into a boolean');
+  assert(!('licenseVerified' in source), 'Unrelated decisions must not collapse into a boolean');
   assert(read('THIRD_PARTY_NOTICES.html').includes(source.name.replace(/&/g,'&amp;').replace(/’/g,'’')));
 }
 const grants = inventory.sources.filter((s) => s.permission.status === 'granted');

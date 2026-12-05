@@ -53,7 +53,7 @@ const PLUS = String.fromCharCode(43);
 const PHONE = () => t('1-8', '44-555-', '0199');
 const HOME_CLICKFIX = () => t('A scam instruction gets interrupted, not quietly logged.', NL, NL,
   'A fake “verify you\'re human” page tells you to press Win', PLUS, 'R and paste a command. ',
-  'WardenOne recognises the ClickFix trick and explains it before you follow the steps.');
+  'WardenOne recognizes the ClickFix trick and explains it before you follow the steps.');
 const REAL_SCAM = () => t('Windows Defender Security Center', NL, 'Access to this PC ', 'has been blocked for security reasons.',
   NL, 'Your computer has been infected with spyware.', NL, 'Call Windows Support: +', PHONE(), ' (Toll Free)');
 const REAL_LURE = () => t('Verify you are human', NL, 'Please verify that you are a human to continue.', NL,
@@ -204,7 +204,7 @@ check('copying the descriptions onto a scam page does not save it', () => {
 });
 
 check('the description with a browser lock in force is the scam', () => {
-  /* The behaviour the guard's words stood in for: a page that takes the screen and says this. */
+  /* The behavior the guard's words stood in for: a page that takes the screen and says this. */
   const scamRow = entry(ROWS.find((row) => row.key === 'scamLockGuard'));
   assert(scamLock(scamRow, { fullscreen: true }).warned, 'a full-screen page carrying the claim and the call was not locked');
 });

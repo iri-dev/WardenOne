@@ -155,7 +155,7 @@ const H = loadBackground();
 const listeners = H.chrome.runtime.onMessage._l;
 check('background registers its message listeners', listeners.length >= 2, listeners.length + ' listeners');
 
-// Read the declared ceiling out of the source: the test asserts the code honours its
+// Read the declared ceiling out of the source: the test asserts the code honors its
 // own table, not a number copied into this file that could drift from it.
 const bg = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
 const tableBlock = bg.slice(bg.indexOf('const TAB_CONTEXT_RATE_LIMITS = {'), bg.indexOf('\n};', bg.indexOf('const TAB_CONTEXT_RATE_LIMITS = {')));

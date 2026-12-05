@@ -16,7 +16,7 @@ function check(what, ok) { if (ok) passed++; else { failed++; console.error('FAI
 const { general, allowlist } = builder.readSnapshot();
 const rebuilt = builder.compile(general, allowlist).rules;
 check('the shipped rules are exactly what the pinned excerpt compiles to', JSON.stringify(rebuilt) === JSON.stringify(RULES));
-check('the excerpt names its EasyPrivacy commit and licence', /^! Commit: [0-9a-f]{40}$/m.test(read('docs/easyprivacy-general-snapshot.txt'))
+check('the excerpt names its EasyPrivacy commit and license', /^! Commit: [0-9a-f]{40}$/m.test(read('docs/easyprivacy-general-snapshot.txt'))
   && /CC BY-SA 3\.0/.test(read('docs/easyprivacy-general-snapshot.txt')));
 check('every rule is a numbered block at the tracker list priority', RULES.every((rule, i) => rule.id === i + 1 && rule.priority === 1000 && rule.action.type === 'block'));
 const KNOWN = ['urlFilter', 'isUrlFilterCaseSensitive', 'resourceTypes', 'domainType', 'initiatorDomains', 'excludedInitiatorDomains', 'excludedRequestDomains'];
@@ -87,7 +87,7 @@ check('the Network Logger names it', /easyprivacy_general: 'EasyPrivacy collecto
 check('the package and the repair check include it', JSON.parse(read('tools/package-allowlist.json')).includes('rules-easyprivacy-general.json')
   && BG.includes("'rules-easyprivacy-general.json'"));
 const licensing = JSON.parse(read('docs/source-licensing.json')).artifacts.find(a => a.file === 'rules-easyprivacy-general.json');
-check('its licence and source are recorded', licensing && licensing.license === 'CC-BY-SA-3.0'
+check('its license and source are recorded', licensing && licensing.license === 'CC-BY-SA-3.0'
   && licensing.sourceFiles.includes('docs/easyprivacy-general-snapshot.txt') && /rules-easyprivacy-general\.json/.test(read('CREDITS.md')));
 check('the pinned excerpt is a public document', JSON.parse(read('tools/publication-policy.json')).publicDocuments.includes('docs/easyprivacy-general-snapshot.txt'));
 const enabledStatic = manifest.declarative_net_request.rule_resources.filter(r => r.enabled)

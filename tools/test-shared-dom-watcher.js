@@ -172,11 +172,11 @@ function check(name, cond, detail) {
   h.run('globalThis.ub = domWatch(() => b++);');
   h.sandbox.__fire();
   check('a self-unsubscribing callback runs once', h.run('a') === 1, 'a=' + h.run('a'));
-  check('...and its neighbour was still called in the same batch', h.run('b') === 1, 'b=' + h.run('b'));
-  check('...and the observer stays connected for the neighbour', h.sandbox.__isConnected() === true);
+  check('...and its neighbor was still called in the same batch', h.run('b') === 1, 'b=' + h.run('b'));
+  check('...and the observer stays connected for the neighbor', h.sandbox.__isConnected() === true);
   h.sandbox.__fire();
   check('the self-unsubscribed one is not called again', h.run('a') === 1, 'a=' + h.run('a'));
-  check('the neighbour keeps receiving', h.run('b') === 2, 'b=' + h.run('b'));
+  check('the neighbor keeps receiving', h.run('b') === 2, 'b=' + h.run('b'));
 }
 
 // ---------------------------------------------------------------------------

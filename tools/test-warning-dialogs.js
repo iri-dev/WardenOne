@@ -225,12 +225,12 @@ function buildDispose() {
 
   const focusEvents = () => listeners.filter((l) => /^focus(in|out)$/.test(l.type));
   check('the ring follows focus rather than being painted once', focusEvents().length === 2);
-  // Where it listens is the whole behaviour. Focus events are RETARGETED as they leave a closed
+  // Where it listens is the whole behavior. Focus events are RETARGETED as they leave a closed
   // shadow tree, so a listener on the HOST sees every focusin reporting the host as its target --
   // it would paint the wrapper rather than the button, and the ring would never move with Tab.
   // Measured in Chromium before this was corrected: no ring at all on a shadow-DOM warning.
   //
-  // So delivery is modelled the way the browser does it, and the assertions below fail if the
+  // So delivery is modeled the way the browser does it, and the assertions below fail if the
   // listener sits outside the root -- rather than passing because the fake had no boundary.
   check('the ring listens inside the shadow root, where the event still names the button',
     focusEvents().length > 0 && focusEvents().every((l) => l.node === root),
@@ -294,7 +294,7 @@ function buildDispose() {
     'the copies have diverged again');
   check('both lifted copies carry the focus ring too',
     OAUTH.includes('function woFocusRing(scope) {') && BRIDGE.includes('function woFocusRing(scope) {'));
-  // Only bridge.js's copy is driven behaviourally above, so oauth-guard's binding site is asserted
+  // Only bridge.js's copy is driven behaviorally above, so oauth-guard's binding site is asserted
   // here instead -- otherwise the copy that is never executed is free to reintroduce the bug.
   check('both copies bind the ring inside the shadow root rather than on the host',
     /focusRing = woFocusRing\(shadow\);/.test(BRIDGE) && /focusRing = woFocusRing\(shadow\);/.test(OAUTH),
@@ -302,7 +302,7 @@ function buildDispose() {
   check('both owned-dialog copies skip disabled controls and restore focus after reparenting',
     BRIDGE.includes('!n.disabled && !n.hidden') && OAUTH.includes('!n.disabled && !n.hidden')
       && BRIDGE.includes('let dialogFocus = null;') && OAUTH.includes('let dialogFocus = null;'));
-  check('the indicator uses an outline, which forced-colors mode honours',
+  check('the indicator uses an outline, which forced-colors mode honors',
     /setProperty\('outline', '3px solid currentColor', 'important'\)/.test(BRIDGE)
     && /setProperty\('outline', '3px solid currentColor', 'important'\)/.test(OAUTH));
 
@@ -505,7 +505,7 @@ function buildEngine() {
 {
   // Every close path in bridge.js goes through destroy() rather than detaching inner markup.
   // Asserted on source because these are five separate call sites in five different features; the
-  // behaviour each one depends on is driven above.
+  // behavior each one depends on is driven above.
   // Four use the capture-then-null idiom; the smart-script notice predates it and also has a focus
   // ring of its own to release first. Both shapes are accepted, neither absence is.
   const captured = (BRIDGE.match(/try \{ if \(overlay\) overlay\.destroy\(\); \} catch \(_\) \{\}/g) || []).length;

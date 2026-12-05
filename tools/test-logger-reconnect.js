@@ -103,7 +103,7 @@ function makeHarness() {
       },
     },
     setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length; },
-    clearTimeout(id) { if (timers[id - 1]) timers[id - 1].cancelled = true; },
+    clearTimeout(id) { if (timers[id - 1]) timers[id - 1].canceled = true; },
     setInterval() { return 0; },
     clearInterval() {},
     Math, Date, JSON, String, Number, Boolean, Array, Object, Map, Set, RegExp,
@@ -125,7 +125,7 @@ function makeHarness() {
     setConnectThrows(v) { connectThrows = v; },
     /* run every pending timer whose turn has come, once */
     drain() {
-      const pending = timers.filter((t) => !t.cancelled && !t.done);
+      const pending = timers.filter((t) => !t.canceled && !t.done);
       pending.forEach((t) => { t.done = true; try { t.fn(); } catch (_) {} });
       return pending.length;
     },

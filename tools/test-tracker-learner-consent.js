@@ -279,7 +279,7 @@ const rulesFor = (r, domain) => r.state.dnr.filter((x) => x.condition && (x.cond
     && /kind: 'tracker-learner-history'/.test(POPUP_JS) && /kind: 'tracker-learner-decide', domain, decision/.test(POPUP_JS) && /kind: 'tracker-learner-decide-all', decision/.test(POPUP_JS));
   check('the popup requires review for suggestions and distinguishes independent tracker blocklists', /Suggestions need review/.test(POPUP_JS) && /Your tracker blocklists work independently/.test(POPUP_HTML));
   check('the popup names a legacy proposal for what it is', /Earlier unapproved rule; review before blocking\./.test(POPUP_JS));
-  check('the Activity Centre labels both moments', /proposed_tracker_domain: 'Tracker noticed, waiting for your decision'/.test(HISTORY) && /learned_tracker_domain: 'Tracker blocked everywhere, on your approval'/.test(HISTORY));
+  check('the Activity Center labels both moments', /proposed_tracker_domain: 'Tracker noticed, waiting for your decision'/.test(HISTORY) && /learned_tracker_domain: 'Tracker blocked everywhere, on your approval'/.test(HISTORY));
 
   console.log('');
   if (failures) { console.log(failures + ' check(s) failed'); process.exit(1); }

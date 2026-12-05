@@ -26,7 +26,7 @@ const BENIGN_INSTALLER_HINT = /(setup|install(er)?|update(r)?|full[-_. ]?install
 // is narrowed to the piracy forms (serial-key, serialnum, serial code).
 const LURE_HINT = /(^|[^a-z])(crack|keygen|activator|nulled|warez|serial[-_ ]?(key|num|no|code)|cracked|repack|pre-?activated|free-?download|activador|kmspico|autokms)/i;
 // Kept for the places that only care "does this name look like SOME kind of installer", such as
-// the raw-IP check, where either flavour is equally interesting.
+// the raw-IP check, where either flavor is equally interesting.
 const INSTALLER_HINT = new RegExp(BENIGN_INSTALLER_HINT.source + '|' + LURE_HINT.source, 'i');
 const DOWNLOAD_PENDING_KEY = 'wardenone_pending_downloads';
 const DOWNLOAD_HANDLED_KEY = 'wardenone_download_handled';
@@ -2011,7 +2011,7 @@ function downloadErase(id) {
 /* Confirm state: a successful cancel callback may mean the file already completed.
    Neither interruption nor exists:false proves partial cleanup; retain the entry until deletion succeeds. */
 async function hardRemoveDownload(id) {
-  const out = { cancelled: false, removedFile: false, erased: false, state: '', paused: false, verificationFailed: false };
+  const out = { canceled: false, removedFile: false, erased: false, state: '', paused: false, verificationFailed: false };
   const cancel = await downloadApiCall('cancel', id);
   try { const r = await downloadApiCall('removeFile', id); out.removedFile = !!(r && r.ok); } catch (_) {}
   try {
@@ -2021,7 +2021,7 @@ async function hardRemoveDownload(id) {
     if (item) {
       out.state = item.state;
       out.paused = item.state === 'in_progress' && !!item.paused;
-      out.cancelled = !!(cancel.ok && item.state === 'interrupted');
+      out.canceled = !!(cancel.ok && item.state === 'interrupted');
     }
   } catch (_) {
     out.verificationFailed = true;
@@ -2035,7 +2035,7 @@ async function hardRemoveDownload(id) {
 function applyDownloadRemovalResult(review, removed) {
   review.removed = removed;
   const deleted = removed.removedFile === true;
-  const stopped = removed.cancelled === true || deleted;
+  const stopped = removed.canceled === true || deleted;
   review.cleanupPending = !deleted;
   review.interventionFailed = review.cleanupPending;
   if (review.blockRequired === true || (review.blockRequired !== false && review.grade === 'F')) review.autoBlocked = !review.cleanupPending;
@@ -2048,7 +2048,7 @@ function applyDownloadRemovalResult(review, removed) {
 async function recordAutomaticDownloadRemoval(review) {
   await rememberPendingDownload(review);
   logDownloadDecision(review, review.cleanupPending
-    ? (review.removed.cancelled === true ? 'cancelled; cleanup unconfirmed' : 'automatic block failed')
+    ? (review.removed.canceled === true ? 'canceled; cleanup unconfirmed' : 'automatic block failed')
     : (review.finishedBeforeStop ? 'deleted after it finished' : 'blocked before it finished'));
   await rememberHandledDownload(review.downloadId, review.cleanupPending ? 'auto-block failed' : 'auto-blocked');
 }
@@ -2265,14 +2265,14 @@ async function handleDownloadDecision(id, decision, sender) {
     const removed = review.removed && review.removed.removedFile === true ? review.removed : await hardRemoveDownload(review.downloadId);
     applyDownloadRemovalResult(review, removed);
     const deleted = removed.removedFile === true;
-    const label = deleted ? 'deleted' : removed.cancelled === true ? 'cancelled; cleanup unconfirmed'
+    const label = deleted ? 'deleted' : removed.canceled === true ? 'canceled; cleanup unconfirmed'
       : (review.finishedBeforeStop ? 'delete failed' : 'cancel failed');
     logDownloadDecision(review, label);
     if (review.interventionFailed) {
       await rememberPendingDownload(review);
       await rememberHandledDownload(review.downloadId || id, label);
       return { ok: false, decision: label, removed, deleted, review,
-        error: (removed.cancelled === true ? 'WardenOne stopped this download, but could not confirm its file data was deleted. '
+        error: (removed.canceled === true ? 'WardenOne stopped this download, but could not confirm its file data was deleted. '
           : 'WardenOne could not confirm this download was stopped or deleted. ')
           + 'Retry removal, or check Chrome Downloads and delete the file without opening it.' };
     }
@@ -2285,9 +2285,9 @@ async function handleDownloadDecision(id, decision, sender) {
 }
 
 // All download-risk weights in one tunable table. Positive = more suspicious; the two
-// *Rebate values are SUBTRACTED. Centralised so the weights can be eyeballed and tuned in
+// *Rebate values are SUBTRACTED. Centralized so the weights can be eyeballed and tuned in
 // one place instead of hunting through the scoring prose in scoreDownload(). Proven
-// behaviour-equivalent to the previous inline literals by a golden old-vs-new test.
+// behavior-equivalent to the previous inline literals by a golden old-vs-new test.
 const DL_WEIGHT = {
   // chromePending is 0 on purpose: an unfinished Chrome scan says nothing about the file, and at 1 it tipped other single
   // signals over the review line. The reason line still shows whenever a real cause brings the file to review.
@@ -2420,7 +2420,7 @@ function scoreDownload(finalUrl, referrer, filename, mime, trustedSites, chromeD
   const knownType = isDangerous || isArchive || isContainer || isMacro || KNOWN_SAFE_EXT.test(name);
   // octet-stream removed for the same reason as the named-document test further down: it means
   // "unspecified binary", which dumb CDNs and share hosts send for everything they do not
-  // recognise. It is not an assertion that the file is a program.
+  // recognize. It is not an assertion that the file is a program.
   const binaryMime = /(x-msdownload|x-msdos-program|x-executable|x-mach-binary|x-elf)/i.test(String(mime || ''));
   reviewEvidence.activeContent = reviewEvidence.activeContent || binaryMime;
   reviewEvidence.hiddenProgram = !!(name && !hasExt && binaryMime);
@@ -2490,7 +2490,7 @@ function scoreDownload(finalUrl, referrer, filename, mime, trustedSites, chromeD
     }
   }
   // A parameter value containing ../ is not path traversal. Flag null bytes or double encoding;
-  // the browser has already normalised traversal in the URL path.
+  // the browser has already normalized traversal in the URL path.
   reviewEvidence.obfuscatedUrl = /%00|%25(2e|32)|(^|[/?&=])\.\.(%2f|%5c)/i.test(urlPathQuery);
   if (reviewEvidence.obfuscatedUrl) {
     score += W.obfuscatedPath; reasons.push('Download URL contains obfuscated path characters');
@@ -2738,7 +2738,7 @@ async function enrichDownloadWithDomainAge(rep, cfg) {
     rep.reasons.push('Source domain is fairly new (' + age.ageDays + ' days old)');
   } else if (age.ageDays >= 1825 && !age.privacy && age.registrantOrg && !rep.critical && !rep.blocklisted) {
     // The mirror image of the new-domain penalties above. A domain registered five or more years
-    // ago to a named organisation, with nothing redacted, is real evidence -- but the key only ever
+    // ago to a named organization, with nothing redacted, is real evidence -- but the key only ever
     // spent points, never returned any, so paying for WHOIS bought interruptions and no
     // reassurance. Floored at zero and refused on anything critical.
     if (rep.score > 0) rep.score = Math.max(0, rep.score - 1);

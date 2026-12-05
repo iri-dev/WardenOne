@@ -243,7 +243,7 @@ function mutateWardenNotifications(action, ids) {
 
 /* One creation at a time. Two sounds close together both saw no document and
    both called createDocument; the second lost with "Only a single offscreen
-   document may be created", the rejection travelled back up, and that sound was
+   document may be created", the rejection traveled back up, and that sound was
    simply never heard. Sharing the in-flight promise makes the loser wait for the
    winner, which is what it wanted anyway. */
 var wardenOffscreenCreating = null;

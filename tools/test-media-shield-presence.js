@@ -45,7 +45,7 @@ function gestureFns() {
   return fresh + '\n' + presence;
 }
 /* The shield: from the shared decision when it exists, from the first block when it does not
-   (the control run on the pre-fix build), so the same checks report the old behaviour. */
+   (the control run on the pre-fix build), so the same checks report the old behavior. */
 function shieldSlice() {
   const from = CONTENT.indexOf('const MEDIA_PRESENCE_MS=1e4,') >= 0 ? 'const MEDIA_PRESENCE_MS=1e4,' : 'if(WO.mediaShield)try{let mediaEventCount=0;';
   /* Ends at the next block's code: comments are stripped from content.min.js (2026-11-20). */
@@ -254,7 +254,7 @@ async function run() {
     } finally { w.restore(); }
   }
 
-  /* ---- screen capture: never pre-authorised ----------------------------------------------- */
+  /* ---- screen capture: never pre-authorized ----------------------------------------------- */
   {
     const w = world({ granted: { camera: 'granted', microphone: 'granted' } });
     w.nowIs();

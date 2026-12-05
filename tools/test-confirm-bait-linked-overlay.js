@@ -169,7 +169,7 @@ if (isBaitBox) {
   check('Twitch\'s Stream Rewind callout is not bait', isBaitBox(rewindCallout(SUB, { 'aria-label': 'Close' })) === false,
     'its only control is the dismiss icon; the title is not a button');
   check('nor is the Turbo wording of it', isBaitBox(rewindCallout(TURBO, { 'aria-label': 'Close' })) === false);
-  check('nor with an unlabelled dismiss icon: an icon is still a control, and the title still is not',
+  check('nor with an unlabeled dismiss icon: an icon is still a control, and the title still is not',
     isBaitBox(rewindCallout(SUB, {})) === false);
   /* The player overlay the callout sits in: every control an icon, the only words LIVE and the
      callout's. This box was bait too, and it is the one whose removal takes the controls with it. */
@@ -263,7 +263,7 @@ const gateSrc = GUARD.slice(GUARD.indexOf('function confirmBaitEnabled()'), GUAR
 const baitEnabledOn = (hostname) => vm.runInNewContext(mediaDecl + '\n' + discordDecl + '\n'
   + 'function cfg(){return {enabled:true,blockPopupTricks:true}} function hostAllowedByUser(){return false}'
   + gateSrc + '\nconfirmBaitEnabled()', { location: { hostname } });
-check('Discord app host and bait gate lift for behavioural checks', !!discordDecl && gateSrc.includes('function confirmBaitEnabled'));
+check('Discord app host and bait gate lift for behavioral checks', !!discordDecl && gateSrc.includes('function confirmBaitEnabled'));
 for (const host of ['discord.com', 'discordapp.com', 'canary.discord.com', 'ptb.discord.com']) {
   check(host + ' keeps its own onboarding dialogs', baitEnabledOn(host) === false);
 }

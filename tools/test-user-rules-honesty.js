@@ -356,7 +356,7 @@ function holdFirstSessionWrite(dnr) {
       only.ok === true && only.sessionRemoved === 1 && dnr.session.size === 1 && !!storage.wardenone_firewall['shop.example'], JSON.stringify(only));
     await api.firewallAllowOnce('news.example', 'cdn.example', 'all');
     const junk = await api.firewallClearSession('not a host');
-    check('a site that does not normalise clears nothing rather than the whole band', junk.ok && junk.removed === 0 && dnr.session.size === 2);
+    check('a site that does not normalize clears nothing rather than the whole band', junk.ok && junk.removed === 0 && dnr.session.size === 2);
     const all = await call(api.handleReset, { all: true });
     check('remove-everything still clears every site\'s allowances', all.ok === true && all.sessionRemoved === 2 && dnr.session.size === 0, JSON.stringify(all));
   }

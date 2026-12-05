@@ -19,7 +19,7 @@ const PROFILE_FILE = 'build-profile.js';
 const DOC = path.join(ROOT, 'docs', 'build-profiles.md');
 const DOC_BEGIN = '<!-- BEGIN GENERATED FEATURE TABLE -->';
 const DOC_END = '<!-- END GENERATED FEATURE TABLE -->';
-/* Keep source and repository docs out of the Store ZIP; retain licence and privacy files. */
+/* Keep source and repository docs out of the Store ZIP; retain license and privacy files. */
 const NON_RUNTIME = [/^\.github\//, /^tools\//, /^docs\//, /^site\//, /^src\//, /^\.gitignore$/, /^\.gitattributes$/, /^\.node-version$/, /^CHANGELOG\.md$/, /^README\.md$/, /^icons\/README\.md$/, /^SECURITY\.md$/, /^SUPPORT\.md$/, /\.zip$/i];
 /* Omitted-file references are allowed only behind the checked profile guards. */
 const GUARDED_REFERENCES = {

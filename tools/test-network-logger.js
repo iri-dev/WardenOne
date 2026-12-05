@@ -54,7 +54,7 @@ check('the logger never registers a webRequest listener at module scope',
 const redactRegion = region('const LOG_SECRET_PARAM', 'function logHostOf(');
 check('the redactor is where the slice expects it', !!redactRegion);
 if (redactRegion) {
-  /* The redactor reuses the Activity Centre's path sanitiser since M49, so that comes along. */
+  /* The redactor reuses the Activity Center's path sanitizer since M49, so that comes along. */
   const pathRegion = region('const LOG_URL_MAX', 'function safeUrlForLog(');
   const box = { URL, String, Number, RegExp, decodeURIComponent };
   vm.createContext(box);

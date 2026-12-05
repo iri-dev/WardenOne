@@ -75,7 +75,7 @@ function readSwitch(key) {
   if (key === 'js-global') return scriptMode === 'lockdown';
   if (key === 'js-smart') return scriptMode === 'smart';
   if (key === 'forget-enable') return config.forgetMeMode === 'all' && Number(config.forgetMeAllConfirmedAt || 0) > 0;
-  /* The engine also honours the legacy alias, so the switch shows what actually runs. */
+  /* The engine also honors the legacy alias, so the switch shows what actually runs. */
   if (key === 'antiFingerprintNoise' && config.antiFingerprint === true) return true;
   const value = config[FIELD_OF[key] || key];
   return typeof value === 'boolean' ? value : !!DEFAULT_OF[key];
@@ -290,7 +290,7 @@ const PAGES = [
   { id: 'security', title: 'Security', icon: 'i-shield', nav: 1, desc: 'Phishing, scam pages, risky scripts and the tricks pages use to get past your browser.', groups: [
     G('i-code', 'Script Shield', 'Decide which scripts may run.', ['js-global', 'js-smart']),
     G('i-radar', 'Phishing & scam pages', 'Catches rotating and look-alike domains a list can’t keep up with.', ['detectPhishing', 'blockHighConfidencePhishing', 'loginAgeCheck', 'warnRedirectParams', 'warnShorteners', 'riskySiteMode']),
-    G('i-eye', 'Page behaviour', 'Watches what a page does, not just where it’s from.', ['behavioralScan', 'xssBehaviorGuard', 'scriptDriftGuard', 'antiClickjacking', 'monitorLoggerApi']),
+    G('i-eye', 'Page behavior', 'Watches what a page does, not just where it’s from.', ['behavioralScan', 'xssBehaviorGuard', 'scriptDriftGuard', 'antiClickjacking', 'monitorLoggerApi']),
     G('i-server', 'Local network & storage', 'Keeps websites away from your router and home devices.', ['intranetProtection', 'dnsRebindGuard', 'intranetNetworkRules', 'storageAccessGuard', 'blockAllStorageAccess']),
     G('i-puzzle', 'Extensions & startup', 'Keeps an eye on what else runs in your browser.', ['watchExtensionPermissions', 'startupCheck', 'permissionChainGuard']),
     G('i-eye-off', 'Adult-site safety', 'Warnings and safe search.', ['gateAdultSites', 'adultHeuristics', 'safeSearch']) ] },
@@ -298,7 +298,7 @@ const PAGES = [
     G('i-eye-off', 'Tracking', 'Block trackers and limit how sites follow you around the web.', ['blockTrackers', 'blockFirstPartyTrackers', 'blockCnameTrackers', 'trackerLearner', 'trackerLearnerAuto', 'socialWidgetGuard', 'trackerCacheProtection']),
     G('i-link', 'Links', 'Keep shared links and navigation private.', ['stripTrackingParams', 'cleanCopyLinks', 'unshimLinks', 'deAmp', 'capLeakyReferrer', 'capReferrer']),
     G('i-cookie', 'Cookies & storage', 'Control what sites store on your device.', ['blockThirdPartyCookies', 'blockSupercookies', 'autoRejectConsent', 'removeConsentWalls', 'clearCookiesOnLeave', 'clearServiceWorkersOnLeave', 'blockAllCookies']),
-    G('i-fingerprint', 'Fingerprinting', 'Make it harder for sites to recognise your browser or device.', ['blockFingerprintScripts', 'fingerprintShield', 'fingerprintProbeDetection', 'clientHintProtection', 'antiFingerprintNoise', 'blockFraudVendorScripts', 'sendPrivacySignals']),
+    G('i-fingerprint', 'Fingerprinting', 'Make it harder for sites to recognize your browser or device.', ['blockFingerprintScripts', 'fingerprintShield', 'fingerprintProbeDetection', 'clientHintProtection', 'antiFingerprintNoise', 'blockFraudVendorScripts', 'sendPrivacySignals']),
     G('i-mail', 'Email & sign-in', 'Private inboxes, and logins that still finish.', ['mailTrackingShield', 'loginCompatibility']) ] },
   { id: 'ads', title: 'Ads & clutter', icon: 'i-ban', nav: 1, desc: 'AdShield: ads on pages and in players, and the junk in search results.', groups: [
     G('i-ban', 'Ads', 'Network blocking plus page-level fixes for sites that dodge it.', ['adShield', 'antiAdblockShield', 'scriptletEngine']),
@@ -364,19 +364,19 @@ const PAGES = [
         [['1', '24 hours'], ['7', '7 days'], ['30', '30 days'], ['0', 'Until I clear it']],
         () => String(notice().retentionDays), (v) => writeNotice({ retentionDays: Number(v) })),
       flag('noticeSound', 'Play sounds', 'Off until you turn it on. Uses a short bundled clip; nothing is streamed.', () => notice().soundEnabled, (v) => writeNotice({ soundEnabled: v })),
-      pick('noticeSoundMode', 'Which ones make a sound', 'Each kind of notice can have its own sound in the Notification Centre.',
+      pick('noticeSoundMode', 'Which ones make a sound', 'Each kind of notice can have its own sound in the Notification Center.',
         [['all', 'Everything'], ['important', 'Warnings and above'], ['critical', 'Critical only'], ['none', 'None']],
         () => notice().soundMode, (v) => writeNotice({ soundMode: v }), { needs: () => notice().soundEnabled }),
       slider('noticeVolume', 'Volume', 'How loud a sound is, when one plays.', 0, 100, 55, '', {
         step: 5, read: () => Math.round(notice().volume * 100), write: (v) => writeNotice({ volume: v / 100 }), needs: () => notice().soundEnabled }),
-      action('Notification Centre', 'Every notice so far, and a choice for each kind: show it, keep it quiet, or give it its own sound.', [{ label: 'Open', icon: 'i-external', act: 'open-notifications' }]) ]),
+      action('Notification Center', 'Every notice so far, and a choice for each kind: show it, keep it quiet, or give it its own sound.', [{ label: 'Open', icon: 'i-external', act: 'open-notifications' }]) ]),
     G('i-eye', 'EyeShield', 'Dark and light versions of sites, including their own themes.', [
       tagged(choice('eyeshield', 'Mode', 'Normal leaves sites as they are. Ultra goes darker than Dark.', ['Normal', 'Light', 'Dark', 'Ultra']), 'eyeShield'),
       slider('eyeShieldBrightness', 'Brightness', 'How bright every page is. 100% is how the site made it.', 0, 200, 100, 'eyeShield'),
       slider('eyeShieldContrast', 'Contrast', 'More or less difference between light and dark.', 0, 300, 100, 'eyeShield'),
-      slider('eyeShieldSaturation', 'Saturation', 'How strong colours are. 0% is black and white.', 0, 300, 100, 'eyeShield'),
+      slider('eyeShieldSaturation', 'Saturation', 'How strong colors are. 0% is black and white.', 0, 300, 100, 'eyeShield'),
       slider('eyeShieldWarmth', 'Warmth', 'Shifts pages towards amber, easier on the eyes at night.', 0, 100, 0, 'eyeShield'),
-      slider('eyeShieldGrayscale', 'Grayscale', 'Drains colour from every page.', 0, 100, 0, 'eyeShield'),
+      slider('eyeShieldGrayscale', 'Grayscale', 'Drains color from every page.', 0, 100, 0, 'eyeShield'),
       tagged(custom('eye-adjust', 'eyeshield reset adjustments brightness contrast', eyeAdjustHTML), 'eyeShield'),
       tagged(custom('eye-sites', 'eyeshield site profile custom inherit off brightness contrast warmth', eyeSitesHTML), 'eyeShield') ]),
     G('i-cursor', 'Page tools', 'Tools you use on a page yourself.', ['elementZapper']) ] },
@@ -892,7 +892,7 @@ function aboutPage() {
   return '<div class="about-page"><section class="about-hero"><img src="icons/icon128.png" alt="" class="about-logo">' +
     '<div><span class="about-eyebrow">ABOUT</span><h2>WardenOne</h2><p class="about-version">Version ' + esc(extensionVersion()) +
     (commit ? ' · Build ' + esc(commit.slice(0, 7)) : '') + '</p>' +
-    '<p class="about-tagline">A browser extension that helps block ads and trackers, warns about phishing and scams, checks risky downloads, and gives you control over privacy and page behaviour.</p>' +
+    '<p class="about-tagline">A browser extension that helps block ads and trackers, warns about phishing and scams, checks risky downloads, and gives you control over privacy and page behavior.</p>' +
     '<p class="about-maker">Built by <a href="' + PROJECT_LINKS.maker + '" target="_blank" rel="noopener noreferrer">iri-dev</a> 💜</p></div></section>' +
     '<section class="info-card"><h3>WardenOne updates</h3><p class="about-build-status" id="wo-build-status" role="status" aria-live="polite">Checking the official WardenOne release…</p>' +
     '<p id="wo-build-detail"></p><div id="wo-build-manual">' +
@@ -1246,7 +1246,7 @@ function searchPlan(query, vocab) {
   const corrected = [];
   words.forEach((q) => {
     const direct = Array.from(vocab).some((t) => searchStrength(t, q) > 0);
-    /* Short words have too many neighbours one letter away to guess at ("dark" is not "mark"). */
+    /* Short words have too many neighbors one letter away to guess at ("dark" is not "mark"). */
     if (direct || q.word.length < 5) return;
     const max = q.word.length >= 8 ? 2 : 1;
     let best = '', bestDistance = max + 1;
@@ -1402,7 +1402,7 @@ function paintOverviewFacts() {
   const summary = '<li class="summary' + (paused || (loaded && !on) ? ' off' : '') + '"><span class="status-ico">' + icon('i-shield') + '</span><span class="fw">' +
     '<span class="sum-title" id="ov-title">' + esc(!loaded ? 'Reading your settings…' : paused ? 'Protection is paused.' : 'Protection is on.') + '</span>' +
     (loaded ? '<span class="sum-line"><span class="ft" title="' + esc(how) + '">' + esc(count) + '</span> <span id="ov-sub">' + esc(where) + '</span></span>' : '') + '</span>' +
-    '<span class="btns"><button class="btn primary" id="ov-resume" data-act="resume"' + (paused ? '' : ' hidden') + '>Turn protection on</button><button class="btn" data-go="activity">' + icon('i-pulse') + 'Activity Centre</button>' +
+    '<span class="btns"><button class="btn primary" id="ov-resume" data-act="resume"' + (paused ? '' : ' hidden') + '>Turn protection on</button><button class="btn" data-go="activity">' + icon('i-pulse') + 'Activity Center</button>' +
     '<button class="btn" data-act="privacy-test">' + icon('i-check-circle') + 'Privacy self-test</button></span></li>';
   const changed = ALL_KEYS.filter(differs).length;
   const riskyKeysOn = ALL_KEYS.filter((k) => info(k).badge === 'risk' && state[k]);
@@ -1534,7 +1534,7 @@ function idleCards(p, q) {
     html += railCard('tip', 'i-bulb', 'Did you know?', '', '<p class="tip">' + esc(TIPS[p.id] || TIPS.overview) + ' <a class="link-btn" href="' + PROJECT_LINKS.readme + '" target="_blank" rel="noopener noreferrer">Read the guide ' + icon('i-external') + '</a></p>', { warm: true });
   }
   html += railCard('related', 'i-sliders', 'Related settings', '', '<ul class="rel">' +
-    [['sites', 'i-list', 'Manage site exceptions'], ['cleanup', 'i-trash', 'Clear browsing data'], ['access', 'i-key', 'Permissions & API keys'], ['arrange', 'i-tabs', 'Arrange the popup\u2019s sections'], ['activity', 'i-pulse', 'Open the Activity Centre']]
+    [['sites', 'i-list', 'Manage site exceptions'], ['cleanup', 'i-trash', 'Clear browsing data'], ['access', 'i-key', 'Permissions & API keys'], ['arrange', 'i-tabs', 'Arrange the popup\u2019s sections'], ['activity', 'i-pulse', 'Open the Activity Center']]
       .map(([go, ic, label]) => '<li><button data-go="' + go + '">' + icon(ic) + label + icon('i-chev-right', 'chev') + '</button></li>').join('') + '</ul>');
   return html;
 }
@@ -1690,7 +1690,7 @@ async function setSwitch(key, on) {
   }
   if ((key === 'js-global' || key === 'js-smart') && !state.__master) { toast('Turn protection on first.'); return; }
   if (key === 'js-smart' && on && scriptMode === 'lockdown') { toast('Lockdown is on. Turn off “' + info('js-global').name + '” first.'); return; }
-  if (key === 'forget-enable' && on && !confirm('Turn on “' + name + '”?\n\nWhen you close a site, WardenOne clears its cookies and stored data, so you’ll be signed out and it can’t recognise you next time. Sites you paused WardenOne on are left alone.')) return;
+  if (key === 'forget-enable' && on && !confirm('Turn on “' + name + '”?\n\nWhen you close a site, WardenOne clears its cookies and stored data, so you’ll be signed out and it can’t recognize you next time. Sites you paused WardenOne on are left alone.')) return;
   /* The browser only shows its prompt for a request made inside the click, before anything waits. */
   const permission = key === 'forget-history' && on ? chrome.permissions.request({ permissions: ['history'] }) : null;
   const before = state[key];
@@ -2351,13 +2351,13 @@ async function importSettings(file) {
     setResult('backup', 'Everything in ' + file.name + ' is already here. Nothing was changed.', 'ok');
     return;
   }
-  const ignored = result.ignored ? ' ' + plural(result.ignored, 'unrecognised entry', 'unrecognised entries') + ' will be ignored.' : '';
+  const ignored = result.ignored ? ' ' + plural(result.ignored, 'unrecognized entry', 'unrecognized entries') + ' will be ignored.' : '';
   const message = 'Apply ' + file.name + '?\n\n'
     + (changing.length ? plural(changing.length, 'setting') + ' will change.' + ignored + ' Your API keys stay as they are.' : 'Your settings already match.' + ignored)
     + (adding.length || levelChange ? '\n\nAdded to your lists:\n' + bullets(adding.concat(levelChange ? [levelChange] : [])) + '\nNothing you already have is removed.' : '')
     + (plan && plan.filterLists.length ? '\n\nSubscribed lists are fetched again from their addresses.' : '');
   if (!await reviewSettingsImport(message, importReviewSections(changing, current, result.settings, plan))) {
-    setResult('backup', 'Import cancelled. Nothing was changed.', ''); return;
+    setResult('backup', 'Import canceled. Nothing was changed.', ''); return;
   }
   const done = [];
   try {
@@ -2386,7 +2386,7 @@ async function importSettings(file) {
   paint();
   const failed = outcome.failed;
   setResult('backup', (done.length ? 'From ' + file.name + ': applied ' + done.join(', ') + '.' : 'Nothing from ' + file.name + ' could be applied.')
-    + (result.ignored ? ' Ignored ' + result.ignored + ' unrecognised.' : '')
+    + (result.ignored ? ' Ignored ' + result.ignored + ' unrecognized.' : '')
     + (failed.length ? ' ' + plural(failed.length, 'entry', 'entries') + ' couldn’t be added: ' + failed.slice(0, 3).join('; ') + (failed.length > 3 ? '; …' : '') + '.' : '')
     + (outcome.notes.length ? ' ' + outcome.notes.join(' ') : '')
     + (held ? ' Clearing browser history stays off until you allow history access.' : ''), failed.length ? 'warn' : 'ok');
@@ -2889,7 +2889,7 @@ async function applyChoice(id, value) {
 function eyeAdjustHTML() {
   const changed = EYE_ADJUST.filter(([key, , normal]) => config[key] != null && Number(config[key]) !== normal);
   const line = changed.length ? 'Adjusted now: ' + changed.map(([key, label]) => label.toLowerCase() + ' ' + Math.round(Number(config[key])) + '%').join(', ') + '. Reset puts all five back.'
-    : 'Brightness, contrast and colour are all at their normal levels.';
+    : 'Brightness, contrast and color are all at their normal levels.';
   return '<div class="wide-in"><div class="r-name"><span class="r-label">Back to normal</span></div><div class="r-desc">' + esc(line) + '</div>' +
     '<div class="r-act">' + (changed.length ? '<button class="btn" data-act="eye-reset">' + icon('i-refresh') + 'Reset adjustments</button>' : '') + '</div></div>' + msgHTML(results.eye);
 }
@@ -2902,7 +2902,7 @@ function eyeSitesHTML() {
   const select = (field, value, items) => '<select data-eye-field="' + esc(field) + '" aria-label="' + esc(field === 'theme' ? 'Site theme' : field) + '">' +
     items.map(([key, label]) => '<option value="' + esc(key) + '"' + (value === key ? ' selected' : '') + '>' + esc(label) + '</option>').join('') + '</select>';
   const fields = mode !== 'custom' ? '' :
-    '<div class="eye-site-fields"><div class="wide-in"><div class="r-name"><span class="r-label">Mode</span></div><div class="r-desc">Normal keeps the site’s own colours; adjustments still apply.</div><div class="r-act">' +
+    '<div class="eye-site-fields"><div class="wide-in"><div class="r-name"><span class="r-label">Mode</span></div><div class="r-desc">Normal keeps the site’s own colors; adjustments still apply.</div><div class="r-act">' +
     select('theme', profile.theme, [['off', 'Normal'], ['light', 'Light'], ['dark', 'Dark'], ['ultra', 'Ultra']]) + '</div></div>' +
     EYE_ADJUST.map(([field, label]) => {
       const [min, max] = WOEyeShieldProfiles.ADJUSTMENTS[field];
@@ -3093,7 +3093,7 @@ async function runRepair(button) {
 
 /* ---------- Numbers, levels and lists ---------- */
 const notice = () => sanitizeWardenNotificationSettings(config.notificationSettings);
-/* Laid over what is stored now and checked again, the way the Notification Centre saves. */
+/* Laid over what is stored now and checked again, the way the Notification Center saves. */
 const writeNotice = (change) => writeConfig((before) => ({
   notificationSettings: sanitizeWardenNotificationSettings(Object.assign({}, sanitizeWardenNotificationSettings(before.notificationSettings), change))
 }));
@@ -3168,7 +3168,7 @@ function numberEntered(input) {
 async function resetEyeAdjustments() {
   try {
     await writeConfig(Object.assign(eyeResetPatch(), { eyeShield: eyeModeOf(config) !== 'off' }));
-    results.eye = { text: 'Brightness, contrast and colour are back to normal.', tone: 'ok' };
+    results.eye = { text: 'Brightness, contrast and color are back to normal.', tone: 'ok' };
   } catch (error) {
     results.eye = { text: 'Could not reset them: ' + error.message, tone: 'err' };
   }
@@ -3634,7 +3634,8 @@ const sectionName = (id) => (POPUP_SECTIONS.find((section) => section.id === id)
 function resolveSectionOrder(saved) {
   const known = new Set(POPUP_SECTION_DEFAULT);
   const order = [];
-  (Array.isArray(saved) ? saved.slice(0, 64) : []).forEach((id) => {
+  /* Orders saved by 1.0.4 and earlier use the Security Center's previous id. */
+  (Array.isArray(saved) ? saved.slice(0, 64).map((id) => (id === 'security-centre' ? 'security-center' : id)) : []).forEach((id) => {
     if (typeof id === 'string' && known.has(id) && !order.includes(id)) order.push(id);
   });
   POPUP_SECTION_DEFAULT.forEach((id, i) => {
@@ -3741,9 +3742,9 @@ const moveOrdDrag = (d, x, y) => {
   const box = over.getBoundingClientRect();
   d.list.insertBefore(d.item, y > box.top + box.height / 2 ? over.nextSibling : over);
 };
-function endOrdDrag(d, cancelled) {
+function endOrdDrag(d, canceled) {
   clearOrdDrag(d);
-  if (cancelled) { if (d.moved) renderPage(); return; }
+  if (canceled) { if (d.moved) renderPage(); return; }
   if (!d.moved) return;
   const next = $$('#ord-list .ord-item').map((li) => li.dataset.id);
   if (next.every((id, i) => id === sectionOrder[i])) return;

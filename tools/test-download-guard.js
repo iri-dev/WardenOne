@@ -434,7 +434,7 @@ async function main() {
   assert.strictEqual(pending.grade, 'F');
   assert.strictEqual(pending.autoBlocked, true);
   assert.strictEqual(pending.paused, false);
-  assert.strictEqual(pending.removed.cancelled, true);
+  assert.strictEqual(pending.removed.canceled, true);
   assert.strictEqual(pending.removed.removedFile, true);
   assert.strictEqual(pending.removed.erased, true);
   assert.strictEqual(sandbox.store.wardenone_download_handled['42'].decision, 'auto-blocked');

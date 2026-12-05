@@ -87,7 +87,7 @@ This reference maps the controls in WardenOne to their descriptions in the READM
 | `detectPhishing` | Detect fake / phishing sites | [Phishing & Look-Alike Protection](../README.md#phishing--look-alike-protection) |
 | `blockHighConfidencePhishing` | Block high-confidence look-alikes | [Phishing & Look-Alike Protection](../README.md#phishing--look-alike-protection) |
 | `behavioralScan` | Behavioral risk detection | [Phishing & Look-Alike Protection](../README.md#phishing--look-alike-protection) |
-| `xssBehaviorGuard` | XSS Behavior Guard | [XSS Behaviour Guard](../README.md#xss-behaviour-guard) |
+| `xssBehaviorGuard` | XSS Behavior Guard | [XSS Behavior Guard](../README.md#xss-behavior-guard) |
 | `removeOverlays` | Block in-page popups & overlays | [Redirect, Pop-up & Back-trap Protection](../README.md#redirect-pop-up--back-trap-protection) |
 | `autoSkipDownloadAds` | Auto-skip download ads | [Redirect, Pop-up & Back-trap Protection](../README.md#redirect-pop-up--back-trap-protection) |
 | `blockMalwareSites` | Block known malicious sites | [Threat Blocklist](../README.md#threat-blocklist) |
@@ -131,8 +131,8 @@ This reference maps the controls in WardenOne to their descriptions in the READM
 | Source key | Reader-facing control | README coverage |
 | --- | --- | --- | --- |
 | `showBadge` | Show on-page badge | [First run](../README.md#first-run) |
-| `showToasts` | Show block notifications | [Notification Centre](../README.md#notification-centre) |
-| `silentMode` | Silent mode | [Notification Centre](../README.md#notification-centre) |
+| `showToasts` | Show block notifications | [Notification Center](../README.md#notification-center) |
+| `silentMode` | Silent mode | [Notification Center](../README.md#notification-center) |
 
 ### Tools (3)
 
@@ -204,21 +204,21 @@ These are the 22 `choice`, `pick`, `flag`, `slider` and `num` controls declared 
 | `theme` | Light, Dark or System theme | [WardenOne Themes](../README.md#wardenone-themes) |
 | `density` | Compact or Comfortable Settings layout | [Settings and popup layout](../README.md#settings-and-popup-layout) |
 | `siteCard` | One-line or counts site card | [Settings and popup layout](../README.md#settings-and-popup-layout) |
-| `noticeDuration` | Notice time on screen | [Notification Centre](../README.md#notification-centre) |
-| `noticePosition` | Notice position | [Notification Centre](../README.md#notification-centre) |
-| `noticeGroup` | Group repeated notices | [Notification Centre](../README.md#notification-centre) |
-| `noticeBadge` | Toolbar unread count | [Notification Centre](../README.md#notification-centre) |
-| `noticeRetention` | Notice history retention | [Notification Centre](../README.md#notification-centre) |
-| `historyMode` | Activity and notification history storage | [Activity Centre](../README.md#activity-centre) |
-| `noticeSound` | Play sounds | [Notification Centre](../README.md#notification-centre) |
-| `noticeSoundMode` | Which notices make sound | [Notification Centre](../README.md#notification-centre) |
-| `noticeVolume` | Sound volume | [Notification Centre](../README.md#notification-centre) |
+| `noticeDuration` | Notice time on screen | [Notification Center](../README.md#notification-center) |
+| `noticePosition` | Notice position | [Notification Center](../README.md#notification-center) |
+| `noticeGroup` | Group repeated notices | [Notification Center](../README.md#notification-center) |
+| `noticeBadge` | Toolbar unread count | [Notification Center](../README.md#notification-center) |
+| `noticeRetention` | Notice history retention | [Notification Center](../README.md#notification-center) |
+| `historyMode` | Activity and notification history storage | [Activity Center](../README.md#activity-center) |
+| `noticeSound` | Play sounds | [Notification Center](../README.md#notification-center) |
+| `noticeSoundMode` | Which notices make sound | [Notification Center](../README.md#notification-center) |
+| `noticeVolume` | Sound volume | [Notification Center](../README.md#notification-center) |
 | `eyeshield` | EyeShield mode | [EyeShield](../README.md#eyeshield) |
 | `eyeShieldBrightness` | Brightness | [EyeShield](../README.md#eyeshield) |
 | `eyeShieldContrast` | Contrast | [EyeShield](../README.md#eyeshield) |
 | `eyeShieldSaturation` | Saturation | [EyeShield](../README.md#eyeshield) |
 | `eyeShieldWarmth` | Warmth | [EyeShield](../README.md#eyeshield) |
-| `eyeShieldGrayscale` | Greyscale | [EyeShield](../README.md#eyeshield) |
+| `eyeShieldGrayscale` | Grayscale | [EyeShield](../README.md#eyeshield) |
 
 ## Other user-facing features and surfaces
 
@@ -228,8 +228,8 @@ These are the 22 `choice`, `pick`, `flag`, `slider` and `num` controls declared 
 | Site Dashboard and per-site pauses | `popup.js`, `site-dashboard-shared.js` | [Per-site control](../README.md#per-site-control) |
 | Popup search and section arrangement | `popup-settings-search.js`, `popup.js` | [Settings and popup layout](../README.md#settings-and-popup-layout) |
 | Full Settings page, search, favorites and recent changes | `settings.html`, `settings.js` | [Settings and popup layout](../README.md#settings-and-popup-layout) |
-| Activity Centre | `history.html` | [Activity Centre](../README.md#activity-centre) |
-| Notification Centre, muting and sounds | `notifications.html`, `notification-manager.js` | [Notification Centre](../README.md#notification-centre) |
+| Activity Center | `history.html` | [Activity Center](../README.md#activity-center) |
+| Notification Center, muting and sounds | `notifications.html`, `notification-manager.js` | [Notification Center](../README.md#notification-center) |
 | Protection Health and diagnostics | `popup-health.js`, `popup-diagnostics.js` | [Protection Health](../README.md#protection-health) |
 | Privacy Self-Test | `privacy-test.html`, `privacy-probe.js` | [Privacy Self-Test](../README.md#privacy-self-test) |
 | Verify and Repair | `background.js`, `popup.js` | [Verify and Repair](../README.md#verify-and-repair) |
@@ -238,7 +238,7 @@ These are the 22 `choice`, `pick`, `flag`, `slider` and `num` controls declared 
 | My Rules and Custom Lists | `popup.html`, `settings.js` | [My Rules](../README.md#my-rules), [Custom Lists](../README.md#custom-lists) |
 | Spotify AdShield | `spotify-adblock.js`, `rules-spotify-media.json` | [Spotify AdShield](../README.md#spotify-adshield) |
 | Download Review and File Shield | `download-review.html`, `file-shield.html` | [Download Shield](../README.md#download-shield) |
-| Extension Security Centre and pre-install check | `extensions.html`, `extensions.js` | [Extension Security Centre](../README.md#extension-security-centre) |
+| Extension Security Center and pre-install check | `extensions.html`, `extensions.js` | [Extension Security Center](../README.md#extension-security-center) |
 | Browser Update Guardian and build update notice | `background.js`, `build-update.js` | [Update Guardian](../README.md#update-guardian), [Quick install](../README.md#quick-install) |
 | Site Permission Scanner | `popup.html`, `background.js` | [Site Permission Scanner](../README.md#site-permission-scanner) |
 | Optional provider keys and checks | `api-keys.html`, `settings.js` | [Download Shield](../README.md#download-shield), [Privacy, permissions & transparency](../README.md#privacy-permissions--transparency) |
@@ -249,12 +249,12 @@ These are the 22 `choice`, `pick`, `flag`, `slider` and `num` controls declared 
 | Memory profiles and never-sleep sites | `background-memory.js`, `popup.js` | [Memory Shield](../README.md#memory-shield) |
 | WebGL Saver mode and host lists | `resource-saver.js`, `settings.js` | [Resource Saver](../README.md#resource-saver) |
 | EyeShield and per-site profiles | `eyeshield.js`, `eyeshield-sites.js` | [EyeShield](../README.md#eyeshield) |
-| Themes and notification display preferences | `theme.js`, `settings.js` | [WardenOne Themes](../README.md#wardenone-themes), [Notification Centre](../README.md#notification-centre) |
+| Themes and notification display preferences | `theme.js`, `settings.js` | [WardenOne Themes](../README.md#wardenone-themes), [Notification Center](../README.md#notification-center) |
 | Command Palette and keyboard shortcuts | `popup.js`, `manifest.json` | [Command Palette](../README.md#command-palette), [Keyboard Shortcuts](../README.md#keyboard-shortcuts) |
 | Right-click tools | `background.js`, `manifest.json` | [Right-click tools](../README.md#right-click-tools) |
 | Official download and manual update route | `build-update.js`, `.github/workflows/gate.yml` | [Quick install](../README.md#quick-install) |
 | About page build ID and project information | `settings.js`, `build-profile.js` | [Quick install](../README.md#quick-install), [Official source & authenticity](../README.md#official-source--authenticity) |
-| Permissions and network guide | `permissions.html`, `network.html` | [Privacy, permissions & transparency](../README.md#privacy-permissions--transparency), [Network and device defence](../README.md#network-and-device-defence) |
+| Permissions and network guide | `permissions.html`, `network.html` | [Privacy, permissions & transparency](../README.md#privacy-permissions--transparency), [Network and device defense](../README.md#network-and-device-defense) |
 | Warning and blocking pages | `safe-browsing-block.html`, `ip-logger-warning.html`, `redirect-warning.html`, `cert-error.html` | [Threat Blocklist](../README.md#threat-blocklist), [WebRTC & IP-logger Protection](../README.md#webrtc--ip-logger-protection), [Redirect, Pop-up & Back-trap Protection](../README.md#redirect-pop-up--back-trap-protection), [HTTPS & Certificate Protection](../README.md#https--certificate-protection) |
 
 ## Settings pages
@@ -274,7 +274,7 @@ These are the page IDs in `settings.js`, including the two overview subviews tha
 | `popups` | Pop-ups & redirects | [Redirect, Pop-up & Back-trap Protection](../README.md#redirect-pop-up--back-trap-protection) |
 | `downloads` | Downloads | [Download Shield](../README.md#download-shield) |
 | `signin` | Sign-in & sessions | [SessionShield](../README.md#sessionshield) |
-| `network` | Network & IP | [Network and device defence](../README.md#network-and-device-defence) |
+| `network` | Network & IP | [Network and device defense](../README.md#network-and-device-defense) |
 | `media` | Camera, mic & media | [Media Shield](../README.md#media-shield) |
 | `speed` | Speed & memory | [Memory Shield](../README.md#memory-shield), [Resource Saver](../README.md#resource-saver) |
 | `sites` | Sites & exceptions | [Per-site control](../README.md#per-site-control) |
@@ -286,7 +286,7 @@ These are the page IDs in `settings.js`, including the two overview subviews tha
 | `learned-trackers` | Learned trackers | [First-party Tracker Protection](../README.md#first-party-tracker-protection) |
 | `lists` | Blocklists & filters | [Threat Blocklist](../README.md#threat-blocklist), [Custom Lists](../README.md#custom-lists) |
 | `help` | Help & feedback | [Feedback & security reporting](../README.md#feedback--security-reporting) |
-| `about` | About WardenOne | [Quick install](../README.md#quick-install), [Licence & credits](../README.md#licence--credits) |
+| `about` | About WardenOne | [Quick install](../README.md#quick-install), [License & credits](../README.md#license--credits) |
 
 ## References
 

@@ -358,7 +358,7 @@ check('custom lists are still fetched, so their disclosure still applies', CUSTO
 check('the policy describes fetching a filter list the reader added',
   /### 9\. filter lists you add yourself/.test(policy) && /never on its own/.test(policy)
     && /fetching a filter list you added\s*\n?\s*yourself/.test(policy));
-check('the policy lists the notification history it keeps', /notification history behind the notification centre/.test(policy)
+check('the policy lists the notification history it keeps', /notification history behind the notification center/.test(policy)
   && /up to 300 notices/.test(policy));
 check('the policy lists the rules and lists the reader makes',
   ['my rules', 'filter lists\n  you subscribe to', 'per-site firewall', 'element zapper', 'blocked-site list']

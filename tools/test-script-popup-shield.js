@@ -379,7 +379,7 @@ test('until authenticated configuration is ready, the shipped defaults apply', (
   assert(h.state.opened.length === 0 && !(popup && popup.native === true), 'pre-config ad popup was let through');
   const off = buildHarness({ config: readyConfig({ blockForcedPopups: false }) });
   const allowed = off.open('https://popads.net/landing');
-  assert(allowed && allowed.native === true && off.state.opened.length === 1, 'a ready config with popup blocking off was not honoured');
+  assert(allowed && allowed.native === true && off.state.opened.length === 1, 'a ready config with popup blocking off was not honored');
 });
 
 test('ready strict shield suppresses player-triggered window.open ads', () => {
@@ -428,7 +428,7 @@ test('player clicks and same-site same-tab actions remain native', () => {
   });
   const click = h.click(video, 400, 250);
   h.assign('https://watch.example/watch/series/6');
-  assert(click.defaultPrevented === false, 'normal media click was cancelled');
+  assert(click.defaultPrevented === false, 'normal media click was canceled');
   assert(h.state.assigned.length === 1, 'same-site next-episode navigation was blocked');
 });
 
@@ -450,7 +450,7 @@ test('turning forced popup protection off is honored at runtime', () => {
   assert(popup && popup.native === true && h.state.opened.length === 1, 'explicit blockForcedPopups=false was ignored');
 });
 
-test('target=_blank overlay ads are cancelled but ordinary explicit links are not', () => {
+test('target=_blank overlay ads are canceled but ordinary explicit links are not', () => {
   const frame = element({ tag: 'iframe', rect: { left: 100, top: 80, width: 900, height: 500, right: 1000, bottom: 580 } });
   const underlying = element({ tag: 'button', text: 'Play' });
   const overlay = element({
@@ -461,7 +461,7 @@ test('target=_blank overlay ads are cancelled but ordinary explicit links are no
     rect: { left: 100, top: 80, width: 900, height: 500, right: 1000, bottom: 580 },
   });
   const h = buildHarness({ iframes: [frame], hitStack: [overlay, underlying, frame] });
-  assert(h.click(overlay, 500, 300).defaultPrevented === true, 'blank-target player overlay was not cancelled');
+  assert(h.click(overlay, 500, 300).defaultPrevented === true, 'blank-target player overlay was not canceled');
   assert(overlay.style['pointer-events'] === 'none', 'blocked popup overlay remained pointer-interactive');
   assert(underlying.clickCount === 1, 'the blocked overlay did not preserve the underlying player activation');
 
@@ -672,7 +672,7 @@ test('named-frame anchors require an exact frame name and no opener isolation', 
   });
 
   assert(h.click(link('MediaFrame'), 20, 20).defaultPrevented === false,
-    'anchor navigation into an existing named frame was cancelled');
+    'anchor navigation into an existing named frame was canceled');
   assert(h.click(link('mediaframe'), 20, 20).defaultPrevented === true,
     'case-mismatched custom target escaped popup blocking');
   assert(h.click(link('MediaFrame', 'noopener'), 20, 20).defaultPrevented === true,

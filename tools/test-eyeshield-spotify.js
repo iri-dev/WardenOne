@@ -35,7 +35,7 @@ function run() {
       mode + ': theme rules do not alter control interaction or disabled opacity');
 
     /* Spotify's list rows put a full-size role="button" overlay ON TOP of the row, so an opaque hover
-       colour paints out the playlist name and subtitle underneath it. The highlight must be a tint. */
+       color paints out the playlist name and subtitle underneath it. The highlight must be a tint. */
     const hovered = rules.filter(rule => rule.selector.includes(':where(:hover,[aria-expanded="true"]'));
     assert(hovered.length, mode + ': the control hover/selected rule is present');
     for (const rule of hovered) {
@@ -49,7 +49,7 @@ function run() {
     const titled = rules.filter(rule => rule.selector.includes('entityTitle'));
     assert(titled.length, mode + ': the entity title is styled');
     for (const rule of titled) {
-      assert(!/background-color:#/i.test(rule.body), mode + ': the entity title is never given a panel colour');
+      assert(!/background-color:#/i.test(rule.body), mode + ': the entity title is never given a panel color');
       assert(/background-color:transparent/.test(rule.body), mode + ': the entity title keeps the header behind it');
     }
   }
@@ -61,21 +61,21 @@ function run() {
     const fade = 'section[data-shelf] > div[style*="--scrollAnimationRange"]::after{background-image:linear-gradient(-90deg,#ffffffd9';
     const pill = '.encore-inverted-light-set{--background-base:#e3e6eb !important;';
     const logo = 'svg[class*="-logo"] :where(path,use){color:#1db954 !important;fill:#1db954 !important;}';
-    for (const [label, rule] of [['the header band keeps a faint wash', band], ['row fades fade to the page', fade], ['white pills become a soft grey', pill], ['the logo is Spotify green', logo]]) {
+    for (const [label, rule] of [['the header band keeps a faint wash', band], ['row fades fade to the page', fade], ['white pills become a soft gray', pill], ['the logo is Spotify green', logo]]) {
       assert(light.includes(rule), 'light: ' + label);
       for (const mode of ['dark', 'ultra']) assert(!theme(mode).includes(rule), mode + ' is untouched: ' + label);
     }
-    assert(!/--text-base:#fff/.test(light.slice(light.indexOf(pill), light.indexOf(pill) + 200)), 'light: the grey pills keep Spotify\'s own black text');
+    assert(!/--text-base:#fff/.test(light.slice(light.indexOf(pill), light.indexOf(pill) + 200)), 'light: the gray pills keep Spotify\'s own black text');
     /* Measured on a signed-in page: these were a dark bar, a dark header, missing bars and unreadable panels. */
     const scopes = ':is(html body #Desktop_PanelContainer_Id:has(video),html body #Desktop_PanelContainer_Id :is([data-testid="lyrics-npv-section"],[data-testid="npv-artist-bio-button"]))';
     for (const [label, rule] of [
       ['the bar over a playlist is light', 'header[data-testid="topbar"] > div:not(:has([data-testid="topbar-content-wrapper"])){background-color:#ffffff !important;'],
-      ['the playlist header keeps its cover colour as a pale tint', '[data-testid="entity-header"] > div[style*="--background-base"]{background-color:#ffffff !important;background-image:linear-gradient(color-mix(in srgb,var(--background-base) 24%,#ffffff)'],
-      ['text in that header uses the page colours', 'html body main [style*="--text-"]{--text-base:#121212 !important;--text-subdued:#5b6068 !important;'],
+      ['the playlist header keeps its cover color as a pale tint', '[data-testid="entity-header"] > div[style*="--background-base"]{background-color:#ffffff !important;background-image:linear-gradient(color-mix(in srgb,var(--background-base) 24%,#ffffff)'],
+      ['text in that header uses the page colors', 'html body main [style*="--text-"]{--text-base:#121212 !important;--text-subdued:#5b6068 !important;'],
       ['the progress and volume bars are drawn dark', ':is([data-testid="playback-progressbar"],[data-testid="volume-bar"]) :where(div){--bg-color:#0000002e !important;--fg-color:#121212 !important;}'],
       ['the Now Playing video, lyric card and artist card keep Spotify\'s dark palette', scopes + '{--background-base:#121212 !important;'],
       ['with white text', '--text-base:#ffffff !important;--text-subdued:#b3b3b3 !important;'],
-      ['quiet icon buttons take the muted colour', '[class*="button-tertiary"]:not([aria-checked="true"],[aria-pressed="true"]):not(:hover,:focus-visible) :where(svg,path,use){color:var(--text-subdued,#5b6068) !important;'],
+      ['quiet icon buttons take the muted color', '[class*="button-tertiary"]:not([aria-checked="true"],[aria-pressed="true"]):not(:hover,:focus-visible) :where(svg,path,use){color:var(--text-subdued,#5b6068) !important;'],
       ['muted text stays muted', 'html body [class*="encore-internal-color-text-subdued"]{color:var(--text-subdued,#5b6068) !important;'],
       ['controls drawn for use over artwork become a light pill', '.encore-over-media-set{--background-base:#eef0f4e6 !important;'],
     ]) {
@@ -88,7 +88,7 @@ function run() {
     assert(!/\[data-testid\*="progress" i\]\)\{background-color:transparent/.test(light), 'light: the progress track is no longer made transparent');
   }
   /* The page load re-theme ran the general remap on Spotify, stacked a second theme element and
-     started the readability pass, which wrote inline colours onto Spotify's own buttons. */
+     started the readability pass, which wrote inline colors onto Spotify's own buttons. */
   {
     const src = fs.readFileSync(path.join(__dirname, '..', 'eyeshield.js'), 'utf8');
     const own = /function hasOwnThemePath\(\) \{[\s\S]*?\n  \}/.exec(src);

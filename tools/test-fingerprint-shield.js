@@ -96,7 +96,7 @@ const painted = (g, w = 40, h = 10) => {
     }
   }
   check('getImageData changes about one visible pixel in eight', changed >= opaque * 0.06 && changed <= opaque * 0.25);
-  check('a colour moves by one step at most', worst === 1);
+  check('a color moves by one step at most', worst === 1);
   check('alpha and fully transparent pixels are never touched', !alphaMoved && !clearMoved);
   check('the page reads the same picture twice', Buffer.from(vm.runInContext('(c) => c.getContext("2d").getImageData(0, 0, c.width, c.height)', std)(canvas).data).equals(Buffer.from(read.data)));
   const url = vm.runInContext('(c) => c.toDataURL()', std)(canvas);
@@ -113,8 +113,8 @@ const painted = (g, w = 40, h = 10) => {
     for (let p = 0; p < 64 * 16; p++) { const v = fill(p % 64, p >> 6); c.pixels.set([v, v, 250, 255], p * 4); } return c; };
   const flat = sheet(() => 250), flatBefore = Buffer.from(flat.pixels);
   const flatRead = vm.runInContext('(c) => c.getContext("2d").getImageData(0, 0, c.width, c.height)', std)(flat);
-  check('a flat colour reads back exactly', Buffer.from(flatRead.data).equals(flatBefore));
-  check('a flat colour exports exactly', vm.runInContext('(c) => c.toDataURL()', std)(flat) === 'data:' + flatBefore.toString('base64'));
+  check('a flat color reads back exactly', Buffer.from(flatRead.data).equals(flatBefore));
+  check('a flat color exports exactly', vm.runInContext('(c) => c.toDataURL()', std)(flat) === 'data:' + flatBefore.toString('base64'));
   const band = sheet((x, y) => (y >= 6 && y <= 9 && x >= 10 && x <= 50 ? (x * 37 + y * 11) & 255 : 250)), bandBefore = Buffer.from(band.pixels);
   const bandRead = vm.runInContext('(c) => c.getContext("2d").getImageData(0, 0, c.width, c.height)', std)(band);
   let inside = 0, outside = 0;
@@ -123,7 +123,7 @@ const painted = (g, w = 40, h = 10) => {
       const x = p % 64, y = p >> 6; if (y >= 6 && y <= 9 && x >= 9 && x <= 51) inside++; else outside++;
     }
   }
-  check('only text and edges get noise, never the flat colour around them', inside > 0 && outside === 0);
+  check('only text and edges get noise, never the flat color around them', inside > 0 && outside === 0);
   const gl = vm.runInContext('(() => { const p = new Uint8Array(32 * 32 * 4); new WebGLRenderingContext().readPixels(0, 0, 32, 32, 6408, 5121, p); return p; })()', std);
   check('the standard level leaves WebGL read-back exact', gl.every((v, i) => v === glv(i)));
 

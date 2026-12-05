@@ -26,7 +26,7 @@ I never type the site's numbers, feature list, product captures or documents by 
 aren't tracked here. `sync-data.js` copies them from the last commit (HEAD), so the site describes
 what's actually published rather than whatever I'm halfway through:
 
-- `src/data/catalogue.json`: the Features catalogue and every `{{stat:…}}` number, from
+- `src/data/catalog.json`: the Features catalog and every `{{stat:…}}` number, from
   `settings-data.js`, the feature guide in `onboarding.js`, `manifest.json` and `tools/`.
 - `public/images/`: the real captures from `docs/screenshots/`.
 - `public/icons/icon128.png`, plus `public/PRIVACY.md`, `CREDITS.md` and `SUPPORT.md`.
@@ -36,7 +36,7 @@ If a settings group gets renamed, the sync stops and tells you its name; add it 
 checking after any rename.)
 
 The sync also copies `THIRD_PARTY_NOTICES.html`, `LICENSE` and `permissions.html`, so the
-acknowledgements and permissions links work locally too. Run
+acknowledgments and permissions links work locally too. Run
 `node site/sync-data.js --working-tree` to preview changes you haven't committed yet; without it,
 the site keeps describing the published commit.
 
@@ -51,12 +51,12 @@ itself so visitors never load anything from GitHub's avatar servers.
 
 `src/pages/` holds the page bodies. Inside them, `{{root}}` is the relative path to the site root,
 `{{icon:name}}` drops in an icon from the set in `build.js`, `{{stat:name}}` drops in a synced
-number, and `{{catalogue}}` and `{{capabilities}}` drop in generated sections. `src/site.css` and
+number, and `{{catalog}}` and `{{capabilities}}` drop in generated sections. `src/site.css` and
 `src/site.js` handle the look and the interaction. `build.js` puts everything together into
 `dist/`; **please don't edit `dist/`**, because the next build overwrites it.
 
 `check.js` checks the structure, every link (including when opened from disk), accessibility
-references, image sizes against the real files, placeholders left unfilled, the catalogue count
+references, image sizes against the real files, placeholders left unfilled, the catalog count
 against the synced data, the share card, the GitHub Pages base path and the asset size limits.
 
 The three documents stay as Markdown, so Jekyll renders them at `/PRIVACY`, `/CREDITS` and

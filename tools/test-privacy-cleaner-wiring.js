@@ -130,7 +130,7 @@ async function main() {
     const allowed = BG.slice(BG.indexOf('const TAB_CONTEXT_ALLOWED_MESSAGES'), BG.indexOf('const TAB_CONTEXT_RATE_LIMITS'));
     assert(!allowed.includes("'" + kind + "'"), kind + ' must be private UI only');
   }
-  assert(!HTML.slice(HTML.indexOf('<h2>Privacy cleaner'), HTML.indexOf('<h2>Security Centre')).includes('Keeps you signed in'));
+  assert(!HTML.slice(HTML.indexOf('<h2>Privacy cleaner'), HTML.indexOf('<h2>Security Center')).includes('Keeps you signed in'));
   assert(HTML.includes('src="popup-privacy-cleaner.js"'));
   console.log('[ok] cleaner defaults, controls, protected/site scope, separate records, partial results, schedules, interruption, private context and hostile settings');
 }

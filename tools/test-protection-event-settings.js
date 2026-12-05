@@ -173,7 +173,7 @@ check('returned arrays and metadata cannot be changed by a caller', () => {
   assert.deepEqual(Array.from(registry.pauseKeysFor('blocked_thirdparty_cookie')), ['blockThirdPartyCookies']);
 });
 
-check('web child frames skip the catalogue while embedded extension settings retain it', () => {
+check('web child frames skip the catalog while embedded extension settings retain it', () => {
   for (const protocol of ['https:', 'about:']) {
     const frame = { window: { top: {} }, location: { protocol } };
     vm.runInNewContext(read('protection-event-settings.js'), frame);

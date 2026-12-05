@@ -5,7 +5,7 @@
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
 /* The offerable filter lists: shape, transport, honesty of the copy, and that nothing in the
-   catalogue is subscribed to on its own. Addresses are checked against the network by
+   catalog is subscribed to on its own. Addresses are checked against the network by
    tools/check-filter-catalog.js, which is not part of this offline gate.
    Run: node tools/test-filter-catalog.js */
 'use strict';
@@ -30,9 +30,9 @@ function check(what, ok, why) {
 // ---------------------------------------------------------------------------
 // Shape.
 // ---------------------------------------------------------------------------
-check('the catalogue declares groups', Array.isArray(CATALOG.groups) && CATALOG.groups.length > 0);
-check('the catalogue declares lists', Array.isArray(CATALOG.lists) && CATALOG.lists.length > 0);
-check('the catalogue records when its addresses were last checked',
+check('the catalog declares groups', Array.isArray(CATALOG.groups) && CATALOG.groups.length > 0);
+check('the catalog declares lists', Array.isArray(CATALOG.lists) && CATALOG.lists.length > 0);
+check('the catalog records when its addresses were last checked',
   /^\d{4}-\d{2}-\d{2}$/.test(String(CATALOG.checkedAt || '')), String(CATALOG.checkedAt));
 
 const groupIds = new Set(CATALOG.groups.map((g) => g.id));
@@ -90,18 +90,18 @@ for (const entry of CATALOG.lists) {
 // Nothing is fetched until the reader asks.
 // ---------------------------------------------------------------------------
 {
-  check('the catalogue carries no enabled flag',
+  check('the catalog carries no enabled flag',
     CATALOG.lists.every((entry) => entry.enabled === undefined && entry.default === undefined),
     'an entry that looks default-on would be a subscription nobody chose');
-  check('the page reads the catalogue from the package, not the network',
+  check('the page reads the catalog from the package, not the network',
     SETTINGS.includes("chrome.runtime.getURL('filter-list-catalog.json')"));
   check('adding one goes through the ordinary subscription path',
     SETTINGS.includes("kind: 'custom-list-add'") && SETTINGS.includes("act === 'sub-catalog-add'"));
-  check('the page refuses a catalogue entry that is not https',
+  check('the page refuses a catalog entry that is not https',
     /sub-catalog-add[\s\S]{0,400}\^https:\\\/\\\//.test(SETTINGS)
     || /sub-catalog-add[\s\S]{0,400}https:\\\/\\\//.test(SETTINGS),
     'the button must not be able to hand an http address to the fetcher');
-  check('no background code subscribes to a catalogue entry',
+  check('no background code subscribes to a catalog entry',
     !BG.includes('filter-list-catalog.json') || !/filter-list-catalog\.json[\s\S]{0,200}fetchCustomListText/.test(BG));
 }
 
@@ -109,19 +109,19 @@ for (const entry of CATALOG.lists) {
 // Disclosure and packaging.
 // ---------------------------------------------------------------------------
 {
-  check('the release package carries the catalogue', ALLOWLIST.has('filter-list-catalog.json'));
-  check('the runtime file census carries the catalogue', BG.includes("'filter-list-catalog.json'"));
-  check('PRIVACY.md names the catalogue file', PRIVACY.includes('filter-list-catalog.json'),
+  check('the release package carries the catalog', ALLOWLIST.has('filter-list-catalog.json'));
+  check('the runtime file census carries the catalog', BG.includes("'filter-list-catalog.json'"));
+  check('PRIVACY.md names the catalog file', PRIVACY.includes('filter-list-catalog.json'),
     'a new shipped file that lists third-party hosts has to be disclosed');
   check('PRIVACY.md says reading it contacts nothing',
-    /catalogue[\s\S]{0,400}contacts nothing/i.test(PRIVACY));
+    /catalog[\s\S]{0,400}contacts nothing/i.test(PRIVACY));
   check('PRIVACY.md says nothing in it is on by default',
-    /Nothing in the catalogue is subscribed to by default/i.test(PRIVACY));
+    /Nothing in the catalog is subscribed to by default/i.test(PRIVACY));
 }
 
 if (failed) {
-  console.error('[fail] ' + failed + ' filter catalogue check(s) failed');
+  console.error('[fail] ' + failed + ' filter catalog check(s) failed');
   process.exit(1);
 }
-console.log('[ok] filter list catalogue: ' + CATALOG.lists.length + ' lists in ' + CATALOG.groups.length
+console.log('[ok] filter list catalog: ' + CATALOG.lists.length + ' lists in ' + CATALOG.groups.length
   + ' groups, all https, none bundled, none default-on, disclosed and packaged');

@@ -132,7 +132,7 @@ const HOW_TOS = [
     + 'family member help you set one up.'],
   ['a registry tip', 'regedit - Registry Editor\nCritical warning: back up the registry before you change it. '
     + 'If something breaks, contact Microsoft Support or use Remote Assistance.'],
-  /* Taking a name out must not join its neighbours into a call to action: without the name,
+  /* Taking a name out must not join its neighbors into a call to action: without the name,
      "call the Quick Assist helpline" reads "call the helpline". */
   ['a scam-awareness tip', 'Windows Security Center never shows a phone number. If a pop-up tells you to call the '
     + 'Quick Assist helpline, close it.'],
@@ -141,7 +141,7 @@ const HOW_TOS = [
 check('a tech-support scam page is still locked', () => {
   for (const [name, text] of SCAMS) {
     const r = scan(text);
-    assert(r.warned, 'not recognised: ' + name);
+    assert(r.warned, 'not recognized: ' + name);
     assert(r.panel, 'no lock panel for: ' + name);
   }
 });
@@ -162,10 +162,10 @@ check('the claim and the call with no means to act on them are a description, no
 
 check('the same words with a browser lock in force are the scam', () => {
   /* A locker whose number is drawn as an image still holds the browser: the lock is the
-     behaviour the words were standing in for. */
+     behavior the words were standing in for. */
   for (const kind of ['fullscreen', 'pointer']) {
     const r = scan(DESCRIPTIONS[1][1], { lock: kind });
-    assert(r.warned && r.panel, 'not recognised with a ' + kind + ' lock');
+    assert(r.warned && r.panel, 'not recognized with a ' + kind + ' lock');
     assert(/browser lock/.test(r.reasons[0]), 'the reason does not name the lock: ' + r.reasons[0]);
   }
 });
@@ -208,9 +208,9 @@ check('a page dialog is the page talking, and what it says is read', () => {
   /* The claim and the number only in the dialog, the body an image: caught on the first one. */
   const r = scan('', { dialogs: true });
   r.dialog(t('Your computer has been ', 'locked. Call Windows Support: ', PHONE()));
-  assert(r.warned && r.panel, 'a dialog carrying the claim and a number was not recognised');
+  assert(r.warned && r.panel, 'a dialog carrying the claim and a number was not recognized');
   assert.strictEqual(r.shown.length, 0, 'the scam dialog was shown over the warning');
-  /* The page's words without a number, then a dialog: the dialog is the behaviour. */
+  /* The page's words without a number, then a dialog: the dialog is the behavior. */
   const d = scan(DESCRIPTIONS[1][1], { dialogs: true });
   assert(!d.warned, 'locked before the dialog');
   d.dialog('Press OK to continue');

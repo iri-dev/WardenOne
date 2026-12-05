@@ -50,7 +50,7 @@ check('popup exposes the toggle', /data-key="safeSearch"/.test(POPUP_HTML));
 check('popup names YouTube Restricted Mode and explains the administrator message',
   /SafeSearch and YouTube Restricted Mode[\s\S]{0,600}restricted by an administrator[\s\S]{0,250}Off by default\./i.test(POPUP_HTML));
 
-/* The rule band must not collide with its neighbours. */
+/* The rule band must not collide with its neighbors. */
 const base = num('SAFE_SEARCH_RULE_BASE');
 const max = num('SAFE_SEARCH_RULE_MAX');
 const budget = num('SAFE_SEARCH_RULES_BUDGET');
@@ -78,7 +78,7 @@ check('every allow rule outranks every redirect rule (this is the loop guard)',
 check('the allow/redirect builder is scoped to main_frame, so subresources stay blockable',
   /const push = \([\s\S]{0,400}?condition: \{ regexFilter, resourceTypes: \['main_frame'\] \}/.test(applyBody));
 
-/* Behaviour, per engine, against real URLs. */
+/* Behavior, per engine, against real URLs. */
 const SAMPLES = {
   google: 'https://www.google.com/search?q=test',
   bing: 'https://www.bing.com/search?q=test',

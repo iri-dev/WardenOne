@@ -119,13 +119,13 @@ function check(name, cond, detail) {
 
 (function theBlanketCookieRuleStaysNarrowWhileAuthUsesThoseTypes() {
   /* The blanket rule covers image and ping only because sign-in and federation
-     set their cookies on frames, scripts and XHR. The wide behaviour exists, but
+     set their cookies on frames, scripts and XHR. The wide behavior exists, but
      scoped to hosts that are only ever trackers. If the blanket rule widens, the
      scoping was pointless and sign-in is what pays for it. */
   const narrow = BG.match(/const THIRD_PARTY_COOKIE_RESOURCE_TYPES = \[([^\]]*)\]/);
   check('the blanket rule is still image and ping only',
     !!narrow && !/sub_frame|script|xmlhttprequest/.test(narrow[1]), narrow && narrow[1]);
-  check('the wide behaviour still exists, scoped to trackers',
+  check('the wide behavior still exists, scoped to trackers',
     /const TRACKER_COOKIE_RULE_ID/.test(BG) && /requestDomains: domains/.test(BG));
   check('the scoped rule still refuses to install without a list',
     /if \(!domains\.length\)/.test(BG),

@@ -287,16 +287,16 @@ for (const mode of ['dark', 'ultra', 'light']) {
   check(mode + ': nothing paints GitHub\'s inputs',
     !/(^|[\s,}])input[\s,{:]/.test(css) && !/search-with-dialog/.test(css),
     'the search box draws its text BEHIND a transparent input');
-  check(mode + ': nothing recolours GitHub\'s links',
+  check(mode + ': nothing recolors GitHub\'s links',
     !rules(css).some((r) => /(^|,)\s*a(\[|,|$|\.)/.test(r.sel) && /color:/.test(r.body)),
-    'file names, commit messages and links each have their own colour');
+    'file names, commit messages and links each have their own color');
   check(mode + ': nothing strokes or refills the octicons',
     !rules(css).some((r) => /(^|,)\s*(svg|path|octicon-icon)\s*(,|$)/.test(r.sel) && /(^|;)\s*(fill|stroke|color)\s*:/.test(r.body)),
     'a stroke on a fill-drawn icon makes it heavy');
   check(mode + ': the GitHub rules are only the canvas, its scheme and its tokens',
     site.every((r) => /^(html,body|html\[data-color-mode="dark"\])$/.test(r.sel)),
     site.map((r) => r.sel).join(' | '));
-  check(mode + ': the colour scheme follows the theme GitHub is actually showing',
+  check(mode + ': the color scheme follows the theme GitHub is actually showing',
     css.indexOf('html[data-color-mode="light"]{color-scheme:light !important;}html[data-color-mode="dark"]{color-scheme:dark !important;}') >= 0,
     'the switch waits for the stylesheet, so the old theme can still be showing');
   const setsTokens = /html\[data-color-mode="dark"\]\{[^}]*--bgColor-default:#000000 !important/.test(css);
@@ -304,7 +304,7 @@ for (const mode of ['dark', 'ultra', 'light']) {
     mode === 'ultra' ? setsTokens && /--overlay-bgColor:#0d0f14 !important/.test(css) : !/--bgColor|--fgColor/.test(css.replace(/var\(--[\w-]+\)/g, '')),
     'black under GitHub light while its dark sheet loads would be dark text on black');
   if (mode === 'ultra') {
-    check('ultra: GitHub\'s grey buttons, inputs, panels and cards go near-black too',
+    check('ultra: GitHub\'s gray buttons, inputs, panels and cards go near-black too',
       ['--button-default-bgColor-rest:#111319', '--control-bgColor-rest:#0d0f14', '--bgColor-muted:#08090c', '--card-bgColor:#08090c']
         .every((d) => css.indexOf(d + ' !important') >= 0),
       'a reader already on GitHub dark otherwise sees only the page change');
@@ -312,7 +312,7 @@ for (const mode of ['dark', 'ultra', 'light']) {
   }
 }
 
-/* YouTube's own light theme draws Join as a light grey pill with dark text; only Subscribe is black. */
+/* YouTube's own light theme draws Join as a light gray pill with dark text; only Subscribe is black. */
 for (const host of ['www.youtube.com']) {
   const sheet = rules(themeFor(host, 'light').css);
   const joinRule = sheet.find((rule) => rule.sel.includes('#sponsor-button button') && /background:/.test(rule.body));
@@ -341,7 +341,7 @@ const PARKED = ['light', 'dark', 'dark_dimmed', 'dark_high_contrast'];
 {
   /* A signed-in reader on GitHub light: only the light sheet is on the page. This is the page
      that broke -- measured live, forcing dark there left --bgColor-default and --fgColor-default
-     empty, so every component fell back to light colours on the black canvas. */
+     empty, so every component fell back to light colors on the black canvas. */
   const h = ghPage({ 'data-color-mode': 'light', 'data-light-theme': 'light', 'data-dark-theme': 'dark' }, ['light'], PARKED);
   core.applyGitHubNativeTheme('ultra');
   flushObservers();
@@ -420,7 +420,7 @@ const PARKED = ['light', 'dark', 'dark_dimmed', 'dark_high_contrast'];
   core.restoreGitHubNativeTheme();
 }
 
-console.log('YouTube colour scope');
+console.log('YouTube color scope');
 {
   /* YouTube declares its palette for [light] and [dark] scopes. The page stays as it is and
      <body> is marked with the scope for the chosen mode. */
@@ -472,7 +472,7 @@ console.log('Twitch own theme');
   check('Light sets Twitch\'s own light tokens, on the root only', !!tokens && tokens.body.includes('--color-text-base:var(--color-hinted-grey-1) !important')
     && (tokens.body.match(/--color-/g) || []).length > 300);
   check('and never on the parts Twitch keeps dark, such as the player', !/tw-root--theme-dark/.test(css));
-  check('nor does it recolour buttons or text by hand', !/#root (?:button|:where\(h1)/.test(css));
+  check('nor does it recolor buttons or text by hand', !/#root (?:button|:where\(h1)/.test(css));
   const dark = themeFor('www.twitch.tv', 'dark', {}).css;
   check('Dark carries Twitch\'s own dark tokens for a page that started light', dark.includes('--color-background-base:var(--color-hinted-grey-2) !important'));
   ctx.document.body = null;
@@ -489,7 +489,7 @@ console.log('Reddit own theme');
   core.applyRedditNativeTheme('light');
   check('Light names Reddit\'s own light theme', h.classList.contains('theme-light') && !h.classList.contains('theme-dark') && h.classList.contains('theme-beta'));
   const light = core.themeHeader('light') + core.themeFooter('light');
-  check('and adds no colours of its own, canvas included', !/--color-neutral|--shreddit|html,body\{background-color/.test(light), light.slice(0, 200));
+  check('and adds no colors of its own, canvas included', !/--color-neutral|--shreddit|html,body\{background-color/.test(light), light.slice(0, 200));
   check('Ultra still adds its black canvas', /--color-neutral-background:/.test(core.themeFooter('ultra')));
   core.restoreRedditNativeTheme();
   check('Normal gives Reddit its own theme back', h.classList.contains('theme-dark') && !h.classList.contains('theme-light'));
@@ -515,7 +515,7 @@ check('every site theme switch is guarded against a page that keeps writing its 
     && /themeWriteGuard\(\(\) => \{ discordRescan\(\); \}\)/.test(CORE) && /if \(\+\+discordBurst > 40\) \{ discordGuarded\(\); return; \}/.test(CORE)
     && /themeWriteGuard\(githubAssertTheme\)/.test(CORE) && /themeWriteGuard\(ytScopeAssert\)/.test(CORE)
     && /themeWriteGuard\(redditAssertTheme\)/.test(CORE) && /themeWriteGuard\(\(\) => \{ twitchAssertTheme\(\); \}\)/.test(CORE));
-check('a theme switch holds the page\'s own colour transitions off until it has drawn',
+check('a theme switch holds the page\'s own color transitions off until it has drawn',
   /function holdTransitionsForSwitch\(\)[\s\S]{0,600}transition:none !important/.test(CORE)
     && /if \(lastAppliedMode && mode !== lastAppliedMode\) holdTransitionsForSwitch\(\);/.test(CORE)
     && /holdTransitionsForSwitch\(\);\s*if \(h\.getAttribute\('data-color-mode'\) !== githubWant\)/.test(CORE));
@@ -639,7 +639,7 @@ for (const mode of ['dark', 'ultra', 'light']) {
   const { css } = themeFor('music.youtube.com', mode);
   check(mode + ': the YouTube theme does not reach it', !/ytd-|--yt-spec-/.test(css));
   check(mode + ': nothing paints the overlay on every cover', !/#content/.test(css),
-    'painting it the page colour turned each cover into a flat square');
+    'painting it the page color turned each cover into a flat square');
 }
 {
   /* Normal, Dark and Ultra were indistinguishable on YouTube Music: Dark changed nothing, and
@@ -700,7 +700,7 @@ for (const mode of ['dark', 'ultra', 'light']) {
 }
 {
   ctx.location.hostname = 'music.youtube.com';
-  check('light rewrites YouTube Music\'s own text colours', core.managedRemapsOwnText('light') === true);
+  check('light rewrites YouTube Music\'s own text colors', core.managedRemapsOwnText('light') === true);
   check('dark and ultra do not', !core.managedRemapsOwnText('dark') && !core.managedRemapsOwnText('ultra'));
   ctx.location.hostname = 'www.youtube.com';
   check('and nowhere else does', !core.managedRemapsOwnText('light'));
@@ -737,7 +737,7 @@ for (const mode of ['dark', 'ultra', 'light']) {
   const light = (v) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(v); return m ? (+m[1] + +m[2] + +m[3]) / 3 : 255; };
   check('white text is rewritten dark', light(bodyOf('.title')) < 60, bodyOf('.title'));
   check('secondary text keeps its transparency', /rgba\(\d+, \d+, \d+, 0\.7\)/.test(bodyOf('.sub')), bodyOf('.sub'));
-  check('a surface keeps the site\'s own colour', !/\.card\{[^}]*background/.test(out), 'the surfaces are the native theme\'s');
+  check('a surface keeps the site\'s own color', !/\.card\{[^}]*background/.test(out), 'the surfaces are the native theme\'s');
   check('a translucent white wash becomes a faint dark one', /\.pill\{background-color:rgba\(0, 0, 0, 0\.06\) !important;\}/.test(out),
     'YouTube Music lifts its chips with rgba(255,255,255,.1), invisible on a white page -- measured live');
   check('but a near-opaque white is a surface, not a wash, and an image is never touched', !/\.cover\{/.test(out));
@@ -745,11 +745,11 @@ for (const mode of ['dark', 'ultra', 'light']) {
   check('a variable used only for text is rewritten', /--text-only:rgb\(\d+, \d+, \d+\)/.test(bodyOf(':root'))
     && light(bodyOf(':root')) < 60, bodyOf(':root'));
   check('a variable also used as a surface is not', !/--shared/.test(out),
-    'the text colour of one component is the chip behind another');
+    'the text color of one component is the chip behind another');
   check('nor is a surface variable', !/--surface/.test(out));
 }
 {
-  /* The shared YouTube colours switch through the `dark` attribute. */
+  /* The shared YouTube colors switch through the `dark` attribute. */
   observers = [];
   ctx.location.hostname = 'music.youtube.com';
   ctx.__wardenOneYouTubeMusicDarkOrig = null;
@@ -812,13 +812,13 @@ for (const mode of ['dark', 'ultra', 'light']) {
         .every((n) => value(n) === '#000000'));
     /* ChatGPT's own dark is already true black with a #1b1b1b composer; Ultra that only sank the
        composer to #111 was, on the reader's screen, indistinguishable from it. */
-    check('the composer goes black and keeps a crisp outline in place of its grey fill',
+    check('the composer goes black and keeps a crisp outline in place of its gray fill',
       value('--app-color-background-elevated-primary-opaque') === '#000000' && /^inset 0 0 0 1px #ffffff/.test(value('--elevation-composer-dark') || ''));
     check('buttons and controls sink below ChatGPT\'s own #303030',
       parseInt(value('--app-color-background-control').slice(1, 3), 16) < 0x30);
     check('text and icons go to pure white, as Ultra\'s text does everywhere',
       value('--app-color-text-foreground') === '#ffffff' && value('--app-color-icon-primary') === '#ffffff');
-    check('the accent and the message colours stay ChatGPT\'s and the reader\'s own',
+    check('the accent and the message colors stay ChatGPT\'s and the reader\'s own',
       !/--app-color-(accent|background-accent|text-accent|icon-accent)|--color-background-user-message|--color-background-composer-primary/.test(surfaces.body));
   }
 }
@@ -872,7 +872,7 @@ const chatgptDone = new Promise((resolve) => {
 });
 
 /* The signed-in app, as read off a signed-in page through the reader's own browser: <html
-   class="chatgpt-theme" data-theme="dark">, every colour hung off data-theme. Class flip and
+   class="chatgpt-theme" data-theme="dark">, every color hung off data-theme. Class flip and
    pinned variables left it rgb(0,0,0) with rgb(237,237,237) text; data-theme="light" gave
    rgb(252,252,252) with rgb(13,13,13), sidebar and message box included. */
 const chatgptSignedInDone = chatgptDone.then(() => new Promise((resolve) => {

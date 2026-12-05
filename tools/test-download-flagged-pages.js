@@ -140,7 +140,7 @@ async function main() {
     await guard.runDownloadGuardScan(701, inFlight, 'created');
     const held = pending(sandbox, 701);
     assert(held, 'it gets a review');
-    assert.equal(held.removed && held.removed.cancelled, true, 'the fake update is cancelled before it finishes');
+    assert.equal(held.removed && held.removed.canceled, true, 'the fake update is canceled before it finishes');
     assert.equal(held.finishedBeforeStop, false, 'the file never finished');
     assert.notEqual(inFlight.state, 'complete');
 

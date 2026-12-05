@@ -101,7 +101,7 @@ function realm() {
 const DAY = 24 * 60 * 60 * 1000;
 
 (async () => {
-  /* ---- the path sanitiser, on the shapes the card named ---------------------------------------- */
+  /* ---- the path sanitizer, on the shapes the card named ---------------------------------------- */
   {
     const r = realm();
     const seg = (s) => r.api.safeLogSegment(s);
@@ -133,7 +133,7 @@ const DAY = 24 * 60 * 60 * 1000;
     const url = r.api.safeUrlForLog('https://shop.example/orders/123456789012/receipt/ord7f3k2?token=abc#x');
     check('a logged URL keeps scheme, host and route and nothing else', url === 'https://shop.example/orders/*/receipt/*', url);
     const nested = r.api.sanitizeHistoryDetail({ target: 'https://a.example/reset/SECRET1?code=9', chain: ['https://b.example/dl/x7k2p9', 'plain text'], nested: { deeper: 'https://c.example/users/alice/t/ord7f3k2' } }, 0);
-    check('nested URL objects in a detail are sanitised at every level',
+    check('nested URL objects in a detail are sanitized at every level',
       nested.target === 'https://a.example/reset/*' && nested.chain[0] === 'https://b.example/dl/*' && nested.chain[1] === 'plain text' && nested.nested.deeper === 'https://c.example/users/alice/t/*',
       JSON.stringify(nested));
   }
@@ -156,8 +156,8 @@ const DAY = 24 * 60 * 60 * 1000;
     check('a write prunes what is past the retention: the year-old and the 40-day-old entries are gone, the new one stays',
       hosts.join(',') === 'fresh.example', hosts.join(','));
     check('and the retention is the notifications\' thirty days', r.api.pruneHistoryEntries([{ at: r.state.clock - 29 * DAY }, { at: r.state.clock - 31 * DAY }], r.state.clock).length === 1);
-    check('the stored URL is the sanitised one', r.stored()[0].url === 'https://fresh.example/orders/*', r.stored()[0].url);
-    check('and the notification copy was handed the same sanitised entry', r.state.notified.length === 1 && r.state.notified[0].url === 'https://fresh.example/orders/*', JSON.stringify(r.state.notified[0]));
+    check('the stored URL is the sanitized one', r.stored()[0].url === 'https://fresh.example/orders/*', r.stored()[0].url);
+    check('and the notification copy was handed the same sanitized entry', r.state.notified.length === 1 && r.state.notified[0].url === 'https://fresh.example/orders/*', JSON.stringify(r.state.notified[0]));
   }
   {
     const r = realm();

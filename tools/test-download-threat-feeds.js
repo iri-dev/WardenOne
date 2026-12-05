@@ -139,7 +139,7 @@ async function main() {
     assert.deepEqual(dirs(api.candidates(deep, [2, 7])), ['deep.example/a/', 'deep.example/a/' + 'b/'.repeat(5)],
       'with a depth list only the listed depths are checked, however deep the path');
     assert.deepEqual(dirs(api.candidates(deep, [])), [], 'a feed without directory entries checks no directories');
-    console.log('  [ok] feed lines and download addresses normalise to the same keys');
+    console.log('  [ok] feed lines and download addresses normalize to the same keys');
   }
 
   /* ---- packed fingerprints ---- */

@@ -28,7 +28,7 @@ const END = 'async function evaluateRedirectChain(details) {';
 const from = BG.indexOf(START);
 const to = BG.indexOf(END, from + START.length);
 assert(from >= 0 && to > from, 'the frame-redirect guard moved in background.js');
-/* noteNavSignal validates an authorisation's host with the worker's own cleaner (SEC-13). */
+/* noteNavSignal validates an authorization's host with the worker's own cleaner (SEC-13). */
 const cleanFrom = BG.indexOf('function messageCleanHost(');
 const cleanTo = BG.indexOf('\n}\n', cleanFrom);
 assert(cleanFrom >= 0 && cleanTo > cleanFrom, 'messageCleanHost moved in background.js');
@@ -67,7 +67,7 @@ function world(options) {
     /* Both names are real in background.js -- registrableDomainBg is a thin wrapper
        -- and the two functions under test happen to use one each. Stubbing only one
        let a ReferenceError land in a catch that returns, so the guard silently did
-       nothing and every behavioural check passed for the wrong reason. */
+       nothing and every behavioral check passed for the wrong reason. */
     registrableDomain: (host) => String(host || '').split('.').slice(-2).join('.'),
     registrableDomainBg: (host) => String(host || '').split('.').slice(-2).join('.'),
     siteIdentityBg: (host) => String(host || '').split('.').slice(-2).join('.'),
@@ -92,7 +92,7 @@ function world(options) {
     updates,
     sandbox,
     state,
-    /* An authorisation names the host it is for; the suites pass the one they then navigate to. */
+    /* An authorization names the host it is for; the suites pass the one they then navigate to. */
     signal(tabId, kind, host) { sandbox.noteNavSignal(tabId, kind, host); },
     committed(tabId, url) { state.LAST_TOP_URL[tabId] = url; },
     age(tabId, ms) {
@@ -142,7 +142,7 @@ async function main() {
 
   for (const [label, source, target] of [
     ['Copilot Microsoft sign-in', 'https://copilot.com/', 'https://login.live.com/oauth20_authorize.srf?client_id=test&response_type=code'],
-    ['Copilot Microsoft organisation sign-in', 'https://copilot.com/', 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=test'],
+    ['Copilot Microsoft organization sign-in', 'https://copilot.com/', 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=test'],
     ['Microsoft to Google sign-in', 'https://login.live.com/', 'https://accounts.google.com/o/oauth2/v2/auth?client_id=test'],
     ['Google back to Microsoft', 'https://accounts.google.com/', 'https://login.live.com/HandleGoogle.srf?code=test'],
     ['Microsoft back to Copilot', 'https://login.live.com/', 'https://copilot.com/?code=test&state=test'],
@@ -311,8 +311,8 @@ async function main() {
      not true for a download. Chrome turns the navigation into a download and the page you were
      on stays put, so nothing was hijacked. What the interstitial actually stopped was the file,
      and whether a file is safe to have is Download Shield's call: it grades every one, blocks
-     the known-bad and holds the risky for review, with a reason attached. Cancelling here took
-     that judgement away and left someone with neither the file nor an explanation. */
+     the known-bad and holds the risky for review, with a reason attached. Canceling here took
+     that judgment away and left someone with neither the file nor an explanation. */
   {
     const w = world();
     w.committed(1, 'https://videos.example/watch/x');
@@ -354,7 +354,7 @@ async function main() {
 
   {
     /* The exemption hands the decision to Download Shield rather than dropping it, so with
-       Download Shield off there is nothing to hand it to and the old behaviour stands. */
+       Download Shield off there is nothing to hand it to and the old behavior stands. */
     const w = world({ config: { downloadReputation: false } });
     w.committed(1, 'https://videos.example/watch/x');
     w.signal(1, 'player-gesture');
@@ -388,7 +388,7 @@ async function main() {
     w.committed(1, 'https://yomi.to/watch/x');
     w.signal(1, 'player-gesture');
     await w.navigate(1, 'https://elsewhere.example/');
-    check('"allow this site" is honoured here too', w.updates.length === 0, w.updates);
+    check('"allow this site" is honored here too', w.updates.length === 0, w.updates);
   }
 
   {
@@ -439,7 +439,7 @@ async function main() {
   check('the plain gesture beacon is not narrowed to player clicks',
     /if \(!overlay\) signal\('gesture'\);/.test(GUARD)
       && !/lastGestureTainted[^\n]*signal\('gesture'\)/.test(GUARD),
-    'gating it on taint would leave every ordinary click unable to authorise anything');
+    'gating it on taint would leave every ordinary click unable to authorize anything');
   check('and it is throttled rather than sent on every click',
     /if \(kind === 'gesture'\)/.test(GUARD) && /lastGestureBeacon < 500/.test(GUARD));
   /* Two paths since the bootstrap: the full config once it is in, the bridge's first popup
@@ -453,7 +453,7 @@ async function main() {
   check('general click authorization remains top-frame only',
     /if \(TOP_FRAME\) \{[\s\S]*?if \(!overlay\) signal\('gesture'\);/.test(intentSignals),
     'an unrelated child frame must not authorize a later top-level jump');
-  check('it honours the master switch and the allowlist',
+  check('it honors the master switch and the allowlist',
     /if \(configReady\(\)\) return masterEnabled\(\)/.test(frameGate)
       && /c\.enabled !== false && !hostAllowedByUser\(c\)/.test(frameGate),
     'masterEnabled() folds in the allowlist once the config is in; before it, the bootstrap\'s own switch and allowlist do');
@@ -500,7 +500,7 @@ async function main() {
   check('the popup saves it', /'blockPopupTricks'/.test(POPUP_JS));
   /* One switch now covers all three of these tricks -- frame-driven redirects, fake confirm
      boxes and script-built ad frames. They arrived separately during the yomi.to popup work
-     and read as three unrelated settings, when they are one behaviour: a page trying to take
+     and read as three unrelated settings, when they are one behavior: a page trying to take
      a click it can spend, or move the tab out from under you. */
   check('the popup has a switch for it',
     /data-key="blockPopupTricks"/.test(POPUP_HTML));
@@ -741,7 +741,7 @@ async function main() {
     const w = world();
     w.committed(1, 'https://yomi.to/');
     await w.forced(1, MIG);
-    check('a recognised ad tracker is still named as one',
+    check('a recognized ad tracker is still named as one',
       (w.history[0] || {}).type === 'blocked_ad_auction_redirect', w.history);
     check('and the notice says so',
       /ad click tracker/.test(decodeURIComponent(w.updates[0].props.url)), w.updates[0].props.url);
@@ -767,7 +767,7 @@ async function main() {
     w.committed(1, 'https://yomi.to/');
     w.signal(1, 'gesture');
     await w.forced(1, RM);
-    check('a click in the tab authorises the jump', w.updates.length === 0, w.updates);
+    check('a click in the tab authorizes the jump', w.updates.length === 0, w.updates);
   }
 
   {
@@ -940,11 +940,11 @@ async function main() {
   /* Once the automatic redirect stopped working, the site asked for the click
      instead. That click is the whole product: with it, the page can open a popup
      or move the tab and it all looks user-approved. So a bare overlay control with
-     no destination of its own must not authorise anything. */
-  check('a click with no destination, on an overlay, does not authorise a jump',
+     no destination of its own must not authorize anything. */
+  check('a click with no destination, on an overlay, does not authorize a jump',
     /const overlay = intentWasExplicit \? null : gestureOnOverlay\(target\);\s*\n\s*if \(!overlay\) signal\('gesture'\);/.test(GUARD),
     'without this the bait walks straight past the forced-redirect check');
-  check('a real link inside an overlay still authorises normally',
+  check('a real link inside an overlay still authorizes normally',
     /intentWasExplicit \? null :/.test(GUARD),
     'an overlay is not automatically hostile; a control that names where it goes is fine');
   check('the overlay test needs real size and stacking, not just a position',
@@ -1080,7 +1080,7 @@ async function main() {
   // -------------------------------------------------------------------------
   // "What is actually in front of you" -- run against a fake document
   // -------------------------------------------------------------------------
-  /* This path had no behavioural test at all: a mutation that stopped it looking
+  /* This path had no behavioral test at all: a mutation that stopped it looking
      entirely was caught by nothing, because every other check drives the shape
      predicate directly. It needs a document, so it gets one. */
   const sweepBody = GUARD.slice(GUARD.indexOf('function sweepConfirmBait'), GUARD.indexOf('function isOverlayBox'));
@@ -1090,7 +1090,7 @@ async function main() {
       + 'inserted before the config arrived');
   check('the sweep still consults the added nodes too',
     /for \(const node of nodes\)/.test(sweepBody),
-    'what is in front is one sample; a box off-centre is still worth removing');
+    'what is in front is one sample; a box off-center is still worth removing');
 
   const frontSrc = GUARD.slice(GUARD.indexOf('function isOverlayBox'), GUARD.indexOf('function frameTopRedirectEnabled'));
   function frontWorld(topmost, styles, opts) {
@@ -1233,7 +1233,7 @@ async function main() {
   // -------------------------------------------------------------------------
   // The box that moved out of the middle
   // -------------------------------------------------------------------------
-  /* Three points down the centre line found every centred dialog and missed the
+  /* Three points down the center line found every centered dialog and missed the
      one that relocated to the top right corner. A box that can move is a box that
      will, so the sample has to cover the viewport rather than a stripe of it. */
   {
@@ -1246,7 +1246,7 @@ async function main() {
     const found = frontWorld(at, styles, { width: W, height: H })();
     check('a box in the top right corner is found',
       found.length === 1 && found[0] === corner,
-      'this is the one that got away; the centre line never passes through it');
+      'this is the one that got away; the center line never passes through it');
   }
 
   {
@@ -1254,7 +1254,7 @@ async function main() {
     const styles = new Map([[middle, { position: 'fixed' }]]);
     const at = (x, y) => ((x > 500 && x < 900 && y > 250 && y < 500) ? middle : null);
     const found = frontWorld(at, styles, { width: 1362, height: 727 })();
-    check('and a centred box is still found', found.length === 1 && found[0] === middle);
+    check('and a centered box is still found', found.length === 1 && found[0] === middle);
   }
 
   {
@@ -1477,11 +1477,11 @@ async function main() {
   check('provenance: and the very same box is left alone in the page itself',
     isBaitBox(ageBox('I AM 18 EXIT', AGE), false) === false,
     'a real age gate is drawn by the site, and must never be touched');
-  check('provenance: "I AM 18" is recognised as an affirmative control',
+  check('provenance: "I AM 18" is recognized as an affirmative control',
     /i\\s\*am/.test(GUARD) || /i\\s\*am\|/.test(GUARD),
     'no label list had it, so the control check found nothing to judge');
 
-  /* The split that stops provenance becoming a blank cheque. */
+  /* The split that stops provenance becoming a blank check. */
   check('provenance: money is protected even inside a frame',
     isBaitBox(ageBox('Confirm payment of 12.00 CANCEL PAY',
       ['Confirm payment of 12.00', 'CANCEL', 'PAY']), true) === false,
@@ -1564,7 +1564,7 @@ async function main() {
   })(), 'the fallback should not run when something already calls itself a button');
 
   // -------------------------------------------------------------------------
-  // "Confirm you are OVER 18 and then click ALLOW" -- the exclusion, weaponised
+  // "Confirm you are OVER 18 and then click ALLOW" -- the exclusion, weaponized
   // -------------------------------------------------------------------------
   /* This one got through by naming a subject the rules deliberately protect. The
      age exclusion exists so real age gates are never touched, and the box said

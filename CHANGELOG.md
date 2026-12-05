@@ -84,11 +84,11 @@
 - HubSpot contact forms and Intercom chat work again. One of the tracking lists I use named both services whole, so the form never appeared and the chat bubble never loaded on any site that uses them. WardenOne now skips just those two entries from that one list. The parts of HubSpot and Intercom that track you are still blocked by my other lists.
 - More pages carry on when they wait for a tracking or advertising script. WardenOne now answers Segment, Adobe Launch, Matomo, Amazon's ad bidder, Optimizely and the old Google Analytics script on your device, so a button or a page that waits for one of them keeps working, and none of them hears about your visit.
 - Some sites hide the whole page for a few seconds while an A/B test loads. When the test can't arrive, because Google Optimize no longer exists or because WardenOne is answering Adobe's tag manager for it, the page now shows straight away instead of staying blank until the timer runs out.
-- WardenOne now shields your fingerprint for everyone, not only when you turn on the stronger noise. What your browser draws on a canvas and the audio it renders read back very slightly differently on every site and every visit, one colour step at most, so a fingerprinting script can't use them to follow you from site to site. Only edges and text change, so flat colour stays exact and a picture you export is the same size as before. Your core count, memory and screen work area are reported in a few common sizes. It covers the frames a page loads too, and even the first page you open after starting your browser or after WardenOne updates is covered. It's the new Fingerprint shield switch, on from the start, and you can turn it off for one site, one on your own network included. Google Docs, Drive and sign in pages are left alone. A web worker can still read your real core count.
+- WardenOne now shields your fingerprint for everyone, not only when you turn on the stronger noise. What your browser draws on a canvas and the audio it renders read back very slightly differently on every site and every visit, one color step at most, so a fingerprinting script can't use them to follow you from site to site. Only edges and text change, so flat color stays exact and a picture you export is the same size as before. Your core count, memory and screen work area are reported in a few common sizes. It covers the frames a page loads too, and even the first page you open after starting your browser or after WardenOne updates is covered. It's the new Fingerprint shield switch, on from the start, and you can turn it off for one site, one on your own network included. Google Docs, Drive and sign in pages are left alone. A web worker can still read your real core count.
 - The stronger fingerprint noise now also changes the 3D graphics pictures a page reads back, in the page and in every frame inside it. That includes the empty frames a script makes to get around it, which used to hand back the real picture.
 - Scripts can no longer spot WardenOne by looking for its own entries on the browser's navigator object. The privacy signals and a few guards used to add them there, which made people using WardenOne easier to pick out. They sit where the browser keeps its own now.
 - WardenOne now blocks the addresses analytics tools use to collect your visit even when they sit on the site's own server, like a page sending you to its own /analytics/collect. These come from EasyPrivacy's list of common collector paths. Payment, checkout and bot check pages are left alone.
-- Google's reCAPTCHA can't use its own cookie to recognise you from one site to the next any more. The check itself still works on the sites that use it.
+- Google's reCAPTCHA can't use its own cookie to recognize you from one site to the next any more. The check itself still works on the sites that use it.
 - Ad and tracker blocking works on Amazon again. One of the ad lists I build from only says not to use its general hiding rules on Amazon, and WardenOne read that as "let everything through", so on twenty Amazon stores none of its ad or tracker blocking ran. Amazon's own logging pixels and event beacons, and its ad system's identity sync, are blocked now too. Search, product pages and your basket work as before.
 - The list of trackers that hide on a site's own address is up to date again, with the newest names from AdGuard, and ITV's display ads on its home page are blocked. Cookie banners and bot checks that sit on a site's own address are left alone on purpose, so your refusal still gets saved and sites still let you in.
 - Sites that use Adobe Fonts show their own typefaces again, like Radio Times. One of the tracker lists I use named the font loader itself, so the page fell back to plain fonts. Adobe's usage ping is still blocked.
@@ -102,7 +102,7 @@
 - The optional domain age prompt now stays in the lower right instead of jumping to the top left. You can tell me not to ask again on that exact host, so choosing it on GameBanana does not quiet the warning on a different host. The lookup still runs only when you press Check.
 - ESPN and Yelp can take you between their US and UK sites without an unnecessary redirect warning. WardenOne still checks the route for dangerous stops.
 - The Daily Mail can send you from its UK site to dailymail.com without "This site tried to send you somewhere else". A move between two country sites with the same name now goes through when Privacy Badger's list of who owns which sites puts them with the same company, so a brand I haven't listed by hand works too.
-- NFL.com no longer shows "SOMETHING WENT WRONG" now and then. One of the filter lists I use gives every page a harmless replacement for its battery check, and WardenOne wrote that replacement as plain text, so NFL's page broke when it tried to use it. It's fixed for every site, and a replacement WardenOne doesn't recognise is now skipped instead of guessed.
+- NFL.com no longer shows "SOMETHING WENT WRONG" now and then. One of the filter lists I use gives every page a harmless replacement for its battery check, and WardenOne wrote that replacement as plain text, so NFL's page broke when it tried to use it. It's fixed for every site, and a replacement WardenOne doesn't recognize is now skipped instead of guessed.
 - I’ve stopped images and beacons from another site sending old tracking cookies when you have Block third party cookies on. A tracker that saved a cookie on an earlier visit can no longer read it through a pixel.
 - Fingerprint protection can start as soon as your settings arrive on a page you’ve just opened. I’ve also made Maximum privacy leave WebRTC calls available. The stricter switch is still there when you want it.
 - Facebook’s tracking pixel now gets a local answer, so it can’t set a tracking cookie on the page you’re reading.
@@ -156,17 +156,17 @@
 - A site can no longer quieten WardenOne's notices about itself by catching the bridge's signing key from a frame or popup it opened for itself. A notice can only be muted with a real click, and in a frame or popup like that, WardenOne asks you on its own card first, so muting still works there.
 - That same caught key can no longer switch off WardenOne's redirect and popup warnings. Anything that tells WardenOne "the person just clicked" now needs a real click in that frame, and anything the page reports about itself is saved without the page's own wording, so it can't put made up text into your activity history.
 - "Clear history" in a private window clears your normal history again. The private window asks your normal window to do it, so nothing your normal window was still saving comes back afterwards.
-- Fixed EyeShield sometimes painting Spotify's Log in and Create playlist buttons dark with pale text. When the page finished loading, EyeShield also ran the theme it uses for ordinary sites on top of Spotify's own, and its readability check then recoloured those buttons by mistake. Spotify, Discord and TikTok now only ever get their own themes.
+- Fixed EyeShield sometimes painting Spotify's Log in and Create playlist buttons dark with pale text. When the page finished loading, EyeShield also ran the theme it uses for ordinary sites on top of Spotify's own, and its readability check then recolored those buttons by mistake. Spotify, Discord and TikTok now only ever get their own themes.
 - EyeShield no longer flashes Discord's dark theme as you move around in Light. Each panel Discord opened showed dark for a moment before it switched, and now it switches before it's drawn.
-- EyeShield applies your theme the moment a page starts loading again, even when you've given one site its own EyeShield setting. One site setting used to make every site wait for WardenOne's background worker before EyeShield started, so on a busy browser GitHub, YouTube and others showed their own colours for a second or more on every load, reload and Back.
-- EyeShield no longer flashes GitHub's own colours when a page first loads. It now switches GitHub's theme while the page is still arriving, and if GitHub has to fetch the other theme first, the page waits for it before it draws anything.
-- Switching EyeShield between Light and Dark no longer shows pale text on a white page for a moment on GitHub. GitHub fades its colours when its theme changes, and EyeShield now holds those fades off for the instant of the switch.
+- EyeShield applies your theme the moment a page starts loading again, even when you've given one site its own EyeShield setting. One site setting used to make every site wait for WardenOne's background worker before EyeShield started, so on a busy browser GitHub, YouTube and others showed their own colors for a second or more on every load, reload and Back.
+- EyeShield no longer flashes GitHub's own colors when a page first loads. It now switches GitHub's theme while the page is still arriving, and if GitHub has to fetch the other theme first, the page waits for it before it draws anything.
+- Switching EyeShield between Light and Dark no longer shows pale text on a white page for a moment on GitHub. GitHub fades its colors when its theme changes, and EyeShield now holds those fades off for the instant of the switch.
 - Fixed a tab locking up on a blank white page that wouldn't reload, most often an old Discord tab you switched back to. If a site keeps putting its own theme back, EyeShield now steps back for a moment instead of answering straight away every time, so the two can't get stuck going back and forth.
-- EyeShield now uses YouTube's own light and dark colours. Newer parts of YouTube, like the Important and More notifications headings, the shop shelf under a video and the three dots on a video card, were left in the other theme's colours, which made them pale or dark blobs. The grey box behind the like button is gone too.
-- YouTube's Join button in EyeShield Light is a light grey pill again, the way YouTube draws it, instead of a second black Subscribe button.
+- EyeShield now uses YouTube's own light and dark colors. Newer parts of YouTube, like the Important and More notifications headings, the shop shelf under a video and the three dots on a video card, were left in the other theme's colors, which made them pale or dark blobs. The gray box behind the like button is gone too.
+- YouTube's Join button in EyeShield Light is a light gray pill again, the way YouTube draws it, instead of a second black Subscribe button.
 - EyeShield now switches Twitch to its own light or dark theme. Buttons over the video stay white, and the chat star, the highlight on a streamer in the sidebar, channel point numbers and redeemed lines are readable again in Light.
 - EyeShield now switches Reddit to its own light or dark theme. In Light the reddit wordmark is back, the search bar sits where it should and the vote and share buttons are light.
-- Spotify in EyeShield Light got a proper pass. The bar that slides over a playlist and the playlist header are light with a soft tint of the cover's colour, the progress and volume bars show again, shuffle, skip and the other quiet buttons are a soft grey, and Log in and Spotify's other white buttons keep their shape as soft grey pills. The Now Playing video, lyrics card and artist card keep Spotify's own look, so their text is readable again. The dark band on the home page and the dark fades at the row edges are gone, and the logo is Spotify green.
+- Spotify in EyeShield Light got a proper pass. The bar that slides over a playlist and the playlist header are light with a soft tint of the cover's color, the progress and volume bars show again, shuffle, skip and the other quiet buttons are a soft gray, and Log in and Spotify's other white buttons keep their shape as soft gray pills. The Now Playing video, lyrics card and artist card keep Spotify's own look, so their text is readable again. The dark band on the home page and the dark fades at the row edges are gone, and the logo is Spotify green.
 - Fixed Download Guard grading a file as malware because of what else is on its host. With a URLhaus key set, a download from GitHub, Google Drive, Discord or another host shared by many publishers was marked F whenever URLhaus listed any other file there, and that included WardenOne's own release. On those hosts only a listing of the file's own address counts now.
 - Fixed YouTube ads coming back in a tab the browser restores when it starts. That tab loads before WardenOne is fully up, so YouTube got its ad data first and AdShield stayed off there until you reloaded. WardenOne now reloads that tab once, by itself, as soon as it sees this has happened, and only if you haven't touched the page yet.
 - Added Remove ad blocker warnings. It clears the "you’re using an ad blocker, please turn it off" wall on any site where one is actually covering the page, and leaves logins, age checks and bot checks alone. If a page turns out to be empty behind the wall, the wall goes back and the switch pauses itself on that site.
@@ -192,23 +192,23 @@
 
 - Fixed Playmogo streams redirecting to an unreachable server under strict referrer protection. Media requests to its CDN use the browser’s native referrer.
 - EyeShield applies Light, Dark, and Ultra to TikTok through its own color palettes, preserving the player layout.
-- Fixed false credential warnings on TikTok. SessionShield recognises requests to TikTok’s own service domains, and Honeytoken mode leaves its startup credential globals alone.
+- Fixed false credential warnings on TikTok. SessionShield recognizes requests to TikTok’s own service domains, and Honeytoken mode leaves its startup credential globals alone.
 - Fixed Playmogo’s remaining click-blocking ad overlay and kept the player’s network error visible when the stream server is unreachable.
 - The badge’s activity scrollbar follows the selected theme and leaves room for row counts and controls.
 - Fixed Playmogo playback. Smart Script Shield lets the player bundle load, and WardenOne blocks the ad scripts that intercept the Play button.
 - Fixed Spotify showing "Something went wrong" on some fresh loads. Turning off speculative loading took the page's preload and preconnect hints out of the document entirely, and Spotify reads one of them to find its translations, so the player sometimes failed before it started. Those hints are now switched off where they sit, which stops the early fetches just as well and leaves the page's own markup intact.
 - Fixed a danger warning on real sign-in pages. Phishing kits send people to addresses like `discord.com/login?redirect_to=`, so reputation services list that address and the genuine login page inherited the listing. On the sites WardenOne already refuses to block on a list's say-so, a reputation hit that names no specific threat is now treated as somebody else's listing and stays quiet. A named threat, such as phishing or malware, still warns.
-- EyeShield's readability check now sees surfaces painted as a gradient. It only knew how to read a flat background colour, so on pages whose cards and panels fade between two colours, most visibly Mozilla's own site, it assumed the dark page behind them and left pale cards carrying white text. Those cards now get readable text like any other.
-- Fixed the flash of an unthemed page before EyeShield takes effect, which showed up on every page once you had set any per-site EyeShield preference. Those preferences put EyeShield behind a small starter script that has to ask the extension what the site's setting is, and nothing was painted until that answer came back. The holding colour is now laid down immediately, and it covers the page body as well as the outer frame, since sites such as Google paint their own background a level in.
-- EyeShield now leaves X alone in Dark and Ultra. X is already dark and picks its own colours, so the general tidying was undoing work the site had got right: the dim icons under the post box turned bright white, every reply, repost and like gained a filled pill behind it, and the post box itself became a box inside a box. Light mode is unchanged, since there is no dark design of X's to fall back on there.
+- EyeShield's readability check now sees surfaces painted as a gradient. It only knew how to read a flat background color, so on pages whose cards and panels fade between two colors, most visibly Mozilla's own site, it assumed the dark page behind them and left pale cards carrying white text. Those cards now get readable text like any other.
+- Fixed the flash of an unthemed page before EyeShield takes effect, which showed up on every page once you had set any per-site EyeShield preference. Those preferences put EyeShield behind a small starter script that has to ask the extension what the site's setting is, and nothing was painted until that answer came back. The holding color is now laid down immediately, and it covers the page body as well as the outer frame, since sites such as Google paint their own background a level in.
+- EyeShield now leaves X alone in Dark and Ultra. X is already dark and picks its own colors, so the general tidying was undoing work the site had got right: the dim icons under the post box turned bright white, every reply, repost and like gained a filled pill behind it, and the post box itself became a box inside a box. Light mode is unchanged, since there is no dark design of X's to fall back on there.
 - The activity badge now sits above X's Grok and Chat buttons rather than beside them. Those buttons sit over a column of links, so every spot the badge tried looked occupied and it climbed up the page looking for a gap.
-- Fixed EyeShield drawing a filled box inside a site's own text area. A page's inline editor usually sits straight on the card around it, so giving it the colour of a form field painted a rectangle where the text goes. Ordinary boxes you type in, like a search field, keep that colour.
+- Fixed EyeShield drawing a filled box inside a site's own text area. A page's inline editor usually sits straight on the card around it, so giving it the color of a form field painted a rectangle where the text goes. Ordinary boxes you type in, like a search field, keep that color.
 - Fixed the activity badge parking in the middle of the page on sites with a column of floating buttons, such as X. The badge steps above anything sitting in its corner, but where every position above is taken too it kept climbing until it found a gap. It now stays in the corner and stops taking clicks instead, while video players still get the full clearance they need.
 - Fixed the activity badge floating in the middle of the page after moving between pages in Discord. The badge steps above anything sitting in its corner, but a page change is announced while the old layout is still on screen, so it measured the page it was leaving and kept that position on the next one. It now checks again once the new page has settled.
-- Fixed Google's AI panels showing pale grey blocks in Dark and Ultra. Google keeps its own page colour in a handful of places and paints its AI backdrops with it: the surface behind the "Ask anything" box, the soft fade behind that box, the fade over a collapsed AI Overview and the strip behind its Show more button. Against a darker page each one appeared as a rectangle with hard edges. They now follow EyeShield's colours, on AI Mode and in ordinary results alike, so the question box reads as one field with a thin edge and the overview fades into the page.
+- Fixed Google's AI panels showing pale gray blocks in Dark and Ultra. Google keeps its own page color in a handful of places and paints its AI backdrops with it: the surface behind the "Ask anything" box, the soft fade behind that box, the fade over a collapsed AI Overview and the strip behind its Show more button. Against a darker page each one appeared as a rectangle with hard edges. They now follow EyeShield's colors, on AI Mode and in ordinary results alike, so the question box reads as one field with a thin edge and the overview fades into the page.
 - In the cookie wipe setting, the note that you may have to sign in again next launch is now bold, since it is the part worth noticing before turning it on.
-- Fixed EyeShield hiding Spotify playlist names. Hovering a row in Your Library blanked its name and subtitle, because Spotify lays a full-size button over each row and EyeShield filled that overlay with a solid colour. The highlight is now a tint, so the row stays readable under the pointer.
-- Fixed EyeShield drawing a grey box around a playlist title. The heading on a playlist, album or artist page was being treated as a panel and given its own background, which cut a rectangle out of the header artwork behind it.
+- Fixed EyeShield hiding Spotify playlist names. Hovering a row in Your Library blanked its name and subtitle, because Spotify lays a full-size button over each row and EyeShield filled that overlay with a solid color. The highlight is now a tint, so the row stays readable under the pointer.
+- Fixed EyeShield drawing a gray box around a playlist title. The heading on a playlist, album or artist page was being treated as a panel and given its own background, which cut a rectangle out of the header artwork behind it.
 - Malware and phishing blocking now also uses oisd big, a continuously refreshed list whose maintainer screens it for false positives. It covers just over 20,000 addresses none of the other lists had, mostly phishing and malware pages hosted on shared subdomains, and a listed name covers its subdomains too. Blocking malicious sites is on by default, so this needs no setup.
 - My Rules now offers 30 filter lists to pick from instead of only accepting an address you find yourself: 23 regional lists, four cookie-notice and annoyance lists, extra tracker coverage and two phishing lists. Every address was checked before shipping. Nothing in the list is fetched or subscribed to until you add it, and you can still paste any other address.
 - Filter lists can now replace a blocked request with an empty file instead of failing it. An ad script, tracking pixel, placeholder image, VAST response or ad audio clip is answered with a valid, silent, empty version of itself, which is gentler on the page: a script that simply fails can trip an anti-adblock check or leave a loader waiting forever. This applies the lists' own instructions generically rather than site by site, and never to a page you are navigating to.
@@ -216,7 +216,7 @@
 - Ad and tracker hiding now applies filter-list rules it used to drop. Rules that look for a direct child, the most common shape in the public lists with around 4,500 of them, never matched anything. Rules whose steps run in sequence, such as moving up to a container and then testing that container, were checking the wrong element. A rule holding a pattern with brackets or slashes, like a background image test, went unread altogether. Site-specific hiding should be noticeably more complete, and a few layouts that stayed broken behind an advert should now close up.
 - Advert removal now understands fourteen more filter-list commands, covering anti-adblock bait scripts, redirect wrappers in search and affiliate links, tracking cookies, stalled countdown timers and inline scripts that check whether an ad loaded. Commands that would write a cookie or a storage key on your behalf are still refused.
 - The packaged advert-removal rules no longer stop at 12,000 entries: all 28,000 the lists supply are kept, covering 16,700 sites instead of 8,200. Which rules survived used to depend on the order the lists happened to download in.
-- Fixed EyeShield washing out Spotify's white and green buttons, including Premium, selected filters and play controls. Button text and icons now follow Spotify's contrast-set colours in Light, Dark and Ultra modes.
+- Fixed EyeShield washing out Spotify's white and green buttons, including Premium, selected filters and play controls. Button text and icons now follow Spotify's contrast-set colors in Light, Dark and Ultra modes.
 - Selected-text checks now scan sentences and paragraphs locally for scam instructions, requests to share secrets and dangerous commands, and check embedded addresses against local lists. Security warnings appear immediately; passive notification bursts have a bounded 450 ms delay. Link and image registration checks run alongside reputation lookups and show completed results without waiting for slower services.
 - Right-click controls now show persistent results even on paused pages, explain missing selections, media and frames, recover image sources from CSS backgrounds, and show lookup progress. Clean-link copying uses the extension's own clipboard document to prevent page copy handlers replacing the address; this uses the write-only clipboard permission. Site blocks reload as soon as their rules are verified.
 - My private review notes and browser evidence now stay out of the public source. Only documents I've listed on purpose get published, and the build sources, credits and test contracts are all still there.
@@ -246,13 +246,13 @@
 - Options and popup search now accept exact protection event IDs, including `cookie_blocked`, and show the controls responsible for them.
 - Guard Active now opens a compact list of triggered rules with visible IDs and a site-pause icon, followed by an explicit Reload action. Shared events open matching settings. Its count uses the popup's current-page network and page-action totals; observations remain separate and unavailable network counts are marked partial. Site history stays in Activity, and observation-only events no longer link to unavailable settings. The controls run in the isolated extension world.
 - Fixed adult-site warnings leaving a blank page on Chaturbate when loading stopped before the page body existed. WardenOne now waits for the real body and a paint opportunity before stopping the load, while keeping the warning and media protections active.
-- The fake-download ad warning now follows WardenOne’s shared light/dark colours, explains how to retry the original download button, and returns to the recorded source page or source tab instead of opening a blank page. If the source is unavailable, the warning stays open with manual return instructions.
+- The fake-download ad warning now follows WardenOne’s shared light/dark colors, explains how to retry the original download button, and returns to the recorded source page or source tab instead of opening a blank page. If the source is unavailable, the warning stays open with manual return instructions.
 - The “Redirect chain blocked” warning now cancels automatic cross-document navigation through the browser’s Navigation API. Dismissing the warning keeps the stop active; resuming requires an explicit trusted click. Signed engine signals also stop scripted popup escapes.
 - Added native request rules for the reported deceptive-download host `whuw8g.site` and its rotating subdomains. Page requests open a fixed local warning; other requests, including direct file requests, are blocked. The rules follow the master and malicious-site protection switches.
 - Download-click protection now covers same-tab and same-site links, native and ARIA buttons with a declared destination, keyboard activation and touch. A compatibility mousedown cannot replace the URL captured at pointer-down.
-- After a page has had a popup or redirect blocked, a download button that hides its destination now gets a one-time destination review before a cross-site popup or cancellable script navigation opens it. The review states that the destination and its files remain unverified. Ordinary forms, sign-in controls and pages without that blocked-action evidence retain their normal behavior.
+- After a page has had a popup or redirect blocked, a download button that hides its destination now gets a one-time destination review before a cross-site popup or cancelable script navigation opens it. The review states that the destination and its files remain unverified. Ordinary forms, sign-in controls and pages without that blocked-action evidence retain their normal behavior.
 
-- A recently pressed download link now stops cancellable script redirects to a different site before navigation starts. Swapped new-tab download links are cancelled during the click. Recovery opens only the captured host page, once, without an opener relationship.
+- A recently pressed download link now stops cancelable script redirects to a different site before navigation starts. Swapped new-tab download links are canceled during the click. Recovery opens only the captured host page, once, without an opener relationship.
 - Download recovery now recognizes a visible URL followed by an archive filename, including the link-list layout used by TXTLINK.
 
 - Download-link recovery now recognizes visible new-tab “Click Here” buttons beneath nearby Download Links or Download Mirrors headings, and links with accessible download labels. Recovery still opens only the link pressed after an unrelated popup is blocked.
@@ -296,8 +296,8 @@
 - Honeytoken mode no longer reports "a page read the decoy token" every time you leave a page. Clearing the decoy away on the way out set off its own alarm on every site. Reads by the page itself are still reported.
 - Credits & Attribution now record Dan Pollock's written permission for WardenOne to use his someonewhocares.org hosts file, which reaches WardenOne through the StevenBlack unified hosts list, so long as WardenOne does not charge for use.
 - Memory Shield can again sleep tabs that contain a frame which failed to load, including ad and tracker frames WardenOne blocked. Such frames previously left the whole tab unverified. A frame whose failed load left its old page in place is still checked for unsaved work.
-- Fixed BBC News showing the "Redirect Check" page in the UK. bbc.com sends UK visitors to bbc.co.uk, and only the opposite direction was recognised. A page sending you between two of a brand's own country sites (bbc.com and bbc.co.uk, google.com and google.de, amazon.de and amazon.co.uk) in either direction is now treated as regional routing. The Redirect Check page also no longer claims that the destination changes every visit unless the jump went through an ad click tracker.
-- Fixed Vimeo showing "Rights issue" instead of playing when Edge cannot use Widevine, for example while a new install is still downloading it or where component updates are turned off. Vimeo then licenses the video through ExpressPlay's PlayReady service, and Sensitive request protection refused the licence token on its way there. DRM licence services now count as a token's legitimate destination, on the page and in embedded players.
+- Fixed BBC News showing the "Redirect Check" page in the UK. bbc.com sends UK visitors to bbc.co.uk, and only the opposite direction was recognized. A page sending you between two of a brand's own country sites (bbc.com and bbc.co.uk, google.com and google.de, amazon.de and amazon.co.uk) in either direction is now treated as regional routing. The Redirect Check page also no longer claims that the destination changes every visit unless the jump went through an ad click tracker.
+- Fixed Vimeo showing "Rights issue" instead of playing when Edge cannot use Widevine, for example while a new install is still downloading it or where component updates are turned off. Vimeo then licenses the video through ExpressPlay's PlayReady service, and Sensitive request protection refused the license token on its way there. DRM license services now count as a token's legitimate destination, on the page and in embedded players.
 - Fixed Automatic tracker protection never learning tracking pixels while Block third-party cookies was on, which it is by default. That protection strips the ID cookie a pixel sets before the browser stores it, and the learner only looked in the cookie jar, so it never saw any evidence. It now also judges the cookie in the tracker's own response, before it is stripped. The value is checked in memory and never kept, no cookie gets through, and the rest is unchanged: three sites, two browser sessions, and page reports never count.
 - Fixed **Remove tracking parameters** doing nothing when you open a link. Since links on the page stopped being edited (to keep signed downloads, sign-in links and app state working), `fbclid`, `gclid`, `msclkid`, `utm_*` and similar identifiers reached the destination site on every click. They are now removed from the page address before the request leaves your browser, however the navigation started. Links on the page are still never edited, links carrying a signature, token or sign-in code are left exactly as written, form posts and embedded frames are untouched, and sign-in and payment hosts are excluded. The privacy self-test now checks what a followed link would actually send.
 - **Block trackers** now covers far more trackers. The built-in EasyPrivacy rules had stopped at hosts starting with "f": only about 15,000 of its 47,000 tracker hosts were shipped. All of them are now. Tracker blocking also carries Privacy Badger's pre-trained list, about 3,100 trackers EFF's crawler saw following people across real sites, applied as Privacy Badger applies it: third parties only, sister sites of one owner left alone, and the names it only strips cookies from or has fixed for particular sites left loading. Sign-in, payment and video sites keep their existing exemptions.
@@ -310,7 +310,7 @@
 - Fixed the adult-site card appearing and vanishing several times a second on a site that reloads itself. Nothing more of the site loads while its card waits for an answer, which ends the reload loop on the first reload, and your answer is remembered for that site until the tab closes.
 - The adult-site card no longer says a redirect brought you from the site you are already on.
 - Smart Script Shield no longer breaks FileDitch. A folder a site names after itself on a shared CDN (FileDitch's `fileditchassets.b-cdn.net`) is treated as the site's own code. When another site's page is left blank only because such a folder was refused, WardenOne remembers the folder and reloads the page instead of asking.
-- Download links that open nothing now reopen as the page itself, not as a tab WardenOne opens. A download host could tell the difference and sent the opened tab to its home page. Where WardenOne cancelled the click itself, the download opens in its own tab inside that click, so the page you were on stays put.
+- Download links that open nothing now reopen as the page itself, not as a tab WardenOne opens. A download host could tell the difference and sent the opened tab to its home page. Where WardenOne canceled the click itself, the download opens in its own tab inside that click, so the page you were on stays put.
 - Fixed download buttons landing on the site’s home page with **Strict cross-site referrer protection** on. That setting removed the address of the page you came from on every cross-site request, including the navigation itself, and file hosts that check it sent the visit back to the home page of the site that linked you. A link you press now keeps that address, for that one link, for fifteen seconds. Nothing else about the setting changes.
 - **Limit fingerprinting JavaScript** no longer applies on ChatGPT, where it stopped signed-in messages from sending and the profile picture from loading.
 - Settings search puts the best match first. A setting whose own name starts with the words you typed, such as **Site permission scanner** for "site perm", now leads the results, with its section moved to the top while you search.
@@ -341,7 +341,7 @@
 
 - Corrected the cookie protection summary to describe known tracker isolation and its compatibility exemptions rather than claiming all third-party cookies are refused.
 
-- Separated extension permission exposure from security findings. Powerful permissions and missing catalogue entries are informational; unchanged reviewed access stays acknowledged, while material changes and documented incidents remain visible. Ordinary re-enabling no longer raises an access alert. Added evidence-backed Buster recognition and retained review for Claude's undocumented account-identity capability.
+- Separated extension permission exposure from security findings. Powerful permissions and missing catalog entries are informational; unchanged reviewed access stays acknowledged, while material changes and documented incidents remain visible. Ordinary re-enabling no longer raises an access alert. Added evidence-backed Buster recognition and retained review for Claude's undocumented account-identity capability.
 
 - Script Drift now reuses shared ancestor checks and checks repeated added roots once per mutation batch, reducing work on busy pages while retaining inserted-script detection.
 
@@ -365,7 +365,7 @@
 
 - Restored remote updates for the reviewed AdGuard tracking and URLhaus URL feeds after publisher growth, with exact-source 16 MiB limits. Other source budgets, streaming cancellation, redirects, format checks and update quarantine remain enforced.
 
-- Arrange sections now derives its list from the popup, including Security Centre and Browser health. Saved positions are retained across popup and extension reloads, delayed initial reads cannot overwrite a new arrangement, and storage failures are shown instead of silently ignored.
+- Arrange sections now derives its list from the popup, including Security Center and Browser health. Saved positions are retained across popup and extension reloads, delayed initial reads cannot overwrite a new arrangement, and storage failures are shown instead of silently ignored.
 
 - Fingerprint noise now preserves single text coercion, native WebGL receiver checks and enum conversion, zero SVG lengths, and untouched tails of oversized analyser arrays. More wrapped methods retain native names, arities and nonconstructibility. Added repeated-visit, cross-site, frame/worker and application compatibility checks; noise remains off by default.
 
@@ -423,9 +423,9 @@
 - OAuth Grant Guard now covers Apple, Meta, Spotify, Slack, Dropbox, GitLab, Atlassian, LinkedIn and Twitch consent screens while keeping ordinary sign-in and basic profile grants quiet.
 - Memory Shield's popup has a compact never-sleep site manager for adding a domain or the current site, seeing saved hosts, and removing them. The same list is available in Speed & memory settings.
 - Resource Saver has an optional YouTube Ambient Mode control. It hides the decorative watch-page glow without changing video playback or YouTube's saved preference.
-- Resource Saver can stop recognised muted card and hover video previews across sites. Normal players, videos with controls and manually started inline videos are left alone, and the option is off by default.
+- Resource Saver can stop recognized muted card and hover video previews across sites. Normal players, videos with controls and manually started inline videos are left alone, and the option is off by default.
 - Resource Saver has an advanced WebGL control with Off, selected-site and everywhere modes, a current-site shortcut, and separate disabled and allowed site lists. It remains off by default because 3D sites can break without WebGL.
-- EyeShield site profiles can inherit global settings, save custom theme and colour adjustments,
+- EyeShield site profiles can inherit global settings, save custom theme and color adjustments,
   or turn EyeShield off for a site. The popup keeps the main EyeShield controls visible and
   uses a small scope menu to autosave global or current-site settings. Settings manages
   global defaults and all saved profiles. Off sites are excluded from
@@ -477,18 +477,18 @@
 - Trusting a download now records its hosting tenant rather than the whole platform, and user download exceptions use the shared site matcher.
 - Pausing sites now rejects public suffixes, including private hosting platforms and PSL wildcard rules. Unsafe entries already in storage no longer create broad network exceptions; valid tenant sites and PSL exceptions remain supported.
 - Media compatibility now allows only matching frame requests and scoped resources at a priority below downloaded security blocks. YouTube pages and descendant frames retain blocking of unrelated malicious hosts; native browser checks also verify normal media playback.
-- Targeted ad-resource Activity listeners now register synchronously on worker startup while retaining their narrow host filter. Malformed hand-hidden selectors are parsed separately so they cannot swallow neighbouring rules.
+- Targeted ad-resource Activity listeners now register synchronously on worker startup while retaining their narrow host filter. Malformed hand-hidden selectors are parsed separately so they cannot swallow neighboring rules.
 - The build gate now reserves at least 1,000 of Chrome's guaranteed static-rule slots across all packaged rulesets, including disabled packs, and rejects growth beyond 29,000 rules.
 - Settings import approval and cancellation now complete without waiting for a rendered frame, preventing the review from stalling after a button click in headless or occluded windows.
 - Unsupported `#?#` and `#@?#` cosmetic rules now appear as skipped lines instead of consuming network rule slots or inflating rule counts.
 - Zapper edits now preserve cosmetic rules from user filters and subscribed lists. Hand-hidden elements and list rules have separate stylesheet owners, preventing duplicate IDs and stale hiding after undo.
-- Fixed Bilibili playback failing when server-issued video URLs contain a stored device identifier. SessionShield now recognises those URLs through its existing response checks while retaining credential-body, header and unrelated-destination blocking.
+- Fixed Bilibili playback failing when server-issued video URLs contain a stored device identifier. SessionShield now recognizes those URLs through its existing response checks while retaining credential-body, header and unrelated-destination blocking.
 - Invalid user cosmetic selectors no longer disable valid hiding rules on the page. Selectors are parsed individually by the browser before batching; unsupported adblock operators such as `:-abp-contains` now appear as skipped lines. Native CSS `:has()` remains supported.
 - The page engine now protects Google Docs and Drive content and ordinary pages on nine identity/hosted-app domain families. Login exclusions target authentication routes; variable tenant routes use pathname checks so query parameters cannot disable guards. Hosted pages retain native fingerprint signals, overlays and consent controls while security checks run.
 - Site comparisons now use the bundled ICANN Public Suffix List, including wildcard and exception rules. Redirect checks, Script Drift, search markers and page protections keep unrelated sites under suffixes such as `or.jp`, `web.id` and `k12.ca.us` separate.
 - Settings imports now show every changed value and list entry in a scrollable review before applying. Filter exceptions require a domain anchor; imported and subscribed filter rules retain lower authority than security blocking across restarts and editor saves.
 - Corrected the minimum-Chrome browser check to verify legacy warning URLs before Chrome 130 while retaining fixed-ID probe rejection checks on newer browsers.
-- The frame redirect guard now honours existing login compatibility checks, preventing a recent player classification from interrupting Copilot's Microsoft and Google sign-in redirects.
+- The frame redirect guard now honors existing login compatibility checks, preventing a recent player classification from interrupting Copilot's Microsoft and Google sign-in redirects.
 - Navigation resets now persist through the badge queue, failed badge writes retry without being marked saved, and new activity entries preserve the history batch still being written. Settings reconciliation records pending intent before applying rules so an interrupted worker can resume it on the next wake.
 - Optional Resource Saver scripts now load only when their controls are enabled. With all three controls off, each frame skips both modules and their startup state requests; live controls and early security hooks keep their existing behavior.
 - DNR capacity checks now enforce separate dynamic, session and unsafe-action quotas with at least 1,000 spare rules per quota. Corrected Script Shield's maximum recovery allocation without reducing any protection's capacity.
@@ -564,7 +564,7 @@
 - Site Firewall's "Undo my rules here" now removes only that site's temporary allowances; other sites keep theirs. The button also works on a site whose only rule is a temporary allowance, and that allowance is listed in the matrix.
 - When the browser refuses part of a Site Firewall undo, the firewall page now says which part took effect and keeps showing the temporary allowances that are still active. It used to say your rules were still in effect even when the browser had already removed some of them. Undoing again finishes the job.
 - Twitch ad blocking no longer acts before WardenOne's settings reach the page, so switching it off now covers the first moments of a load too. Requests it would change wait briefly for the settings, then go out untouched if Twitch blocking is off or the settings do not arrive in time. The remembered Low Latency choice used at start-up also follows the Twitch blocking switch now.
-- The bundled hash list is now labelled as EICAR-only diagnostic coverage. Download Shield skips automatic re-fetches until additional signatures are loaded, and File Shield identifies EICAR as a diagnostic result.
+- The bundled hash list is now labeled as EICAR-only diagnostic coverage. Download Shield skips automatic re-fetches until additional signatures are loaded, and File Shield identifies EICAR as a diagnostic result.
 - DNS filtering checks now show partial coverage in amber and no detected coverage in red.
 - Clarified the Tabs and activeTab permission explanations following a browser compatibility review.
 - IP-logger warning resources now use session-specific URLs on Chrome 130 and later, closing the fixed extension-ID probe on those browsers. Chrome 121–129 ignores this option.
@@ -593,12 +593,12 @@
   quotation, as it already did with quoted steps. Real scam pages are still caught, including ones
   that show their number as an image but lock the browser. Numbers written with brackets or an
   international prefix now count too, and so does a claim made in a pop-up dialog.
-- MetaMask's help centre (support.metamask.io) is no longer labelled "On a malware and scam
+- MetaMask's help center (support.metamask.io) is no longer labeled "On a malware and scam
   blocklist" in search results. MetaMask's own phishing feed names the real sites its look-alike
   check protects, and WardenOne read that list as sites to block, so metamask.io, etherscan.io,
   opensea.io, myetherwallet.com, cryptokitties.co, makerfoundation.com, satoshilabs.com and
   launchpad.ethereum.org were treated as malware by the feed meant to protect them. Separately,
-  one of the sixteen security feeds lists the help centre itself, and WardenOne no longer acts on
+  one of the sixteen security feeds lists the help center itself, and WardenOne no longer acts on
   that one listing. Look-alike domains that use MetaMask's name are still blocked.
 - The near-quota browser regression now waits for startup and each settings reconciliation to finish, uses explicit starting choices, and prevents remote feed work from contaminating its rule API measurements.
 - Element Zapper guidance now describes continuous selection, Done and Escape, Undo last, and the page-lifetime Ctrl+Z shortcut.
@@ -606,14 +606,14 @@
 
 - Consent and tracking cookie cleanup now requires an exact ad-vendor hostname or a real subdomain before removing generic cookies such as `uid` and `c`, preserving account state on suffix lookalikes.
 - Privacy Self-Test grades native WebRTC addresses against the optional hardening switch, its dependency, master state and site exceptions. IP lookup endpoint blocking is listed separately as untested.
-- The engine now honours the saved WebRTC hardening choice instead of forcing it off. It remains off by default and requires IP lookup blocking; the existing media-site exemptions remain in place.
+- The engine now honors the saved WebRTC hardening choice instead of forcing it off. It remains off by default and requires IP lookup blocking; the existing media-site exemptions remain in place.
 - Restored individual site exceptions by loading the shared hostname matcher through a distinct asset for the isolated bridge. Both world copies are generated from the same source and checked for exact equality.
 
 - Site erase now coordinates with pending Settings saves and records its changes so an older private-window save cannot restore erased site exceptions.
 - Optional fingerprint noise keeps the browser's opaque media device IDs usable for camera and microphone selection while hiding device labels and group IDs.
 - Script Shield mode changes now run in request order across the mode picker, global JavaScript controls and site controls. A delayed older change can no longer remove a newer Smart mode selection; failed rule updates are reported.
 
-- Recognised ad-auction popups opened from a top-level page are closed before their redirect chain can create a WardenOne warning tab. Ordinary links and sign-in popups remain available.
+- Recognized ad-auction popups opened from a top-level page are closed before their redirect chain can create a WardenOne warning tab. Ordinary links and sign-in popups remain available.
 - A click on plain page (text, a heading, empty space) can no longer open a popup to another site. Popunder scripts that spend the first click anywhere on a page, such as Pawchive's Clickadu loader, are refused before their tab opens, so the ad tab no longer flashes open and closed. Links, buttons and other controls keep their one popup per click.
 - Ad-auction popups are now refused inside the page before their tab exists, instead of being closed by the worker after it had already opened.
 - Popups and tab-unders are no longer let through in the first moments of a page. Until a page receives its settings, which can take seconds while WardenOne is busy just after a reload or a list update, the popup guard and the tab-under guard now apply the shipped defaults instead of standing aside, for up to 15 seconds. On Playmogo and Pawchive a first click in that window sent the tab to an advert or flashed an ad tab open. Your own "off" switches and allowlisted sites still apply as soon as the settings arrive.
@@ -621,7 +621,7 @@
 - A popup from a press on one of the site's own links is no longer excused because its address mentions the site. Ad networks put the referring page in every ad address; only the address of the page that was actually pressed counts now.
 - Popups opened through a hidden helper frame are now refused. PopAds, on Playmogo's player, builds an iframe with `src="javascript:false"`, which Chrome never runs extension scripts in, and opened its about:blank pop-out window through that frame's own `window.open`. Such a frame's popups are now judged by the page around it, and the player gets the same stand-in window handle as for any other refused popup, so the video still plays.
 - A video player's own "Resume playing? You left off at 0:03:57" prompt is no longer removed as a fake confirm box. On Playmogo the confirm-bait cleaner deleted it on return visits, which took away the choice to carry on where you stopped. The cleaner now leaves alone a prompt on a player page that names the place in the video and offers a way to decline; fake "Please confirm to continue" boxes are still removed.
-- Tab-unders are stopped. A page that opens a copy of itself (or the post you clicked) in a new tab while sending your current tab to an advert now keeps you where you were: the redirect is cancelled, a decoy copy of the page is closed, and a "Forced redirect blocked" notice appears. The same applies when a refused popup falls back to redirecting the tab. Sign-ins, the site's own pages, and destinations the clicked link or button names are left alone. TrafficStars (`tsyndicate.com`) is now recognised as an ad network for popups and redirects.
+- Tab-unders are stopped. A page that opens a copy of itself (or the post you clicked) in a new tab while sending your current tab to an advert now keeps you where you were: the redirect is canceled, a decoy copy of the page is closed, and a "Forced redirect blocked" notice appears. The same applies when a refused popup falls back to redirecting the tab. Sign-ins, the site's own pages, and destinations the clicked link or button names are left alone. TrafficStars (`tsyndicate.com`) is now recognized as an ad network for popups and redirects.
 - Notices the worker sends to the page now appear. Each of the page's own listeners received a separate copy of the notice, and the toast's listener refused its copy as a replay, so a popup the worker closed or a redirect blocked inside a frame never drew a card.
 - A popup or redirect notice raised just before the page navigates is shown again on the page that replaced it. A popunder that fires on a link press is refused and then sends the tab on to the link, which used to take the "Popup blocked" card with it.
 - Show on-page notices for popups closed by the browser worker and popup or redirect blocks inside player frames. Confirmed blocks can notify again after 30 seconds, while reader mutes and notification preferences remain in force.
@@ -631,7 +631,7 @@
 - LinkedIn-style sign-in overlays no longer trigger a form-trap warning merely because they insert a hidden password-manager field after load. Hidden credential capture without a visible login still warns.
 - Clicking a normal same-site content link now closes a new ad tab that opens to an unrelated site from the same press, including when the click signal or the ad destination arrives after the tab event. The intended page continues to open, while sign-in destinations and user-paused sites keep their existing behavior.
 - A pressed download link no longer lets the page open a native popup to an unrelated site under the same click. The popup is blocked and recorded, including when the page retargets the click before WardenOne's page hook sees it.
-- When a new-tab download link spawns an unrelated popup and the intended tab never opens, WardenOne closes the popup and opens the exact link the reader pressed. This also works when the fake popup was already recognised as suspicious, across sites including GameDrive.
+- When a new-tab download link spawns an unrelated popup and the intended tab never opens, WardenOne closes the popup and opens the exact link the reader pressed. This also works when the fake popup was already recognized as suspicious, across sites including GameDrive.
 - The native popup check acts on recoverable download links and visible same-site content links, leaving ordinary outbound links and unfamiliar sign-in providers alone. A quick later click clears pending link intent, and a restored download tab has no opener access to the original page.
 - GameDrive's Discord join route can complete its redirect to the official Discord invite without a misleading forced-redirect warning. Other destinations from that route still receive the normal check.
 
@@ -659,7 +659,7 @@
 - Event-driven logger checks now have their own match-feedback budget, preserving reads for Activity Center polling and the site dashboard during alert bursts.
 - Possible IP-logger image notices now describe a suspicious URL reference without claiming the browser sent a request.
 - IP-logger reports now distinguish confirmed network blocks, unconfirmed image or navigation observations, and unavailable network protection. Match feedback is shared across WardenOne features to stay within Chrome's read limit.
-- IP privacy notices now group by outcome, keeping confirmed blocks, unconfirmed observations, and unavailable protection in separate Notification Centre entries.
+- IP privacy notices now group by outcome, keeping confirmed blocks, unconfirmed observations, and unavailable protection in separate Notification Center entries.
 - The fallback IP-logger page warning now says exposure is possible instead of claiming the address was definitely sent, and shows only the hostname.
 
 - Pausing GIFs no longer captures tiny or embedded loading placeholders before image search pages can replace them with thumbnails.
@@ -737,7 +737,7 @@
   timeline, 64 in 10 visits, reached the player the first time.
 - Resource Saver periodically releases detached video previews it changed, avoiding indefinite DOM
   retention on long-lived pages while keeping live reversal available for active previews.
-- OAuth Grant Guard now recognises French and Spanish consent actions and permission wording on
+- OAuth Grant Guard now recognizes French and Spanish consent actions and permission wording on
   supported authorization routes while keeping localized account sign-in screens quiet.
 - Split-incognito configuration reconciliation now orders same-setting edits, so a delayed older
   write cannot silently discard a later user change while a genuinely later edit still wins.
@@ -746,7 +746,7 @@
 - Turning YouTube Ambient Mode suppression off now restores YouTube's glow and frosted header
   even while EyeShield is active, and removes legacy or duplicate Resource Saver styles without
   requiring a reload.
-- Notification Centre sound choices and previews remain usable while notification audio is muted,
+- Notification Center sound choices and previews remain usable while notification audio is muted,
   enabling sounds plays an immediate confirmation, and playback failures are reported instead of
   silently pretending a preview succeeded.
 - Browser Back and Forward navigation from a video page no longer triggers the frame redirect
@@ -771,10 +771,10 @@
 - Corrected Tab Limit's popup safety copy so pinned, audio, unsaved-form, and login/payment protections are described as following their Safety switches.
 - Explained that video/live platforms and active camera/mic sessions remain protected independently of the Memory Shield Safety switches.
 - EyeShield site profiles now reach cross-origin child frames, while Off sites avoid loading the full EyeShield engine in those frames. IPv6 literal hosts can have site profiles.
-- Extension Security Centre recognises Volume Master's exact Store identity and expected tab-audio access while still warning about added powerful permissions.
+- Extension Security Center recognizes Volume Master's exact Store identity and expected tab-audio access while still warning about added powerful permissions.
 - AdShield also collapses YouTube ad cards that leave a menu or placeholder beside the hidden ad.
 - AdShield collapses YouTube's full-width members-only promotion so it no longer leaves a half-filled row or a wide blank area in the feed.
-- Disabling YouTube Ambient Mode also removes the home feed's frosted-header colour bleed while preserving the active YouTube or EyeShield theme colour.
+- Disabling YouTube Ambient Mode also removes the home feed's frosted-header color bleed while preserving the active YouTube or EyeShield theme color.
 - Restored the pause and single-protection controls to the popup's bottom This site panel.
 - EyeShield's YouTube light theme keeps the feed's Next button readable without showing
   clipped topics through it. AdShield collapses empty feed cards left by blocked ads.
@@ -800,7 +800,7 @@
   remove optional API keys, and see when the protection lists last updated and which sources
   could not be reached.
 - Settings also covers what is not a switch: the tab limit's numbers, how soon Memory Shield puts
-  tabs to sleep, the Twitch Rewind length, EyeShield's brightness and colour sliders, and how
+  tabs to sleep, the Twitch Rewind length, EyeShield's brightness and color sliders, and how
   notification cards look, last and sound.
 - Sites & exceptions in Settings lists every exception you have made: paused sites, protections
   turned off for one site, blocked sites, trusted script and download sites, hidden elements, tabs
@@ -860,7 +860,7 @@
   back, so a newer copy leaves it running as it was, still following your switches, and the tab
   gets the new one when it reloads. Repair doesn't re-run either script itself: it reloads any
   tab whose protection stops answering, which starts it fresh.
-- SteamRIP (steamrip.com) is no longer blocked, or labelled "On a malware and scam blocklist" in
+- SteamRIP (steamrip.com) is no longer blocked, or labeled "On a malware and scam blocklist" in
   search results. Only one of the security feeds listed it, and the other sources checked
   disagree, so WardenOne no longer acts on that one listing. That isn't a verdict that the site
   is safe. The fake copies of the site that other feeds list are still blocked, and so is any
@@ -886,23 +886,23 @@ as the work happened.
 - Update Guardian now checks official Brave, Chrome and Edge Stable release sources when the popup opens, reuses the result for up to six hours while the browser stays open, and uses a compact, lighter status card with browser-specific wording. It still warns when a newer release can be established. Verify & Repair now explains its possible tab reload in plain language.
 - The rolling GitHub build now waits for a real Edge popup regression on Windows, covering search, Protection Health, diagnostics, reopening and the master switch.
 - Added a source-review ZIP command that archives the committed repository, including source, tests and docs, while excluding untracked local directories. It refuses a dirty checkout unless the user explicitly selects the committed snapshot.
-- Extension Security Centre now calls out new bookmark, session, navigation, identity, location, browser-setting, data-deletion and capture permissions with specific impact and review priority. ChatGPT's exact-ID capability contract continues to flag newly added cookie, network, proxy and extension-management access.
+- Extension Security Center now calls out new bookmark, session, navigation, identity, location, browser-setting, data-deletion and capture permissions with specific impact and review priority. ChatGPT's exact-ID capability contract continues to flag newly added cookie, network, proxy and extension-management access.
 - Protection Health can prepare a local diagnostics report for support. Its preview and optional text download contain aggregate counts and states, with no domains, history, keys, or extension names. Verify & Repair now records its last overall result for that report.
 - Added a clean-checkout Store release command that runs the full gate and source-rights review before creating a byte-audited ZIP and SHA-256 file. CI now checks README-linked docs and tracks package size, bundled rules and script footprint against reviewed limits. The Store ZIP includes its privacy notice; unresolved source rights still block submission.
 - Clarified that the GitHub release checksum and build attestation are optional advanced verification. Future rolling release notes tuck the technical details into an expandable section after installation steps, and the README and download site explain that only the ZIP is needed to install.
 - Centered the Blocklist Update now button below the feed details. Publisher dates now show how many feeds have recent dates alongside old and unknown dates, and the health note explains that old editions stay active while automatic checks continue. A source-by-source freshness review records the four currently old headers without removing their rules.
-- Recognised the exact OpenAI ChatGPT Chrome extension ID in the local extension catalogue. Its reviewed browser-control and history access are expected; newly added cookie or network-request access, copied names and unpacked installs prompt review.
+- Recognized the exact OpenAI ChatGPT Chrome extension ID in the local extension catalog. Its reviewed browser-control and history access are expected; newly added cookie or network-request access, copied names and unpacked installs prompt review.
 - On Windows, the suggested palette and clean-address shortcuts are now Alt+Shift+O and Alt+Shift+U. Brave and Edge assigned both on fresh installs and after reloading an existing install where the old W and C suggestions stayed blank. The popup notices an unassigned palette shortcut and offers direct Open palette and Set shortcut buttons. Shortcut guidance now explains browser conflicts and user changes.
 - Verified the local Store ZIP contains no inactive Twitch Rewind scripts, settings, popup controls, permission text, privacy disclosures or integrity expectations. The proposed listing now uses the purpose record's exact sentence and explicitly awaits comparison with a future Dashboard draft; Store submission remains blocked by unresolved source rights.
 - Strengthened forced-popup protection on ad-heavy embedded video pages. A lightweight settings reply starts the popup guard before the full worker snapshot, transparent links layered over Play no longer steal the click, and the worker closes suspicious frame popups and staged blank popup windows tied to a confirmed player overlay. The player media request stays available.
 - Expanded phishing lookalike checks for `2/z`, `6/g`, `8/b`, `9/g`, repeated `1/l` and combinations of visual swaps. Encoded Cyrillic and Greek brand lookalikes are now recognized in the worker, page detector and search results. Ordinary internationalized domains no longer receive a phishing warning merely for using Punycode; the covered cases and limits are recorded in the phishing audit.
 - Checked the `/login`, `/verify`, `/account`, and `/oauth` warning reduction against the revision before `10eced2`. A password form that claims to be Discord, Steam, Google or another covered brand on a different domain now uses a matching sign-in path as corroboration for a form-trap warning. Independent sites' own account pages stay clear; `tools/test-phishing-path-intent.js` exercises both cases and records the remaining limits in the phishing audit.
-- Moved the README's hash and build-attestation instructions below the normal install guide and labelled both checks optional for advanced users, with a plain-language explanation of what each check establishes.
+- Moved the README's hash and build-attestation instructions below the normal install guide and labeled both checks optional for advanced users, with a plain-language explanation of what each check establishes.
 - Compared phishing verdicts across `10eced2` and added a 1,485-case matrix for every built-in phishing brand in the worker and page detector, including official hosts, independent names, login lures, visual typos and subdomains. The corpus now includes four more independent Discord directories alongside Disboard. Adjacent-letter swaps warn again; a sign-in word inside a brand name or across its suffix no longer causes a worker false positive; the page detector catches nested official-looking domains. The startup sweep checks corroborated subdomain impersonation while leaving ordinary brand-named subdomains alone. See `docs/phishing-differential-audit.md` for the changed warnings and their decisions.
 - The rolling GitHub ZIP build now publishes a matching SHA-256 checksum and a GitHub Actions build-provenance attestation before refreshing the `latest-build` release. Release notes include the full source commit, ZIP digest and attestation link; the README and site explain how to verify a downloaded copy.
 - Audited every manifest permission against its shipped feature. Browser-history access is now requested only when the separate Forget Me history switch is enabled; denial or revocation leaves history untouched while cookie and storage cleanup can continue. The permissions guide distinguishes the 17 install-time permissions from this optional grant, and `docs/permission-audit.md` records the remaining runtime-permission candidates and their compatibility requirements.
 - The toolbar popup keeps its intended 348-pixel width and single-row footer; its separate browser-tab view still reflows at narrow widths. Old feed publisher dates are now informational rather than a "Check setup" warning. Downloaded rules stay active, and the dated sources and explanation live under Blocklist > Publisher dates instead of crowding the health card and Blocklist summary.
-- Warning pages now move focus to newly revealed Safe Browsing choices and announce when the delayed continue action becomes available. Download Guard and the popup when opened in a tab reflow at a 320 CSS-pixel viewport; EyeShield sliders expose percentage values to assistive technology. An isolated warning that a page removes and WardenOne restores also restores keyboard focus inside its dialog, and dialog Tab loops skip disabled controls. A real-browser accessibility audit covers keyboard focus, browser accessibility names, narrow reflow and forced colours; spoken Narrator/NVDA verification remains a separate release check.
+- Warning pages now move focus to newly revealed Safe Browsing choices and announce when the delayed continue action becomes available. Download Guard and the popup when opened in a tab reflow at a 320 CSS-pixel viewport; EyeShield sliders expose percentage values to assistive technology. An isolated warning that a page removes and WardenOne restores also restores keyboard focus inside its dialog, and dialog Tab loops skip disabled controls. A real-browser accessibility audit covers keyboard focus, browser accessibility names, narrow reflow and forced colors; spoken Narrator/NVDA verification remains a separate release check.
 - Blocklist health now separates WardenOne's fetch time from each remote feed's own dated header. The popup lists publisher dates for network, supplemental, AdShield cosmetic and user-subscribed feeds, shows “publisher date unknown” when no reliable date is provided, and flags dates over 30 days old without disabling the downloaded rules. Protection Health calls out old bundled-feed dates so a recently fetched but abandoned list cannot appear fresh.
 - Search results for Disboard and similarly named independent server directories no longer claim they are fake Discord sites. The worker's brand check now requires a closer typo or visual substitution, and a site's own login path no longer turns a brand word in its name into an impersonation warning. Explicit Discord login lures, subdomain spoofs and visual typos still warn.
 - The proposed Store package now retains EyeShield's page readability controls and Memory Shield's idle-tab resource controls, including Tab Limit. The Store listing and purpose record explain their roles and acknowledge that single-purpose review is still a reviewer judgment. Twitch Rewind remains outside that package; the GitHub build still carries all four.
@@ -924,7 +924,7 @@ as the work happened.
 - The "important extension change needs review" note in the popup's status card
   now opens. Click it to see which extension changed, what it gained, the version
   change and when it happened, and then mark it reviewed or open the Security
-  Centre without leaving the card. Before, it was just a sentence, and finding out
+  Center without leaving the card. Before, it was just a sentence, and finding out
   which extension it meant took a trip to another page.
 - A release performance profile, and the first one. `node tools/perf-profile.js`
   loads the real extension into a real browser (Microsoft Edge; Chrome no longer
@@ -961,7 +961,7 @@ as the work happened.
   reach. Second, the network: uBlock Origin's list of Spotify ad-media hosts is
   redirected to the same packaged clip, media type only, so songs (which travel
   over fetch) are never touched. Third, the existing fallback for an ad that
-  reached the media element unchanged: recognised from Spotify's own state
+  reached the media element unchanged: recognized from Spotify's own state
   responses, muted before playback, and sought near its end once Spotify confirms
   it is current. The AdShield toggle, or allowlisting open.spotify.com, switches
   all of it off; the short replacement clip is never sought.
@@ -1005,7 +1005,7 @@ as the work happened.
   mail keeps your mail awake and says nothing about the rest of that domain — and the
   same entry takes the mark off again.
 - Search results you have not clicked yet are now marked when WardenOne already
-  knows something bad about where they lead. Every other defence here runs after
+  knows something bad about where they lead. Every other defense here runs after
   you have gone somewhere; this one runs before. Two things it will never do: call
   a result safe, and hide one. There is no green tick, because "nothing known
   against it" is not the same as "this is fine" and a tick would read as a promise
@@ -1024,7 +1024,7 @@ as the work happened.
   A single-page app can change what is in your address bar with no navigation at
   all, which is how a campaign tag ends up in a URL you then copy and send to
   someone. Only parameters WardenOne can positively identify as tracking are
-  removed. Anything it does not recognise is left exactly as it is: app state,
+  removed. Anything it does not recognize is left exactly as it is: app state,
   search filters and sign-in flows all live in the address bar too, and guessing
   at an unfamiliar parameter breaks pages for no gain.
 - The leftovers a redirect tracker writes are now cleared. When site A sends you
@@ -1090,12 +1090,12 @@ as the work happened.
 - Brought Notifications and Activity into the same page system as the DNS,
   Permissions, and API-key guides, with the shared dark top bar, wide guide hero,
   paper ledger panels, responsive navigation, and clearer local-storage summaries.
-- Restored the pre-centre reading-time fade as the shipped default for every toast
+- Restored the pre-center reading-time fade as the shipped default for every toast
   category, including migration of the five old persistent defaults. The content
-  runtime and Notification Centre now share the same defaults and type mapping, with
+  runtime and Notification Center now share the same defaults and type mapping, with
   a regression test that fails if a real page notice falls into history-only system
   messages or the two copies drift again.
-- Rebuilt the Notification Centre as a WardenOne page: Recent history with day groups
+- Rebuilt the Notification Center as a WardenOne page: Recent history with day groups
   and expandable stacked events, plus Preferences for each notification type (Off /
   History only / Toast / Persistent), duration presets, toast corner, history
   retention, grouping, toolbar unread badge, and sound. Sounds stay off until opted
@@ -1107,14 +1107,14 @@ as the work happened.
   treatment, removed the redundant unread pill from the hero, added clearer lilac
   separation between preference rows, and made the pinned toolbar unread count an
   opt-in setting. Existing installs migrate that toolbar count to off.
-- Added a fully local Extension Security Centre. Every installed extension now gets
+- Added a fully local Extension Security Center. Every installed extension now gets
   three separate, explainable signals: an exact-ID lookup against a bundled incident
   database, its current Chrome capability reach, and its version/permission change
   history. Reviews bind to the exact current snapshot and automatically become stale
-  after a meaningful update. The centre includes search and filters, Chrome's own
+  after a meaningful update. The center includes search and filters, Chrome's own
   permission-warning text, explicit disable and Chrome-confirmed removal controls,
   plus bounded import of a user's own local exact-ID intelligence. The initial
-  catalogue has 21 source-linked exact identities, including four historical incident
+  catalog has 21 source-linked exact identities, including four historical incident
   records (three bound only to the documented affected version). No extension ID is
   uploaded, “unknown” is never called safe, and powerful access is never called
   malicious without an exact evidence record.
@@ -1249,10 +1249,10 @@ as the work happened.
 - Replaced the README's provisional product images with a complete set captured from
   the real WardenOne build. The main reading path now shows the master switch, first
   run, a held download, File Shield evidence, pre-install extension checking, Activity
-  and Notification Centres, Protection Health, the measured Privacy Self-Test, Network
+  and Notification Centers, Protection Health, the measured Privacy Self-Test, Network
   Logger, Site Firewall and the permission ledger beside the feature each image proves.
   Secondary states and tall control views stay in expandable galleries, and every
-  optimised preview opens its full view, so the product is visible without turning the
+  optimized preview opens its full view, so the product is visible without turning the
   README back into an exhausting screenshot wall.
 - Rebuilt the GitHub README as a readable, full-scale product showcase in British
   English. Major chapters now use first-level headings, genuine features use second-level
@@ -1263,12 +1263,12 @@ as the work happened.
   popup now introduces WardenOne, while the full onboarding screen sits with First run.
   Slim icon-free purple rules derived from the maintainer's profile design mark only
   genuine chapter changes. The product-name section and original first-person build note
-  keep the maintainer's voice. SessionShield, Download Shield, File Shield, network defence,
-  Extension Security Centre and verification interfaces have clear protection, tool,
+  keep the maintainer's voice. SessionShield, Download Shield, File Shield, network defense,
+  Extension Security Center and verification interfaces have clear protection, tool,
   interface or watch-only identities without invented registry numbers. Three branded
   diagrams explain download decisions, the Download Shield/File Shield boundary and the
   path from an event to a personal rule; short flows make token, ClickFix, extension-update
-  and repair behaviour scannable. The obstructed architecture diagram and its generic
+  and repair behavior scannable. The obstructed architecture diagram and its generic
   About wrapper have gone, but the underlying architecture, privacy boundaries, technical
   limits and feature detail remain. The manual Explore directory, duplicate feature index
   and repeated return links remain removed, and the security policy routes vulnerability
@@ -1293,11 +1293,11 @@ as the work happened.
   a cold fallback still starts them before Twitch receives the replacement playlist,
   then hands the player's matching request the already-started response instead of
   making it download the same segment again. Fragmented-MP4 streams do the same for
-  their decoder init map. Unused work is bounded and cancelled on a channel or setting
+  their decoder init map. Unused work is bounded and canceled on a channel or setting
   change, ranged media stays native, and none of this changes quality, seeking, pausing
   or the playlist response deadline.
-- Rebuilt Extension Security Centre trust decisions around exact, evidence-bound
-  contracts. Publisher-verified identities, catalogue-only Web Store listings and
+- Rebuilt Extension Security Center trust decisions around exact, evidence-bound
+  contracts. Publisher-verified identities, catalog-only Web Store listings and
   documented incidents are now separate states; a store-list snapshot can no longer
   excuse powerful access. Only a bundled per-ID contract can mark capabilities as
   expected, and imported records cannot borrow one. Development, sideloaded or
@@ -1305,7 +1305,7 @@ as the work happened.
   capabilities such as clipboard read, blocking web requests and all-site access now
   participate in the contract check even when no hand-written database signature
   exists. The popup shows decisions rather than duplicating a debug-style permission
-  dump, while the full Centre puts the action queue first and folds quiet verified
+  dump, while the full Center puts the action queue first and folds quiet verified
   extensions away. Bitwarden and Claude remain calm for their documented normal
   access, but gain a warning for access outside their own contract. Bitwarden's
   officially declared clipboard read is now explained by an exact-ID override for
@@ -1433,7 +1433,7 @@ as the work happened.
 - The three separate switches for frame-driven redirects, fake confirm boxes and
   floating ad frames are now one, "Block popup and redirect tricks". They arrived
   separately while chasing one site's popups and read as three unrelated settings,
-  but they are one behaviour: a page trying to take a click it can spend, or move
+  but they are one behavior: a page trying to take a click it can spend, or move
   your tab out from under you. Turning any of the three off individually is no
   longer possible; the merged switch defaults to on as all three did.
 - Rewrote the two IP-logger descriptions, which were half-sentence stubs while
@@ -1546,7 +1546,7 @@ as the work happened.
   signing form once, before any page script exists, and signing no longer touches anything a
   page can replace. Tests attack every copy of the signing code the way a page would.
 - IPv6 link-local addresses from `fe90::` to `febf::` were treated as public internet addresses.
-  Only `fe80::` was recognised, but the private range runs from `fe80` to `febf`. So Download
+  Only `fe80::` was recognized, but the private range runs from `fe80` to `febf`. So Download
   Shield could re-fetch a file from a device on your local network to check it, and other local
   address checks could be fooled. A private IPv4 address written in IPv6 form (`[::ffff:10.0.0.1]`)
   also got past the network rule that stops web pages reaching your local network. WardenOne's
@@ -1586,7 +1586,7 @@ as the work happened.
   these sites, EyeShield checks a few seconds later that the page really changed.
   If it clearly didn't, it themes that page the way it themes any other site.
 - In dark mode, the "This page: …" line in the popup's status card was a pale
-  grey box. It now matches the rest of the card.
+  gray box. It now matches the rest of the card.
 - Changing EyeShield's mode applies to the page you're on straight away. Picking a
   new mode sent it to the open tab, and then the tab asked for its settings again
   and was answered from a copy taken before the change -- so it went straight back
@@ -1608,17 +1608,17 @@ as the work happened.
   structure, so almost none of the YouTube theme applied to it -- except one rule
   that painted the overlay YouTube Music lays over every cover, turning each one
   into a black square in Ultra and a white one in Light. It now has its own
-  profile. Light is a real light theme: YouTube's own light colours for everything
+  profile. Light is a real light theme: YouTube's own light colors for everything
   YouTube Music shares with YouTube, its own surfaces turned light, and only what it
   hard-codes for a dark page rewritten -- white text and icons made dark, and the
-  faint white tint behind chips made a faint grey one -- while covers, the play
+  faint white tint behind chips made a faint gray one -- while covers, the play
   buttons on them and the album art are left as they are. Dark and Ultra now look
   different from Normal and from each other. Before, all three looked identical:
-  YouTube Music is already almost black, and Ultra's colours never reached the parts
-  you can see. Dark is calmer: the coloured artwork wash behind the top of the page
-  is gone, and the grey chips, search box, sidebar highlight and buttons are dimmer.
+  YouTube Music is already almost black, and Ultra's colors never reached the parts
+  you can see. Dark is calmer: the colored artwork wash behind the top of the page
+  is gone, and the gray chips, search box, sidebar highlight and buttons are dimmer.
   Ultra is true black: the page, sidebar and player bar are black, controls are drawn
-  as crisp outlines instead of grey blocks, and the grey secondary text is brighter.
+  as crisp outlines instead of gray blocks, and the gray secondary text is brighter.
   Neither mode makes anything lighter, and the filter chip you have selected stays
   white.
 - GitHub keeps its own design under EyeShield. The search box showed nothing as you
@@ -1626,7 +1626,7 @@ as the work happened.
   EyeShield painted the box solid -- every file name and commit message came out in
   the same washed-out blue, and icons were drawn heavier than GitHub draws them.
   EyeShield now switches GitHub to its own light or dark theme instead of repainting
-  it. Ultra takes the page to true black and GitHub's grey buttons, inputs, panels
+  it. Ultra takes the page to true black and GitHub's gray buttons, inputs, panels
   and cards to near-black, keeping GitHub's borders so the layout still reads -- if
   you already use GitHub's dark theme, Ultra is the deeper version of it. When you're signed in,
   GitHub only loads the theme you picked, so EyeShield fetches GitHub's other
@@ -1647,10 +1647,10 @@ as the work happened.
   sidebar and message box with dark text on top. EyeShield now switches both, and
   turning it off puts back exactly what ChatGPT had. ChatGPT's own dark theme is
   already pure black, so Ultra looked no different from it. Ultra now goes further:
-  the message box turns black with a thin outline instead of grey, buttons, menus
+  the message box turns black with a thin outline instead of gray, buttons, menus
   and cards go near-black, and text and icons go pure white. Dark is ChatGPT's own
   dark theme, so if ChatGPT is already dark for you, it looks the same as
-  EyeShield off. Your accent and message colours stay as ChatGPT shows them.
+  EyeShield off. Your accent and message colors stay as ChatGPT shows them.
 - Pausing a Twitch stream no longer blanks the page. Turbo users and channel
   subscribers get a "Stream Rewind" tip in the player when they pause, and
   WardenOne's fake-confirm-box sweep took it for one: a short box, a title
@@ -1743,13 +1743,13 @@ as the work happened.
   unrelated ones; and nothing in it is about you, so it links nothing across
   sites. Canvas and audio noise still change per load.
 - Eye Shield no longer writes anything into a website's own storage. To paint its
-  dark or light backdrop before a page could flash its native colours, it kept the
+  dark or light backdrop before a page could flash its native colors, it kept the
   chosen mode -- including "off" -- under a WardenOne-named key in every site's
   localStorage, where the site could read it and where it stayed after uninstall.
   The mode now travels inside the extension itself and the page cannot see it;
   the backdrop still paints first. The old key is removed from every site you
   visit with Eye Shield on, and from the open tabs when you switch it off.
-- WardenOne's own pages can follow your system's colour scheme. The theme switch
+- WardenOne's own pages can follow your system's color scheme. The theme switch
   knew only Light and Dark; there is a System option beside them now, in the
   popup header, the Interface section and onboarding, and it follows a
   mid-session switch. Light stays the default. A chosen theme is also remembered
@@ -1792,7 +1792,7 @@ as the work happened.
 - A page can no longer summon WardenOne's redirect warning page for a destination
   of its own. When the in-page guard stops a same-tab jump that followed a real
   click, it asks the worker for the warning page, whose Continue button points at
-  the stopped destination -- and that request travelled on the same public routing
+  the stopped destination -- and that request traveled on the same public routing
   token as every other in-page event, so any script on the site could send one
   with its own landing page as the destination, put it behind a genuine
   WardenOne-branded Continue on a real chrome-extension:// page, and repeat it
@@ -1822,7 +1822,7 @@ as the work happened.
   now gets its settings anyway. Every page asked once, at load -- the request
   that wakes a sleeping worker -- and if the worker was reloaded, updated or
   interrupted before it replied, the page ran on WardenOne's compiled defaults
-  for as long as it stayed open: a paused or customised site got default
+  for as long as it stayed open: a paused or customized site got default
   protections, an enabled one could miss them, and the consent tools, Eye
   Shield, Mail Shield, OAuth Guard and the search marker each either ran on
   defaults or never started. The page's bridge now keeps asking on a short,
@@ -1885,7 +1885,7 @@ as the work happened.
   quietly switched itself off, and the switch went on reading "on". The worker
   reads the file now and sends the list with the rest of the page's settings;
   nothing is exposed to pages. If the file ever cannot be read, Protection
-  Health says so while the switch is on and the Activity Centre gets one entry,
+  Health says so while the switch is on and the Activity Center gets one entry,
   instead of silence.
 - "Clear a site's cookies after accepting" and "Remove a site's service worker
   when you leave" now work after WardenOne's background worker has been put to
@@ -1952,7 +1952,7 @@ as the work happened.
   already allowed in Chrome is not second-guessed; and a request a page makes
   with nobody there -- no click or keypress in the last few seconds and no
   standing permission -- is refused as before. Screen capture is never
-  pre-authorised: after your click Chrome's picker decides, every time, and
+  pre-authorized: after your click Chrome's picker decides, every time, and
   with nobody there it is refused. Speech recognition follows the same rule.
   The blocked notice now says what happened and what to press. A page that
   asks for the camera the moment it loads -- a pre-join screen after you
@@ -1988,7 +1988,7 @@ as the work happened.
   have quietly stayed off for that browser session while every switch still
   read as on. Each is set up on its own now, and one that cannot start is named
   in the popup's health panel instead of hidden.
-- The Activity Centre forgets on a clock. Its log of what WardenOne blocked or
+- The Activity Center forgets on a clock. Its log of what WardenOne blocked or
   flagged kept the last 200 events for as long as the profile lived; it now
   keeps them for 30 days at most -- the same period the notification copy of
   those events already had -- pruned on every write, at browser start and daily,
@@ -2012,7 +2012,7 @@ as the work happened.
   on the site, in the popup and in onboarding -- against the one list they come
   from, and refuses a popup switch that nobody has said what it is.
 - The Network Logger no longer keeps anything that could be a secret. It used to
-  remove query values only when it recognised the parameter's name, so a
+  remove query values only when it recognized the parameter's name, so a
   password in the address itself, a reset token in the path, a card number under
   an unfamiliar name or a sign-in fragment all stayed in the log and in an
   export -- while the page promised they were removed. It now removes sign-in
@@ -2057,7 +2057,7 @@ as the work happened.
   couple of minutes. Turning either protection off still clears its rules
   straight away.
 - EyeShield no longer uses WardenOne's own permissions to fetch stylesheets a page
-  chose. To recolour a site's CDN-hosted stylesheets it needs their text, which a
+  chose. To recolor a site's CDN-hosted stylesheets it needs their text, which a
   page cannot read across origins, so it used to ask the background worker to
   fetch them -- and the worker's permissions reach addresses no page may, such
   as a router or a NAS on your own network. A hostname check stood in the way,
@@ -2066,8 +2066,8 @@ as the work happened.
   comes from inside the page itself, on the page's own terms: the same
   cross-origin and private-network rules the browser applies to the page apply
   to it, and a page gains nothing it did not already have. Stylesheets on hosts
-  that let pages read them (every CDN that serves web fonts does) are recoloured
-  as before; a host that does not keeps its own colours, which EyeShield's
+  that let pages read them (every CDN that serves web fonts does) are recolored
+  as before; a host that does not keeps its own colors, which EyeShield's
   computed-background fallback already covers for.
 - Download Shield keeps the redirect chain a download came through, even when
   Chrome put the background worker to sleep in between. The ten-minute record of
@@ -2106,7 +2106,7 @@ as the work happened.
   drawn struck through and counted as not in effect.
 - Protection Health no longer calls a count of switches "Active shields", and no
   longer says "You're safe" without checking the page in front of you. The
-  number is labelled "Switched on" -- that is what it is. The panel now asks the
+  number is labeled "Switched on" -- that is what it is. The panel now asks the
   tab the popup is open on whether the in-page engine answers its signed check,
   the same question Verify & Repair asks, and shows the answer on its own line:
   engine verified, engine missing, paused on this site, not injected here, cannot
@@ -2122,7 +2122,7 @@ as the work happened.
   re-enabled them yourself, and Silent chosen during onboarding, which wrote only
   the one setting, silenced nothing. Silent is now a gate over what the page shows,
   applied to the copy of your settings the page receives; the switches underneath
-  keep your choices and are greyed while Silent is on. A profile the old popup
+  keep your choices and are grayed while Silent is on. A profile the old popup
   had already left with both switches off gets Normal back the next time Silent
   is turned off.
 - Memory Shield's five-minute sweep could be postponed for as long as you kept
@@ -2133,7 +2133,7 @@ as the work happened.
   holds is read first now and kept; it is created only when there is none, or when
   its period has changed. Turning Memory Shield off still clears it at once.
 - Four network protections could switch themselves off without anyone asking. The
-  DNT/GPC request headers, location-header minimisation, tracking-cookie stripping
+  DNT/GPC request headers, location-header minimization, tracking-cookie stripping
   and Force HTTPS were each refreshed by clearing their rule with one call and
   installing the replacement with a second; Chrome ends a service worker whenever
   it likes, and a worker that died between the two left the setting saying "on"
@@ -2186,7 +2186,7 @@ as the work happened.
   already used by the top-frame guard; unrelated and lookalike destinations are
   still blocked.
 - Fixed the two filter-list builders refusing to run at all. Both carried a `#!`
-  line under their licence header, and that only works as the very first thing in
+  line under their license header, and that only works as the very first thing in
   a file, so `node tools/build-adshield-dnr.js` stopped on a syntax error before
   it did anything. This affected rebuilding the ad and tracker lists from source;
   the shipped lists were never wrong. The repository gate only ever parsed the
@@ -2252,7 +2252,7 @@ as the work happened.
   file, source or filename concern instead of crossing the review threshold alone,
   which stops one-off exports from web apps being called risky merely because every
   generated link is new. Claude, Anthropic and Claude's separate user-content host
-  are recognised explicitly; the user-content host receives only limited platform
+  are recognized explicitly; the user-content host receives only limited platform
   trust, and executables, password-protected archives, disguised names, blocklist hits
   and Chrome's known-malicious verdicts still surface in full.
 - Fixed a site being blocked for handing you a file. A page sending the tab to another
@@ -2264,7 +2264,7 @@ as the work happened.
   Download Shield's decision: it grades every one, blocks the known-bad and holds the
   risky for a review you can cancel, with the reason attached. A download destination is
   now handed to it rather than blocked here. Only while Download Shield is on - with it
-  off there is nothing to hand the decision to, so the old behaviour stands. A page
+  off there is nothing to hand the decision to, so the old behavior stands. A page
   merely *called* `/download` is not a file and is still caught.
 - Fixed the same warning appearing several times over. Repeat suppression keyed on what
   triggered a warning rather than on what it said, so a page loading five trackers
@@ -2289,7 +2289,7 @@ as the work happened.
   you leave - when its last tab closes or you navigate away. It uses the same rules
   as the manual cleaner, so it cannot sign you out: only known consent and tracking
   cookie names are touched, never the whole site, and anything it does not
-  recognise is left where it is.
+  recognize is left where it is.
   The tracking IDs a site keeps in localStorage go with them, which is where most
   measurement moved once third-party cookies started dying. That is also where most
   sites keep the session token, so it works by vendor namespace rather than by
@@ -2302,7 +2302,7 @@ as the work happened.
   than an id. Off by default.
 - Fixed cookie banners offering "Required cookies only" not being answered.
   The matcher wanted the word "only" directly beside "necessary", "essential" or
-  "required", so "Only required cookies" was recognised while "Required cookies
+  "required", so "Only required cookies" was recognized while "Required cookies
   only" - the more common wording - was not, and the banner stayed up.
 - Fixed pages throwing you off the site you asked for. A page could send your whole
   tab to an ad network without you touching anything, and where it lands is
@@ -2385,7 +2385,7 @@ as the work happened.
   rules behind. Client Hint, strict referrer and cache-validator protection still
   preserve top-level, sign-in and payment paths.
 - Restored the exact pre-dark-mode light palettes, gradients, translucent panels,
-  warning colours and shadows on every full-page screen. Shared surface overrides
+  warning colors and shadows on every full-page screen. Shared surface overrides
   are now dark-only, so the dark theme layer cannot alter the light design.
 
 - Made GitHub's default Latest release follow the rolling, gate-passing `main`
@@ -2456,7 +2456,7 @@ First public-release hardening pass.
   what a page tries to do and separately blocks the request itself, and the two
   were not comparing notes -- so you could get "Possible tracker" about a request
   that never actually left your browser. It now stays quiet when the block has
-  already done its job, and still speaks up for anything it does not recognise.
+  already done its job, and still speaks up for anything it does not recognize.
 
 - The privacy cleaner now also clears data sites leave in the File System API,
   which it was clearing everywhere else in WardenOne but not here.
@@ -2512,7 +2512,7 @@ First public-release hardening pass.
   against a file, so paying for a key bought you more interruptions and never fewer -- a
   file that seventy engines had looked at and cleared scored the same as one nobody had
   ever seen. A clean result, and a domain that has belonged to a named company for years,
-  now count in a file's favour.
+  now count in a file's favor.
 
 - Stopped a tab that stays open across an extension update from running two copies
   of the protection at once. Chrome does not re-inject into tabs that are already
@@ -2588,13 +2588,13 @@ First public-release hardening pass.
   over a stream you were watching. The two halves now have to appear together in the
   same passage, and on video and chat sites, where everything on the page was typed by
   somebody else, the check does not run at all.
-- EyeShield no longer flattens everyone in a chat to the same colour. When text was too
-  faint to read against what is behind it, EyeShield repainted it one safe colour. That
-  is right for text that is merely hard to read, and wrong when the colour *is* the
+- EyeShield no longer flattens everyone in a chat to the same color. When text was too
+  faint to read against what is behind it, EyeShield repainted it one safe color. That
+  is right for text that is merely hard to read, and wrong when the color *is* the
   information -- on Twitch every person in chat has their own, and all the darker ones
   came out identical, so you could no longer tell who was speaking. It now keeps the
-  colour it was given and lifts its brightness until it is readable, so names stay as
-  distinct as the site meant them to be. Greys have nothing to preserve and are still
+  color it was given and lifts its brightness until it is readable, so names stay as
+  distinct as the site meant them to be. Grays have nothing to preserve and are still
   repainted.
 - Dismissing a WardenOne warning now puts the keyboard back where it was. Three of the
   warnings closed by hiding themselves rather than by shutting down properly, so the
@@ -2649,7 +2649,7 @@ First public-release hardening pass.
   and WardenOne was logging both — so one prompt appeared as two entries in your
   activity log and used up twice its share of the limit that keeps this cheap.
 - The breach-history check now gives up instead of hanging. It had no time limit, so a
-  server that accepted the connection and then said nothing left the button greyed out
+  server that accepted the connection and then said nothing left the button grayed out
   and the panel reading "Checking…" for as long as the connection stayed open. It now
   stops after eight seconds and says the database took too long, which is a different
   thing from not being able to reach it and now reads that way.
@@ -2818,7 +2818,7 @@ First public-release hardening pass.
   too light against the panels it sits on -- the "could not reach the breach
   database" line, the extension-review list and the session grade all fell below
   the contrast level text needs to be legible, and the worst of them was less
-  than half of it. Every colour that carries text is now dark enough on every
+  than half of it. Every color that carries text is now dark enough on every
   surface it can land on, and the faint/soft/solid text steps still read as three
   distinct levels rather than collapsing into one.
 - Stopped settings quietly reverting when something else changed them while the
@@ -2837,7 +2837,7 @@ First public-release hardening pass.
   registrable domain, which both adds the sites people actually use and stops a
   lookalike like `google.com.<attacker>.cfd` being trusted for containing a
   brand name.
-- Held the behavioural verdict until the domain-age answer arrives, so an
+- Held the behavioral verdict until the domain-age answer arrives, so an
   established domain is no longer warned about because the lookup came back
   after the warning had already fired.
 - Closed intermittent Twitch pre-roll and mid-roll leaks by starting a clean
@@ -2871,7 +2871,7 @@ First public-release hardening pass.
 - Preserved Twitch low-latency HLS semantics and native playback requests while
   keeping confirmed ad-segment handling local to the browser.
 - Split the popup guard from the full page engine so embedded players receive a
-  small all-frame popup defence without the invasive top-frame feature bundle.
+  small all-frame popup defense without the invasive top-frame feature bundle.
 - Made the strict ad-popup shield the fresh-install default, while keeping
   explicit user opt-outs and login/OAuth flows intact.
 - Prevented overlay cleanup, tracker learning, and network scriptlets from
@@ -2897,7 +2897,7 @@ First public-release hardening pass.
   suppresses an otherwise explicit reject-all / accept-all choice.
 - Refined sensitive-request detection so opaque verification responses and
   ordinary request identifiers remain functional while stored tokens, JWTs,
-  credential-labelled fields, and authorization headers stay protected.
+  credential-labeled fields, and authorization headers stay protected.
 - Quieted behavioral and fingerprint notices only while a structurally visible
   browser-verification challenge is present; request protections remain active.
 
@@ -2908,7 +2908,7 @@ First public-release hardening pass.
   leave several more, and they sit there for years. Clearing cookies got rid of
   them -- along with every login you had, which is why nobody does it. There is now
   a separate option that removes only the consent-banner and tracking cookies and
-  leaves the rest alone. It works from a list of names WardenOne recognises, so
+  leaves the rest alone. It works from a list of names WardenOne recognizes, so
   anything it has not heard of is kept: the worst it can do is miss a banner, never
   sign you out. It tells you afterwards how many it removed and how many it kept.
 - Clear the camera, microphone and location permissions sites have collected. You
@@ -2927,7 +2927,7 @@ First public-release hardening pass.
   that run them, and they are free. The page explains what each one adds, why you would
   want it, and how to go and get it. None of them are required and the built-in
   protection does not use them.
-- More than a hundred more software makers recognised by name, so downloads from them
+- More than a hundred more software makers recognized by name, so downloads from them
   stay quiet: antivirus companies, browsers, Slack and Telegram and Zoom, GIMP and
   Blender and LibreOffice, Steam and GOG and the game studios, printer and graphics-card
   drivers, the Linux distributions, and the utilities people are told to install.
@@ -2977,7 +2977,7 @@ First public-release hardening pass.
   "Show anyway", and an allowlisted search engine is skipped entirely.
 
   It anchors on result links rather than result-block class names, because Google
-  randomises those and reshuffles its DOM constantly; a link has to carry its
+  randomizes those and reshuffles its DOM constantly; a link has to carry its
   destination host or the result would not work. Where the walk up to a result
   block fails, the result is left alone. A bundled seed works offline and on day
   one, and the existing daily list refresh extends it from quenhus's

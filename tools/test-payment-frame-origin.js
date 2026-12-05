@@ -79,7 +79,7 @@ function scan(frames, pageHost) {
 }());
 
 (function fakeLookingPaymentHostsAreCaught() {
-  /* suspiciousPaymentHost is the engine's own judgement about junk TLDs,
+  /* suspiciousPaymentHost is the engine's own judgment about junk TLDs,
      punycode and digit-stuffed labels. This checks it is consulted, not what it
      thinks. */
   const hits = scan(['https://secure-pay-verify.cfd/form']);

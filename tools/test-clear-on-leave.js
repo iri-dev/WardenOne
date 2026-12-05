@@ -4,7 +4,7 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* Clean recognised consent/tracking cookies on departure while preserving session cookies.
+/* Clean recognized consent/tracking cookies on departure while preserving session cookies.
    Run: node tools/test-clear-on-leave.js */
 'use strict';
 
@@ -90,7 +90,7 @@ async function main() {
     await w.api.maybeClearOnLeave('shop.example');
     check('the consent and tracking cookies go', w.removed.includes('_ga') && w.removed.includes('euconsent-v2'), w.removed);
     check('the sign-in stays', !w.removed.includes('sessionid') && !w.removed.includes('auth_token'), w.removed);
-    check('and anything it does not recognise is left alone',
+    check('and anything it does not recognize is left alone',
       !w.removed.includes('cart_contents'),
       'only names on the consent/tracking lists are touched, never the whole domain');
     check('it is recorded', w.history.length === 1 && w.history[0].type === 'cleaned_site_cookies', w.history);

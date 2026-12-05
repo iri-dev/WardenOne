@@ -4,7 +4,7 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* Delete recognised consent/tracking cookies while retaining authentication and ambiguous cookie names.
+/* Delete recognized consent/tracking cookies while retaining authentication and ambiguous cookie names.
    Run: node tools/test-cookie-cleaner.js */
 'use strict';
 

@@ -153,7 +153,7 @@ function runDynamic() {
   /* The packed feed band is billed at its real size now, so the two constants describing it
      must agree: LIST_DOMAIN_RULES_MAX caps how many rules the band builds, LIST_RULES_BUDGET
      is what the dynamic-quota sum charges for it. A literal that drifted would hand the option
-     band budget the browser will not honour. */
+     band budget the browser will not honor. */
   assert.equal(numberConstant(bg, 'LIST_RULES_BUDGET'), numberConstant(bg, 'LIST_DOMAIN_RULES_MAX'),
     'LIST_RULES_BUDGET must equal LIST_DOMAIN_RULES_MAX');
   const budgets = assertQuotas(bg, true);

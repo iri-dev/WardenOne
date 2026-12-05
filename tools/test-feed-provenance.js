@@ -140,7 +140,7 @@ async function smallWorld(overrides) {
 }
 
 (async () => {
-  /* 1. Every packed host maps to the feed that first listed it, across randomised updates. */
+  /* 1. Every packed host maps to the feed that first listed it, across randomized updates. */
   for (let seed = 1; seed <= 60; seed++) {
     const r = rng(seed);
     const per = 5 + r(25);
@@ -388,7 +388,7 @@ async function smallWorld(overrides) {
     eq(await api.findListOptionRuleForUrl('https://scripts.example/x'), null, 'rules that never block a page are ignored');
     eq(await api.findListOptionRuleForUrl('https://gated.example/page'), null, 'rules that depend on where the visit came from are not guessed');
     eq((await api.findListOptionRuleForUrl('https://www.shop.example/checkout/fake')).ruleId, 590004, 'request domains and a path filter together');
-    eq(await api.findListOptionRuleForUrl('https://safe.shop.example/checkout/fake'), null, 'an excluded domain is honoured');
+    eq(await api.findListOptionRuleForUrl('https://safe.shop.example/checkout/fake'), null, 'an excluded domain is honored');
     eq((await api.findListOptionRuleForUrl('https://re.example/p/123')).ruleId, 590005, 'regex rules match');
     eq(await api.findListOptionRuleForUrl('https://re.example/p/12a'), null, 'regex rules do not match other pages');
     sandbox.reads = 0;

@@ -38,7 +38,7 @@ const settle = () => new Promise((r) => setTimeout(r, 5));
 // ---------------------------------------------------------------------------
 // L22 -- one outcome per permission prompt.
 // ---------------------------------------------------------------------------
-function loadNotificationPatch(behaviour) {
+function loadNotificationPatch(behavior) {
   const emits = [];
   const sandbox = {
     console, Object, String, Promise, setTimeout, clearTimeout,
@@ -48,13 +48,13 @@ function loadNotificationPatch(behaviour) {
     Notification: {
       // The implementation under test: which of the two mechanisms actually fire.
       requestPermission(callback) {
-        if (behaviour.callback && typeof callback === 'function') {
-          setTimeout(() => callback(behaviour.result), 0);
+        if (behavior.callback && typeof callback === 'function') {
+          setTimeout(() => callback(behavior.result), 0);
         }
-        if (behaviour.promise) {
-          return behaviour.reject
+        if (behavior.promise) {
+          return behavior.reject
             ? Promise.reject(new Error('denied by policy'))
-            : Promise.resolve(behaviour.result);
+            : Promise.resolve(behavior.result);
         }
         return undefined;
       },
@@ -70,14 +70,14 @@ function loadNotificationPatch(behaviour) {
 const outcomes = (emits) => emits.filter((e) => e.action !== 'request');
 
 async function testNotificationEmitsOnce() {
-  // The reported case: an implementation that honours BOTH mechanisms for one call.
+  // The reported case: an implementation that honors BOTH mechanisms for one call.
   {
     const s = loadNotificationPatch({ promise: true, callback: true, result: 'granted' });
     let seen = null;
     const ret = s.request.call(s.N, (r) => { seen = r; });
     await ret;
     await settle();
-    check('a prompt honoured by both mechanisms is recorded once',
+    check('a prompt honored by both mechanisms is recorded once',
       outcomes(s.emits).length === 1, JSON.stringify(s.emits));
     check('and it is recorded with the right outcome', outcomes(s.emits)[0].action === 'granted');
     check('the request itself is still recorded once',
@@ -153,9 +153,9 @@ function testDownloadCallbacksConsumeLastError() {
   const missing = sites.filter((s) => !/chrome\.runtime\.lastError/.test(s.body)).map((s) => s.method);
   check('every chrome.downloads callback consumes chrome.runtime.lastError',
     missing.length === 0,
-    missing.join(', ') + ' -- an invalid id or an externally cancelled download logs an unchecked error');
+    missing.join(', ') + ' -- an invalid id or an externally canceled download logs an unchecked error');
 
-  // The behaviour that consuming it is FOR: an already-gone download must resolve as a failure
+  // The behavior that consuming it is FOR: an already-gone download must resolve as a failure
   // rather than throw or hang, so callers can carry on.
   {
     const state = { calls: [] };

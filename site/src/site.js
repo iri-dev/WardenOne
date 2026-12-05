@@ -116,7 +116,7 @@
     }
   }
 
-  /* Shared search: FAQ answers and the feature catalogue filter the same way. */
+  /* Shared search: FAQ answers and the feature catalog filter the same way. */
   function filterList({ input, items, groups, status, empty, chips, describe }) {
     let category = 'all';
     const run = () => {
@@ -148,11 +148,11 @@
     filterList({ input: faqSearch, items: $$('[data-faq-group] [data-item]'), groups: $$('[data-faq-group]'), status: $('[data-faq-status]'), empty: $('[data-faq-empty]'), chips: [],
       describe: (count, filtered) => filtered ? `${count} answer${count === 1 ? '' : 's'} found` : `${total} questions` });
   }
-  const catalogue = $('[data-catalogue]');
-  if (catalogue) {
-    const total = $$('[data-item]', catalogue).length;
-    filterList({ input: $('[data-catalogue-search]'), items: $$('[data-item]', catalogue), groups: $$('[data-group], [data-category]', catalogue), status: $('[data-catalogue-status]'),
-      empty: $('[data-catalogue-empty]'), chips: $$('[data-filter]'),
+  const catalog = $('[data-catalog]');
+  if (catalog) {
+    const total = $$('[data-item]', catalog).length;
+    filterList({ input: $('[data-catalog-search]'), items: $$('[data-item]', catalog), groups: $$('[data-group], [data-category]', catalog), status: $('[data-catalog-status]'),
+      empty: $('[data-catalog-empty]'), chips: $$('[data-filter]'),
       describe: (count, filtered) => filtered ? `Showing ${count} of ${total}` : `All ${total} features, controls and tools` });
   }
 

@@ -29,7 +29,7 @@ function check(name, cond, detail) {
   failures.push(name + (detail ? ' — ' + detail : ''));
 }
 
-// --- the engine honours a mute ---------------------------------------------
+// --- the engine honors a mute ---------------------------------------------
 
 /* The real quieting rule, lifted rather than restated. */
 function loadQuietRule() {
@@ -92,7 +92,7 @@ function loadWholeQuietRule() {
     'the absence of a flag must not silence a card');
 }());
 
-(function mutesAreHonoured() {
+(function mutesAreHonored() {
   const future = Date.now() + 15 * 60000;
   const past = Date.now() - 60000;
   check('a type muted until later is silenced', isMuted({ warned_service_worker: future }, 'warned_service_worker') === true);
@@ -261,7 +261,7 @@ function loadWholeQuietRule() {
   /* The bug that made both features silently do nothing.
 
      The bridge will relay a message kind, and a handler exists for it, and in
-     between sits TAB_CONTEXT_ALLOWED_MESSAGES -- a defence-in-depth allowlist of
+     between sits TAB_CONTEXT_ALLOWED_MESSAGES -- a defense-in-depth allowlist of
      what a tab may send at all. An unregistered kind is answered with "Not
      allowed from this context" and never reaches its handler. Nothing throws,
      nothing logs, the card just quietly has no effect.
@@ -377,7 +377,7 @@ function loadWholeQuietRule() {
 }());
 
 (function thePanelNamesEachNoticeTheWayTheCardDid() {
-  /* A silenced notice has to be recognisable by the words someone actually
+  /* A silenced notice has to be recognizable by the words someone actually
      read. The popup cannot import the engine's TOAST_INFO, so it carries its
      own copy of the titles, and a second copy of anything is a copy that
      drifts. This is the thing that stops it: every card the engine can draw

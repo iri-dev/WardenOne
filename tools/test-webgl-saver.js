@@ -41,7 +41,7 @@ function bridgeFunction(name) {
   return start >= 0 && end > start ? BRIDGE.slice(start, end + 4) : '';
 }
 
-(function wrapperBehaviour() {
+(function wrapperBehavior() {
   class HTMLCanvasElement {
     getContext(kind, attrs) { return { owner: this, kind, attrs }; }
   }

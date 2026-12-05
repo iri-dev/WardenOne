@@ -11,7 +11,7 @@
 const { spawn } = require('child_process');
 const os = require('os');
 
-/* WARDENONE_GATE_JOBS=1 runs one suite at a time, for comparing against the old behaviour. */
+/* WARDENONE_GATE_JOBS=1 runs one suite at a time, for comparing against the old behavior. */
 function defaultJobs(env = process.env) {
   const asked = Number(env.WARDENONE_GATE_JOBS);
   if (Number.isInteger(asked) && asked >= 1) return asked;

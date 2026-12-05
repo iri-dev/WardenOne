@@ -4,11 +4,11 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* Extension Security Centre. All extension-supplied strings are rendered with textContent. */
+/* Extension Security Center. All extension-supplied strings are rendered with textContent. */
 'use strict';
 
 const $ = (id) => document.getElementById(id);
-const centreState = { report: null, filter: 'all', query: '', busy: false };
+const centerState = { report: null, filter: 'all', query: '', busy: false };
 
 function sendLocalMessage(message) {
   return new Promise((resolve, reject) => {
@@ -102,7 +102,7 @@ function summaryWhy(report) {
   const unknown = Number(summary.unknown) || 0;
   const recognized = Number(summary.recognized) || 0;
   const verified = Number(summary.verifiedIdentities) || 0;
-  const catalogued = Number(summary.catalogued) || 0;
+  const cataloged = Number(summary.cataloged) || 0;
   const disabled = count((i) => !i.enabled);
 
   const attention = [];
@@ -118,7 +118,7 @@ function summaryWhy(report) {
   if (otherAttention) attention.push(plural(otherAttention, 'needs an access decision', 'need access decisions'));
 
   return {
-    'sum-installed': [verified ? verified + ' publisher-verified' : '', catalogued ? catalogued + ' catalogue-only' : '',
+    'sum-installed': [verified ? verified + ' publisher-verified' : '', cataloged ? cataloged + ' catalog-only' : '',
       unknown ? unknown + ' with no record' : ''].filter(Boolean).join(' · '),
     'sum-attention': attention.length ? attention.join('; ') : 'Nothing is asking anything of you',
     'sum-matches': incidents
@@ -179,13 +179,13 @@ function renderSummary(report) {
     if (database.error) facts.appendChild(makeFact(database.error));
   } else {
     dbCopy.style.color = '';
-    /* Chrome exposes no other extension’s source/signature; an unknown catalogue ID is not proof of safety. */
+    /* Chrome exposes no other extension’s source/signature; an unknown catalog ID is not proof of safety. */
     dbCopy.textContent = 'Exact extension IDs only — names, icons and publisher-looking text never establish identity. '
       + 'Chrome does not let WardenOne read another extension’s code or signature, so "no local record" means '
       + 'nothing is written down about it, not that it is safe.';
     facts.appendChild(makeFact('Dataset ' + (database.datasetVersion || 'version unknown')));
     facts.appendChild(makeFact((Number(database.verifiedIdentityRecordCount) || 0) + ' publisher-verified identities'));
-    facts.appendChild(makeFact((Number(database.cataloguedListingRecordCount) || 0) + ' catalogue-only listings'));
+    facts.appendChild(makeFact((Number(database.catalogedListingRecordCount) || 0) + ' catalog-only listings'));
     facts.appendChild(makeFact((Number(database.incidentRecordCount) || 0) + ' incident records'));
     facts.appendChild(makeFact((Number(database.capabilitySignatureCount) || 0) + ' capability signature(s)'));
     facts.appendChild(makeFact((Number(database.customRecordCount) || 0) + ' imported local record(s)'));
@@ -355,15 +355,15 @@ function makeExtensionCard(item) {
 }
 
 function itemMatchesFilter(item) {
-  if (centreState.filter === 'attention' && !item.verdict.needsAttention) return false;
-  if (centreState.filter === 'changed' && !item.pendingChange) return false;
-  if (centreState.filter === 'verified' && item.reputation.status !== 'recognized_identity') return false;
-  if (centreState.filter === 'catalogued' && item.reputation.status !== 'catalogued_listing') return false;
-  if (centreState.filter === 'unknown' && item.reputation.status !== 'no_record') return false;
-  if (centreState.query) {
+  if (centerState.filter === 'attention' && !item.verdict.needsAttention) return false;
+  if (centerState.filter === 'changed' && !item.pendingChange) return false;
+  if (centerState.filter === 'verified' && item.reputation.status !== 'recognized_identity') return false;
+  if (centerState.filter === 'cataloged' && item.reputation.status !== 'cataloged_listing') return false;
+  if (centerState.filter === 'unknown' && item.reputation.status !== 'no_record') return false;
+  if (centerState.query) {
     const haystack = [item.name, item.id, item.version, item.reputation.label, item.access.level]
       .join(' ').toLowerCase();
-    if (!haystack.includes(centreState.query)) return false;
+    if (!haystack.includes(centerState.query)) return false;
   }
   return true;
 }
@@ -371,8 +371,8 @@ function itemMatchesFilter(item) {
 function renderExtensionList() {
   const list = $('extension-list');
   list.textContent = '';
-  if (!centreState.report) return;
-  const installed = Array.isArray(centreState.report.extensions) ? centreState.report.extensions : [];
+  if (!centerState.report) return;
+  const installed = Array.isArray(centerState.report.extensions) ? centerState.report.extensions : [];
   const visible = installed.filter(itemMatchesFilter);
   if (!visible.length) {
     appendText(list, 'div', installed.length
@@ -383,10 +383,10 @@ function renderExtensionList() {
     $('result-count').textContent = '0 of ' + installed.length + ' shown';
     return;
   }
-  /* Collapse recognised, unchanged entries unless the user explicitly filtered or searched for them. */
+  /* Collapse recognized, unchanged entries unless the user explicitly filtered or searched for them. */
   const quiet = (item) => item.verdict && item.verdict.code === 'recognized_expected'
     && !(item.latestChange && !item.latestChange.reviewed);
-  const foldable = centreState.filter === 'all' && !centreState.query;
+  const foldable = centerState.filter === 'all' && !centerState.query;
   const loud = foldable ? visible.filter((item) => !quiet(item)) : visible;
   const calm = foldable ? visible.filter(quiet) : [];
 
@@ -414,7 +414,7 @@ function renderExtensionList() {
     };
     addSection('Needs security review', 'Documented incidents, access outside the publisher evidence or material changes.', decisions);
     addSection('Recent changes', 'Visible here without being dressed as an emergency.', recent);
-    addSection('Other installed extensions', 'Known listing context or access that has not been fully modelled yet.', other);
+    addSection('Other installed extensions', 'Known listing context or access that has not been fully modeled yet.', other);
   } else {
     loud.forEach((item) => list.appendChild(makeExtensionCard(item)));
   }
@@ -436,7 +436,7 @@ function renderExtensionList() {
 }
 
 function renderReport(report) {
-  centreState.report = report;
+  centerState.report = report;
   renderSummary(report);
   renderExtensionList();
   const watcher = report.watcher || {};
@@ -447,8 +447,8 @@ function renderReport(report) {
 }
 
 async function scanExtensions(manual) {
-  if (centreState.busy) return;
-  centreState.busy = true;
+  if (centerState.busy) return;
+  centerState.busy = true;
   const button = $('rescan');
   button.disabled = true;
   button.textContent = 'Scanning locally…';
@@ -461,7 +461,7 @@ async function scanExtensions(manual) {
     });
     renderReport(report);
   } catch (error) {
-    centreState.report = null;
+    centerState.report = null;
     $('extension-list').textContent = '';
     appendText($('extension-list'), 'div', 'No reassuring result is shown because the local assessment failed.', 'empty');
     $('result-count').textContent = 'Scan failed';
@@ -471,7 +471,7 @@ async function scanExtensions(manual) {
     $('health-mark').textContent = '!';
     setScanStatus('Could not build the local extension report: ' + cleanError(error), true);
   } finally {
-    centreState.busy = false;
+    centerState.busy = false;
     button.disabled = false;
     button.textContent = 'Scan locally now';
   }
@@ -480,7 +480,7 @@ async function scanExtensions(manual) {
 async function runCardAction(button) {
   const id = String(button.dataset.id || '');
   const action = button.dataset.action;
-  const item = centreState.report && centreState.report.extensions.find((extension) => extension.id === id);
+  const item = centerState.report && centerState.report.extensions.find((extension) => extension.id === id);
   if (!item) return;
   button.disabled = true;
   try {
@@ -496,7 +496,7 @@ async function runCardAction(button) {
 function runManagementActionFromGesture(button) {
   const id = String(button.dataset.id || '');
   const action = button.dataset.action;
-  const item = centreState.report && centreState.report.extensions.find((extension) => extension.id === id);
+  const item = centerState.report && centerState.report.extensions.find((extension) => extension.id === id);
   if (!item || !/^[a-p]{32}$/.test(id) || item.mayDisable === false) return;
   button.disabled = true;
   const done = () => {
@@ -504,7 +504,7 @@ function runManagementActionFromGesture(button) {
     button.disabled = false;
     if (runtimeError) {
       if (/cancel/i.test(String(runtimeError.message || ''))) {
-        setScanStatus('Removal was cancelled. No extension was changed.', false);
+        setScanStatus('Removal was canceled. No extension was changed.', false);
       } else {
         setScanStatus('Could not ' + (action === 'remove' ? 'remove' : 'disable') + ' that extension: '
           + String(runtimeError.message || 'Chrome refused the request.'), true);
@@ -533,12 +533,12 @@ $('ack-changes').addEventListener('click', async () => {
   } catch (error) { setScanStatus('Could not mark the change timeline reviewed: ' + cleanError(error), true); }
 });
 $('extension-search').addEventListener('input', (event) => {
-  centreState.query = String(event.target.value || '').trim().toLowerCase();
+  centerState.query = String(event.target.value || '').trim().toLowerCase();
   renderExtensionList();
 });
 document.querySelectorAll('[data-filter]').forEach((button) => {
   button.addEventListener('click', () => {
-    centreState.filter = button.dataset.filter || 'all';
+    centerState.filter = button.dataset.filter || 'all';
     document.querySelectorAll('[data-filter]').forEach((item) => {
       const selected = item === button;
       item.classList.toggle('active', selected);
@@ -592,7 +592,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 scanExtensions(false);
 
 /* ---- Check an extension before installing it ----------------------------
-   The catalogue holds 471 exact identities. Almost every extension anyone
+   The catalog holds 471 exact identities. Almost every extension anyone
    pastes will not be one of them, so "no record" is the ordinary answer and the
    whole panel is built around saying that without it reading as approval. */
 (() => {
@@ -621,8 +621,8 @@ scanExtensions(false);
   }
 
   /* Three states, and only one of them is reassuring. The wording matters more
-     than the colour: "not in the catalogue" must never be read as "checked and
-     fine", because the catalogue is small and most of the store is not in it. */
+     than the color: "not in the catalog" must never be read as "checked and
+     fine", because the catalog is small and most of the store is not in it. */
   function verdictOf(res) {
     const status = (res.reputation && res.reputation.status) || 'no_record';
     if (status === 'known_harmful') {
@@ -635,28 +635,28 @@ scanExtensions(false);
       return { cls: 'is-incident', title: 'This exact identity has a documented incident' };
     }
     if (status === 'recognized_identity') {
-      return { cls: 'is-known', title: 'A publisher identity WardenOne recognises' };
+      return { cls: 'is-known', title: 'A publisher identity WardenOne recognizes' };
     }
-    if (status === 'catalogued_listing') {
+    if (status === 'cataloged_listing') {
       return { cls: 'is-unknown', title: 'A known Web Store listing — that is all' };
     }
-    if (res.cataloguedAs) {
-      return { cls: 'is-unknown', title: 'The catalogue holds this ID, but cannot confirm it is this extension' };
+    if (res.catalogedAs) {
+      return { cls: 'is-unknown', title: 'The catalog holds this ID, but cannot confirm it is this extension' };
     }
-    return { cls: 'is-unknown', title: 'Not in the catalogue' };
+    return { cls: 'is-unknown', title: 'Not in the catalog' };
   }
 
   function reasonOf(res, verdict) {
     const rep = res.reputation || {};
     if (rep.status === 'known_harmful' || rep.status === 'reported_harmful' || rep.status === 'historical_incident') return rep.reason;
-    if (rep.status === 'recognized_identity' || rep.status === 'catalogued_listing') return rep.reason;
-    if (res.cataloguedAs) {
-      return 'WardenOne holds a record for this exact ID, listed as "' + res.cataloguedAs + '". It has not '
+    if (rep.status === 'recognized_identity' || rep.status === 'cataloged_listing') return rep.reason;
+    if (res.catalogedAs) {
+      return 'WardenOne holds a record for this exact ID, listed as "' + res.catalogedAs + '". It has not '
         + 'been matched to a name yet, so recognition is withheld on purpose — a wrong ID must fail as a '
         + 'missing reassurance rather than a false one. Press Ask the Web Store to fetch the name it is '
         + 'published under.';
     }
-    return 'Nothing is recorded for this ID. The catalogue is a few hundred exact identities — documented '
+    return 'Nothing is recorded for this ID. The catalog is a few hundred exact identities — documented '
       + 'incidents and verified publishers — not a list of every safe extension. Most of the Web Store is '
       + 'not in it, so this means unexamined, not examined and cleared.';
   }
@@ -689,7 +689,7 @@ scanExtensions(false);
     const cats = (res.reputation && res.reputation.categories) || [];
     if (cats.length) row(dl, 'Recorded as', cats.join(', '));
     if (res.reputation && res.reputation.reviewedAt) row(dl, 'Record reviewed', res.reputation.reviewedAt);
-    row(dl, 'Catalogue', res.entryCount + ' exact identities'
+    row(dl, 'Catalog', res.entryCount + ' exact identities'
       + (res.datasetVersion ? ', version ' + res.datasetVersion : ''));
 
     /* What this answer cannot tell you, every time -- not only when it is bad. */

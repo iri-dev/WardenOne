@@ -4,7 +4,7 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* Preserve distinct visited-link colours, including result titles and text-fill overrides.
+/* Preserve distinct visited-link colors, including result titles and text-fill overrides.
    Run: node tools/test-eyeshield-visited.js */
 'use strict';
 
@@ -43,7 +43,7 @@ const paletteFor = vm.runInNewContext(
   { filename: 'eyeshield.js:paletteFor' },
 );
 
-// --- colour maths ------------------------------------------------------------
+// --- color maths ------------------------------------------------------------
 
 function rgb(hex) {
   const h = String(hex).replace('#', '');
@@ -78,7 +78,7 @@ function hueGap(a, b) {
   const d = Math.abs(hue(a) - hue(b)) % 360;
   return d > 180 ? 360 - d : d;
 }
-/* Distance from grey, not from black. A pale tint and a strong colour can share
+/* Distance from gray, not from black. A pale tint and a strong color can share
    a hue and only one of them looks like that hue on screen. */
 function saturation(hex) {
   const [r, g, b] = rgb(hex).map((v) => v / 255);
@@ -86,15 +86,15 @@ function saturation(hex) {
   return max === 0 ? 0 : (max - Math.min(r, g, b)) / max;
 }
 
-// --- every mode names a visited colour ---------------------------------------
+// --- every mode names a visited color ---------------------------------------
 
 const MODES = ['light', 'dark', 'ultra'];
 MODES.forEach((mode) => {
   const p = paletteFor(mode);
-  check(mode + ' has a visited colour', !!p.visited, 'links keep one colour whether read or not');
+  check(mode + ' has a visited color', !!p.visited, 'links keep one color whether read or not');
   if (!p.visited) return;
 
-  /* Same colour as an unread link is the bug wearing a different hat. */
+  /* Same color as an unread link is the bug wearing a different hat. */
   check(mode + ': visited differs from unvisited', p.visited !== p.link,
     'both ' + p.link);
 
@@ -105,14 +105,14 @@ MODES.forEach((mode) => {
     hueGap(p.visited, p.link) >= 30,
     'hue gap ' + hueGap(p.visited, p.link).toFixed(0) + 'deg between ' + p.link + ' and ' + p.visited);
 
-  /* Hue distance alone passed a colour that was reported as unreadable. The
+  /* Hue distance alone passed a color that was reported as unreadable. The
      first violet here sat 49deg off the blue and still read as "a lighter blue"
-     next to it, because it was pale: a colour close to grey does not announce
+     next to it, because it was pale: a color close to gray does not announce
      its hue at 20px on a dark background, whatever the hue is. Saturation is
      the thing that was actually missing, so it is the thing measured. */
-  check(mode + ': visited is saturated enough to read as a colour',
+  check(mode + ': visited is saturated enough to read as a color',
     saturation(p.visited) >= 0.4,
-    p.visited + ' is ' + (saturation(p.visited) * 100).toFixed(0) + '% saturated — pale enough to pass for a shade of the link colour');
+    p.visited + ' is ' + (saturation(p.visited) * 100).toFixed(0) + '% saturated — pale enough to pass for a shade of the link color');
 
   /* It still has to be readable. A visited link that has been dimmed into the
      background is a different way of losing the same information. */
@@ -122,7 +122,7 @@ MODES.forEach((mode) => {
 });
 
 /* Ultra is the OLED mode and its background is true black, so its visited
-   colour has further to travel than dark's. Named because a copy-paste of the
+   color has further to travel than dark's. Named because a copy-paste of the
    dark palette into ultra is the likely way this regresses. */
 const ultra = paletteFor('ultra');
 check('ultra is readable against true black', contrast(ultra.visited, '#000000') >= 7,
@@ -131,7 +131,7 @@ check('ultra is readable against true black', contrast(ultra.visited, '#000000')
 // --- the rules are actually emitted ------------------------------------------
 
 const generic = sliceBetween('function genericRepairCSS', 'function ');
-check('the generic sheet forces a link colour at all',
+check('the generic sheet forces a link color at all',
   /a\[href\],\[role="link"\]\{color:/.test(generic),
   'if this is gone the rest of this file is checking nothing');
 check('the generic sheet restores :visited',
@@ -145,23 +145,23 @@ check('the generic sheet restores :visited',
 const genericVisited = /a\[href\]:visited[\s\S]{0,400}?\}'/.exec(generic);
 check('the generic :visited rule re-states the text fill',
   !!genericVisited && /-webkit-text-fill-color:currentColor/.test(genericVisited[0]),
-  'the fill from the rule above would keep painting the unvisited colour');
+  'the fill from the rule above would keep painting the unvisited color');
 
 const googleDark = sliceBetween('function googleDarkCSS', '\n  function ');
-check('the Google dark sheet forces a link colour',
+check('the Google dark sheet forces a link color',
   /#search a,#rso a,#rhs a/.test(googleDark));
 check('the Google dark sheet restores :visited',
   /#search a:visited,#rso a:visited,#rhs a:visited/.test(googleDark),
   'this is the reported case: dark and ultra on a results page');
 /* A result title is an h3 inside the anchor. Style only the anchor and the
-   title -- the part anyone actually looks at -- keeps the unvisited colour. */
+   title -- the part anyone actually looks at -- keeps the unvisited color. */
 check('the Google dark sheet covers what is inside the link too',
   /#search a:visited \*/.test(googleDark),
-  'the anchor changes colour and the result title does not');
+  'the anchor changes color and the result title does not');
 const gdVisited = /#search a:visited[\s\S]{0,500}?\}'/.exec(googleDark);
 check('the Google dark :visited rule re-states the text fill',
   !!gdVisited && /-webkit-text-fill-color:currentColor/.test(gdVisited[0]));
-check('the Google dark sheet takes its colour from the palette',
+check('the Google dark sheet takes its color from the palette',
   !!gdVisited && /\+ visited \+/.test(googleDark),
   'a hardcoded purple would not follow dark vs ultra');
 
@@ -174,10 +174,10 @@ check('the Google light sheet still restores :visited',
 // --- the result title needs naming, because Chrome ignores inheritance -------
 
 /* Require a title-specific visited rule with :visited on its anchor. A generic descendant rule
-   is insufficient under Chrome’s visited-colour restrictions. */
+   is insufficient under Chrome’s visited-color restrictions. */
 [['dark', googleDark], ['light', googleLight]].forEach(([name, sheet]) => {
   const colorsTitle = /#search a h3,#rso a h3,#rhs a h3/.test(sheet);
-  check('the Google ' + name + ' sheet still colours the result title',
+  check('the Google ' + name + ' sheet still colors the result title',
     colorsTitle, 'if it stopped, the partner rule below is no longer needed');
   if (!colorsTitle) return;
   check('the Google ' + name + ' sheet names the title in a :visited rule too',

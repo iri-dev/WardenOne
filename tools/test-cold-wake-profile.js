@@ -5,7 +5,7 @@
 'use strict';
 
 const assert = require('assert');
-const { parseArgs, summariseTrace, browserProcess, traceUiThread } = require('./browser-cold-wake.js');
+const { parseArgs, summarizeTrace, browserProcess, traceUiThread } = require('./browser-cold-wake.js');
 const { mustFinish } = require('./perf-profile.js');
 
 const metadata = (pid, tid, name) => ({ ph: 'M', name: 'thread_name', pid, tid, args: { name } });
@@ -24,7 +24,7 @@ mustFinish(async () => {
   for (const args of [['--runs', '0'], ['--runs', '11'], ['--runs', '1.5'], ['--runs', 'NaN'], ['--out'], ['--unknown', 'x'], ['toString', 'x'], ['--out', '--runs', '2']]) {
     assert.throws(() => parseArgs(args));
   }
-  const result = summariseTrace(events, 7);
+  const result = summarizeTrace(events, 7);
   assert.strictEqual(result.stalls, 3, '16 ms is the UI-stall boundary');
   assert.strictEqual(result.stallMs, 116);
   assert.strictEqual(result.worstMs, 50);
@@ -34,8 +34,8 @@ mustFinish(async () => {
   assert.strictEqual(result.ruleTasks.length, 2);
   assert.strictEqual(result.ruleTasks[1].tasks, 1, 'Edge wrapper events cannot double-count thread-pool work');
   assert.strictEqual(result.ruleTasks[0].tasks, 3, 'other processes cannot inflate browser task counts');
-  assert.throws(() => summariseTrace([metadata(8, 1, 'CrBrowserMain')], 7), /no browser UI thread/);
-  assert.strictEqual(summariseTrace([metadata(7, 1, 'CrBrowserMain')], 7).stallMs, 0);
+  assert.throws(() => summarizeTrace([metadata(8, 1, 'CrBrowserMain')], 7), /no browser UI thread/);
+  assert.strictEqual(summarizeTrace([metadata(7, 1, 'CrBrowserMain')], 7).stallMs, 0);
   assert.strictEqual(browserProcess({ processInfo: [{ id: 7, type: 'browser', cpuTime: 2 }] }).id, 7);
   for (const processInfo of [[], [{ id: 7, type: 'renderer', cpuTime: 2 }], [{ id: 7, type: 'browser' }]]) {
     assert.throws(() => browserProcess({ processInfo }), /CPU counters unavailable/);

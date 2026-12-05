@@ -180,7 +180,7 @@ async function run() {
     assert.deepEqual(issuedProbe, {
       before: 'SecurityError', sibling: 'loaded 200', after: 'loaded 200', foreign: 'SecurityError',
       header: 'SecurityError', body: 'SecurityError', beacon: false, xhr: 200,
-    }, 'native fetch/XHR recognise issued device identifiers while credentials and changed paths stay blocked');
+    }, 'native fetch/XHR recognize issued device identifiers while credentials and changed paths stay blocked');
     assert.equal(hits.filter((h) => h.startsWith(CONTROL_HOST + '/segment.m4s')).length, 2,
       'only the two issued GET requests reached the media fixture');
     assert(!hits.some((h) => h.startsWith(CONTROL_HOST + '/collect')), 'the altered destination never left the browser');
