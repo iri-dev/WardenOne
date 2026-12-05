@@ -159,7 +159,7 @@ function assess(id, overrides, reviews, alerts, db) {
 
 // --- the part that must still fire ------------------------------------------
 
-(function unexpectedAccessOnARecognisedExtensionStillFires() {
+(function unexpectedAccessOnARecognizedExtensionStillFires() {
   /* The whole point of a profile: not "recognized means quiet", but "recognized
      means we know what it should need". A password manager has no business
      routing traffic through a proxy, and this is the case the naive fix

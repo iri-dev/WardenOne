@@ -146,7 +146,7 @@ const REPUTATION_PROVIDERS = [
 let config = Object.assign({}, DEFAULTS);
 // Diff against this snapshot so popup saves do not overwrite another surface's changes.
 let savedConfigSnapshot = configClone(DEFAULTS);
-/* Until the stored settings have been read, every switch on the page shows the HTML's unticked
+/* Until the stored settings have been read, every switch on the page shows the HTML's unchecked
    state. A save reads every switch, so one click in that window wrote every protection that is
    on by default as off (measured in a real profile: 90 switches lost to one click). Nothing is
    read from the page before the settings arrive; a click made sooner is kept and applied then. */

@@ -137,7 +137,7 @@ async function run() {
     await cdp.send('Target.closeTarget', { targetId: page.targetId });
     {
       /* Measured in a real profile: one click on the master switch before the stored settings had
-         been read saved every unticked switch on the page, and 90 protections went off. */
+         been read saved every unchecked switch on the page, and 90 protections went off. */
       const storedConfig = "new Promise(r => chrome.storage.local.get(['wardenone_config'], d => r(d.wardenone_config || {})))";
       await openPopup(2500);
       const before = await value(storedConfig);

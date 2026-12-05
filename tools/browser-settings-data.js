@@ -436,7 +436,7 @@ async function run() {
     await go('cleanup');
     await until("(document.querySelector('[data-custom=backup-lists] .counts') || {}).textContent.includes('1 blocked site')", 'the backup counts what it would hold');
     ok((await text('[data-custom=backup-lists] .counts')).includes('1 firewall decision') && (await text('[data-custom=backup-lists] .counts')).includes('3 filter rules'), 'every kind of list is counted');
-    same((await value('exportPayload(false)')).lists, undefined, 'unticked, the file holds switches only');
+    same((await value('exportPayload(false)')).lists, undefined, 'unchecked, the file holds switches only');
     const payload = await value('exportPayload()');
     ok(payload.format === 'wardenone-settings' && payload.version === 1, 'the file is the popup’s format');
     ok(!Object.keys(payload.settings).some((k) => /Key$/.test(k)) && !JSON.stringify(payload).includes('secret-urlhaus-key'), 'no API key leaves in the file');
