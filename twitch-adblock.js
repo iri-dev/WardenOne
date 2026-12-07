@@ -406,6 +406,8 @@
     return value;
   }
 
+  const ANONYMOUS_BACKUP_TYPES = ['mobile_feed', 'autoplay', 'frontpage'];
+
   const clientState = {
     clientId: DEFAULT_CLIENT_ID,
     // Anonymous/pre-roll sessions do not always expose a page GQL request before
@@ -1939,7 +1941,7 @@
     const playerType = String(variables && variables.playerType || '');
     if (!id || !tokenOperation(body) || !variables ||
         !/^[a-z0-9_]{1,25}$/i.test(String(variables.login || '')) ||
-        !['mobile_feed', 'popout', 'autoplay', 'site', 'mobile_web', 'embed'].includes(playerType)) {
+        !['mobile_feed', 'popout', 'autoplay', 'frontpage', 'site', 'mobile_web', 'embed'].includes(playerType)) {
       fail('Rejected invalid GQL proxy request');
       return;
     }
@@ -1952,11 +1954,18 @@
         'Client-ID': clientState.clientId || DEFAULT_CLIENT_ID,
         'Content-Type': 'application/json'
       };
-      if (clientState.deviceId) headers['X-Device-Id'] = clientState.deviceId;
-      if (clientState.clientVersion) headers['Client-Version'] = clientState.clientVersion;
-      if (clientState.clientSession) headers['Client-Session-Id'] = clientState.clientSession;
-      if (clientState.clientIntegrity) headers['Client-Integrity'] = clientState.clientIntegrity;
-      if (clientState.authorization) headers.Authorization = clientState.authorization;
+      /* A signed-in viewer in a break gets the same stitched pod on every token minted with their
+         login or device id, so these backups ask as a new anonymous viewer each time. Popout
+         keeps the identity for mature-gated and subscriber-only streams. */
+      if (ANONYMOUS_BACKUP_TYPES.includes(playerType)) {
+        headers['X-Device-Id'] = createEphemeralDeviceId();
+      } else {
+        if (clientState.deviceId) headers['X-Device-Id'] = clientState.deviceId;
+        if (clientState.clientVersion) headers['Client-Version'] = clientState.clientVersion;
+        if (clientState.clientSession) headers['Client-Session-Id'] = clientState.clientSession;
+        if (clientState.clientIntegrity) headers['Client-Integrity'] = clientState.clientIntegrity;
+        if (clientState.authorization) headers.Authorization = clientState.authorization;
+      }
       // NOTE: credentials must be 'omit', not 'include'. gql.twitch.tv now returns
       // Access-Control-Allow-Origin: * , which the browser refuses to combine with
       // credentialed requests ("Failed to fetch"). Auth rides on the Authorization
@@ -2101,7 +2110,9 @@
     const BACKUP_PRIME_MS = 2 * 1000;
     const BACKUP_SEARCH_TIMEOUT_MS = 2400;
     const NEGATIVE_TTL = 30 * 1000;
-    const AD_RETRY_DELAYS_MS = [6000, 12000, 24000, NEGATIVE_TTL];
+    /* Every retry asks as fresh anonymous viewers, an independent draw against Twitch's
+       pre-roll, so the first comes after one playlist refresh rather than mid-ad. */
+    const AD_RETRY_DELAYS_MS = [2000, 6000, 24000, NEGATIVE_TTL];
     const MEDIA_MAX = 128;
     const BACKUP_MAX = 12;
     const BACKUP_WAIT_MS = 900;
@@ -3986,13 +3997,15 @@
     }
 
     // mobile_feed/android normally supplies the full same-codec ladder. At ad time
-    // popout/web and autoplay/android start alongside it: serial token + master +
-    // rendition walks cannot fit the player's 900ms media deadline. The first
-    // proven clean, exact-rendition live result wins and the losing media probes
-    // are aborted.
+    // the other identities start alongside it: serial token + master + rendition
+    // walks cannot fit the player's 900ms media deadline. Twitch stitches a fresh
+    // session's pre-roll into a different identity each time, so a fourth racer
+    // covers the breaks where the first three all open on an ad. The first proven
+    // clean, exact-rendition live result wins and the losing probes are aborted.
     async function firstCleanBackup(info, pendingWarm, excludeType) {
       const controllers = new Set();
-      const plan = [[pendingWarm ? '' : 'mobile_feed', 0], ['popout', pendingWarm ? 50 : 75], ['autoplay', 150]]
+      const plan = [[pendingWarm ? '' : 'mobile_feed', 0], ['popout', pendingWarm ? 50 : 75], ['autoplay', 150],
+        ['frontpage', 200]]
         .filter((step) => !excludeType || step[0] !== excludeType);
       return new Promise((resolve) => {
         let done = false;

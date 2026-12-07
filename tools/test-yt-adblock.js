@@ -446,6 +446,7 @@ async function main() {
   {
     let captured = null;
     const ctx = newCtx("{}");
+    ctx.location.search = "?v=rot";
     ctx.self.fetch = function () { captured = arguments; return Promise.resolve(new FakeResponse("{}", { status: 200 })); };
     runModule(ctx);
     ctx.JSON.parse(JSON.stringify({ responseContext: {}, playabilityStatus: { status: "UNPLAYABLE" }, videoDetails: { videoId: "rot" } }));
@@ -459,6 +460,7 @@ async function main() {
 
     captured = null;
     const ctx2 = newCtx("{}");
+    ctx2.location.search = "?v=login";
     ctx2.self.fetch = function () { captured = arguments; return Promise.resolve(new FakeResponse("{}", { status: 200 })); };
     runModule(ctx2);
     ctx2.JSON.parse(JSON.stringify({ responseContext: {}, playabilityStatus: { status: "LOGIN_REQUIRED" }, videoDetails: { videoId: "login" } }));
@@ -476,6 +478,7 @@ async function main() {
     ]) {
       captured = null;
       const errorCtx = newCtx("{}");
+      errorCtx.location.search = "?v=" + JSON.parse(input).videoDetails.videoId;
       errorCtx.self.fetch = function () { captured = arguments; return Promise.resolve(new FakeResponse("{}", { status: 200 })); };
       runModule(errorCtx);
       errorCtx.JSON.parse(input, reviver);
@@ -484,6 +487,86 @@ async function main() {
         body: JSON.stringify({ context: { client: { clientName: "WEB", userAgent: "UA" } }, playbackContext: { contentPlaybackContext: {} } }),
       });
       ok(label + " still rotates", JSON.parse(captured[1].body).params === "8AUB");
+    }
+
+    // Fetch recovery stays on the failed video and ignores repeated parses.
+    {
+      const calls = [];
+      const fetchCtx = newCtx("{}");
+      fetchCtx.location.search = "?v=vidA";
+      fetchCtx.self.fetch = function (url, init) {
+        calls.push(JSON.parse(init.body));
+        const body = calls.length === 1
+          ? JSON.stringify({
+              responseContext: {},
+              playabilityStatus: {
+                status: "ERROR",
+                errorScreen: { playerErrorMessageRenderer: { reason: { simpleText: "Something went wrong." } } },
+              },
+              videoDetails: { videoId: "vidA" },
+            })
+          : JSON.stringify({ responseContext: {}, playabilityStatus: { status: "OK" }, videoDetails: { videoId: "vidB" } });
+        return Promise.resolve(new FakeResponse(body, { status: 200 }));
+      };
+      runModule(fetchCtx);
+      const request = (videoId) => fetchCtx.self.fetch("https://www.youtube.com/youtubei/v1/player?key=x", {
+        method: "POST",
+        body: JSON.stringify({ context: { client: { clientName: "WEB", userAgent: "UA" } }, videoId, playbackContext: { contentPlaybackContext: {} } }),
+      });
+      const firstText = await (await request("vidA")).text();
+      fetchCtx.JSON.parse(firstText);
+      await request("vidB");
+      fetchCtx.JSON.parse(firstText);
+      await request("vidA");
+      fetchCtx.location.search = "?v=vidB";
+      fetchCtx.JSON.parse(firstText);
+      await request("vidB");
+      ok("prefetch does not inherit the current video's fallback", calls[1].params === "eAFgAQ");
+      ok("fetch ERROR advances for the current video only once", calls[2].params === "8AUB" && calls[2].context.client.clientScreen === "CHANNEL");
+      ok("a stale player error leaves the next video on its initial mode", calls[3].params === "eAFgAQ" && !calls[3].context.client.clientScreen);
+    }
+
+    {
+      const scoped = newCtx("{}");
+      let body;
+      scoped.self.fetch = (url, init) => {
+        body = JSON.parse(init.body);
+        return Promise.resolve(new FakeResponse("{}", { status: 200 }));
+      };
+      runModule(scoped);
+      scoped.JSON.parse('{"metadata":"UNPLAYABLE"}');
+      scoped.JSON.parse('{"playabilityStatus":{"status":"UNPLAYABLE","reason":"This video is private.","errorScreen":{"playerErrorMessageRenderer":{}}},"videoDetails":{"videoId":"abc"}}');
+      await scoped.self.fetch("https://www.youtube.com/youtubei/v1/player?key=x", {
+        method: "POST",
+        body: JSON.stringify({ context: { client: { clientName: "WEB" } }, videoId: "abc", playbackContext: { contentPlaybackContext: {} } }),
+      });
+      ok("unrelated data and restricted videos do not advance playback recovery", body.params === "eAFgAQ");
+    }
+
+    // LOGIN_REQUIRED carrying playerErrorMessageRenderer must still stay on param_first.
+    {
+      let loginCaptured = null;
+      const loginCtx = newCtx("{}");
+      loginCtx.location.search = "?v=login2";
+      loginCtx.self.fetch = function () {
+        loginCaptured = arguments;
+        return Promise.resolve(new FakeResponse(JSON.stringify({
+          responseContext: {},
+          playabilityStatus: { status: "LOGIN_REQUIRED", errorScreen: { playerErrorMessageRenderer: {} } },
+          videoDetails: { videoId: "login2" },
+        }), { status: 200 }));
+      };
+      runModule(loginCtx);
+      await loginCtx.self.fetch("https://www.youtube.com/youtubei/v1/player?key=x", {
+        method: "POST",
+        body: JSON.stringify({ context: { client: { clientName: "WEB", userAgent: "UA" } }, videoId: "login2", playbackContext: { contentPlaybackContext: {} } }),
+      });
+      await loginCtx.self.fetch("https://www.youtube.com/youtubei/v1/player?key=x", {
+        method: "POST",
+        body: JSON.stringify({ context: { client: { clientName: "WEB", userAgent: "UA" } }, videoId: "login2", playbackContext: { contentPlaybackContext: {} } }),
+      });
+      const parsed = JSON.parse(loginCaptured[1].body);
+      ok("fetch LOGIN_REQUIRED with playerErrorMessageRenderer stays on param_first", parsed.params === "eAFgAQ" && !parsed.context.client.clientScreen);
     }
   }
 
@@ -861,6 +944,106 @@ async function main() {
     ok("a paused WardenOne is not reloaded either", late({ config: { enabled: false, scriptletEngine: true } }).reloads() === 0);
     const onTime = late({ settingsFirst: true });
     ok("settings that arrive in time need no reload", onTime.reloads() === 0 && adsGone(onTime.ctx.window.ytInitialPlayerResponse));
+  }
+
+  console.log("25) restored-tab YouTube error recovery and background visibility:");
+  {
+    const ctx = newCtx("{}");
+    runModule(ctx);
+    const makeReq = () => JSON.parse(ctx.JSON.stringify({
+      videoId: "abc",
+      context: { client: { clientName: "WEB" } },
+      playbackContext: { contentPlaybackContext: {} },
+    }));
+    ok("starts in param_first", makeReq().params === "eAFgAQ");
+    ctx.JSON.parse(JSON.stringify({
+      videoDetails: { videoId: "abc" },
+      playabilityStatus: {
+        status: "ERROR",
+        errorScreen: {
+          playerErrorMessageRenderer: {
+            reason: { simpleText: "Something went wrong. Please try again later." },
+            subreason: { simpleText: "282054944" },
+          },
+        },
+      },
+    }));
+    ok("Something went wrong. Please try again later. with playback ID rotates out of param_first", makeReq().params === "8AUB");
+
+    const privCtx = newCtx("{}");
+    runModule(privCtx);
+    privCtx.JSON.parse(JSON.stringify({
+      videoDetails: { videoId: "abc" },
+      playabilityStatus: {
+        status: "ERROR",
+        errorScreen: {
+          playerErrorMessageRenderer: {
+            reason: { simpleText: "Something went wrong. Please try again later." },
+            subreason: { simpleText: "This video is private" },
+          },
+        },
+      },
+    }));
+    const afterPrivate = JSON.parse(privCtx.JSON.stringify({
+      videoId: "abc",
+      context: { client: { clientName: "WEB" } },
+      playbackContext: { contentPlaybackContext: {} },
+    }));
+    ok("real non-recoverable subreason still does not rotate", afterPrivate.params === "eAFgAQ");
+
+    const hiddenCtx = newCtx("{}");
+    let visState = "hidden";
+    const visListeners = [];
+    Object.defineProperty(hiddenCtx.document, "visibilityState", {
+      configurable: true,
+      get: () => visState,
+    });
+    const origAdd = hiddenCtx.document.addEventListener;
+    hiddenCtx.document.addEventListener = (t, fn, opts) => {
+      if (t === "visibilitychange") visListeners.push(fn);
+      return origAdd(t, fn, opts);
+    };
+    hiddenCtx.document.removeEventListener = (t, fn) => {
+      const idx = visListeners.indexOf(fn);
+      if (idx >= 0) visListeners.splice(idx, 1);
+    };
+    runModule(hiddenCtx);
+    hiddenCtx.JSON.stringify({
+      videoId: "abc",
+      context: { client: { clientName: "WEB" } },
+      playbackContext: { contentPlaybackContext: {} },
+    });
+    ok("hidden restored tab does not force visibilityState to visible", hiddenCtx.document.visibilityState === "hidden");
+
+    const deferCtx = newCtx(JSON.stringify(coldSample()));
+    let deferReloads = 0;
+    let deferVis = "hidden";
+    const deferVisListeners = [];
+    Object.defineProperty(deferCtx.document, "visibilityState", {
+      configurable: true,
+      get: () => deferVis,
+    });
+    const origDeferAdd = deferCtx.document.addEventListener;
+    deferCtx.document.addEventListener = (t, fn, opts) => {
+      if (t === "visibilitychange") deferVisListeners.push(fn);
+      return origDeferAdd(t, fn, opts);
+    };
+    deferCtx.document.removeEventListener = (t, fn) => {
+      const idx = deferVisListeners.indexOf(fn);
+      if (idx >= 0) deferVisListeners.splice(idx, 1);
+    };
+    deferCtx.location.reload = () => { deferReloads++; };
+    deferCtx.performance = { now: () => 45000, getEntriesByType: () => [{ type: "back_forward" }] };
+    deferCtx.navigator = { userActivation: { hasBeenActive: false } };
+    runModule(deferCtx, null);
+    deferCtx.window.ytInitialPlayerResponse = coldSample();
+    void deferCtx.window.ytInitialPlayerResponse;
+    const deferBridge = auth.handshake(deferCtx.__dispatchDocument, deferCtx.__postWindowMessage);
+    deferBridge.sendConfig({ enabled: true, scriptletEngine: true });
+    ok("hidden restored tab defers late-passthrough reload while hidden", deferReloads === 0);
+    deferVis = "visible";
+    deferVisListeners.slice().forEach((fn) => fn());
+    ok("and reloads once when first focused", deferReloads === 1);
   }
 
   console.log("\n" + pass + " passed, " + fail + " failed");

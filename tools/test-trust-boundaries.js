@@ -117,7 +117,7 @@ for (const host of ['co.uk', 'github.io', 'webflow.io', 'amazonaws.com']) {
 for (const ruleset of JSON.parse(read('manifest.json')).declarative_net_request.rule_resources) {
   const rules = JSON.parse(read(ruleset.path));
   api.policy.validate({ addRules: rules }, 'static');
-  if (ruleset.path.startsWith('rules-grabber-') && ruleset.id !== 'grabber_compat') {
+  if (ruleset.path.startsWith('rules/rules-grabber-') && ruleset.id !== 'grabber_compat') {
     assert(rules.every(rule => rule.priority >= api.policy.securityMin), ruleset.path + ' security floor');
   }
 }

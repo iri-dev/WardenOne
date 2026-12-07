@@ -117,7 +117,7 @@ async function run() {
     && !('urlFilter' in botCheck[0].condition), 'the News UK bot check host is allowed only on News UK sites');
   const facebook = state.session.find(rule => (rule.condition.requestDomains || []).includes('facebook.com'));
   assert(facebook && facebook.condition.urlFilter === '/dialog/oauth' && !facebook.condition.initiatorDomains, 'the Facebook OAuth allowance keeps its path');
-  const staticRules = JSON.parse(fs.readFileSync('rules-grabber-compat.json', 'utf8')).filter(rule => rule.id >= 164 && rule.id <= 167);
+  const staticRules = JSON.parse(fs.readFileSync('rules/rules-grabber-compat.json', 'utf8')).filter(rule => rule.id >= 164 && rule.id <= 167);
   assert.equal(staticRules.length, 4);
   for (const allowance of state.rules.concat(state.session, staticRules)) {
     assert(api.domain('raw.githubusercontent.com', 100000, 'security').priority > allowance.priority);

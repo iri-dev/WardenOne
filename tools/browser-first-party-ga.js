@@ -24,7 +24,7 @@ async function run() {
   const [runtimeArg, browserArg, reportArg] = process.argv.slice(2);
   if (!reportArg || fs.existsSync(reportArg)) throw Error('Usage: browser-first-party-ga.js runtime browser.exe new-report.json');
   const runtime = path.resolve(runtimeArg), directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wo-first-party-ga-'));
-  const rule = JSON.parse(fs.readFileSync(path.join(runtime, 'rules-trackers.json'))).find(row => row.condition.domainType === 'firstParty' && row.condition.regexFilter);
+  const rule = JSON.parse(fs.readFileSync(path.join(runtime, 'rules/rules-trackers.json'))).find(row => row.condition.domainType === 'firstParty' && row.condition.regexFilter);
   assert(rule);
   const receipts = [], report = { createdAt: new Date().toISOString(), checks: [], complete: false };
   const server = https.createServer(tls, (request, response) => {

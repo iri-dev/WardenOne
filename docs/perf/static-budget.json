@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "recordedAt": "2026-09-30",
-  "reviewedAt": "2026-11-30",
+  "reviewedAt": "2026-12-07",
   "baseline": {
     "stagedZipBytes": 2112829,
     "unpackedBytes": 9997741,
@@ -13,11 +13,11 @@
   },
   "maximum": {
     "stagedZipBytes": 4600000,
-    "unpackedBytes": 18900000,
+    "unpackedBytes": 19000000,
     "staticDnrRules": 29000,
-    "manifestScriptEntries": 21,
-    "manifestScriptFiles": 19,
+    "manifestScriptEntries": 22,
+    "manifestScriptFiles": 20,
     "manifestScriptBytes": 1930000,
-    "workerSourceBytes": 1772000
+    "workerSourceBytes": 1820000
   }
 }

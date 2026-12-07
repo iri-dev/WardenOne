@@ -222,6 +222,7 @@ function checkContentBuild() {
   'tools/test-download-auto-skip-intent.js',
   'tools/test-download-interruption-policy.js',
   'tools/test-download-early-pause.js',
+  'tools/test-download-guard-hold.js',
   'tools/test-download-review-cleanup.js',
   'tools/test-download-trust-decision.js',
   'tools/test-download-hash-redirects.js',
@@ -282,6 +283,8 @@ function checkContentBuild() {
   'tools/test-auto-skip-prefilter.js',
   'tools/test-background-scope.js',
   'tools/test-toast-mutes.js',
+  'tools/test-toast-progress-frames.js',
+  'tools/test-session-band-reads.js',
   'tools/test-tracker-cookie-rule.js',
   'tools/test-known-limits.js',
   'tools/test-extension-verdicts.js',
@@ -314,10 +317,14 @@ function checkContentBuild() {
   'tools/test-phishing-false-positives.js',
   'tools/test-phishing-differential.js',
   'tools/test-phishing-path-intent.js',
+  'tools/test-tenant-brand-phishing.js',
+  'tools/test-tweetfeed-fresh.js',
   'tools/test-element-picker.js',
   'tools/test-zapper-undo-all.js',
   'tools/test-zapper-real-input.js',
   'tools/test-engine-mutation-cost.js',
+  'tools/test-ad-leftover-collapse.js',
+  'tools/test-page-load-layout.js',
   'tools/test-overlay-classifier-cost.js',
   'tools/test-deamp-prefilter.js',
   'tools/test-engine-start-deferral.js',
@@ -390,6 +397,7 @@ function checkContentBuild() {
   'tools/test-prefetch-guard.js',
   'tools/test-token-exfil-trust.js',
   'tools/test-token-exfil-issued-links.js',
+  'tools/test-sessionshield-requests.js',
   'tools/test-oauth-guard.js',
   'tools/test-cryptominer-guard.js',
   'tools/test-miner-realms.js',
@@ -419,6 +427,7 @@ function checkContentBuild() {
   'tools/test-shared-dom-watcher.js',
   'tools/test-popup-contrast.js',
   'tools/test-phishing-confidence.js',
+  'tools/test-phishing-login-form.js',
   'tools/test-popup-search.js',
   'tools/test-theme.js',
   'tools/test-popup-labels.js',
@@ -688,23 +697,23 @@ function checkContentBuild() {
 
 [
   'manifest.json',
-  'rules.json',
-  'rules-grabber-resources.json',
-  'rules-grabber-navigation.json',
-  'rules-grabber-malware-navigation.json',
-  'rules-grabber-compat.json',
-  'rules-trackers.json',
-  'rules-easyprivacy.json',
-  'rules-easyprivacy-general.json',
-  'rules-cname.json',
-  'rules-badger.json',
+  'rules/rules.json',
+  'rules/rules-grabber-resources.json',
+  'rules/rules-grabber-navigation.json',
+  'rules/rules-grabber-malware-navigation.json',
+  'rules/rules-grabber-compat.json',
+  'rules/rules-trackers.json',
+  'rules/rules-easyprivacy.json',
+  'rules/rules-easyprivacy-general.json',
+  'rules/rules-cname.json',
+  'rules/rules-badger.json',
   'first-party-sites.json',
-  'rules-adshield.json',
-  'rules-ubo-filters.json',
-  'rules-privacy-filters.json',
-  'rules-badware-filters.json',
+  'rules/rules-adshield.json',
+  'rules/rules-ubo-filters.json',
+  'rules/rules-privacy-filters.json',
+  'rules/rules-badware-filters.json',
   'curated-host-scopes.json',
-  'rules-spotify-media.json',
+  'rules/rules-spotify-media.json',
   'malware-hashes.json',
   'grabber-extra.json',
   'cryptominer-domains.json',
@@ -714,8 +723,8 @@ function checkContentBuild() {
 ].forEach(checkJson);
 
 checkImports('background.js');
-checkRuleCount('STATIC_RULE_COUNT', 'rules.json');
-checkRuleCount('ADSHIELD_STATIC_RULE_COUNT', 'rules-adshield.json');
+checkRuleCount('STATIC_RULE_COUNT', 'rules/rules.json');
+checkRuleCount('ADSHIELD_STATIC_RULE_COUNT', 'rules/rules-adshield.json');
 checkContentMinProvenance();
 checkContentBuild();
 checkCommand('security posture checks', ['tools/check-security-posture.js']);
@@ -758,6 +767,7 @@ checkCommand('Google sign in handoff tests', ['tools/test-google-signin-handoff.
 checkCommand('fingerprint shield tests', ['tools/test-fingerprint-shield.js']);
 checkCommand('referrer cap tests', ['tools/test-referrer-cap.js']);
 checkCommand('OneTrust local answer tests', ['tools/test-onetrust-answer.js']);
+checkCommand('OneTrust popup preferences tests', ['tools/test-onetrust-popup-preferences.js']);
 checkCommand('measured CNAME tracker tests', ['tools/test-measured-cname-trackers.js']);
 checkCommand('content build comment stripping tests', ['tools/test-build-content-comments.js']);
 checkCommand('engine early off tests', ['tools/test-engine-early-off.js']);
@@ -814,6 +824,7 @@ checkCommand('site compatibility tests', ['tools/test-site-compatibility.js']);
 checkCommand('streaming compatibility tests', ['tools/test-streaming-compatibility.js']);
 checkCommand('token destination trust tests', ['tools/test-token-exfil-trust.js']);
 checkCommand('token guard issued-link tests', ['tools/test-token-exfil-issued-links.js']);
+checkCommand('SessionShield request interception tests', ['tools/test-sessionshield-requests.js']);
 checkCommand('OAuth guard tests', ['tools/test-oauth-guard.js']);
 checkCommand('cryptominer guard tests', ['tools/test-cryptominer-guard.js']);
 checkCommand('miner MAIN/ISOLATED realm tests', ['tools/test-miner-realms.js']);
@@ -825,9 +836,9 @@ checkCommand('P0 lifecycle reconcile tests', ['tools/test-p0-lifecycle-reconcile
   const firefoxTest = resolveOptionalFirefoxTest({
     hasTest: exists('tools/test-build-firefox.js'),
     hasBuilder: exists('tools/build-firefox.js'),
-    workflowText: exists('.github/workflows/gate.yml') ? read('.github/workflows/gate.yml') : '',
   });
   if (firefoxTest.action === 'run') {
+    if (firefoxTest.required) console.log('[ok] Firefox release validation requested; builder and tests present');
     checkSyntax('tools/test-build-firefox.js');
     checkCommand('Firefox build tests', ['tools/test-build-firefox.js']);
   } else if (firefoxTest.action === 'fail') {
@@ -844,7 +855,7 @@ checkCommand('source inventory tests', ['tools/test-source-inventory.js']);
 checkCommand('blocker teardown tests', ['tools/test-blocker-teardown.js']);
 checkCommand('SafeSearch enforcement tests', ['tools/test-safe-search.js']);
 checkCommand('search-junk marker tests', ['tools/test-search-junk.js']);
-checkCommand('search-loggers.js is current against rules.json', ['tools/build-search-loggers.js', '--check']);
+checkCommand('search-loggers.js is current against rules/rules.json', ['tools/build-search-loggers.js', '--check']);
 checkCommand('session security scoring tests', ['tools/test-session-score.js']);
 checkCommand('insecure sign-in guard tests', ['tools/test-insecure-login.js']);
 checkCommand('settings export/import tests', ['tools/test-settings-io.js']);
@@ -864,6 +875,7 @@ checkCommand('forced download protection tests', ['tools/test-forced-downloads.j
 checkCommand('download auto-skip intent tests', ['tools/test-download-auto-skip-intent.js']);
 checkCommand('download interruption policy tests', ['tools/test-download-interruption-policy.js']);
 checkCommand('download early-pause tests', ['tools/test-download-early-pause.js']);
+checkCommand('download guard hold tests', ['tools/test-download-guard-hold.js']);
 checkCommand('download flagged-page tests', ['tools/test-download-flagged-pages.js']);
 checkCommand('bare IP program guard tests', ['tools/test-ip-program-guard.js']);
 checkCommand('feed IP address tests', ['tools/test-tweetfeed-ip-feed.js']);
@@ -923,6 +935,8 @@ checkCommand('overlay evidence tests', ['tools/test-overlay-evidence.js']);
 checkCommand('auto-skip prefilter tests', ['tools/test-auto-skip-prefilter.js']);
 checkCommand('background scope tests', ['tools/test-background-scope.js']);
 checkCommand('toast mute tests', ['tools/test-toast-mutes.js']);
+checkCommand('toast progress frame tests', ['tools/test-toast-progress-frames.js']);
+checkCommand('session band read tests', ['tools/test-session-band-reads.js']);
 checkCommand('tracker cookie rule tests', ['tools/test-tracker-cookie-rule.js']);
 checkCommand('known limit tripwires', ['tools/test-known-limits.js']);
 checkCommand('extension verdict tests', ['tools/test-extension-verdicts.js']);
@@ -1098,6 +1112,8 @@ checkCommand('warning accessibility tests', ['tools/test-warning-accessibility.j
 checkCommand('phishing false-positive tests', ['tools/test-phishing-false-positives.js']);
 checkCommand('phishing differential tests', ['tools/test-phishing-differential.js']);
 checkCommand('phishing path-intent tests', ['tools/test-phishing-path-intent.js']);
+checkCommand('tenant brand phishing tests', ['tools/test-tenant-brand-phishing.js']);
+checkCommand('TweetFeed fresh refresh tests', ['tools/test-tweetfeed-fresh.js']);
 checkCommand('behavioral false-positive tests', ['tools/test-behavioral-false-positives.js']);
 checkCommand('google cleanup tests', ['tools/test-google-cleanup.js']);
 checkCommand('payment card guard tests', ['tools/test-payment-card-guard.js']);
@@ -1118,12 +1134,15 @@ checkCommand('EyeShield YouTube player tests', ['tools/test-eyeshield-yt-player.
 checkCommand('EyeShield native site theme tests', ['tools/test-eyeshield-native-site-themes.js']);
 checkCommand('EyeShield visited-link tests', ['tools/test-eyeshield-visited.js']);
 checkCommand('phishing confidence tests', ['tools/test-phishing-confidence.js']);
+checkCommand('phishing sign in form tests', ['tools/test-phishing-login-form.js']);
 checkCommand('default agreement tests', ['tools/test-default-agreement.js']);
 checkCommand('pwned password check tests', ['tools/test-pwned-password-check.js']);
 checkCommand('element picker tests', ['tools/test-element-picker.js']);
 checkCommand('Zapper Undo all after in-app navigation tests', ['tools/test-zapper-undo-all.js']);
 checkCommand('Zapper acts only on real input tests', ['tools/test-zapper-real-input.js']);
 checkCommand('engine mutation cost tests', ['tools/test-engine-mutation-cost.js']);
+checkCommand('ad leftover collapse tests', ['tools/test-ad-leftover-collapse.js']);
+checkCommand('page load layout tests', ['tools/test-page-load-layout.js']);
 checkCommand('overlay cleaner reads text only for boxes it can hide', ['tools/test-overlay-classifier-cost.js']);
 checkCommand('de AMP link check skips only links that cannot be AMP', ['tools/test-deamp-prefilter.js']);
 checkCommand('engine start sweeps wait for the page to parse', ['tools/test-engine-start-deferral.js']);
@@ -1242,7 +1261,7 @@ const gateSource = read('tools/check-maintainability.js') || '';
 // Shipped root JavaScript that is never syntax-checked. content.min.js is generated and gets its
 // own provenance and build checks; everything else must be parsed here.
 {
-  const GENERATED = new Set(['content.min.js']);
+  const GENERATED = new Set(['content.min.js', 'content-deferred.min.js']);
   const shipped = fs.readdirSync('.')
     .filter((f) => /\.js$/.test(f) && !GENERATED.has(f));
   const unchecked = shipped.filter((f) => !gateSource.includes("'" + f + "'"));
@@ -1262,7 +1281,7 @@ const gateSource = read('tools/check-maintainability.js') || '';
   for (const entry of (manifest && manifest.content_scripts) || []) {
     for (const file of entry.js || []) declared.add(file);
   }
-  const missing = [...declared].filter((f) => f !== 'content.min.js' && !gateSource.includes("'" + f + "'"));
+  const missing = [...declared].filter((f) => f !== 'content.min.js' && f !== 'content-deferred.min.js' && !gateSource.includes("'" + f + "'"));
   if (missing.length) {
     fail('manifest content scripts with no syntax check: ' + missing.join(', '));
   } else {

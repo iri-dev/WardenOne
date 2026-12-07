@@ -352,12 +352,13 @@ test('concurrent backup failure stays bounded and resolves every caller', async 
     'backup failure denied or duplicated a native playlist request: ' + runtime.state.calls.length);
 
   const requests = runtime.state.gqlRequests.map((message) => message.body || {});
-  assert(requests.length === 6,
-    'three identity attempts should make one persisted and one full-query request each: ' + requests.length);
+  assert(requests.length === 8,
+    'four identity attempts should make one persisted and one full-query request each: ' + requests.length);
   const expected = [
     ['mobile_feed', 'android'],
     ['popout', 'web'],
     ['autoplay', 'android'],
+    ['frontpage', 'web'],
   ];
   for (let index = 0; index < expected.length; index++) {
     const persisted = requests[index * 2];
@@ -381,7 +382,7 @@ test('concurrent backup failure stays bounded and resolves every caller', async 
     'failed clean fallback armed cover/mute state: ' + adStates.join(','));
 
   await runtime.fetch(MEDIA_URL);
-  assert(runtime.state.gqlRequests.length === 6,
+  assert(runtime.state.gqlRequests.length === 8,
     'negative backup cache retried immediately after failure');
 });
 

@@ -805,6 +805,7 @@ function load() {
     // label out of its own row rather than keeping a second copy of the wording.
     wireSiteControls();
     paintSiteControls();
+    wireOneTrustSettings();
     wireMyFilters();
     renderDownloadTrustList();
     renderTrackerLearner();
@@ -1480,6 +1481,37 @@ function paintSiteOverrideIndicators(host) {
       line.appendChild(restore); content.appendChild(line);
     });
   }
+}
+
+/* Shown only while surrogates/onetrust.js answered OneTrust in the active tab, where the site's floating cookie
+   button never gets drawn. consent-reject.js in the top frame decides and asks the worker for the real SDK. */
+function wireOneTrustSettings() {
+  const row = $('onetrust-settings-row');
+  const button = $('onetrust-settings-open');
+  if (!row || !button || button.dataset.wired) return;
+  button.dataset.wired = '1';
+  chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
+    const tab = tabs && tabs[0];
+    if (!tab || !Number.isInteger(tab.id) || !/^https:/i.test(tab.url || '')) return;
+    try {
+      chrome.tabs.sendMessage(tab.id, { kind: 'onetrust-stand-in-query' }, { frameId: 0 }, reply => {
+        if (chrome.runtime.lastError || reply?.standIn !== true) return;
+        row.hidden = false;
+      });
+    } catch (_) {}
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      chrome.tabs.sendMessage(tab.id, { kind: 'onetrust-open-preferences' }, { frameId: 0 }, reply => {
+        if (chrome.runtime.lastError || reply?.ok !== true) {
+          button.disabled = false;
+          setSavedTick('I could not open the cookie settings. Try reloading the page', true);
+          return;
+        }
+        setSavedTick('Opening the cookie settings on the page', false);
+        setTimeout(() => window.close(), 400);
+      });
+    });
+  });
 }
 
 function enableYoutubeFromPopup() {

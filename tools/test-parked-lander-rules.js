@@ -109,11 +109,11 @@ const ANALYTICS = req('https://csp.secureserver.net/eventbus/web?clientid=b18ef4
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 
-test('every pinned rule in the build script ships in rules-adshield.json', () => {
+test('every pinned rule in the build script ships in rules/rules-adshield.json', () => {
   const shipped = new Set(adshield.map((r) => JSON.stringify([r.action, r.condition, r.priority || 1])));
   for (const rule of pinned('PINNED_ALLOW_RULES').concat(pinned('PINNED_BLOCK_RULES'))) {
     assert(shipped.has(JSON.stringify([rule.action, rule.condition, rule.priority])),
-      'pinned rule missing from rules-adshield.json: ' + JSON.stringify(rule.condition));
+      'pinned rule missing from rules/rules-adshield.json: ' + JSON.stringify(rule.condition));
   }
 });
 

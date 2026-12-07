@@ -3256,8 +3256,20 @@
       }
     } catch (_) {}
   }
-  if (TOP_FRAME || baitFrameLargeEnough()) {
+  /* innerWidth in a child frame makes Chrome lay out the parent page first, and this runs at document_start in every
+     frame. A media query reads the frame's own size, and its change event fires once the frame grows past it. */
+  function baitFrameSizeQuery() {
+    try {
+      return typeof window.matchMedia === 'function'
+        ? woHold(window.matchMedia('(min-width: ' + BAIT_FRAME_MIN_W + 'px) and (min-height: ' + BAIT_FRAME_MIN_H + 'px)'))
+        : null;
+    } catch (_) { return null; }
+  }
+  const baitFrameSize = TOP_FRAME ? null : baitFrameSizeQuery();
+  if (TOP_FRAME || (baitFrameSize ? baitFrameSize.matches : baitFrameLargeEnough())) {
     installConfirmBaitSweep();
+  } else if (baitFrameSize) {
+    woOn(baitFrameSize, 'change', () => { if (!baitInstalled && baitFrameSize.matches) installConfirmBaitSweep(); });
   } else {
     try {
       woOn(window, 'resize', () => { if (!baitInstalled && baitFrameLargeEnough()) installConfirmBaitSweep(); });

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Bundled IP-logger domain seed for dynamic declarativeNetRequest rules. The background worker merges this array with domains in chrome.storage.local key 'wardenone_grabber_domains' and the supplemental list. Editing this packaged seed requires a new extension build; stored domains can update between builds. Static packaged rules remain in rules.json.",
+  "note": "Bundled IP-logger domain seed for dynamic declarativeNetRequest rules. The background worker merges this array with domains in chrome.storage.local key 'wardenone_grabber_domains' and the supplemental list. Editing this packaged seed requires a new extension build; stored domains can update between builds. Static packaged rules remain in rules/rules.json.",
   "domains": [
     "iplogger.io",
     "iplogger.cn",

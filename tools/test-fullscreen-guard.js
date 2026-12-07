@@ -20,7 +20,7 @@ const HISTORY = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
 const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
 
 const START = 'if(WO.fullscreenGuard&&WO_TOP&&!trustedMediaHost)try{';
-const END = 'if(WO.removeOverlays&&';
+const END = 'log("installed",';
 const from = CONTENT.indexOf(START);
 const to = CONTENT.indexOf(END, from + START.length);
 assert(from >= 0 && to > from, 'the shipped full-screen guard markers are missing');

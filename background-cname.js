@@ -28,7 +28,7 @@ function resolveKnownAlias(host) {
 }
 
 async function loadCnameCatalog(summary) {
-  const response = await fetch(chrome.runtime.getURL('rules-cname.json'));
+  const response = await fetch(chrome.runtime.getURL('rules/rules-cname.json'));
   if (!response.ok) throw new Error('CNAME catalog unavailable');
   const text = await response.text();
   if (text.length > 6 * 1024 * 1024) throw new Error('CNAME catalog exceeds its budget');

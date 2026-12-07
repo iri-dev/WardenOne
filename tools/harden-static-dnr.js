@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const RULES_PATH = path.join(ROOT, 'rules.json');
+const RULES_PATH = path.join(ROOT, 'rules/rules.json');
 const rules = JSON.parse(fs.readFileSync(RULES_PATH, 'utf8'));
 
 const FUNCTIONAL_RESOURCE_TYPES = [
@@ -167,7 +167,7 @@ if (hardened.some((rule) => tldAgnosticLabelFilter.test(String(rule.condition &&
 const output = JSON.stringify(hardened, null, 2) + '\n';
 if (process.argv.includes('--check')) {
   if (fs.readFileSync(RULES_PATH, 'utf8') !== output) {
-    console.error('rules.json is not in the hardened deterministic form');
+    console.error('rules/rules.json is not in the hardened deterministic form');
     process.exit(1);
   }
   console.log(`Checked ${hardened.length} rules: ${hardenedBlocks.length} bounded host blocks, 0 generic label blocks.`);

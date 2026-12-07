@@ -967,8 +967,8 @@ test('page hook preserves the current primary-channel token byte-for-byte while 
       isLive: true,
       isVod: false,
       login: 'fixturechannel',
-      playerType: 'mobile_feed',
-      platform: 'android',
+      playerType: 'popout',
+      platform: 'web',
     },
     extensions: { persistedQuery: { version: 1, sha256Hash: 'captured-token-hash' } },
   };
@@ -2337,6 +2337,62 @@ test('anonymous first-ad token proxy receives a page-scoped device id fallback',
   const deviceId = new Headers(proxied.init && proxied.init.headers).get('X-Device-Id') || '';
   assert(/^[a-z0-9]{32}$/.test(deviceId),
     'anonymous backup token request omitted its valid device id fallback');
+});
+
+test('anonymous backup tokens ask as a new viewer each time, popout keeps the signed in identity', async () => {
+  const harness = createPageHarness();
+  await harness.window.fetch('https://gql.twitch.tv/gql', {
+    method: 'POST',
+    headers: {
+      'Client-ID': 'captured-client-id',
+      'X-Device-Id': 'captured-device-id',
+      'Client-Version': 'captured-client-version',
+      'Client-Session-Id': 'captured-session-id',
+      'Client-Integrity': 'captured-integrity',
+      Authorization: 'OAuth captured-authorization',
+    },
+    body: JSON.stringify({ operationName: 'ChannelShell', variables: { login: 'fixturechannel' } }),
+  });
+  const worker = new harness.window.Worker('blob:https://www.twitch.tv/identity-split-player');
+  const ask = async (playerType, platform) => {
+    const before = harness.state.fetchCalls.length;
+    worker.dispatchEvent({
+      type: 'message',
+      data: {
+        __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
+        type: 'gql-request',
+        id: 'split-' + playerType,
+        body: {
+          operationName: 'PlaybackAccessToken',
+          variables: { isLive: true, login: 'fixturechannel', isVod: false, vodID: '', playerType, platform },
+          extensions: { persistedQuery: { version: 1, sha256Hash: 'fixture-hash' } },
+        },
+      },
+      stopImmediatePropagation() {},
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert(harness.state.fetchCalls.length === before + 1, playerType + ' token was not exactly one page fetch');
+    return new Headers(harness.state.fetchCalls.at(-1).init.headers);
+  };
+  const devices = [];
+  for (const [playerType, platform] of [['mobile_feed', 'android'], ['autoplay', 'android'],
+    ['frontpage', 'web'], ['mobile_feed', 'android']]) {
+    const headers = await ask(playerType, platform);
+    for (const name of ['Authorization', 'Client-Integrity', 'Client-Session-Id', 'Client-Version']) {
+      assert(!headers.has(name), playerType + ' backup token carried the viewer ' + name);
+    }
+    const device = headers.get('X-Device-Id') || '';
+    assert(/^[a-z0-9]{32}$/.test(device) && device !== 'captured-device-id',
+      playerType + ' backup token reused the viewer device id');
+    assert(headers.get('Client-ID') === 'captured-client-id', playerType + ' backup token lost the public Client-ID');
+    devices.push(device);
+  }
+  assert(new Set(devices).size === devices.length,
+    'anonymous backups reused a device id, so one pre-roll can follow the next request');
+  const popout = await ask('popout', 'web');
+  assert(popout.get('Authorization') === 'OAuth captured-authorization', 'popout backup lost the signed in identity');
+  assert(popout.get('X-Device-Id') === 'captured-device-id', 'popout backup lost the viewer device id');
 });
 
 test('page config-off path forwards GQL and workers untouched', async () => {

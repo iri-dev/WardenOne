@@ -2,6 +2,12 @@
 'use strict';
 /* Answers OneTrust locally until the person opens the site's own preference center. */
 (() => {
+  /* The stand-in answered its own reload, so WardenOne did not let the real SDK through: tell the loader and stop. */
+  const reload = document.currentScript;
+  if (reload && reload.hasAttribute('data-wardenone-onetrust-load')) {
+    reload.dispatchEvent(new Event('wardenone-onetrust-load-refused'));
+    return;
+  }
   const existing = window.OneTrust;
   if (existing && (existing.__wardenOne || typeof existing.IsAlertBoxClosed === 'function')) return;
 
@@ -107,52 +113,58 @@
   }
 
   let openingPreferences = false;
+  /* Only WardenOne's worker can let the real stub past the redirect, so a forged request gets this stand-in back. */
+  function loadRealSdk() {
+    const script = document.createElement('script');
+    const failed = () => {
+      clearTimeout(loadTimeout);
+      script.remove();
+      if (!window.OneTrust) window.OneTrust = api;
+      if (!window.Optanon) window.Optanon = window.OneTrust;
+      openingPreferences = false;
+    };
+    const loadTimeout = setTimeout(failed, 10000);
+    let nextOpen = 0;
+    const openWhenReady = () => {
+      if (!openingPreferences) return;
+      const sdk = window.OneTrust;
+      const panel = document.getElementById('onetrust-pc-sdk');
+      if (panel?.getClientRects().length && !panel.closest('[aria-hidden="true"]')
+          && getComputedStyle(panel).visibility === 'visible') {
+        clearTimeout(loadTimeout);
+        openingPreferences = false;
+        return;
+      }
+      /* Some sites need to renew the refusal against their own category IDs before the panel can stay open. */
+      try {
+        if (sdk && !sdk.__wardenOne && typeof sdk.ToggleInfoDisplay === 'function'
+            && sdk.IsAlertBoxClosed?.() === true && Date.now() >= nextOpen) {
+          nextOpen = Date.now() + 500;
+          sdk.ToggleInfoDisplay();
+        }
+      } catch (_) {}
+      setTimeout(openWhenReady, 100);
+    };
+    try {
+      for (const { name, value } of source.attributes) {
+        if (name !== 'id') script.setAttribute(name, value);
+      }
+      script.nonce = source.nonce;
+      script.setAttribute('data-wardenone-onetrust-load', '');
+      script.addEventListener('load', openWhenReady, { once: true });
+      script.addEventListener('error', failed, { once: true });
+      script.addEventListener('wardenone-onetrust-load-refused', failed, { once: true });
+      window.OneTrust = undefined;
+      if (window.Optanon === api) window.Optanon = undefined;
+      (document.head || document.documentElement).append(script);
+    } catch (_) { failed(); }
+  }
   function openPreferences() {
     if (!source || openingPreferences || window.OneTrust !== api || !navigator.userActivation?.isActive) return;
     openingPreferences = true;
     const ready = () => {
       clearTimeout(replyTimeout);
-      const script = document.createElement('script');
-      const failed = () => {
-        clearTimeout(loadTimeout);
-        script.remove();
-        if (!window.OneTrust) window.OneTrust = api;
-        if (!window.Optanon) window.Optanon = window.OneTrust;
-        openingPreferences = false;
-      };
-      const loadTimeout = setTimeout(failed, 10000);
-      let nextOpen = 0;
-      const openWhenReady = () => {
-        if (!openingPreferences) return;
-        const sdk = window.OneTrust;
-        const panel = document.getElementById('onetrust-pc-sdk');
-        if (panel?.getClientRects().length && !panel.closest('[aria-hidden="true"]')
-            && getComputedStyle(panel).visibility === 'visible') {
-          clearTimeout(loadTimeout);
-          openingPreferences = false;
-          return;
-        }
-        /* Some sites need to renew the refusal against their own category IDs before the panel can stay open. */
-        try {
-          if (sdk && !sdk.__wardenOne && typeof sdk.ToggleInfoDisplay === 'function'
-              && sdk.IsAlertBoxClosed?.() === true && Date.now() >= nextOpen) {
-            nextOpen = Date.now() + 500;
-            sdk.ToggleInfoDisplay();
-          }
-        } catch (_) {}
-        setTimeout(openWhenReady, 100);
-      };
-      try {
-        for (const { name, value } of source.attributes) {
-          if (name !== 'id') script.setAttribute(name, value);
-        }
-        script.nonce = source.nonce;
-        script.addEventListener('load', openWhenReady, { once: true });
-        script.addEventListener('error', failed, { once: true });
-        window.OneTrust = undefined;
-        if (window.Optanon === api) window.Optanon = undefined;
-        (document.head || document.documentElement).append(script);
-      } catch (_) { failed(); }
+      loadRealSdk();
     };
     source.addEventListener('wardenone-onetrust-preferences-ready', ready, { once: true });
     const replyTimeout = setTimeout(() => {
@@ -196,6 +208,13 @@
   if (source) document.addEventListener('click', event => {
     if (event.isTrusted && event.composedPath().some(el => el.matches?.(settingsControl))) openPreferences();
   }, true);
+  /* The popup's "open this site's cookie settings": the isolated world sends this only after the worker allowed the
+     real stub for this tab, and the redirect still answers anyone else with this stand-in. */
+  if (source) source.addEventListener('wardenone-onetrust-preferences-granted', () => {
+    if (openingPreferences || window.OneTrust !== api) return;
+    openingPreferences = true;
+    loadRealSdk();
+  });
   if (refused && typeof window.gtag === 'function') {
     try { window.gtag('consent', 'update', { ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }); } catch (_) {}
   }
@@ -204,4 +223,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(announce, 0), { once: true });
   else setTimeout(announce, 0);
   if (refused) { try { document.dispatchEvent(new Event('wardenone-onetrust-answered')); } catch (_) {} }
+  if (source) { try { source.dispatchEvent(new Event('wardenone-onetrust-stand-in', { bubbles: true })); } catch (_) {} }
 })();

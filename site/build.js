@@ -6,6 +6,24 @@ const source = path.join(root, 'src');
 const output = path.join(root, 'dist');
 const siteUrl = 'https://iri-dev.github.io/WardenOne/';
 const data = JSON.parse(fs.readFileSync(path.join(source, 'data', 'catalog.json'), 'utf8'));
+/* The FAQ page's questions and its FAQPage structured data are both built from this one file. It is written by
+   hand, so it lives in src/content (tracked), not src/data (copied in by sync-data.js and ignored). */
+const faq = JSON.parse(fs.readFileSync(path.join(source, 'content', 'faq.json'), 'utf8'));
+
+/* JSON inside a <script> element ends at the first "</script" whatever JSON thinks, and the HTML parser
+   reads "<!--" there too. Escaping <, > and & (and the two line separators older parsers choke on) keeps
+   any string inside the element while JSON.parse still returns it unchanged. */
+const LINE_SEPARATORS = new RegExp('[' + String.fromCharCode(0x2028, 0x2029) + ']', 'g');
+function serializeJsonLd(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(LINE_SEPARATORS, (c) => '\\u' + c.charCodeAt(0).toString(16));
+}
+function jsonLdScript(value) {
+  return `<script type="application/ld+json">${serializeJsonLd(value)}</script>`;
+}
 const pages = [
   ['home', '', 'WardenOne — stop the risky page, see why', 'A free, open-source browser extension that interrupts scams, blocks known bad destinations and shows you why. No account, no telemetry, no WardenOne server.'],
   ['features', 'features/', `Features — all ${data.stats.protections} protections | WardenOne`, `Every WardenOne protection, control and tool, with what it does and whether it is on from the first run. Generated from the extension's own settings data.`],
@@ -18,14 +36,14 @@ const pages = [
   ['stolen', 'stolen', 'Someone stole WardenOne and used it to hand people malware | WardenOne', 'In August 2026 my privacy extension was republished by the GitHub account ajpc6338, with the download link on ajpc6338.github.io pointed at a trojan. What happened, how I proved the work was mine, and what to do if you ran the file.', {
     file: 'stolen.html',
     ogType: 'article',
-    head: `<meta name="author" content="Iri">\n  <script type="application/ld+json">${JSON.stringify({
+    head: `<meta name="author" content="Iri">\n  ${jsonLdScript({
       '@context': 'https://schema.org', '@type': 'BlogPosting',
       headline: 'Someone stole WardenOne and used it to hand people malware', datePublished: '2026-08-14',
       url: 'https://iri-dev.github.io/WardenOne/stolen', mainEntityOfPage: 'https://iri-dev.github.io/WardenOne/stolen', inLanguage: 'en',
       about: { '@type': 'SoftwareApplication', name: 'WardenOne', url: 'https://iri-dev.github.io/WardenOne/' },
       author: { '@type': 'Person', name: 'Iri', alternateName: ['iri', 'iri-dev'], url: 'https://iri-dev.github.io/', sameAs: ['https://github.com/iri-dev', 'https://iri-dev.github.io/'] },
       publisher: { '@type': 'Person', name: 'Iri', url: 'https://iri-dev.github.io/' }
-    })}</script>`
+    })}`
   }]
 ];
 
@@ -114,8 +132,24 @@ function capabilitiesHtml(prefix) {
   }).join('');
 }
 
+function faqItems() {
+  return faq.groups.flatMap(group => group.items);
+}
+function faqGroupsHtml() {
+  return faq.groups.map(group => `<div class="faq-group" data-faq-group><h2 id="${group.id}">${escapeHtml(group.title)}</h2>\n${group.items
+    .map(item => `        <details class="disclosure" data-item><summary>${escapeHtml(item.question)}</summary><div class="answer">${item.answer}</div></details>`)
+    .join('\n')}\n      </div>`).join('\n\n      ');
+}
+function faqNavHtml() {
+  return faq.groups.map(group => `<a href="#${group.id}">${escapeHtml(group.nav)}</a>`).join('');
+}
+
 function render(fragment, prefix) {
+  /* FAQ answers carry {{root}} and {{stat:...}} tokens, so they are placed before tokens are filled. */
   return fragment
+    .replaceAll('{{faq-groups}}', faqGroupsHtml())
+    .replaceAll('{{faq-nav}}', faqNavHtml())
+    .replaceAll('{{faq-count}}', String(faqItems().length))
     .replaceAll('{{catalog}}', catalogHtml())
     .replaceAll('{{catalog-chips}}', catalogChips())
     .replaceAll('{{capabilities}}', capabilitiesHtml(prefix))
@@ -132,7 +166,7 @@ function render(fragment, prefix) {
 const themeBootstrap = `(()=>{const r=document.documentElement;r.classList.add('js');let t=null;try{t=localStorage.getItem('wardenone-site-theme')}catch(e){}if(t==='dark'||t==='light')r.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=r.dataset.theme==='dark'?'#110a16':'#fbf8fd'})()`;
 /* Chromium prerenders a page of this site once the pointer rests on its link, so switching pages is instant.
    Only relative links match, so nothing outside the site is ever fetched ahead of a click. */
-const speculationRules = JSON.stringify({ prerender: [{ where: { selector_matches: 'a[href^="./"], a[href^="../"]' }, eagerness: 'moderate' }] });
+const speculationRules = serializeJsonLd({ prerender: [{ where: { selector_matches: 'a[href^="./"], a[href^="../"]' }, eagerness: 'moderate' }] });
 
 function navigation(current, prefix) {
   const links = [['features', 'Features'], ['how-it-works', 'How it works'], ['privacy', 'Privacy'], ['download', 'Download'], ['faq', 'FAQ'], ['about', 'About']];
@@ -152,26 +186,26 @@ function stripTags(html) {
     .trim();
 }
 
-function faqStructuredData(renderedMain) {
-  const entries = [...renderedMain.matchAll(/<details class="disclosure"[^>]*><summary>([\s\S]*?)<\/summary><div class="answer">([\s\S]*?)<\/div><\/details>/g)]
-    .map(([, question, answer]) => ({
-      '@type': 'Question',
-      name: stripTags(question),
-      acceptedAnswer: { '@type': 'Answer', text: stripTags(answer) }
-    }));
+/* Built from faq.json, the same entries the page shows, never read back out of the rendered HTML. */
+function faqStructuredData(prefix) {
+  const entries = faqItems().map(item => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: { '@type': 'Answer', text: stripTags(render(item.answer, prefix)) }
+  }));
   if (!entries.length) throw new Error('No FAQ items found for FAQPage JSON-LD');
-  return `<script type="application/ld+json">${JSON.stringify({
+  return jsonLdScript({
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: entries
-  })}</script>`;
+  });
 }
 
 /* Every page, the article and the Jekyll document layout share this shell. `raw` passes Liquid
    expressions through unescaped for the layout. */
 function shell({ page, prefix, canonical, title, description, ogType = 'website', head = '', main, raw = false }) {
   const text = raw ? value => value : escapeHtml;
-  const structuredData = page === 'home' ? `<script type="application/ld+json">${JSON.stringify({
+  const structuredData = page === 'home' ? jsonLdScript({
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: 'WardenOne',
@@ -198,7 +232,7 @@ function shell({ page, prefix, canonical, title, description, ogType = 'website'
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     author: { '@type': 'Person', name: 'iri', url: 'https://github.com/iri-dev', sameAs: ['https://github.com/iri-dev', 'https://iri-dev.github.io/'] }
-  })}</script>` : page === 'faq' ? faqStructuredData(main) : head;
+  }) : page === 'faq' ? faqStructuredData(prefix) : head;
   return `<!doctype html>
 <html lang="en" data-theme="dark">
 <head>

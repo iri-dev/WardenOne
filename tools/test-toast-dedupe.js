@@ -13,7 +13,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const MIN = fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {
@@ -352,7 +352,8 @@ function modelMs(pace, w) {
   check('dismissing clears the pending timer', /dwellTimer&&clearTimeout\(dwellTimer\)/.test(SRC),
     'a timer left running would try to dismiss a card that is already gone');
 
-  check('the card shows how much time is left', /transform "\+ms\+"ms linear/.test(SRC));
+  /* The bar steps rather than animates; tools/test-toast-progress-frames.js runs it. */
+  check('the card shows how much time is left', /progress\.style\.transform="scaleX\("\+\(fromScale\*left\)/.test(SRC));
   check('the progress bar is not clickable', /progress=oDiv\(card,[\s\S]{0,400}?pointer-events:none/.test(SRC),
     'it sits over the card, so it must not swallow the close button');
 

@@ -236,7 +236,7 @@ These are the 22 `choice`, `pick`, `flag`, `slider` and `num` controls declared 
 | Network Logger | `logger.html`, `logger.js` | [Network Logger](../README.md#network-logger) |
 | Site Firewall | `firewall.html`, `firewall.js` | [Site Firewall](../README.md#site-firewall) |
 | My Rules and Custom Lists | `popup.html`, `settings.js` | [My Rules](../README.md#my-rules), [Custom Lists](../README.md#custom-lists) |
-| Spotify AdShield | `spotify-adblock.js`, `rules-spotify-media.json` | [Spotify AdShield](../README.md#spotify-adshield) |
+| Spotify AdShield | `spotify-adblock.js`, `rules/rules-spotify-media.json` | [Spotify AdShield](../README.md#spotify-adshield) |
 | Download Review and File Shield | `download-review.html`, `file-shield.html` | [Download Shield](../README.md#download-shield) |
 | Extension Security Center and pre-install check | `extensions.html`, `extensions.js` | [Extension Security Center](../README.md#extension-security-center) |
 | Browser Update Guardian and build update notice | `background.js`, `build-update.js` | [Update Guardian](../README.md#update-guardian), [Quick install](../README.md#quick-install) |

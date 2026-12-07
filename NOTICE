@@ -51,7 +51,7 @@ their copyright and attribution rights are retained.
 THIRD_PARTY_NOTICES.html and licenses/ accompany both extension profiles.
 Settings → About WardenOne opens the packaged notices without a network request.
 Third-party material retains its own terms; WardenOne's GPL does not relicense
-all upstream data. In particular rules-adshield.json and rules-easyprivacy.json
+all upstream data. In particular rules/rules-adshield.json and rules/rules-easyprivacy.json
 are adaptations of EasyList/EasyPrivacy under CC BY-SA 3.0:
 https://creativecommons.org/licenses/by-sa/3.0/
 They contain selected, converted and supplemented rules; modification notice

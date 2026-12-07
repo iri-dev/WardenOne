@@ -64,7 +64,6 @@ const budgetMatch = background.match(/const TOTAL_SESSION_BUDGET = ([\s\S]*?);/)
 const budgetExpr = budgetMatch ? budgetMatch[1] : '';
 [
   'ALLOWLIST_RULES_BUDGET',
-  'MEDIA_COMPAT_RULES_BUDGET',
   'LOGIN_COMPAT_RULES_BUDGET',
   'SCRIPT_SHIELD_RULES_BUDGET',
   'SMALL_SESSION_RULES_BUDGET',
@@ -73,7 +72,7 @@ const budgetExpr = budgetMatch ? budgetMatch[1] : '';
 });
 const dynamicBudgetExpr = (background.match(/const TOTAL_DYNAMIC_BUDGET = ([\s\S]*?);/) || [])[1] || '';
 [
-  'GRABBER_FEED_RULES_BUDGET', 'NEVER_BLOCK_ALLOW_RULES_BUDGET',
+  'GRABBER_FEED_RULES_BUDGET', 'NEVER_BLOCK_ALLOW_RULES_BUDGET', 'MEDIA_COMPAT_RULES_BUDGET',
   'FINGERPRINT_SCRIPT_RULES_BUDGET', 'GOOGLE_SEARCH_ALLOW_RULES_BUDGET',
 ].forEach((name) => {
   check('dynamic rule budget counts ' + name, dynamicBudgetExpr.includes(name) && !budgetExpr.includes(name));
@@ -139,7 +138,7 @@ check('Twitch media compatibility allow remains installed',
   'targeted page guarding must retain the broad Twitch media allow');
 check('media compatibility refresh no longer depends on the Twitch ad-block toggle',
   /applyMediaCompatibilityRules\(cfg\.enabled !== false, undefined, undefined, cfg\)/.test(background)
-    && /applyMediaCompatibilityRules\(on, sharedSessionRules, submitRules, cfg\), JSON\.stringify\(\[on, youtubeAdCompatibilityInitiators\(cfg\)\]\), sessionBatch\)/.test(background)
+    && /applyMediaCompatibilityRules\(on, getDynamicRulesInBand, submitRules, cfg\), JSON\.stringify\(\[on, youtubeAdCompatibilityInitiators\(cfg\)\]\), dynamicBatch\)/.test(background)
     && !/applyMediaCompatibilityRules\([^\n]*twitchAdBlock/.test(background),
   'media allows and the Twitch page guard must be independently toggleable');
 

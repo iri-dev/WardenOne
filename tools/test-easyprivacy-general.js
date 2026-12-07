@@ -9,7 +9,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const builder = require('./build-easyprivacy-general-dnr.js');
-const RULES = JSON.parse(read('rules-easyprivacy-general.json'));
+const RULES = JSON.parse(read('rules/rules-easyprivacy-general.json'));
 let failed = 0, passed = 0;
 function check(what, ok) { if (ok) passed++; else { failed++; console.error('FAIL - ' + what); } }
 
@@ -78,15 +78,15 @@ for (const [url, type, initiator, why] of [
 /* Wiring and paperwork. */
 const manifest = JSON.parse(read('manifest.json'));
 const entry = manifest.declarative_net_request.rule_resources.find(r => r.id === 'easyprivacy_general');
-check('the manifest ships the ruleset, on by default', entry && entry.enabled === true && entry.path === 'rules-easyprivacy-general.json');
+check('the manifest ships the ruleset, on by default', entry && entry.enabled === true && entry.path === 'rules/rules-easyprivacy-general.json');
 const BG = read('background.js');
 check('the ruleset follows the master, tracker and EasyPrivacy source switches',
   /const easyPrivacyOn = trackersOn && !disabled\.includes\('https:\/\/easylist\.to\/easylist\/easyprivacy\.txt'\);/.test(BG)
   && /\(easyPrivacyOn \? enableRulesetIds : disableRulesetIds\)\.push\(EASYPRIVACY_STATIC_RULESET_ID, EASYPRIVACY_GENERAL_STATIC_RULESET_ID\);/.test(BG));
 check('the Network Logger names it', /easyprivacy_general: 'EasyPrivacy collector paths'/.test(BG));
-check('the package and the repair check include it', JSON.parse(read('tools/package-allowlist.json')).includes('rules-easyprivacy-general.json')
-  && BG.includes("'rules-easyprivacy-general.json'"));
-const licensing = JSON.parse(read('docs/source-licensing.json')).artifacts.find(a => a.file === 'rules-easyprivacy-general.json');
+check('the package and the repair check include it', JSON.parse(read('tools/package-allowlist.json')).includes('rules/rules-easyprivacy-general.json')
+  && BG.includes("'rules/rules-easyprivacy-general.json'"));
+const licensing = JSON.parse(read('docs/source-licensing.json')).artifacts.find(a => a.file === 'rules/rules-easyprivacy-general.json');
 check('its license and source are recorded', licensing && licensing.license === 'CC-BY-SA-3.0'
   && licensing.sourceFiles.includes('docs/easyprivacy-general-snapshot.txt') && /rules-easyprivacy-general\.json/.test(read('CREDITS.md')));
 check('the pinned excerpt is a public document', JSON.parse(read('tools/publication-policy.json')).publicDocuments.includes('docs/easyprivacy-general-snapshot.txt'));

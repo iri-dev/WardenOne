@@ -5,10 +5,10 @@
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
 /* Compiles the network filters of uBlock's own lists and EasyPrivacy's path, query and site rules into two packaged
-   rulesets. EasyList stays in rules-adshield.json and EasyPrivacy's plain tracker hosts in rules-easyprivacy.json.
+   rulesets. EasyList stays in rules/rules-adshield.json and EasyPrivacy's plain tracker hosts in rules/rules-easyprivacy.json.
 
-     rules-ubo-filters.json     uBlock filters, Quick fixes and Unbreak (AdShield switch)
-     rules-privacy-filters.json EasyPrivacy rules that are not plain hosts, and uBlock Privacy (tracker switch)
+     rules/rules-ubo-filters.json     uBlock filters, Quick fixes and Unbreak (AdShield switch)
+     rules/rules-privacy-filters.json EasyPrivacy rules that are not plain hosts, and uBlock Privacy (tracker switch)
 
    A filter is compiled only when DNR can keep its whole scope: request host, caller, party, type and method. Anything
    else is skipped and counted, because a wider rule breaks sites and a narrower one hides that it did not apply.
@@ -35,11 +35,11 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const SNAPSHOT = path.join(ROOT, 'docs', 'filter-lists-snapshot.txt');
 const OUTPUTS = {
-  ubo_filters: { file: 'rules-ubo-filters.json', sources: ['ubo-filters', 'ubo-quick-fixes', 'ubo-unbreak'] },
-  privacy_filters: { file: 'rules-privacy-filters.json', sources: ['easyprivacy', 'ubo-privacy'] },
+  ubo_filters: { file: 'rules/rules-ubo-filters.json', sources: ['ubo-filters', 'ubo-quick-fixes', 'ubo-unbreak'] },
+  privacy_filters: { file: 'rules/rules-privacy-filters.json', sources: ['easyprivacy', 'ubo-privacy'] },
   /* Scam and malware paths from uBlock Badware. Its hosts already arrive with the malware feeds. These are security
      verdicts: blocks only, at the security band, so no list exception or compatibility allow can undo them. */
-  badware_filters: { file: 'rules-badware-filters.json', sources: ['ubo-badware'], security: true },
+  badware_filters: { file: 'rules/rules-badware-filters.json', sources: ['ubo-badware'], security: true },
 };
 const SOURCES = {
   'ubo-filters': 'https://ublockorigin.github.io/uAssets/filters/filters.txt',
@@ -65,10 +65,10 @@ const ENGINE_SITES = ['youtube.com', 'youtube-nocookie.com', 'googlevideo.com', 
   'jtvnw.net', 'spotify.com', 'spotifycdn.com', 'scdn.co'];
 /* The pages among them. Only a page starts a request, so these are the callers a rule with no host is kept off. */
 const ENGINE_PAGES = ['spotify.com', 'twitch.tv', 'youtube-nocookie.com', 'youtube.com'];
-/* WardenOne fails open on payments and bot checks; the same paths are left out of rules-easyprivacy-general.json. */
+/* WardenOne fails open on payments and bot checks; the same paths are left out of rules/rules-easyprivacy-general.json. */
 const FAIL_OPEN = /(?:^|\/)(?:pay|payment|checkout|captcha|challenge)(?:\/|$)|\/api\/v2\/collector/i;
 const SKIPPED_SECTIONS = /easyprivacy_specific_perimeterx\.txt/;
-/* EasyPrivacy host rules with only party and type options are already in rules-easyprivacy.json, and Badware's host
+/* EasyPrivacy host rules with only party and type options are already in rules/rules-easyprivacy.json, and Badware's host
    rules (with or without $doc) in the malware feeds. */
 const EASYPRIVACY_HOST_RULE = /^\|\|([a-z0-9][a-z0-9.-]*[a-z0-9])\^(?:\$([a-z0-9,~_-]+))?$/i;
 
@@ -460,9 +460,9 @@ function compileSourcePacks(lists, name) {
    packaged list blocks whole. background.js keeps a downloaded ad or tracker list from blocking exactly these hosts
    whole; the packaged rules still block them within the curated scope. Security lists are never narrowed. */
 const SCOPE_FILE = 'curated-host-scopes.json';
-const CURATED_FILES = ['rules-adshield.json', 'rules-ubo-filters.json', 'rules-privacy-filters.json', 'rules-easyprivacy.json',
-  'rules-easyprivacy-general.json'];
-const WHOLE_HOST_FILES = CURATED_FILES.concat(['rules-trackers.json', 'rules-badger.json', 'rules-cname.json']);
+const CURATED_FILES = ['rules/rules-adshield.json', 'rules/rules-ubo-filters.json', 'rules/rules-privacy-filters.json', 'rules/rules-easyprivacy.json',
+  'rules/rules-easyprivacy-general.json'];
+const WHOLE_HOST_FILES = CURATED_FILES.concat(['rules/rules-trackers.json', 'rules/rules-badger.json', 'rules/rules-cname.json']);
 /* Hosts another WardenOne protection is built around blocking whole. uBlock defuses Ad-Shield with page scripts and
    scopes its loader narrowly; WardenOne blocks the loader and anti-adblock-shield.js stops the page blanking that
    follows. Narrowing it let the loader run again (TechRadar, 2026-11-27: three times the page's script time). */

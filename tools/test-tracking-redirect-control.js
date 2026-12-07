@@ -43,6 +43,7 @@ async function run() {
     assert(rule.priority > 1900 && rule.priority < 2000, 'only reviewed paths outrank broad compatibility and stay below threat blocks');
     assert.equal(JSON.stringify(rule.condition.resourceTypes), '["main_frame"]');
     assert.equal(JSON.stringify(rule.condition.requestMethods), '["get"]');
+    assert.equal(rule.condition.isUrlFilterCaseSensitive, false, 'uppercase %3A from encodeURIComponent must match');
     assert(rule.condition.requestDomains.length);
     assert(rule.action.redirect.regexSubstitution.endsWith('#\\0'));
   }
@@ -54,6 +55,18 @@ async function run() {
     assert(pattern.test('https://' + host + ':8443' + path + query));
     assert(!pattern.test('https://unrelated.' + host + path + query));
     assert(!pattern.test('https://' + host + '/unrelated' + path + query));
+  }
+  {
+    const wrapperFor = host => new RegExp(rules.find(rule => rule.condition.requestDomains.includes(host) && /\[\^=&#\]/.test(rule.condition.regexFilter)).condition.regexFilter, 'i');
+    const query = '?to=' + encodeURIComponent(target);
+    assert(wrapperFor('out.reddit.com').test('https://out.reddit.com:8443/redir/hop1' + query), 'a link wrapper host skips on any path and parameter name');
+    assert(wrapperFor('l.instagram.com').test('https://l.instagram.com/?u=' + encodeURIComponent(target)));
+    assert(!wrapperFor('out.reddit.com').test('https://out.reddit.com/redir?to=merchant.example.org'), 'only a full web address counts');
+    assert(!wrapperFor('out.reddit.com').test('https://www.out.reddit.com/redir' + query));
+    assert(!wrapperFor('out.reddit.com').test('https://l.instagram.com/redir' + query), 'each rule names only its own host');
+    /* Chrome rejects an any-parameter expression that lists several hosts (memoryLimitExceeded), and one rejected
+       expression stops the whole band from installing. Keep those rules to one host each. */
+    for (const rule of rules) if (/\[\^=&#\]\+/.test(rule.condition.regexFilter)) assert.equal(rule.condition.requestDomains.length, 1, rule.condition.regexFilter);
   }
   const except = r.api.rules({ allowlist: ['publisher.example.org'], siteOverrides: { 'shop.example.org': { unshimLinks: false } } })[0].condition;
   assert(except.excludedInitiatorDomains.includes('publisher.example.org') && except.excludedRequestDomains.includes('shop.example.org'));

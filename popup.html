@@ -519,6 +519,7 @@
   .site-pause-actions .btn { min-width:0; padding:8px 10px; }
   .row.site-pause-active-row { gap:12px; }
   .site-pause-active-row[hidden] { display:none; }
+  #onetrust-settings-row[hidden] { display:none; }
   .site-pause-active-row .btn { flex:none; padding:8px 14px; }
   .row.site-override-row { display:block; border-bottom:none; }
   .site-override-actions { display:flex; gap:6px; margin-top:8px; }
@@ -1975,7 +1976,7 @@
       <label class="tg"><input type="checkbox" data-key="cryptominerCpuWatch"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div class="row">
-      <div><div class="name">Auto-update blocklist</div><div class="desc">Pulls fresh phishing, scam, IP-logger, adult-warning and page-rule lists once a day. The built-in rules still work without it, but new threats stop arriving &mdash; and a list that failed to fetch keeps the copy already downloaded rather than leaving a gap.</div></div>
+      <div><div class="name">Auto-update blocklist</div><div class="desc">Pulls fresh phishing, scam, IP-logger, adult-warning and page-rule lists once a day, and checks the fastest moving threat reports every four hours. The built-in rules still work without it, but new threats stop arriving &mdash; and a list that failed to fetch keeps the copy already downloaded rather than leaving a gap.</div></div>
       <label class="tg"><input type="checkbox" data-key="autoUpdateLists"><span class="track"></span><span class="knob"></span></label>
     </div>
     <div class="row" style="border-bottom:none;">
@@ -2423,6 +2424,13 @@
   <section class="group site-controls-section" id="site-controls-group" aria-labelledby="site-controls-title">
   <h2 id="site-controls-title">This site</h2>
   <div class="card-group" id="site-controls" aria-labelledby="site-controls-title">
+    <div class="row" id="onetrust-settings-row" hidden>
+      <div>
+        <div class="name">Open this site's cookie settings</div>
+        <div class="desc" id="onetrust-settings-desc">I answered this site's cookie question with no for you, so its little cookie button never appeared. If you want to change your answer, I can open its own settings panel here.</div>
+      </div>
+      <button class="btn" id="onetrust-settings-open" type="button">Open settings</button>
+    </div>
     <div class="row" style="display:block;">
       <div class="name">Site not working?</div>
       <div class="desc">Check recent WardenOne actions, then try one protection off on this host and its subdomains for 15 minutes. Malware and phishing blocks are not suggested. Trials are unavailable in private windows.</div>

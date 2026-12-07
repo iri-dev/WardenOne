@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('content.min.js', 'utf8');
+const source = fs.readFileSync('content-deferred.min.js', 'utf8');
 function toastRuntime() {
   let now = 1000000;
   const timers = [], rendered = [];

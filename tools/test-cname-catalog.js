@@ -5,14 +5,14 @@ const fs = require('fs');
 const { helpers, readSnapshot, sha256, PROVIDERS } = require('./build-cname-data.js');
 const { shippedTrackerCompat } = require('./lib/tracker-compat.js');
 const { WOCname, siteIdentity } = helpers();
-const text = fs.readFileSync('rules-cname.json', 'utf8');
+const text = fs.readFileSync('rules/rules-cname.json', 'utf8');
 const rules = JSON.parse(text);
 const summary = JSON.parse(fs.readFileSync('cname-trackers.json', 'utf8')).catalog;
 const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 
 assert.equal(summary.sha256, sha256(text), 'the runtime summary names this catalog');
 assert.equal(summary.rules, rules.length);
-assert(manifest.declarative_net_request.rule_resources.some(r => r.id === 'cname_trackers' && r.path === 'rules-cname.json' && r.enabled === true));
+assert(manifest.declarative_net_request.rule_resources.some(r => r.id === 'cname_trackers' && r.path === 'rules/rules-cname.json' && r.enabled === true));
 assert(rules.length <= 120 && rules.filter(rule => rule.condition.regexFilter).length < 1000, 'static regex and rule limits');
 
 /* The shipped compatibility functions, not the builder's mirror of them. */

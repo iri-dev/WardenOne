@@ -76,7 +76,12 @@
   const __woWebGLControl=__woWebGLSaver();
   /* CLIENT-HINTS-BEGIN */
   function __woClientHints(){
-    let enabled=false;
+    /* The setting arrives after page scripts can already ask, so an early answer waits for it. The answer is a
+       promise anyway; if the setting never comes the shipped default (on) applies. */
+    let enabled=false,
+    known=false;
+    const waiting=[],
+    timer=typeof setTimeout==="function"?setTimeout:fn=>fn();
     try{
       const data=navigator.userAgentData,
       proto=data&&Object.getPrototypeOf(data),
@@ -84,19 +89,26 @@
       real=descriptor&&descriptor.value;
       if(typeof real!=="function")return{set(){}};
       const reduced=version=>typeof version==="string"&&/^\d+(?:\.\d+){1,3}$/.test(version)?version.split(".")[0]+".0.0.0":version;
+      const shape=info=>{
+        if(!enabled||!info||typeof info!=="object")return info;
+        try{
+          const out=Object.assign({},info);
+          if(typeof out.model==="string")out.model="";
+          if(typeof out.platformVersion==="string")out.platformVersion="";
+          if("uaFullVersion"in out)out.uaFullVersion=reduced(out.uaFullVersion);
+          if(Array.isArray(out.fullVersionList))out.fullVersionList=out.fullVersionList.map(entry=>entry&&typeof entry==="object"?Object.assign({},entry,{version:reduced(entry.version)}):entry);
+          return out
+        }catch(_){return info}
+      };
+      const mediaHost=(()=>{try{return typeof location!=="undefined"&&/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/i.test(String(location.hostname||""))}catch(_){return false}})();
       const wrapped={getHighEntropyValues(hints){
         const result=Reflect.apply(real,this,arguments);
-        return result.then(info=>{
-          if(!enabled||!info||typeof info!=="object")return info;
-          try{
-            const out=Object.assign({},info);
-            if(typeof out.model==="string")out.model="";
-            if(typeof out.platformVersion==="string")out.platformVersion="";
-            if("uaFullVersion"in out)out.uaFullVersion=reduced(out.uaFullVersion);
-            if(Array.isArray(out.fullVersionList))out.fullVersionList=out.fullVersionList.map(entry=>entry&&typeof entry==="object"?Object.assign({},entry,{version:reduced(entry.version)}):entry);
-            return out
-          }catch(_){return info}
-        })
+        return result.then(info=>known?shape(info):new Promise(resolve=>{
+          let done=false;
+          const finish=()=>{if(!done){done=true;resolve(shape(info))}};
+          waiting.push(finish);
+          timer(()=>{if(!done){known||(enabled=!mediaHost);finish()}},2000)
+        }))
       }}.getHighEntropyValues;
       const install=()=>{
         if(Object.getOwnPropertyDescriptor(proto,"getHighEntropyValues")?.value===real)Object.defineProperty(proto,"getHighEntropyValues",Object.assign({},descriptor,{value:wrapped}))
@@ -104,6 +116,8 @@
       install();
       return{set(on){
         enabled=on===true;
+        known=true;
+        waiting.splice(0).forEach(finish=>finish());
         if(enabled)install();
         else if(Object.getOwnPropertyDescriptor(proto,"getHighEntropyValues")?.value===wrapped)Object.defineProperty(proto,"getHighEntropyValues",descriptor)
       }}
@@ -1354,12 +1368,14 @@
       const src=String(d.src||""),
       seq=Number(d.eseq),
       seen=ev&&"object"==typeof ev?ev:d;
-      if(!/^(?:engine|hardener|miner|bridge)$/.test(src)||!Number.isInteger(seq))return!1;
-      if(!__woAuth.same(d.emac,__woAuth.hmac(__woKey,__woAuth.eventText(src,seq,String(d.type||""),d.detail))))return!1;
-      if(__woApply(__woWeakGet,__woEventAccepted,[seen])===src+":"+seq)return!0;
+      if(!/^(?:engine|hardener|miner|bridge|deferred)$/.test(src)||!Number.isInteger(seq))return!1;
+      /* Later listeners of the same event compare the signed text instead of hashing it again. */
+      const text=__woAuth.eventText(src,seq,String(d.type||""),d.detail),held=src+":"+seq+"|"+text;
+      if(__woApply(__woWeakGet,__woEventAccepted,[seen])===held)return!0;
+      if(!__woAuth.same(d.emac,__woAuth.hmac(__woKey,text)))return!1;
       if(seq<=(__woEventLast[src]||0))return!1;
       __woEventLast[src]=seq;
-      __woApply(__woWeakSet,__woEventAccepted,[seen,src+":"+seq]);
+      __woApply(__woWeakSet,__woEventAccepted,[seen,held]);
       return!0
     }catch(_){
       return!1
@@ -1382,6 +1398,7 @@
     if(__woToastPending.length>32)__woToastPending.shift()
   });
   function __woEmit(detail){
+    if(detail&&/_(?:active|on)$/.test(String(detail.type||""))&&"risky_site_mode_active"!==detail.type)return;
     if(!__woToastReady&&detail&&/^(?:blocked_|detected_|warned_)/.test(String(detail.type||""))){
       __woToastPending.push({type:String(detail.type),detail:detail.detail&&"object"==typeof detail.detail?{...detail.detail}:detail.detail});
       if(__woToastPending.length>32)__woToastPending.shift()
@@ -1603,7 +1620,8 @@
   /* notification ask observer: record notification and push requests from document_start so early prompts count.
      permission-chain.js owns reporting; these wrappers pass through. */
   let __woNotifAsked=!1,
-  __woNotifAskHook=null;
+  __woNotifAskHook=null,
+  __woNotifAskRefuse=null;
   const __woNoteNotifAsk=()=>{
     __woNotifAsked=!0;
     try{
@@ -1619,7 +1637,16 @@
     realAsk=N&&N.requestPermission;
     if("function"==typeof realAsk&&!realAsk.__woNotifAsk){
       const askWrapped=function(){
+        /* A page that says notifications prove you are human gets the answer Block would give, and no prompt.
+           Decided before the ask is noted, so the refusal is the one note this request leaves. */
+        let refuse=!1;
+        try{refuse="function"==typeof __woNotifAskRefuse&&!0===__woNotifAskRefuse()}catch(_){ }
         __woNoteNotifAsk();
+        if(refuse){
+          const done=arguments[0];
+          if("function"==typeof done)setTimeout(()=>{try{done("denied")}catch(_){ }},0);
+          return Promise.resolve("denied")
+        }
         return realAsk.apply(this,
         arguments)
       };
@@ -1796,8 +1823,10 @@
           keep(obj,name);
           Object.defineProperty(obj,name,{get:cloak(getter,"get "+name),configurable:native.configurable,enumerable:native.enumerable})
         },
-        NP=window.Navigator&&Navigator.prototype;
-        if(NP){
+        NP=window.Navigator&&Navigator.prototype,
+        /* YouTube playback needs the browser's own system values. */
+        nativeYouTubeSystem=typeof location!=="undefined"&&/^(?:www\.)?youtube\.com$/i.test(location.hostname);
+        if(NP&&!nativeYouTubeSystem){
           const hcd=Object.getOwnPropertyDescriptor(NP,"hardwareConcurrency"),
           dmd=Object.getOwnPropertyDescriptor(NP,"deviceMemory"),
           realHc=hcd&&hcd.get?Number(hcd.get.call(navigator)):0,
@@ -1806,7 +1835,7 @@
           realDm&&defStd(NP,"deviceMemory",realDm>=8?8:4)
         }
         /* The work area is reported as the whole screen. The stronger level rounds the screen itself further down. */
-        if("standard"===__woLevel&&window.Screen){
+        if("standard"===__woLevel&&window.Screen&&!nativeYouTubeSystem){
           const SP=Screen.prototype,
           wd=Object.getOwnPropertyDescriptor(SP,"width"),
           hd=Object.getOwnPropertyDescriptor(SP,"height");
@@ -2601,15 +2630,19 @@
       n.after(m);
       __woRefCap.added=!0
     };
-    __woRefCap.mo=__woObserver(list=>{
-      for(const r of list)if("attributes"===r.type)visit(r.target);else for(const n of r.addedNodes)visit(n)
-    });
-    __woRefCap.mo.observe(document,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["content"]});
-    woOn(document,"DOMContentLoaded",()=>{
-      if(!__woRefCap.on||!__woRefCap.mo||!document.head)return;
+    let headOnly=!1;
+    const lockHead=()=>{
+      if(headOnly||!__woRefCap.on||!__woRefCap.mo||!document.head)return;
+      headOnly=!0;
       __woRefCap.mo.disconnect();
       __woRefCap.mo.observe(document.head,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["content"]})
-    },{once:!0})
+    };
+    __woRefCap.mo=__woObserver(list=>{
+      for(const r of list)if("attributes"===r.type)visit(r.target);else for(const n of r.addedNodes)visit(n);
+      if(!headOnly&&document.body&&document.head)lockHead()
+    });
+    __woRefCap.mo.observe(document,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["content"]});
+    woOn(document,"DOMContentLoaded",lockHead,{once:!0})
   }catch(_){}
   /* With the cap off for this site, the page's own policy goes back on top. */
   const __woRefCapOff=()=>{
@@ -2788,7 +2821,7 @@
     ],
     /* Hosted editors and identity portals keep their controls and browser signals native.
        Page-level security checks remain active outside the manifest's login routes. */
-    HOSTED_APP_COMPAT_HOST=/^(?:(?:docs|drive)\.google\.com|(?:[a-z0-9-]+\.)*(?:okta|auth0|onelogin|duosecurity|pingone|b2clogin|ciamlogin|amazoncognito|shopify)\.com)$/i,
+    HOSTED_APP_COMPAT_HOST=/^(?:(?:docs|drive)\.google\.com|(?:[a-z0-9-]+\.)*(?:okta|auth0|onelogin|duosecurity|pingone|b2clogin|ciamlogin|amazoncognito|shopify|captcha-delivery)\.com)$/i,
     HOSTED_APP_COMPAT_PAUSED=["removeOverlays","autoRejectConsent","antiFingerprintNoise","antiFingerprint","fingerprintShield","clientHintProtection"],
     /* Pause these guards on education sites for login, exam and proctoring flows; keep the rest running.
        Fingerprint realms remain excluded in the manifest to avoid identity-provider challenges.
@@ -5301,7 +5334,7 @@
       ["quora.com"]]]),
       LOGGER_API_PATHS=/\/(log|logs|track|tracker|tracking|visit|capture|collect|hit|beacon|pixel|api\/log|api\/track|api\/collect)(\/|$|\?)/i,
       /* Suppress warnings for destinations already covered by enabled tracker rules.
-         Page hooks see attempts before DNR blocks them. Keep this list aligned with rules-trackers.json. */
+         Page hooks see attempts before DNR blocks them. Keep this list aligned with rules/rules-trackers.json. */
       ALREADY_BLOCKED_TRACKERS=/(^|\.)(google-analytics|analytics\.google|googletagmanager|doubleclick|g\.doubleclick|heapanalytics|hs-analytics|scorecardresearch|quantserve|mixpanel|amplitude|segment|fullstory|hotjar|mouseflow|crazyegg|luckyorange|inspectlet|chartbeat|matomo|clarity\.ms|bat\.bing|branch\.io|adjust|appsflyer|kochava|clevertap|newrelic|nr-data|bugsnag|sentry|datadoghq|logrocket|smartlook|yandex\.(ru|com)|mc\.yandex)\./i;
       let lastLinkWarn=0;
       const safeBrowsingAllowedLinks=new WeakSet,
@@ -6746,14 +6779,6 @@
           "r0lk19wn54.execute-api.us-east-1.amazonaws.com"]
         },
         {
-          pages:["ttsreader.com"],
-          destinations:["us-central1-ttsreader.cloudfunctions.net"]
-        },
-        {
-          pages:["accentchanger.com"],
-          destinations:["europe-west1-accent-changer-502017.cloudfunctions.net"]
-        },
-        {
           pages:["dropbox.com"],
           destinations:["dropbox.com",
           "dropboxapi.com",
@@ -6808,51 +6833,78 @@
           "apple-cloudkit.com",
           "cdn-apple.com"]
         }],
-        /* Trust only the exact managed-backend host declared by the page. Platform-wide trust would permit exfiltration to
-           attacker-created projects. */
+        /* Anyone can open a project on these platforms, so no host on them is a trusted destination, and the page
+           naming one in its markup proves nothing: a script on the page can add that markup. A token still passes
+           when it was issued for that exact project (boundTo). */
         managedBackends=["supabase.co",
         "supabase.in",
         "firebaseio.com",
         "firebaseapp.com",
         "cloudfunctions.net",
         "appwrite.io"],
-        declaredHostCache=new Map(),
-        pageDeclaresHost=host=>{
-          const want=normalizeHost(host);
-          if(!want)return!1;
-          if(declaredHostCache.has(want))return declaredHostCache.get(want);
-          let found=!1;
+        /* An app's own backend where its sign in token is not bound to the host: Accent Changer signs in with Firebase
+           project accent-changer-c1eac and calls functions in accent-changer-502017. Only its credential headers are
+           excused; the body, the address and every other header are still inspected. */
+        serviceBackends=[{
+          pages:["accentchanger.com"],
+          destinations:["europe-west1-accent-changer-502017.cloudfunctions.net"]
+        }],
+        jwtClaims=token=>{
           try{
-            const nodes=document.querySelectorAll("script[src],link[href]");
-            for(let i=0;i<nodes.length&&!found;i++){
-              const raw=nodes[i].getAttribute("src")||nodes[i].getAttribute("href")||"";
-              if(!raw)continue;
-              try{
-                if(normalizeHost(new URL(raw,
-                location.href).hostname)===want)found=!0
-              }
-              catch(_){}
-            }
+            const part=String(token).split(".")[1].replace(/-/g,"+").replace(/_/g,"/"),
+            claims=JSON.parse(atob(part+"===".slice((part.length+3)%4)));
+            return claims&&"object"==typeof claims?claims:null
+          }
+          catch(_){
+            return null
+          }
+        },
+        platformProject=target=>{
+          let m;
+          if(m=/^([a-z0-9-]+)\.supabase\.(?:co|in)$/.exec(target))return{kind:"supabase",id:m[1]};
+          if(m=/^[a-z]+-[a-z]+\d+-([a-z0-9-]+)\.cloudfunctions\.net$/.exec(target))return{kind:"firebase",id:m[1]};
+          if(m=/^([a-z0-9-]+?)(?:-default-rtdb)?\.firebaseio\.com$/.exec(target))return{kind:"firebase",id:m[1]};
+          if(m=/^([a-z0-9-]+)\.firebaseapp\.com$/.exec(target))return{kind:"firebase",id:m[1]};
+          return null
+        },
+        boundTo=(token,targetHost)=>{
+          const target=normalizeHost(targetHost),
+          claims=target&&jwtClaims(token);
+          if(!claims)return!1;
+          let issuer=null;
+          try{
+            issuer=claims.iss?new URL(String(claims.iss)):null
           }
           catch(_){}
-          declaredHostCache.set(want,
-          found);
-          return found
-        };
-        return(pageHost,
+          if(issuer&&normalizeHost(issuer.hostname)===target)return!0;
+          const project=hostMatchesAny(target,
+          managedBackends)&&platformProject(target);
+          if(!project)return!1;
+          if("supabase"===project.kind)return claims.ref===project.id;
+          /* A Firebase sign in token names its project as the securetoken issuer's path and as its audience. */
+          return!!issuer&&"https:"===issuer.protocol&&"securetoken.google.com"===issuer.hostname&&issuer.pathname==="/"+project.id&&[].concat(claims.aud||[]).map(String).includes(project.id)
+        },
+        trusted=(pageHost,
         targetHost)=>{
           const page=normalizeHost(pageHost),
           target=normalizeHost(targetHost);
           if(!page||!target)return!1;
           if(hostMatchesAny(target,
           globalDestinations))return!0;
-          if(hostMatchesAny(target,
-          managedBackends)&&pageDeclaresHost(targetHost))return!0;
           const family=families.find(candidate=>hostMatchesAny(page,
           candidate.pages));
           return!!family&&hostMatchesAny(target,
           family.destinations)
-        }
+        };
+        trusted.serviceCredential=(pageHost,targetHost)=>{
+          const page=normalizeHost(pageHost),
+          target=normalizeHost(targetHost),
+          entry=page&&serviceBackends.find(candidate=>hostMatchesAny(page,
+          candidate.pages));
+          return!!entry&&entry.destinations.includes(target)
+        };
+        trusted.boundTo=boundTo;
+        return trusted
       })(),
       suppressExpectedTokenLog=/(^|\.)(spotify\.com|scdn\.co|spotifycdn\.com|youtube\.com|youtubei\.googleapis\.com|netflix\.com|nflxso\.net|twitch\.tv|x\.com|twitter\.com|discord\.com|discordapp\.com|slack\.com|figma\.com|notion\.so|dropbox\.com|drive\.google\.com|accounts\.google\.com|login\.microsoftonline\.com|outlook\.office\.com|icloud\.com)$/i.test(location.hostname),
       looksLikeJWT2=v=>/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(String(v||"")),
@@ -7307,13 +7359,36 @@
           return data;
         }
       },
+      CREDENTIAL_HEADER_KEY=/^(?:authorization|x_api_key|x_auth_token)$/,
+      JWT_ALL=/ey[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,
+      targetHostOf=url=>{
+        try{
+          return new URL(url,location.href).hostname
+        }
+        catch(_){
+          return""
+        }
+      },
+      /* A token issued for the very host it is sent to is not leaving: it is going home. */
+      dropBound=(text,host)=>{
+        const s=String(text||"");
+        return host&&-1!==s.indexOf("ey")?s.replace(JWT_ALL,jwt=>TOKEN_EXFIL_TRUST_POLICY.boundTo(jwt,host)?"":jwt):s
+      },
+      dropServiceCredentials=(text,host)=>TOKEN_EXFIL_TRUST_POLICY.serviceCredential(location.hostname,host)?String(text||"").split(/\r?\n/).filter(line=>{
+        const colon=line.indexOf(":");
+        return!(colon>0&&CREDENTIAL_HEADER_KEY.test(normalizeTokenKey(line.slice(0,colon))))
+      }).join("\n"):String(text||""),
       /* A token in what is SENT (body, headers) always counts; one in the URL counts unless
          a server handed out that very link (linkWasIssued), or it is a playing page's own
-         first playlist (playlistFallback). */
+         first playlist (playlistFallback). Tokens bound to the destination, and a listed
+         service backend's credential headers, are left out first. */
       bodyHasToken=(data,
       url,
       headers,
-      method)=>stringHasToken(dataToString(s3UploadScanData(data,url)))||stringHasToken(headersToString(headers))||url&&urlHasToken(url)&&!linkWasIssued(url)&&!playlistFallback(data,url,method),
+      method)=>{
+        const host=targetHostOf(url);
+        return stringHasToken(dropBound(dataToString(s3UploadScanData(data,url)),host))||stringHasToken(dropBound(dropServiceCredentials(headersToString(headers),host),host))||!!url&&urlHasToken(dropBound(String(url),host))&&!linkWasIssued(url)&&!playlistFallback(data,url,method)
+      },
       destIsForeign=url=>{
         try{
           /* regDomain only drops www, so on edition.cnn.com CNN's own API at api.bolt.cnn.com counted as another domain
@@ -9878,6 +9953,36 @@
           return!1
         }
       },
+      /* A shell launched with its safety flags off, written by a button whose page never shows it. Tutorials print the
+         command they copy; a swap page shows something else (an address, a coupon) and copies this instead. */
+      HIDDEN_SHELL_RE=/\b(?:powershell|pwsh)(?:\.exe)?\b[^\r\n]{0,200}?\s-(?:ep|ex|exec|executionpolicy)\s+bypass\b|\b(?:powershell|pwsh)(?:\.exe)?\b[^\r\n]{0,200}?\s-(?:w|win|window|windowstyle)\s+hidden\b|\b(?:powershell|pwsh)(?:\.exe)?\s+(?:-nop\s+|-noprofile\s+)?-(?:c|command)\s+(?:i(?:ex|rm|wr)|invoke-)/i,
+      clickfixHiddenShellCopy=text=>{
+        try{
+          if(conversationHost||searchResultsHost)return"";
+          const copied=normalizeClickfixText(text).replace(/\s+/g,
+          " ").trim();
+          if(copied.length<12||copied.length>2e3)return"";
+          const m=copied.match(HIDDEN_SHELL_RE);
+          if(!m)return"";
+          const body=document.body;
+          if(!body)return"";
+          let shown=String(body.textContent||"")+" "+("string"==typeof body.innerText?body.innerText:"");
+          try{
+            document.querySelectorAll&&document.querySelectorAll("input,textarea,[data-clipboard-text]").forEach(el=>{
+              shown+=" "+String(el.value||"")+" "+String(el.getAttribute&&el.getAttribute("data-clipboard-text")||"")
+            })
+          }
+          catch(_){
+
+          }
+          shown=normalizeClickfixText(__woWarn.strip(shown)).replace(/\s+/g,
+          " ").toLowerCase();
+          return shown.includes(copied.toLowerCase())?"":m[0]
+        }
+        catch(_){
+          return""
+        }
+      },
       clickfixVisiblePageText=()=>{
         try{
           /* Exclude assistant and search-result text from instruction heuristics; it may quote attacks. Check each frame's
@@ -10136,15 +10241,17 @@
           pasteGuidance:found.pasteGuidance
         },
         contextualCommand=!!(found.instruction&&(found.fakeCaptcha||found.pasteGuidance||/Console|DevTools|F12|Ctrl\+Shift\+I|Enable pasting/.test(found.instruction))),
-        sample=suspiciousCommandMatch(text,
+        matched=suspiciousCommandMatch(text,
         !1,
-        contextualCommand);
+        contextualCommand),
+        hiddenShell=matched||found.trustedDocumentation?"":clickfixHiddenShellCopy(text),
+        sample=matched||hiddenShell;
         if(!sample)return!1;
         const highRiskCorrelation=clickfixHighRiskCorrelation(found,
         sample),
         correlated=!!(found.instruction&&(clickfixDocsMayCorrelate(found)||highRiskCorrelation)),
         userActivated=clickfixUserActivated(),
-        shouldBlock=!!blocked&&(!userActivated||correlated&&highRiskCorrelation);
+        shouldBlock=!!blocked&&(!userActivated||!!hiddenShell||correlated&&highRiskCorrelation);
         if(!correlated&&userActivated&&found.trustedDocumentation)return!1;
         if(!found.instruction&&userActivated&&clickfixOwnSiteInstall(text))return!1;
         suspiciousClipboardSeen=!0,
@@ -11684,12 +11791,30 @@
         })(),
         list
       },
+      /* A data-ad-slot or data-ad-client attribute is only a hint: sites also put it on their own sections
+         (nba.com marks every homepage block data-ad-slot="false"). Those hold headlines and links; ad leftovers do not. */
+      adSlotAttributeOnly=el=>{
+        try{return!__woNativeMatches.call(el,'ins.adsbygoogle, iframe')}catch(_){return!1}
+      },
+      adSlotHoldsPage=el=>{
+        try{
+          const said=String(el.getAttribute("data-ad-slot")||el.getAttribute("data-ad-client")||"").trim().toLowerCase();
+          if(/^(?:false|0|no|none|off|null)$/.test(said))return!0;
+          if(el.querySelector("h1,h2,h3,h4,article,main,nav"))return!0;
+          if(el.querySelectorAll("a[href]").length>2)return!0;
+          return String(el.textContent||"").replace(/\s+/g," ").trim().length>200
+        }
+        catch(_){return!0}
+      },
+      /* Vogue and its sister sites hold space in .ad-container around an empty .ad__slot. */
+      EMPTY_AD_HOLDERS={rules:".ad-slot:empty,.native-ad:empty,[data-ad-placement]:empty,.ad-container:has(.ad__slot:empty):not(:has(iframe,img,video,.ad__slot:not(:empty)))",sheet:null},
       collapseLeftovers=root=>{
         try{
           if(!allowGoogleSearchCosmetics()||youtubeAdUiPaused())return;
           const selector=adShieldVideoPlatform?SAFE_VIDEO_AD_SELECTORS.join(","):'ins.adsbygoogle, iframe[id^="google_ads"], iframe[src*="doubleclick"], iframe[src*="googlesyndication"], [data-ad-slot], [data-ad-client]';
           (root||document).querySelectorAll(selector).forEach(el=>{
             try{
+              if(!adShieldVideoPlatform&&adSlotAttributeOnly(el)&&adSlotHoldsPage(el))return;
               el.style.setProperty("display",
               "none",
               "important")
@@ -11698,7 +11823,16 @@
 
             }
 
-          })
+          });
+          /* Reserved ad holders (Yahoo's Taboola slots, ESPN's banner) keep their height when nothing fills them.
+             :empty spares any holder with content, and a sheet survives frameworks that rewrite the style attribute. */
+          if(!adShieldVideoPlatform){
+            if(!EMPTY_AD_HOLDERS.sheet){
+              EMPTY_AD_HOLDERS.sheet=document.createElement("style");
+              EMPTY_AD_HOLDERS.sheet.textContent=EMPTY_AD_HOLDERS.rules+"{display:none!important}"
+            }
+            EMPTY_AD_HOLDERS.sheet.isConnected||(document.head||document.documentElement).appendChild(EMPTY_AD_HOLDERS.sheet)
+          }
         }
         catch(_){
 
@@ -13262,6 +13396,7 @@
 
               }
               if(res.allowlisted||res.disabled)return styleEl&&(styleEl.textContent=""),
+              EMPTY_AD_HOLDERS.sheet?.remove(),
               void log("adshield_skipped",
               {
                 why:res.allowlisted?"allowlisted":"disabled"
@@ -14153,6 +14288,7 @@
     catch(_){
 
     }
+    /* DEFERRED-SOCIAL-BEGIN */
     let socialWidgetGuardInstalled=!1;
     const installSocialWidgetGuard=()=>{
       if(socialWidgetGuardInstalled||!WO.socialWidgetGuard||/(^|\.)(x\.com|twitter\.com)$/i.test(location.hostname))return;
@@ -14362,6 +14498,7 @@
     catch(_){
 
     }
+    /* DEFERRED-SOCIAL-END */
     if(WO.killPrefetch)try{
       /* Preload and modulepreload can supply code and data for the current page. */
       const SPEC_REL=/^(prefetch|prerender|dns-prefetch|preconnect)$/i,
@@ -16995,9 +17132,10 @@
         woOn(document,"wo-event",
         e=>{
           try{
-            const d=e.detail;
-            if(!__woEventTrusted(d,e))return;
-            const t=d&&d.type;
+            const d=e.detail,
+            t=d&&d.type;
+            /* The type is inside the signed text, so checking it first only skips hashing events this ignores. */
+            if(!("detected_grabber_domain"===t||/^blocked_grabber_/.test(t)||"blocked_gestureless_nav"===t||"blocked_redirect_chain"===t||"blocked_meta_refresh"===t)||!__woEventTrusted(d,e))return;
             ("detected_grabber_domain"===t||/^blocked_grabber_/.test(t))&&addSignal(100,
             "Known IP logger service touched this page",
             "known-logger-event"),
@@ -17206,7 +17344,7 @@
       }
       window.setTimeout(fn,
       250)
-    })(()=>{
+    })(function woPhishCheck(){
       const BRANDS={
         paypal:["paypal.com",
         "paypal.me",
@@ -17636,6 +17774,46 @@
         };
         if(phishHit)break
       }
+      /* A throwaway host with sign in words, whose page names a brand it does not belong to and posts the
+         password to another site. Every part is needed: real sign in pages post to their own site. */
+      if(!phishHit&&hasPhishWord&&onThrowawayTld){
+        try{
+          if("loading"===document.readyState&&!woPhishCheck.waited)return woPhishCheck.waited=!0,
+          void woOn(document,
+          "DOMContentLoaded",
+          woPhishCheck,
+          {
+            once:!0
+          });
+          const pw=document.querySelector('form input[type="password"]'),
+          form=pw&&(pw.form||pw.closest("form")),
+          action=form&&form.getAttribute("action"),
+          to=action?new URL(action,
+          location.href):null;
+          if(to&&/^https?:$/.test(to.protocol)&&!SITE_BOUNDARY.same(to.hostname,
+          fullHost)){
+            let label=String(document.title||"");
+            document.querySelectorAll("h1").forEach((h,i)=>{
+              i<3&&(label+=" "+String(h.textContent||""))
+            }),
+            label=label.toLowerCase().slice(0,
+            600);
+            if(/(sign\s*in|log\s*in|login|verify|account|password)/.test(label))for(const brand of Object.keys(BRANDS)){
+              if(COMMON_WORD_BRANDS.has(brand)||isLegit(brand)||!new RegExp("\\b"+brand+"\\b").test(label))continue;
+              if((BRANDS[brand]||[]).some(d=>to.hostname===d||to.hostname.endsWith("."+d)))continue;
+              phishHit={
+                brand:brand,
+                kind:"brand-login-form",
+                confidence:"medium"
+              };
+              break
+            }
+          }
+        }
+        catch(_){
+
+        }
+      }
       if(phishHit&&isPuny&&(phishHit.kind="homograph",
       phishHit.confidence="high"),
       phishHit){
@@ -17760,6 +17938,7 @@
           "tld-swap":"uses the exact name of",
           "subdomain-spoof":"puts the name of",
           "brand-in-name":"uses the name of",
+          "brand-login-form":"asks for a password in the name of",
           homograph:"uses look-alike characters to imitate"
         },
         /* Use a non-modal alert bar for lower-confidence warnings. Announce it without stealing focus,
@@ -19497,6 +19676,8 @@
       "fake update prompt"],
       [/\b(?:security\s+alert|immediate\s+action|act\s+now|final\s+warning)\b/i,
       "urgency bait"]],
+      /* No real human check uses the notification prompt, so an Allow instruction beside one is a lure. */
+      NOTIF_VERIFY=/\bnot\s+a\s+(?:ro)?bot\b|\bare\s+(?:a\s+)?(?:human|real\s+person)\b|\bprove\s+(?:that\s+)?you(?:'re|\s+are)?\b|\bverify\s+(?:that\s+)?you(?:'re|\s+are)?\b|\b(?:human|robot|bot|age)\s+(?:verification|check)\b|\bcaptcha\b|\byou\s+are\s+(?:over\s+)?18\b/i,
       notifSeen=new Set;
       let notifLogged=0,
       notifCoaxPending=0,
@@ -19508,6 +19689,39 @@
         try{notifQueueCoax()}catch(_){ }
       };
       __woNotifAskHook=notifAskedNow;
+      const notifPageText=()=>{
+        try{return String(document.body&&document.body.innerText||"").replace(/\s+/g," ").slice(0,20000)}catch(_){return""}
+      },
+      notifProminentText=()=>{
+        try{
+          return Array.from(document.querySelectorAll("h1,h2,h3,button,[role=button],[role=dialog],[role=alertdialog],dialog,input[type=button],input[type=submit]")).slice(0,60)
+            .map(el=>String(el.innerText||el.value||"")).join(" . ").replace(/\s+/g," ").slice(0,4000)
+        }
+        catch(_){return""}
+      },
+      notifIsVerifyLure=text=>!!text&&NOTIF_COAX.test(text)&&NOTIF_VERIFY.test(text),
+      notifUndecided=()=>{
+        try{return"default"===String(window.Notification&&Notification.permission||"")}catch(_){return!1}
+      };
+      if(WO_TOP)__woNotifAskRefuse=()=>{
+        if(!notifUndecided())return!1;
+        /* Lures put it in a heading, button or dialog on a short page; a long article that quotes one is left to ask. */
+        const whole=notifPageText();
+        if(!notifIsVerifyLure(notifProminentText())&&!(whole.length<1500&&notifIsVerifyLure(whole)))return!1;
+        if(!notifSeen.has("refused")){
+          notifSeen.add("refused"),notifSeen.add("coax"),
+          notifNote("warned_notification_bait",
+          {
+            matched:"verification lure",
+            severity:"High",
+            confidence:"High",
+            why:"This page says allowing notifications proves you are human. No real check works that way: pages like this collect the permission to push fake alerts and adverts later.",
+            action:"Nothing to do. If you ever allowed this site before, remove its notification permission in Chrome's site settings.",
+            outcome:"I answered the request with Block, so the prompt never opened."
+          })
+        }
+        return!0
+      };
       const notifNote=(type,
       detail)=>{
         if(!(++notifLogged>4))try{
@@ -19624,13 +19838,23 @@
       /* Coaxing matters only after the page asks and while permission remains undecided. */
       const notifCheckCoax=()=>{
         try{
-          if(!WO_TOP||!notifAsked)return;
-          let state="";
-          try{state=String(window.Notification&&Notification.permission||"")}catch(_){ }
-          if("default"!==state)return;
-          if(notifSeen.has("coax"))return;
-          let text="";
-          try{text=String(document.body&&document.body.innerText||"").replace(/\s+/g," ").slice(0,20000)}catch(_){ }
+          if(!WO_TOP||!notifUndecided()||notifSeen.has("coax"))return;
+          /* Before any request, only a lure in a heading, button or dialog counts; articles quote it in prose. */
+          if(!notifAsked){
+            if(!notifIsVerifyLure(notifProminentText()))return;
+            notifSeen.add("coax"),
+            notifNote("warned_notification_bait",
+            {
+              matched:"verification lure",
+              severity:"High",
+              confidence:"High",
+              why:"This page says allowing notifications proves you are human. No real check works that way: pages like this collect the permission to push fake alerts and adverts later.",
+              action:"Do not press Allow. If the page asks, I will answer Block for you.",
+              outcome:"Warned before the page asked. The page was left alone."
+            });
+            return
+          }
+          const text=notifPageText();
           if(!text||!NOTIF_COAX.test(text))return;
           notifSeen.add("coax"),
           notifNote("warned_notification_bait",
@@ -20132,6 +20356,7 @@
     catch(_){
 
     }
+    /* DEFERRED-BITB-BEGIN */
     /* Browser-in-the-Browser. Require foreign window-like chrome plus a password field.
        An embedded frame counts only with a known identity-provider title; its form may be inaccessible.
        These checks avoid treating IDE previews and browser mockups as sign-in phishing. */
@@ -20441,6 +20666,7 @@
     catch(_){
 
     }
+    /* DEFERRED-BITB-END */
     /* Warn on fullscreen browser impersonation without blocking video, games or presentations.
        Require a foreign domain in the top strip plus browser controls or a password field; a URL alone
        can be ordinary slide content. */
@@ -20741,6 +20967,7 @@
     catch(_){
 
     }
+    /* DEFERRED-UI-BEGIN */
     if(WO.removeOverlays&&!trustedMediaHost&&!discordAppHost&&!/(^|\.)twitch\.tv$|(^|\.)mail\.google\.com$|(^|\.)reddit\.com$|(^|\.)(x\.com|twitter\.com)$|(^|\.)github\.com$/i.test(location.hostname)&&(!isGoogleSearchResults()||WO.blockSearchAiAnswers||WO.blockSponsoredSearchResults||WO.googleSearchResultCleanup)){
       /* Keep this binding mutable: start and observer teardown assign it. */
       let cleanerMonitoring=!1,
@@ -22281,28 +22508,43 @@
         persistent="persistent"===preference.mode||"persistent"===preference.duration,
         activeDwellMs=persistent?0:configuredDuration||dwellMs,
         progress=oDiv(card,
-        "position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:3px!important;background:linear-gradient(90deg,#c48ae6,#9d54c9)!important;border-radius:0 0 14px 14px!important;transform:scaleX(1)!important;transform-origin:left center!important;pointer-events:none!important;opacity:.85!important;");
+        "position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:3px!important;background:linear-gradient(90deg,#c48ae6,#9d54c9)!important;border-radius:0 0 14px 14px!important;transform-origin:left center!important;pointer-events:none!important;opacity:.85!important;");
         persistent&&(progress.style.setProperty("display","none","important"),card.setAttribute("data-wardenone-persistent","true"));
         let remainingMs=activeDwellMs,
         countingFrom=0,
-        dwellTimer=0;
-        const paintProgress=(fromScale,
+        dwellTimer=0,
+        progressTick=0;
+        /* The countdown steps a few times a second instead of animating. Any running animation keeps the tab
+           drawing 60 frames a second for the whole dwell: the old !important transition could not even run on
+           the compositor and repainted the page every frame (Guardian: 466 main frames in 7 s instead of 64,
+           5.5 s of CPU per load against 1.2 s), and a composited one still cost about 1.3 s. A 3px bar reads
+           the same in steps. tools/test-toast-progress-frames.js holds this. */
+        const PROGRESS_STEP_MS=250,
+        stopProgress=()=>{
+          progressTick&&clearInterval(progressTick),
+          progressTick=0
+        },
+        paintProgress=(fromScale,
         ms)=>{
           if(persistent)return;
           try{
-            progress.style.setProperty("transition",
-            "none",
-            "important"),
-            progress.style.setProperty("transform",
-            "scaleX("+fromScale+")",
-            "important"),
-            void progress.offsetWidth,
-            ms>0&&(progress.style.setProperty("transition",
-            "transform "+ms+"ms linear",
-            "important"),
-            progress.style.setProperty("transform",
-            "scaleX(0)",
-            "important"))
+            stopProgress(),
+            progress.style.removeProperty("transition"),
+            progress.style.transform="scaleX("+fromScale+")";
+            if(!(ms>0))return;
+            const startedAt=Date.now();
+            progressTick=__woInterval(()=>{
+              const left=Math.max(0,
+              1-(Date.now()-startedAt)/ms);
+              try{
+                progress.style.transform="scaleX("+(fromScale*left).toFixed(3)+")"
+              }
+              catch(_){
+
+              }
+              left>0||stopProgress()
+            },
+            PROGRESS_STEP_MS)
           }
           catch(_){
 
@@ -22310,6 +22552,7 @@
 
         },
         dismiss=()=>{
+          stopProgress(),
           dwellTimer&&clearTimeout(dwellTimer),
           dwellTimer=0,
           document.removeEventListener("visibilitychange",
@@ -22386,7 +22629,7 @@
         const d=e&&e.detail||{
 
         };
-        if(!__woEventTrusted(d,e))return;
+        if(!(/^blocked_|^detected_|^warned_/.test(d.type||"")||"behavioral_risk"===d.type)||!__woEventTrusted(d,e))return;
         /* quiet events reach Activity without a card. silent suppresses the redirect interstitial but retains the card. */
         d.detail&&!0===d.detail.quiet||(/^blocked_|^detected_|^warned_/.test(d.type||"")||"behavioral_risk"===d.type)&&showToast(d.type,
         d.detail)
@@ -22913,6 +23156,21 @@
         }
 
       },
+      /* The first placement forces layouts (a scrollbar probe and corner hit tests), so it waits for load (2.5 s at most),
+         an idle task and a frame instead of running mid load. The badge takes no input until it has been placed. */
+      settleBadgePlacement=host=>{
+        let started=!1;
+        const go=()=>{
+          if(started)return;
+          started=!0,
+          __woIdle(()=>__woOnFrame(()=>{
+            if(badgeHost!==host)return;
+            alignBadge(),
+            updateBadgeYield(!0)
+          }),1000)
+        };
+        "complete"===document.readyState?go():(woOn(window,"load",go,{once:!0}),setTimeout(go,2500))
+      },
       mount=()=>{
         if(!1!==WO.showBadge){
           if(!badgeHost||!document.documentElement.contains(badgeHost))try{
@@ -22958,7 +23216,8 @@
             woOn(pEl,"keydown",event=>{
               if(event.key==="Escape")pEl.classList.remove("open"),bEl.setAttribute("aria-expanded","false"),bEl.focus()
             }),
-            alignBadge(),
+            bEl.classList.add("inert"),
+            settleBadgePlacement(host),
             /* Decay the transient hot highlight with the shared settle timer. Keep damaged sticky until reload. */
             settleBadge=()=>{
               bEl.classList.contains("damaged")||(bEl.classList.remove("show"),
@@ -23153,7 +23412,8 @@
               4000),
               setTimeout(()=>__woOnFrame(recheckBadge),
               9000),
-              recheckBadge();
+              /* The yield half of the first recheck is settleBadgePlacement's. */
+              watchTwitchChat();
               const NO_BADGE_TYPES=new Set(["blocked_tracker_request",
               "detected_thirdparty_tracker",
               "blocked_thirdparty_cookie",
@@ -23166,10 +23426,9 @@
               "detected_manual_check"]);
               woOn(document,"wo-event",
               e=>{
-                const d=e.detail;
-                if(!__woEventTrusted(d,e))return;
-                const t=d&&d.type||"";
-                if("detected_download_gate"===t)return;
+                const d=e.detail,
+                t=d&&d.type||"";
+                if(!(/_failed$|^blocked_|^detected_|^gated_/.test(t)||t==="youtube_ads_removed")||"detected_download_gate"===t||!__woEventTrusted(d,e))return;
                 if(t&&/_failed$/.test(t))return WO.__damaged=!0,void renderBadge();
                 if(/^blocked_|^detected_|^gated_/.test(t)||t==="youtube_ads_removed"){
                   const amount=t==="youtube_ads_removed"?Math.max(1,Math.min(20,Math.floor(Number(d.detail&&d.detail.count)||1))):1;
@@ -23308,6 +23567,7 @@
     catch(e){
 
     };
+    /* DEFERRED-UI-END */
     log("installed",
     {
       href:location.href,

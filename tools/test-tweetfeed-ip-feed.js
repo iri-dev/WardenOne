@@ -53,10 +53,12 @@ const csv = [
 eq(api.read(csv), ['45.38.60.192', '23.94.145.224', '199.91.221.237', '77.239.124.167'],
   'reported IPs and IP-literal URL hosts, deduplicated, public only, nothing else');
 const compiled = api.compile(csv);
+eq(compiled.domains, ['45.38.60.192', '23.94.145.224', '199.91.221.237', '77.239.124.167', 'bad.example.com'],
+  'compiled TweetFeed carries both public IPv4 addresses and vetted reported domains');
 eq(compiled.optionRules, [], 'no path rules from this source');
 eq(compiled.redirectRules, [], 'no redirects');
 eq(compiled.cspRules, [], 'no CSP rules');
-eq(compiled.acceptedDomainEntries, 4, 'counted for the integrity guard');
+eq(compiled.acceptedDomainEntries, 5, 'counted for the integrity guard');
 eq(api.read(''), [], 'an empty feed gives nothing');
 eq(api.read('date,user,type,value,tags,tweet'), [], 'a header row gives nothing');
 const big = Array.from({ length: 30000 }, (_, i) => 'd,u,ip,' + (20 + (i >> 16)) + '.' + ((i >> 8) & 255) + '.' + (i & 255) + '.9,#t,x').join('\n');
@@ -87,15 +89,16 @@ eq(api.parse(listText), ['badsite-shop.com', 'evil-loader.net'], 'without the op
 })().catch((error) => { console.error(error); process.exit(1); });
 function finish() {
 eq(api.url, 'https://raw.githubusercontent.com/0xDanielLopez/TweetFeed/master/month.csv', 'the constant names the listed URL');
-ok(/const tweetFeed = url === TWEETFEED_IOC_LIST_URL;\s*const compiled = tweetFeed \? compileTweetFeedSource\(text\)/.test(source),
+ok(/const tweetFeed = url === TWEETFEED_IOC_LIST_URL;[\s\S]{0,80}const compiled = tweetFeed \? compileTweetFeedSource\(text\)/.test(source),
   'the list fetch reads TweetFeed with its own reader, never the domain parser');
 /* Its integrity baseline must know which reader made it, or a reader change refuses every copy (2026-11-21..26). */
-ok(/parseListPublisherDate\(text\),\s*tweetFeed \? 'tweetfeed-ip' : 'list'\s*\)/.test(source),
+ok(/parseListPublisherDate\(text\),\s*tweetFeed \|\| phishunt \? 'tweetfeed-ioc' : 'list'\s*\)/.test(source),
   'the integrity check is told which reader produced the entries');
 const licensing = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'source-licensing.json'), 'utf8'));
 const profile = licensing.profiles.tweetfeed;
 ok(profile && profile.license.id === 'CC0-1.0' && profile.urls.includes(api.url), 'license recorded');
-ok(profile.compliance.implementation.some((line) => /IPv4/.test(line)), 'the register says only addresses are kept');
+ok(profile.compliance.implementation.some((line) => /IP addresses and reported domains/.test(line) && /matched exactly/.test(line)),
+  'the register says what is kept: addresses, domains and exact links');
 
 console.log('[ok] feed IP addresses (TweetFeed, URLhaus online, security feeds): ' + checks + ' checks');
 }

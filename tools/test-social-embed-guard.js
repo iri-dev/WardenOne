@@ -10,7 +10,7 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
 const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const BUILT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const BUILT = fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
 let failed = 0, passed = 0;
 function check(what, ok) { if (ok) passed++; else { failed++; console.error('FAIL - ' + what); } }
 const constant = name => Number((BG.match(new RegExp('const ' + name + ' = (\\d+);')) || [])[1]);

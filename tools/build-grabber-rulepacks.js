@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const source = JSON.parse(fs.readFileSync(path.join(root, 'rules.json'), 'utf8'));
+const source = JSON.parse(fs.readFileSync(path.join(root, 'rules/rules.json'), 'utf8'));
 const hostBlocks = source.filter((rule) => rule.action.type === 'block'
   && rule.condition.requestDomains && rule.condition.resourceTypes.includes('main_frame'));
 const resourceOnly = source.filter((rule) => rule.action.type === 'block'
@@ -29,10 +29,10 @@ const withoutNavigation = (rule) => ({ ...rule, condition: { ...rule.condition,
   resourceTypes: rule.condition.resourceTypes.filter((type) => type !== 'main_frame') } });
 const asSiteBlock = (rule) => ({ ...rule, priority: 2000, action: { type: 'block' } });
 const packs = {
-  'rules-grabber-resources.json': hostBlocks.map(withoutNavigation).concat(resourceOnly),
-  'rules-grabber-navigation.json': redirects,
-  'rules-grabber-malware-navigation.json': redirects.map(asSiteBlock),
-  'rules-grabber-compat.json': allowances,
+  'rules/rules-grabber-resources.json': hostBlocks.map(withoutNavigation).concat(resourceOnly),
+  'rules/rules-grabber-navigation.json': redirects,
+  'rules/rules-grabber-malware-navigation.json': redirects.map(asSiteBlock),
+  'rules/rules-grabber-compat.json': allowances,
 };
 
 for (const [file, rules] of Object.entries(packs)) {
@@ -44,4 +44,4 @@ for (const [file, rules] of Object.entries(packs)) {
     fs.writeFileSync(target, output);
   }
 }
-console.log('[ok] packaged grabber rulepacks match rules.json');
+console.log('[ok] packaged grabber rulepacks match rules/rules.json');

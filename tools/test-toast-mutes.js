@@ -15,7 +15,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const CONTENT = fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
 const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
 const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
 const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');

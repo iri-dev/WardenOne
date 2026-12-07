@@ -3,7 +3,7 @@
 /* Manifest globs cross query strings. Variable tenant paths need pathname-only
  * matching, shared by engine startup and the worker's coverage checks. */
 function wardenOneHostedAppHost(host) {
-  return /^(?:(?:docs|drive)\.google\.com|(?:[a-z0-9-]+\.)*(?:okta|auth0|onelogin|duosecurity|pingone|b2clogin|ciamlogin|amazoncognito|shopify)\.com)$/i.test(String(host || ''));
+  return /^(?:(?:docs|drive)\.google\.com|(?:[a-z0-9-]+\.)*(?:okta|auth0|onelogin|duosecurity|pingone|b2clogin|ciamlogin|amazoncognito|shopify|captcha-delivery)\.com)$/i.test(String(host || ''));
 }
 
 function wardenOneEngineLoginUrl(rawUrl) {

@@ -37,7 +37,7 @@ async function evaluate(cdp, session, expression, contextId) {
 /* Real catalog hosts, chosen from the packaged rules so the fixture follows the data. */
 function fixtureHosts(extension) {
   const { siteIdentity } = helpers();
-  const rules = JSON.parse(fs.readFileSync(path.join(extension, 'rules-cname.json'), 'utf8'));
+  const rules = JSON.parse(fs.readFileSync(path.join(extension, 'rules/rules-cname.json'), 'utf8'));
   const simple = host => siteIdentity(host).split('.').length === 2;
   const exact = rule => !/,\}/.test(rule.condition.regexFilter);
   const cookie = rules.find(rule => rule.action.type === 'modifyHeaders' && exact(rule)).condition.requestDomains.find(simple);

@@ -1,7 +1,7 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
-/* Trackers learned from real browsing: rules-badger.json blocks what Privacy Badger's pre-trained list
-   blocks, minus what WardenOne deliberately leaves loading, and never more; rules-easyprivacy.json ships
+/* Trackers learned from real browsing: rules/rules-badger.json blocks what Privacy Badger's pre-trained list
+   blocks, minus what WardenOne deliberately leaves loading, and never more; rules/rules-easyprivacy.json ships
    every EasyPrivacy host rule. The 2026-10-30 head-to-head found WardenOne blocking 2 of 19 trackers
    sampled from Privacy Badger's list, and EasyPrivacy cut off at hosts starting with "f".
    node tools/test-badger-trained.js */
@@ -16,10 +16,10 @@ const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const { WOCname, siteIdentity } = helpers();
 const runtime = shippedTrackerCompat();
-const text = read('rules-badger.json');
+const text = read('rules/rules-badger.json');
 const rules = JSON.parse(text);
-const easyprivacy = JSON.parse(read('rules-easyprivacy.json'));
-const trackers = JSON.parse(read('rules-trackers.json'));
+const easyprivacy = JSON.parse(read('rules/rules-easyprivacy.json'));
+const trackers = JSON.parse(read('rules/rules-trackers.json'));
 const BG = read('background.js');
 const manifest = JSON.parse(read('manifest.json'));
 let checks = 0;
@@ -27,8 +27,8 @@ const ok = (value, message) => { assert(value, message); checks++; };
 
 /* ---- packaging and wiring ------------------------------------------------------------------ */
 const snapshot = readSnapshot();
-ok(buildAll(snapshot).text === text, 'rules-badger.json is exactly what the pinned snapshot builds');
-ok(manifest.declarative_net_request.rule_resources.some(r => r.id === 'badger_trained' && r.path === 'rules-badger.json' && r.enabled === true),
+ok(buildAll(snapshot).text === text, 'rules/rules-badger.json is exactly what the pinned snapshot builds');
+ok(manifest.declarative_net_request.rule_resources.some(r => r.id === 'badger_trained' && r.path === 'rules/rules-badger.json' && r.enabled === true),
   'the manifest ships the ruleset enabled');
 ok(/\(trackersOn \? enableRulesetIds : disableRulesetIds\)\.push\(BADGER_STATIC_RULESET_ID\);/.test(BG), 'the tracker switch turns it on and off');
 ok(/const BADGER_STATIC_RULESET_ID = 'badger_trained';/.test(BG) && /badger_trained: 'Privacy Badger trained list',/.test(BG),

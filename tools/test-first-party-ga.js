@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('assert/strict');
 const fs = require('fs');
-const rules = JSON.parse(fs.readFileSync('rules-trackers.json', 'utf8'));
+const rules = JSON.parse(fs.readFileSync('rules/rules-trackers.json', 'utf8'));
 const candidates = rules.filter(rule => rule.condition.domainType === 'firstParty' && rule.condition.regexFilter);
 /* One reviewed signature. A second one (rule 56, /analytics/collect?cid=) was removed on 2026-11-19: it matched only
    the Round 5 lab's own first-party scenario, with no evidence that real sites use that path. */

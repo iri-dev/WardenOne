@@ -371,8 +371,13 @@
           });
         } catch (_) { callback({ ok: false, reloadRequired: true }); }
       } }) : null;
-  const EVENT_SOURCES = new Set(['engine', 'hardener', 'miner', 'bridge', 'adshield', 'realm']);
+  const EVENT_SOURCES = new Set(['engine', 'hardener', 'miner', 'bridge', 'adshield', 'realm', 'deferred']);
   const eventSeqSeen = Object.create(null);
+  let deferredLastConfig = null;
+  let deferredLastBadgeActivity = null;
+  let deferredReady = false;
+  const deferredConfigListeners = new Set();
+  const deferredPendingToasts = [];
   const eventSigned = (d) => {
     const src = String((d && d.src) || '');
     const seq = Number(d && d.eseq);
@@ -381,6 +386,10 @@
     if (!KEY_PADS || !EVENT_SOURCES.has(src) || !Number.isInteger(seq) || seq <= (eventSeqSeen[src] || 0)) return false;
     if (!__woAuth.same(d.emac, __woAuth.hmac(KEY_PADS, __woAuth.eventText(src, seq, type, detail)))) return false;
     eventSeqSeen[src] = seq;
+    if (!deferredReady && (/^(?:blocked_|detected_|warned_)/.test(type) || type === 'behavioral_risk')) {
+      deferredPendingToasts.push({ type, detail: detail && typeof detail === 'object' ? { ...detail } : detail });
+      if (deferredPendingToasts.length > 32) deferredPendingToasts.shift();
+    }
     if (badgeControlsPanel) badgeControlsPanel.observe(type, type === 'youtube_ads_removed' ? d.detail?.count : 1,
       type === 'detected_beacon' || type === 'detected_thirdparty_tracker' ? d.detail?.matched : undefined);
     return true;
@@ -395,6 +404,7 @@
     if (badgeControlsPanel && badgeThemeResolved !== null) publishBadgeDisplay('badge_theme', { dark: badgeThemeResolved === 'dark' });
   }
   function publishBadgeDisplay(type, detail) {
+    if (type === 'badge_activity' && detail) deferredLastBadgeActivity = detail;
     if (!KEY_PADS) return;
     bridgeEventSeq += 1;
     document.dispatchEvent(new CustomEvent('wo-badge-activity', { detail: { token: TOKEN, type, detail,
@@ -2641,6 +2651,7 @@
     // who this frame is. Inside the signed copy, so the page cannot supply one either (SEC-07).
     clean.frameSite = bridgeFrameSite;
     const pageConfig = mainWorldConfigForHost(clean, location.hostname, !BRIDGE_TOP_FRAME);
+    if (typeof deferredConfigListeners !== 'undefined') { deferredLastConfig = pageConfig; for (const fn of deferredConfigListeners) { try { fn(pageConfig); } catch (_) {} } }
     if (badgeControlsPanel && (pageConfig.enabled === false || pageConfig.showBadge === false)) badgeControlsPanel.close();
     const message = signed('config', JSON.stringify(pageConfig), { source: 'wardenone', kind: 'config', token: TOKEN, overrides: pageConfig });
     if (hostLists) {
@@ -2650,6 +2661,17 @@
     postToPage(message);
     try { document.dispatchEvent(new CustomEvent('wo-bridge-config-ready')); } catch (_) {}
   };
+  try {
+    window.__woIsolatedBridge = Object.freeze({
+      getKey: () => KEY,
+      getToken: () => TOKEN,
+      getConfig: () => deferredLastConfig,
+      onConfig: (fn) => { if (typeof fn === 'function') { deferredConfigListeners.add(fn); if (deferredLastConfig) fn(deferredLastConfig); } },
+      getBadgeTheme: () => ({ dark: badgeThemeResolved === 'dark', ready: badgeThemeResolved !== null }),
+      getBadgeActivity: () => deferredLastBadgeActivity,
+      claimPendingToasts: () => { deferredReady = true; return deferredPendingToasts.splice(0); },
+    });
+  } catch (_) {}
   const bridgeReplay = () => {
     // The key goes out again only while nothing but content scripts can be listening; a
     // detector registered after this bridge asks at its own document_start and gets it, a page

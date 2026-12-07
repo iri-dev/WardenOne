@@ -1092,9 +1092,43 @@
   // worker tidy up after them when they leave. Only a real click counts -- a
   // synthetic one is the page consenting on its own behalf, which is not consent.
   let acceptReported = false;
+  const ONETRUST_STUB_SRC = /^https:\/\/(?:cdn\.cookielaw\.org|cookie-cdn\.cookiepro\.com)\/(?:scripttemplates|consent\/[0-9a-f-]+)\/otSDKStub\.js(?:[?#]|$)/i;
+  /* surrogates/onetrust.js cannot draw OneTrust's floating cookie button, so the popup offers to open the panel. Only
+     this extension can send these messages; the worker's allow rule is what lets the real SDK load. */
+  let oneTrustStandIn = null;
+  const oneTrustStandInHere = () => !!(active && oneTrustStandIn && oneTrustStandIn.isConnected
+    && ONETRUST_STUB_SRC.test(oneTrustStandIn.src) && !document.getElementById('onetrust-consent-sdk'));
   if (isTopFrame) {
+    woOn(document, 'wardenone-onetrust-stand-in', event => {
+      if (event.target?.localName === 'script') oneTrustStandIn = event.target;
+    }, true);
+    woOnMessage((msg, sender, sendResponse) => {
+      if (!msg || !sender || !chrome.runtime.id || sender.id !== chrome.runtime.id || sender.tab) return;
+      if (msg.kind === 'onetrust-stand-in-query') { sendResponse({ standIn: oneTrustStandInHere() }); return; }
+      if (msg.kind !== 'onetrust-open-preferences') return;
+      const script = oneTrustStandIn;
+      if (!oneTrustStandInHere()) { sendResponse({ ok: false }); return; }
+      try {
+        chrome.runtime.sendMessage({ kind: 'onetrust-preferences' }, reply => {
+          const ok = !chrome.runtime.lastError && reply?.ok === true && script.isConnected;
+          if (ok) script.dispatchEvent(new Event('wardenone-onetrust-preferences-granted'));
+          sendResponse({ ok });
+        });
+      } catch (_) { sendResponse({ ok: false }); return; }
+      return true;
+    });
     woOn(document, 'click', event => {
-      if (event.isTrusted && event.composedPath().some(el => el.matches?.('#ot-sdk-btn, .ot-sdk-show-settings, .optanon-show-settings'))) {
+      if (!event.isTrusted) return;
+      const hit = event.composedPath().some(el => {
+        if (!el || typeof el.matches !== 'function') return false;
+        if (el.matches('#ot-sdk-btn, #ot-sdk-btn-floating, .ot-sdk-show-settings, .optanon-show-settings, .ot-floating-button, [onclick*="OneTrust.ToggleInfoDisplay"], [onclick*="Optanon.ToggleInfoDisplay"]')) return true;
+        if (el.matches('button, a, [role="button"]')) {
+          const txt = elementText(el);
+          if (txt && /^(?:cookie\s*(?:settings|preferences)|manage\s*(?:cookies|preferences)|your\s+privacy\s+choices|privacy\s*(?:settings|preferences))$/i.test(txt)) return true;
+        }
+        return false;
+      });
+      if (hit) {
         oneTrustSettingsClick = Date.now();
         manualOneTrustPreferences = true;
       }
@@ -1103,7 +1137,7 @@
       const script = event.target;
       if (!active || !oneTrustSettingsClick || Date.now() - oneTrustSettingsClick > 1000
           || script?.localName !== 'script' || !navigator.userActivation?.isActive) return;
-      if (!/^https:\/\/(?:cdn\.cookielaw\.org|cookie-cdn\.cookiepro\.com)\/(?:scripttemplates|consent\/[0-9a-f-]+)\/otSDKStub\.js(?:[?#]|$)/i.test(script.src)) return;
+      if (!ONETRUST_STUB_SRC.test(script.src)) return;
       oneTrustSettingsClick = 0;
       try {
         chrome.runtime.sendMessage({ kind: 'onetrust-preferences' }, reply => {

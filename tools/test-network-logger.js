@@ -170,14 +170,14 @@ if (sourceRegion) {
     box2.chrome = { runtime: { getManifest: () => manifest, getURL: (p) => p } };
     box2.fetch = async (p) => ({ json: async () => JSON.parse(fs.readFileSync(p, 'utf8')) });
     await vm.runInContext('loadStaticNonStoppingRules()', box2);
-    const grabbers = JSON.parse(fs.readFileSync('rules-grabber-resources.json', 'utf8'));
-    const compat = JSON.parse(fs.readFileSync('rules-grabber-compat.json', 'utf8'));
+    const grabbers = JSON.parse(fs.readFileSync('rules/rules-grabber-resources.json', 'utf8'));
+    const compat = JSON.parse(fs.readFileSync('rules/rules-grabber-compat.json', 'utf8'));
     const githubAllow = compat.find((r) => r.action.type === 'allow'
       && (r.condition.initiatorDomains || []).includes('github.com'));
     const grabberBlock = grabbers.find((r) => r.action.type === 'block');
-    const exception = JSON.parse(fs.readFileSync('rules-adshield.json', 'utf8'))
+    const exception = JSON.parse(fs.readFileSync('rules/rules-adshield.json', 'utf8'))
       .find((r) => r.action.type === 'allow' || r.action.type === 'allowAllRequests');
-    const spotifyRedirect = JSON.parse(fs.readFileSync('rules-spotify-media.json', 'utf8'))
+    const spotifyRedirect = JSON.parse(fs.readFileSync('rules/rules-spotify-media.json', 'utf8'))
       .find((r) => r.action.type === 'redirect');
     check('GitHub\'s own allowance may not explain a block',
       !!githubAllow && canBlock(githubAllow.id, 'grabber_compat') === false,

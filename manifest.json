@@ -94,114 +94,123 @@
       {
         "id": "download_landings",
         "enabled": true,
-        "path": "rules-download-landings.json"
+        "path": "rules/rules-download-landings.json"
       },
       {
         "id": "grabbers",
         "enabled": true,
-        "path": "rules-grabber-resources.json"
+        "path": "rules/rules-grabber-resources.json"
       },
       {
         "id": "grabber_navigation",
         "enabled": true,
-        "path": "rules-grabber-navigation.json"
+        "path": "rules/rules-grabber-navigation.json"
       },
       {
         "id": "grabber_malware_navigation",
         "enabled": true,
-        "path": "rules-grabber-malware-navigation.json"
+        "path": "rules/rules-grabber-malware-navigation.json"
       },
       {
         "id": "grabber_compat",
         "enabled": true,
-        "path": "rules-grabber-compat.json"
+        "path": "rules/rules-grabber-compat.json"
       },
       {
         "id": "adshield_easylist",
         "enabled": true,
-        "path": "rules-adshield.json"
+        "path": "rules/rules-adshield.json"
       },
       {
         "id": "ubo_filters",
         "enabled": true,
-        "path": "rules-ubo-filters.json"
+        "path": "rules/rules-ubo-filters.json"
       },
       {
         "id": "ubo_filters_204",
         "enabled": true,
-        "path": "rules-ubo-filters-204.json"
+        "path": "rules/rules-ubo-filters-204.json"
       },
       {
         "id": "ubo_filters_240",
         "enabled": true,
-        "path": "rules-ubo-filters-240.json"
+        "path": "rules/rules-ubo-filters-240.json"
       },
       {
         "id": "spotify_media",
         "enabled": true,
-        "path": "rules-spotify-media.json"
+        "path": "rules/rules-spotify-media.json"
       },
       {
         "id": "trackers",
         "enabled": true,
-        "path": "rules-trackers.json"
+        "path": "rules/rules-trackers.json"
       },
       {
         "id": "easyprivacy",
         "enabled": true,
-        "path": "rules-easyprivacy.json"
+        "path": "rules/rules-easyprivacy.json"
       },
       {
         "id": "easyprivacy_general",
         "enabled": true,
-        "path": "rules-easyprivacy-general.json"
+        "path": "rules/rules-easyprivacy-general.json"
       },
       {
         "id": "privacy_filters_2",
         "enabled": false,
-        "path": "rules-privacy-filters-2.json"
+        "path": "rules/rules-privacy-filters-2.json"
       },
       {
         "id": "privacy_filters",
         "enabled": true,
-        "path": "rules-privacy-filters.json"
+        "path": "rules/rules-privacy-filters.json"
       },
       {
         "id": "privacy_filters_12",
         "enabled": true,
-        "path": "rules-privacy-filters-12.json"
+        "path": "rules/rules-privacy-filters-12.json"
       },
       {
         "id": "privacy_filters_14",
         "enabled": true,
-        "path": "rules-privacy-filters-14.json"
+        "path": "rules/rules-privacy-filters-14.json"
       },
       {
         "id": "badware_filters",
         "enabled": true,
-        "path": "rules-badware-filters.json"
+        "path": "rules/rules-badware-filters.json"
       },
       {
         "id": "cname_trackers",
         "enabled": true,
-        "path": "rules-cname.json"
+        "path": "rules/rules-cname.json"
       },
       {
         "id": "badger_trained",
         "enabled": true,
-        "path": "rules-badger.json"
+        "path": "rules/rules-badger.json"
       }
     ]
   },
   "web_accessible_resources": [
     {
-      "resources": ["download-site-blocked.html", "download-site-blocked.js"],
-      "matches": ["<all_urls>"],
+      "resources": [
+        "download-site-blocked.html",
+        "download-site-blocked.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ],
       "use_dynamic_url": true
     },
     {
-      "resources": ["tracking-redirect.html"],
-      "matches": ["<all_urls>"],
+      "resources": [
+        "tracking-redirect.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ],
       "use_dynamic_url": true
     },
     {
@@ -540,6 +549,116 @@
       "all_frames": true,
       "match_origin_as_fallback": true,
       "match_about_blank": true,
+      "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "exclude_matches": [
+        "*://*.youtube.googleapis.com/*",
+        "https://accounts.google.com/*",
+        "https://*.accounts.google.com/*",
+        "https://accounts.google.co.uk/*",
+        "https://*.accounts.google.co.uk/*",
+        "https://auth.openai.com/*",
+        "https://mail.google.com/*",
+        "https://calendar.google.com/*",
+        "https://classroom.google.com/*",
+        "https://meet.google.com/*",
+        "https://chat.google.com/*",
+        "https://myaccount.google.com/*",
+        "https://oauth2.googleapis.com/*",
+        "https://apis.google.com/*",
+        "https://login.microsoftonline.com/*",
+        "https://login.live.com/*",
+        "https://appleid.apple.com/*",
+        "https://*.okta.com/",
+        "https://*.okta.com/?*",
+        "https://*.okta.com/login*",
+        "https://*.okta.com/signin*",
+        "https://*.okta.com/oauth2/*",
+        "https://*.okta.com/idp/idx/*",
+        "https://*.okta.com/sso/*",
+        "https://*.okta.com/activate/*",
+        "https://*.okta.com/reset_password/*",
+        "https://oktacdn.com/*",
+        "https://*.oktacdn.com/*",
+        "https://*.auth0.com/authorize*",
+        "https://*.auth0.com/u/*",
+        "https://*.auth0.com/login*",
+        "https://*.auth0.com/samlp/*",
+        "https://*.auth0.com/mfa/*",
+        "https://*.auth0.com/passwordless/*",
+        "https://*.auth0.com/continue*",
+        "https://*.auth0.com/logout*",
+        "https://*.auth0.com/v2/logout*",
+        "https://*.auth0.com/lo/*",
+        "https://*.onelogin.com/login*",
+        "https://*.onelogin.com/oidc/*",
+        "https://*.onelogin.com/saml/*",
+        "https://*.onelogin.com/trust/saml2/*",
+        "https://*.onelogin.com/access/*",
+        "https://*.duosecurity.com/oauth/*",
+        "https://*.duosecurity.com/frame/*",
+        "https://*.duosecurity.com/saml2/*",
+        "https://*.duosecurity.com/login*",
+        "https://openathens.net/*",
+        "https://*.openathens.net/*",
+        "https://shibboleth.net/*",
+        "https://*.shibboleth.net/*",
+        "https://pingidentity.com/*",
+        "https://*.pingidentity.com/*",
+        "https://*.pingone.com/sso/*",
+        "https://*.pingone.com/login*",
+        "https://hcaptcha.com/*",
+        "https://*.hcaptcha.com/*",
+        "https://recaptcha.net/*",
+        "https://*.recaptcha.net/*",
+        "https://challenges.cloudflare.com/*",
+        "https://turnstile.cloudflare.com/*",
+        "https://*.amazoncognito.com/authorize*",
+        "https://*.amazoncognito.com/oauth2/*",
+        "https://*.amazoncognito.com/login*",
+        "https://*.amazoncognito.com/signup*",
+        "https://*.amazoncognito.com/logout*",
+        "https://*.amazoncognito.com/forgotPassword*",
+        "https://*.amazoncognito.com/confirmUser*",
+        "https://*.amazoncognito.com/confirmForgotPassword*",
+        "https://*.amazoncognito.com/mfa*",
+        "https://*.amazoncognito.com/selectMfaType*",
+        "https://*.amazoncognito.com/setup*",
+        "https://*.amazoncognito.com/saml2/*",
+        "https://*.amazoncognito.com/error*",
+        "https://*.shopify.com/authentication/*",
+        "https://*.shopify.com/admin/auth/*",
+        "https://*.shopify.com/services/login_with_shop/*",
+        "https://github.com/login/oauth/*",
+        "https://discord.com/oauth2/*",
+        "https://discord.com/api/oauth2/*",
+        "https://discordapp.com/oauth2/*",
+        "https://discordapp.com/api/oauth2/*",
+        "https://www.facebook.com/dialog/oauth*",
+        "https://www.facebook.com/*/dialog/oauth*",
+        "https://m.facebook.com/dialog/oauth*",
+        "https://m.facebook.com/*/dialog/oauth*",
+        "https://accounts.spotify.com/authorize*",
+        "https://slack.com/oauth/authorize*",
+        "https://slack.com/oauth/v2/authorize*",
+        "https://slack-gov.com/oauth/authorize*",
+        "https://slack-gov.com/oauth/v2/authorize*",
+        "https://www.dropbox.com/oauth2/authorize*",
+        "https://gitlab.com/oauth/authorize*",
+        "https://auth.atlassian.com/authorize*",
+        "https://www.linkedin.com/oauth/v2/authorization*",
+        "https://id.twitch.tv/oauth2/authorize*",
+        "https://accounts.shopify.com/*"
+      ],
+      "js": [
+        "content-deferred.min.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false,
       "world": "ISOLATED"
     },
     {

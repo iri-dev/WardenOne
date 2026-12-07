@@ -60,7 +60,8 @@ const BAND_CONSTS = [
   'LEARNED_RULE_BASE', 'LEARNED_MAX', 'TRACKER_RULE_BASE', 'TRACKER_RULE_MAX',
   'GRABBER_FEED_RULE_BASE', 'GRABBER_FEED_MAX', 'GRABBER_NAV_RULE_ID', 'GRABBER_MALWARE_NAV_RULE_ID',
   'MINER_FEED_RULE_BASE', 'MINER_FEED_MAX', 'MINER_POOL_RULE_OFFSET',
-  'NEVER_BLOCK_ALLOW_RULE_BASE', 'NEVER_BLOCK_ALLOW_MAX', 'USER_RULE_BASE', 'USER_RULE_MAX',
+  'NEVER_BLOCK_ALLOW_RULE_BASE', 'NEVER_BLOCK_ALLOW_MAX', 'MEDIA_COMPAT_RULE_BASE', 'MEDIA_COMPAT_RULES_BUDGET', 'MEDIA_COMPAT_RULE_PRIORITY',
+  'USER_RULE_BASE', 'USER_RULE_MAX',
   'FIREWALL_RULE_BASE', 'FIREWALL_RULE_MAX', 'USER_BLOCKLIST_RULE_BASE',
   'FINGERPRINT_SCRIPT_RULE_BASE', 'FINGERPRINT_SCRIPT_RULE_MAX', 'GOOGLE_SEARCH_ALLOW_RULE_BASE', 'GOOGLE_SEARCH_ALLOW_RULE_MAX',
   'SCRIPT_SHIELD_RULE_BASE', 'SCRIPT_SHIELD_RULE_MAX',
@@ -81,7 +82,7 @@ const RUN_CALLS = [...ORCHESTRATOR.matchAll(/run\('([A-Za-z]+)', (?:\((?:submitR
 const REAL = [
   'dnrValueMatches', 'dnrBandUnchanged',
   'readFeedConfig', 'grabberFeedDisabled', 'minerFeedDisabled', 'masterSwitchOn',
-  'applyNeverBlockAllowRules', 'applyUserBlocklistRules', 'applyGrabberFeedRules', 'applyMinerFeedRules',
+  'applyNeverBlockAllowRules', 'applyMediaCompatibilityRules', 'youtubeAdCompatibilityInitiators', 'applyUserBlocklistRules', 'applyGrabberFeedRules', 'applyMinerFeedRules',
   'applyLearnedRules', 'applyTrackerLearnerRules', 'wardenBlockRuleLive',
   'httpsUpgradeRule', 'applyHttpsUpgradeRule', 'linkCleanRules', 'applyLinkCleaningRules', 'applyScriptShieldRules',
   'applyFingerprintScriptRules', 'applyGoogleSearchSponsoredAllowRules',
@@ -92,7 +93,7 @@ const LIFTED = [
   fs.readFileSync(path.join(ROOT, 'background-cname.js'), 'utf8'),
   fs.readFileSync(path.join(ROOT, 'network-policy.js'), 'utf8'),
   BAND_CONSTS.map(constLine).join('\n'),
-  'let __httpsUpgradeRuleEnabled = null; let __linkCleanRulesEnabled = null; let __scriptShieldRuleUpdate = Promise.resolve();',
+  'let __httpsUpgradeRuleEnabled = null; let __linkCleanRulesEnabled = null; let __mediaCompatibilityRulesEnabled = null; let __scriptShieldRuleUpdate = Promise.resolve();',
   "let __blocklistRulesetStateKey = ''; let __blocklistRulesetError = ''; const STATIC_RULESET_ACTIVE = Object.create(null);",
   constLine('bandOutcome'),
   orElse('ownDynamicRuleBands', 'function ownDynamicRuleBands() { return []; }'),
@@ -388,9 +389,9 @@ function startup(b) {
     b.state.failNextRead = true;
     const d = await counting(b, async () => {
       let failed = false;
-      try { await w.api.getDynamicRulesInBand(745000, 200); } catch (_) { failed = true; }
+      try { await w.api.getDynamicRulesInBand(745000, 100); } catch (_) { failed = true; }
       check('a failed shared read reaches its caller as a failure', failed);
-      await w.api.getDynamicRulesInBand(745000, 200);
+      await w.api.getDynamicRulesInBand(745000, 100);
     });
     check('is not kept, and is asked again filtered, never as a read of every rule', d.reads === 2 && d.unfiltered === 0, JSON.stringify(d));
   }
@@ -415,10 +416,10 @@ function startup(b) {
   {
     const w = worker(b);
     const d = await counting(b, async () => {
-      await w.api.getDynamicRulesInBand(745000, 200);
+      await w.api.getDynamicRulesInBand(745000, 100);
       await w.api.getDynamicRulesInBand(970000, 64);
       b.state.clock += 60 * 1000;
-      await w.api.getDynamicRulesInBand(745000, 200);
+      await w.api.getDynamicRulesInBand(745000, 100);
     });
     check('a long-lived worker does not answer from a minute-old read', d.reads === 2, JSON.stringify(d));
   }

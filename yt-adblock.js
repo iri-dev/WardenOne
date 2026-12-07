@@ -272,16 +272,36 @@
      by then the arm is there. Only a fresh page nobody has touched, and never one that is itself a
      reload, so this cannot loop or interrupt anything. */
   var woYoutubeRecoveryTried = false;
+  var woYoutubeRecoveryDeferred = false;
   function recoverFromLatePassthrough() {
     if (woYoutubeRecoveryTried || !woYoutubePassthroughStarted || !featureEnabled()) return;
-    woYoutubeRecoveryTried = true;
     try {
       var nav = performance.getEntriesByType("navigation")[0];
-      if (!nav || nav.type === "reload" || performance.now() > 30000) return;
-      if (navigator.userActivation && navigator.userActivation.hasBeenActive) return;
+      if (!nav || nav.type === "reload") { woYoutubeRecoveryTried = true; return; }
+      if (navigator.userActivation && navigator.userActivation.hasBeenActive) { woYoutubeRecoveryTried = true; return; }
       if (document.prerendering) return;
+      /* A restored tab sitting in the background can stay hidden past the 30s window before
+         the reader focuses it; defer the one-shot reload until it first becomes visible. */
+      if (document.visibilityState === "hidden") {
+        if (!woYoutubeRecoveryDeferred) {
+          woYoutubeRecoveryDeferred = true;
+          document.addEventListener("visibilitychange", function onVis() {
+            if (document.visibilityState === "hidden") return;
+            document.removeEventListener("visibilitychange", onVis);
+            if (woYoutubeRecoveryTried || !woYoutubePassthroughStarted || !featureEnabled()) return;
+            woYoutubeRecoveryTried = true;
+            try {
+              if (navigator.userActivation && navigator.userActivation.hasBeenActive) return;
+              location.reload();
+            } catch (_) {}
+          });
+        }
+        return;
+      }
+      woYoutubeRecoveryTried = true;
+      if (performance.now() > 30000) return;
       location.reload();
-    } catch (_) {}
+    } catch (_) { woYoutubeRecoveryTried = true; }
   }
 
   /* yt-adblock-arm.js arrives with the browser's own injection, not a worker reply, so a busy or
@@ -338,6 +358,7 @@
   var mode = MODE_PARAM_FIRST;
   var modeVideoId = "";
   var failedModes = {};
+  var lastFetchRotatedText = "";
   var visibilityDescriptor = null;
 
   try {
@@ -354,12 +375,12 @@
     return Object.prototype.hasOwnProperty.call(obj, key);
   }
 
-  function safeString(value) {
-    try { return realStringify(value); } catch (_) { return ""; }
-  }
-
   function currentUrl() {
     try { return String(location.href || ""); } catch (_) { return ""; }
+  }
+
+  function watchVideoId() {
+    return new URLSearchParams(location.search).get("v");
   }
 
   function playerShapingAllowed() {
@@ -375,6 +396,7 @@
     modeVideoId = videoId;
     mode = MODE_PARAM_FIRST;
     failedModes = {};
+    lastFetchRotatedText = "";
   }
 
   function advanceMode(videoId, reason) {
@@ -391,7 +413,21 @@
     return mode !== MODE_NONE;
   }
 
+  var everVisible = true;
+  try { everVisible = !document || document.visibilityState !== "hidden"; } catch (_) { everVisible = true; }
+  if (!everVisible) {
+    try {
+      document.addEventListener("visibilitychange", function onFirstVis() {
+        if (document.visibilityState !== "hidden") {
+          everVisible = true;
+          document.removeEventListener("visibilitychange", onFirstVis);
+        }
+      });
+    } catch (_) {}
+  }
+
   function forceVisible() {
+    if (!everVisible) return;
     try {
       Object.defineProperty(document, "visibilityState", {
         configurable: true,
@@ -449,15 +485,16 @@
     try {
       if (!playerShapingAllowed() || !isObject(body) || Array.isArray(body)) return false;
       if (!body.context || !body.context.client) return false;
-      resetModeForVideo(body.videoId);
-
-      var activeMode = forcedMode || mode;
-      var status = currentPlayerStatus();
-      if (status === "LOGIN_REQUIRED" || status === "CONTENT_CHECK_REQUIRED") activeMode = MODE_NONE;
-
       var client = body.context.client;
       var contexts = playbackContexts(body);
       if (!contexts.length) return false;
+      var watchId = watchVideoId();
+      var videoId = body.videoId || (body.playerRequest && body.playerRequest.videoId);
+      var isCurrentVideo = !watchId || !videoId || watchId === videoId;
+      if (isCurrentVideo) resetModeForVideo(watchId || videoId);
+      var activeMode = forcedMode || (isCurrentVideo ? mode : MODE_PARAM_FIRST);
+      var status = currentPlayerStatus();
+      if (status === "LOGIN_REQUIRED" || status === "CONTENT_CHECK_REQUIRED") activeMode = MODE_NONE;
       var stamp = String(Date.now());
       var changed = false;
       var i;
@@ -661,24 +698,39 @@
     }
   }
 
-  function responseLooksRecoverableError(obj, source, reviver) {
-    try {
-      // Escapes and revivers can create marker text absent from the source.
-      if (typeof source === "string" && typeof reviver !== "function" &&
-          source.indexOf("\\u") === -1 &&
-          source.indexOf("playerErrorMessageRenderer") === -1 &&
-          source.indexOf("UNPLAYABLE") === -1) return false;
-      var text = safeString(obj);
-      if (text.indexOf("CONTENT_CHECK_REQUIRED") !== -1) return false;
-      return text.indexOf("playerErrorMessageRenderer") !== -1 || text.indexOf("UNPLAYABLE") !== -1;
-    } catch (_) {
-      return false;
+  function subreasonText(sub) {
+    if (!sub) return "";
+    if (typeof sub === "string") return sub.trim();
+    if (typeof sub.simpleText === "string") return sub.simpleText.trim();
+    if (Array.isArray(sub.runs)) {
+      var out = "";
+      for (var i = 0; i < sub.runs.length; i++) {
+        if (sub.runs[i] && typeof sub.runs[i].text === "string") out += sub.runs[i].text;
+      }
+      return out.trim();
     }
+    return "";
   }
 
-  function rotateFromResponse(obj, source, reviver) {
-    if (!playerShapingAllowed() || mode === MODE_NONE) return;
-    if (responseLooksRecoverableError(obj, source, reviver)) advanceMode(responseVideoId(obj), "parse");
+  function responseLooksRecoverableError(status) {
+    if (!status || (status.status !== "ERROR" && status.status !== "UNPLAYABLE")) return false;
+    var renderer = status.errorScreen && status.errorScreen.playerErrorMessageRenderer;
+    if (renderer && renderer.subreason) {
+      var sub = subreasonText(renderer.subreason);
+      if (!sub || !/^(?:(?:Playback ID:\s*)?[A-Za-z0-9_-]{6,32}|Learn more)$/i.test(sub)) return false;
+    }
+    var reason = status.reason || (renderer && renderer.reason && renderer.reason.simpleText);
+    if (!reason) return !status.errorScreen;
+    return /^(?:Something went wrong(?:\. (?:Refresh or try|Please try) again later)?|This content isn't available, try again later)\.?$/i.test(reason);
+  }
+
+  function rotateFromResponse(obj, source) {
+    var player = obj && (obj.playabilityStatus ? obj : obj.playerResponse);
+    if (!player || !responseLooksRecoverableError(player.playabilityStatus) || !playerShapingAllowed()) return false;
+    var videoId = responseVideoId(player);
+    if (!videoId || videoId !== watchVideoId()) return false;
+    if (source && source === lastFetchRotatedText) return false;
+    return advanceMode(videoId, "parse");
   }
 
   function definePlain(name, value) {
@@ -785,7 +837,10 @@
             try {
               var obj = realParse(text);
               pruneAdGuard(obj);
-              return responseFromText(realStringify(obj), resp);
+              var rotated = rotateFromResponse(obj);
+              var outText = realStringify(obj);
+              if (rotated) lastFetchRotatedText = outText;
+              return responseFromText(outText, resp);
             } catch (_) {
               return resp;
             }
@@ -899,7 +954,7 @@
       try {
         if (masterEnabled()) {
           if (mightContainPlayerAds(obj)) pruneAdGuard(obj);
-          rotateFromResponse(obj, args && args[0], args && args[1]);
+          rotateFromResponse(obj, args && args[0]);
         }
       } catch (_) {}
       return obj;

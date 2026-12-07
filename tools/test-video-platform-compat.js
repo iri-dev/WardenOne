@@ -30,8 +30,8 @@ const PLATFORMS = {
 };
 const ALL_HOSTS = Object.values(PLATFORMS).flat();
 
-const RULE_FILES = ['rules.json', 'rules-adshield.json', 'rules-trackers.json',
-  'rules-easyprivacy.json', 'rules-badger.json', 'rules-cname.json'];
+const RULE_FILES = ['rules/rules.json', 'rules/rules-adshield.json', 'rules/rules-trackers.json',
+  'rules/rules-easyprivacy.json', 'rules/rules-badger.json', 'rules/rules-cname.json'];
 
 /* True when `host` is `entry` or a subdomain of it: a requestDomains entry covers its
    subdomains, which is exactly how a parent listing silently takes out a player host. */

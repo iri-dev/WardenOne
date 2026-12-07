@@ -39,6 +39,51 @@ async function run() {
   UAData.prototype.getHighEntropyValues = later;
   context.control.set(false); assert.equal(UAData.prototype.getHighEntropyValues, later, 'a later site wrapper survives');
   vm.runInNewContext(helper + ';__woClientHints().set(true)', { navigator: {} });
+
+  /* A page asking before the setting arrives waits for it, rather than reading the full version. */
+  const timers = [];
+  const freshData = () => new (class {
+    getHighEntropyValues() { return new Promise(done => { resolve = done; }); }
+  })();
+  const early = vm.createContext({ navigator: { userAgentData: freshData() }, setTimeout: (fn) => timers.push(fn) });
+  vm.runInContext(helper + '\nthis.control=__woClientHints();', early);
+  const first = early.navigator.userAgentData.getHighEntropyValues(hints); resolve(native);
+  let settled = false; first.then(() => { settled = true; });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(settled, false, 'an early read is held until the setting is known');
+  early.control.set(true);
+  assert.equal((await first).uaFullVersion, '156.0.0.0', 'the held read gets the reduced version');
+  const afterKnown = early.navigator.userAgentData.getHighEntropyValues(hints); resolve(native);
+  assert.equal((await afterKnown).platformVersion, '', 'later reads answer straight away');
+
+  const offEarly = vm.createContext({ navigator: { userAgentData: freshData() }, setTimeout: (fn) => timers.push(fn) });
+  vm.runInContext(helper + '\nthis.control=__woClientHints();', offEarly);
+  const heldOff = offEarly.navigator.userAgentData.getHighEntropyValues(hints); resolve(native);
+  await new Promise((r) => setImmediate(r));
+  offEarly.control.set(false);
+  assert.equal(await heldOff, native, 'a site with the setting off gets the native answer');
+
+  timers.length = 0;
+  const silent = vm.createContext({ navigator: { userAgentData: freshData() }, setTimeout: (fn) => timers.push(fn) });
+  vm.runInContext(helper + '\nthis.control=__woClientHints();', silent);
+  const orphan = silent.navigator.userAgentData.getHighEntropyValues(hints); resolve(native);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(timers.length, 1, 'a held read has a deadline');
+  timers.shift()();
+  assert.equal((await orphan).uaFullVersion, '156.0.0.0', 'with no setting the default protection applies');
+
+  timers.length = 0;
+  const ytSilent = vm.createContext({
+    location: { hostname: 'www.youtube.com' },
+    navigator: { userAgentData: freshData() },
+    setTimeout: (fn) => timers.push(fn),
+  });
+  vm.runInContext(helper + '\nthis.control=__woClientHints();', ytSilent);
+  const ytOrphan = ytSilent.navigator.userAgentData.getHighEntropyValues(hints); resolve(native);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(timers.length, 1, 'a YouTube held read has a deadline');
+  timers.shift()();
+  assert.equal(await ytOrphan, native, 'YouTube fails open on startup timeout instead of spoofing browser version');
   console.log('[ok] Client Hints metadata: version reduction, architecture/bitness preserved, native arguments and errors, live off, later wrappers and missing API');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

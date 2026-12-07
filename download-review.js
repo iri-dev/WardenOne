@@ -249,11 +249,14 @@ function render(review) {
   const grade = String(review.grade || '?').toUpperCase();
   /* A file that finished before WardenOne acted was identified, not stopped; say which. */
   const finished = !!review.finishedBeforeStop;
+  const heldAside = !!review.heldAside;
   const deleted = !!review.removed && review.removed.removedFile === true;
   const canceled = !!review.removed && review.removed.canceled === true;
   const interventionFailed = !deleted && (!!review.removed || !!review.interventionFailed);
   document.body.className = 'grade-' + grade.toLowerCase() + (grade === 'C' ? ' compact' : '');
-  byId('title').textContent = review.autoBlocked && deleted
+  const beforeSaved = heldAside && !!(review.removed && review.removed.beforeSaved);
+  const madeInPage = beforeSaved && !!review.removed.madeInPage;
+  byId('title').textContent = beforeSaved ? 'Stopped before it was saved' : heldAside ? 'Moved out of the way for review' : review.autoBlocked && deleted
     ? (!finished ? 'Download blocked before it finished' : 'Dangerous file deleted')
     : (interventionFailed ? (canceled ? 'Download stopped; file cleanup unconfirmed' : 'Download removal could not be confirmed')
       : review.trustSaveFailed ? 'Download continued; trust was not saved'
@@ -321,7 +324,13 @@ function render(review) {
   byId('recommendation').textContent = review.recommendation || 'Review this download before continuing.';
 
   const pauseNote = byId('pause-note');
-  if (interventionFailed) {
+  if (heldAside) {
+    pauseNote.textContent = madeInPage
+      ? 'I stopped this file before it reached your Downloads folder. The page made it itself rather than linking to it, so there is no address to fetch it from again.'
+      : beforeSaved
+      ? 'I stopped this file before it reached your Downloads folder. Download Again fetches it once more from the same address if you want it.'
+      : 'This file finished before WardenOne could pause it, so I removed it until you decide. Download Again fetches it once more from the same address.';
+  } else if (interventionFailed) {
     pauseNote.textContent = canceled
       ? 'WardenOne stopped this download, but could not confirm its file data was deleted. Retry deletion, or check Chrome Downloads and delete any remaining file data without opening it.'
       : (finished ? 'This file is already downloaded. '
@@ -358,26 +367,26 @@ function render(review) {
   delete advancedBtn.dataset.counting;
   continueAnyway.hidden = true;
   continueAnyway.disabled = false;
-  continueAnyway.textContent = finished ? 'Keep Anyway' : 'Continue Anyway';
+  continueAnyway.textContent = heldAside ? 'Download Again Anyway' : finished ? 'Keep Anyway' : 'Continue Anyway';
   byId('advanced-panel').classList.remove('show');
 
-  cancelBtn.textContent = finished ? 'Delete File' : 'Cancel Download';
-  if (interventionFailed) cancelBtn.textContent = finished || canceled ? 'Retry Delete File' : 'Retry Cancel Download';
+  cancelBtn.textContent = heldAside ? 'Leave It Removed' : finished ? 'Delete File' : 'Cancel Download';
+  if (interventionFailed && !heldAside) cancelBtn.textContent = finished || canceled ? 'Retry Delete File' : 'Retry Cancel Download';
   if (grade === 'C') {
     cancelBtn.className = 'quiet';
-    continueBtn.textContent = finished ? 'Keep File' : 'Continue';
+    continueBtn.textContent = heldAside ? 'Download Again' : finished ? 'Keep File' : 'Continue';
   } else {
     cancelBtn.className = 'danger';
-    continueBtn.textContent = finished ? 'Keep File' : 'Continue Download';
+    continueBtn.textContent = heldAside ? 'Download Again' : finished ? 'Keep File' : 'Continue Download';
   }
 
-  const blockRequired = review.blockRequired === true || (review.blockRequired !== false && grade === 'F');
+  const blockRequired = madeInPage || review.blockRequired === true || (review.blockRequired !== false && grade === 'F');
   if (blockRequired) {
     continueBtn.hidden = true;
     trustBtn.hidden = true;
     advancedBtn.hidden = true;
     continueAnyway.hidden = true;
-    if (review.autoBlocked && deleted) {
+    if ((review.autoBlocked && deleted) || madeInPage) {
       /* Confirmed removal leaves only the notice to dismiss. */
       cancelBtn.textContent = 'Close';
       cancelBtn.className = 'quiet';
@@ -392,7 +401,7 @@ function render(review) {
     // every time, which is the habit that gets people hurt. Only reachable now that trustHost is an
     // exact host on shared CDNs and raw IPs rather than the whole platform.
     trustBtn.hidden = !((grade === 'C' || grade === 'D') && review.trustAllowed && !review.trusted && review.trustHost);
-    if (!trustBtn.hidden) trustBtn.textContent = 'Trust ' + review.trustHost + (finished ? ' & Keep' : ' & Continue');
+    if (!trustBtn.hidden) trustBtn.textContent = 'Trust ' + review.trustHost + (heldAside ? ' & Download Again' : finished ? ' & Keep' : ' & Continue');
   }
 }
 
@@ -419,13 +428,14 @@ function loadReview() {
 function decide(decision) {
   if (busy || !currentReview) return;
   const finished = !!currentReview.finishedBeforeStop;
+  const heldAside = !!currentReview.heldAside;
   const deleting = finished || !!(currentReview.removed && currentReview.removed.canceled);
   setBusy(true);
   setResult(decision === 'cancel'
-    ? (deleting ? 'Deleting file...' : 'Canceling download...')
+    ? (heldAside ? 'Leaving it removed...' : deleting ? 'Deleting file...' : 'Canceling download...')
     : decision === 'trust-continue'
       ? 'Trusting this site...'
-      : (finished ? 'Keeping file...' : 'Continuing download...'));
+      : (heldAside ? 'Downloading again...' : finished ? 'Keeping file...' : 'Continuing download...'));
   chrome.runtime.sendMessage({ kind: 'download-review-decision', id: reviewId, decision }, (res) => {
     const err = chrome.runtime.lastError && chrome.runtime.lastError.message;
     if (err || !res || !res.ok) {
@@ -439,8 +449,8 @@ function decide(decision) {
       setResult('WardenOne could not confirm the file was deleted. Check your Downloads folder and delete it without opening it.', 'var(--red)');
       return;
     }
-    const outcome = decision === 'cancel' ? (res.deleted ? 'File deleted.' : 'Download canceled.')
-      : (finished ? 'File kept.' : 'Download continued.');
+    const outcome = decision === 'cancel' ? (heldAside ? 'The file stays removed.' : res.deleted ? 'File deleted.' : 'Download canceled.')
+      : (heldAside ? 'Downloading again.' : finished ? 'File kept.' : 'Download continued.');
     setResult((decision === 'trust-continue' ? 'Site trusted. ' : '') + outcome,
       decision === 'cancel' ? 'var(--red)' : 'var(--green)');
     setTimeout(() => window.close(), 900);

@@ -155,8 +155,8 @@ process.exitCode = 1;
   assert(/batch \? batch.collect\(apply\) : apply\(\)/.test(refresh), 'only changed owners register with their batch');
   assert(/dynamicBatch.seal\(\)[\s\S]*sessionBatch.seal\(\)[\s\S]*Promise.allSettled\(applied\)/.test(refresh),
     'both batches finish registration before waiting on commits');
-  for (const [owner, kind] of [['fingerprintScripts', 'dynamic'], ['searchSponsoredAllow', 'dynamic'],
-    ['allowlist', 'session'], ['mediaCompatibility', 'session'], ['loginCompatibility', 'session'], ['searchParams', 'session']]) {
+  for (const [owner, kind] of [['mediaCompatibility', 'dynamic'], ['fingerprintScripts', 'dynamic'], ['searchSponsoredAllow', 'dynamic'],
+    ['allowlist', 'session'], ['loginCompatibility', 'session'], ['searchParams', 'session']]) {
     const line = refresh.split('\n').find((text) => text.includes("run('" + owner + "',"));
     assert(line && line.includes('(submitRules) =>') && line.trimEnd().endsWith(kind + 'Batch);'), owner + ' participates');
   }

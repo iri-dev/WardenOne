@@ -58,25 +58,30 @@ async function runSuites(suites, { cwd = process.cwd(), jobs = defaultJobs() } =
   return results;
 }
 
+/* The Firefox builder and its tests are gitignored and live only on the release machine, so the public
+   checkout legitimately has neither. Release intent is never inferred: a Firefox release passes
+   --require-firefox (or WARDENONE_REQUIRE_FIREFOX=1), which demands both. Either file without the other is
+   a broken checkout and fails whether or not a release was asked for. */
+const FIREFOX_BUILDER = 'tools/build-firefox.js';
+const FIREFOX_TEST = 'tools/test-build-firefox.js';
 function resolveOptionalFirefoxTest({
   hasTest,
-  hasBuilder = false,
-  workflowText = '',
+  hasBuilder,
   argv = process.argv.slice(2),
   env = process.env,
 }) {
-  const required = hasBuilder
-    || /build-firefox\.js/.test(String(workflowText || ''))
-    || (Array.isArray(argv) && argv.includes('--require-firefox'))
-    || (env && env.WARDENONE_REQUIRE_FIREFOX === '1');
-  if (hasTest) return { action: 'run' };
-  if (required) {
-    return {
-      action: 'fail',
-      reason: 'Firefox build tests (tools/test-build-firefox.js) are required for Firefox release validation but missing',
-    };
+  if (typeof hasTest !== 'boolean' || typeof hasBuilder !== 'boolean') {
+    return { action: 'fail', reason: 'Firefox gate needs to know whether ' + FIREFOX_BUILDER + ' and ' + FIREFOX_TEST + ' exist' };
   }
-  return { action: 'skip', message: '[skip] Firefox build tests are not present in this checkout' };
+  const required = (Array.isArray(argv) && argv.includes('--require-firefox'))
+    || (!!env && env.WARDENONE_REQUIRE_FIREFOX === '1');
+  if (hasBuilder && hasTest) return { action: 'run', required };
+  if (hasBuilder) return { action: 'fail', reason: FIREFOX_BUILDER + ' is present without its tests (' + FIREFOX_TEST + ')' };
+  if (hasTest) return { action: 'fail', reason: FIREFOX_TEST + ' is present without the builder it tests (' + FIREFOX_BUILDER + ')' };
+  if (required) {
+    return { action: 'fail', reason: 'Firefox release validation was requested but ' + FIREFOX_BUILDER + ' and ' + FIREFOX_TEST + ' are both missing' };
+  }
+  return { action: 'skip', message: '[skip] Firefox builder and tests are not in this checkout, and no Firefox release was requested (--require-firefox)' };
 }
 
 module.exports = { runSuites, defaultJobs, resolveOptionalFirefoxTest };

@@ -204,6 +204,121 @@ function loginBrandRiskForHost(host, url) {
   return null;
 }
 
+/* Wallets and exchanges whose kits live on free tenants (gitbook.io, pages.dev, vercel.app). Not in LOGIN_BRAND_PROFILES,
+   which the page engine mirrors; these only feed the tenant check below. */
+var TENANT_EXTRA_BRANDS = [
+  { label: 'Trezor', token: 'trezor', domains: ['trezor.io'], money: true },
+  { label: 'KuCoin', token: 'kucoin', domains: ['kucoin.com'], money: true },
+  { label: 'Ledger', token: 'ledger', domains: ['ledger.com'], money: true, common: true },
+  { label: 'Trust Wallet', token: 'trustwallet', domains: ['trustwallet.com'], money: true },
+  { label: 'Exodus', token: 'exodus', domains: ['exodus.com'], money: true, common: true },
+  { label: 'Kraken', token: 'kraken', domains: ['kraken.com'], money: true, common: true },
+  { label: 'Uniswap', token: 'uniswap', domains: ['uniswap.org'], money: true },
+  { label: 'OpenSea', token: 'opensea', domains: ['opensea.io'], money: true },
+  { label: 'Bybit', token: 'bybit', domains: ['bybit.com'], money: true },
+  { label: 'Robinhood', token: 'robinhood', domains: ['robinhood.com'], money: true },
+  { label: 'Revolut', token: 'revolut', domains: ['revolut.com'], money: true },
+  /* Names support scammers borrow when they hand you a remote control link. */
+  { label: 'Norton', token: 'norton', domains: ['norton.com', 'nortonlifelock.com'], support: true, common: true },
+  { label: 'McAfee', token: 'mcafee', domains: ['mcafee.com'], support: true },
+  { label: 'Geek Squad', token: 'geeksquad', domains: ['geeksquad.com', 'bestbuy.com'], support: true },
+];
+/* Free site builders the public suffix list does not name, for this check only. */
+var TENANT_EXTRA_SUFFIXES = ['weebly.com', 'godaddysites.com', 'mystrikingly.com', 'glitch.me'];
+/* Hosted remote control services. A brand on one of these is how a support scam gets a stranger onto your computer;
+   no bank, store or antivirus company runs its help desk on a tenant named after itself there. */
+var TENANT_REMOTE_SUPPORT_SUFFIXES = ['screenconnect.com', 'hostedrmm.com'];
+var TENANT_SUPPORT_WORD = /support|help|desk|tech|remote|care|service|fix|repair|secur|refund|billing|agent|assist|virus|protect|scan|renew|subscri/;
+/* Away from remote control services, an antivirus name needs a scam word, since fans and resellers use the name too. */
+var TENANT_SUPPORT_SCAM_WORD = /support|helpdesk|refund|billing|renew|subscri|virus|expired|alert|tech/;
+var TENANT_MONEY_TOKENS = new Set(['paypal', 'coinbase', 'binance', 'metamask', '1password', 'bitwarden', 'bankofamerica', 'chase', 'wellsfargo']);
+/* Words that turn a brand in a tenant name into a disguise. The second set only counts for money brands, where an
+   "app" or "suite" tenant is how fake wallet downloads and seed phrase pages are dressed. */
+var TENANT_SIGNIN_WORD = /login|logon|signin|verif|account|secure|security|password|recover|restore|confirm|validat|billing|payment|invoice|refund|kyc|suspend/;
+var TENANT_MONEY_WORD = /wallet|seed|phrase|app|suite|live|desktop|extension|download|connect|sync|official|support|help|claim|airdrop|reward|bonus|giveaway|access|portal/;
+/* Learning projects copy brands openly; they are not trying to pass as the real site. */
+var TENANT_LEARNING_WORD = /clone|replica|tutorial|project|demo|practice|portfolio|redesign|homework|assignment|example|sample|course|learn|student/;
+/* Real words one letter away from a brand (paypal, revolut). */
+var TENANT_TYPO_REAL_WORDS = ['papal', 'revolt'];
+
+/* Where a one-letter slip of brand b starting at i ends in t, or -1: a dropped inner letter, two swapped letters,
+   or l for i. */
+function tenantBrandTypoEnd(t, i, b) {
+  if (b.length < 6 || t.startsWith(b, i)) return -1;
+  for (let k = 1; k < b.length - 1; k++) {
+    if (t.startsWith(b.slice(0, k) + b.slice(k + 1), i)) return i + b.length - 1;
+  }
+  const window = t.substr(i, b.length);
+  if (window.length === b.length) {
+    if (oneAdjacentSwap(window, b)) return i + b.length;
+    let diff = -1;
+    for (let k = 0; k < b.length; k++) if (window[k] !== b[k]) { if (diff >= 0) { diff = -2; break; } diff = k; }
+    if (diff >= 0 && /^(?:li|il)$/.test(window[diff] + b[diff])) return i + b.length;
+  }
+  return -1;
+}
+
+/* A brand hidden in the name of a free hosting tenant: the host costs nothing, so the name is the whole disguise.
+   The exact brand alone (trezor.gitbook.io) is left alone, since companies host their own docs there too. */
+function sharedTenantBrandRisk(host) {
+  const h = String(host || '').replace(/^www\./, '').toLowerCase().replace(/\.$/, '');
+  if (!h || typeof sharedTenantSuffix !== 'function') return null;
+  const listed = (list) => list.find((x) => h.endsWith('.' + x)) || '';
+  const remote = listed(TENANT_REMOTE_SUPPORT_SUFFIXES);
+  const suffix = remote || sharedTenantSuffix(h) || listed(TENANT_EXTRA_SUFFIXES);
+  if (!suffix || h === suffix || !h.endsWith('.' + suffix)) return null;
+  const tenant = h.slice(0, -(suffix.length + 1));
+  const pieces = tenant.split(/[.\-_]+/).filter(Boolean);
+  if (!pieces.length) return null;
+  const raw = pieces.join('');
+  const t = normalizeBrandish(raw);
+  if (TENANT_LEARNING_WORD.test(raw)) return null;
+  const starts = [];
+  let at = 0;
+  for (const piece of pieces) { starts.push(normalizeBrandish(raw.slice(0, at)).length); at += piece.length; }
+  for (const profile of LOGIN_BRAND_PROFILES.concat(TENANT_EXTRA_BRANDS)) {
+    if (loginHostMatchesOfficialBrand(h, profile)) continue;
+    const b = normalizeBrandish(profile.token);
+    const money = profile.money === true || TENANT_MONEY_TOKENS.has(b);
+    const common = profile.common === true || LOGIN_BRAND_COMMON_WORDS.has(b);
+    let kind = '';
+    const found = t.indexOf(b);
+    /* The brand has to start a word (or, for brands that are not ordinary words, end one): pineapple is not Apple. */
+    const ends = found >= 0 && starts.concat(t.length).some((s) => s === found + b.length);
+    const wordy = (s) => TENANT_SIGNIN_WORD.test(s) || (money && TENANT_MONEY_WORD.test(s))
+      || (remote ? TENANT_SUPPORT_WORD.test(s) : profile.support === true && TENANT_SUPPORT_SCAM_WORD.test(s));
+    if (remote && found >= 0 && starts.includes(found)
+      && ((!common && ends) || wordy(t.slice(0, found) + ' ' + t.slice(found + b.length)))) {
+      kind = 'remote-support';
+    } else if (found >= 0 && t !== b && (starts.includes(found) || (!common && ends))) {
+      const rest = t.slice(0, found) + ' ' + t.slice(found + b.length);
+      if (!raw.includes(profile.token)) {
+        /* A digit inside the brand (kuc0in, c0inbase), not a number after it (app13). rn and vv only read as m and w
+           for money brands: stearns is a name, metarnask is not. */
+        const span = t.length === raw.length ? raw.slice(found, found + b.length) : '';
+        if (span ? /\d/.test(span.slice(1, -1)) && /[a-z]$/.test(span) : money) kind = 'lookalike';
+      } else if (wordy(rest)) kind = 'brand-word';
+    } else if (found < 0 && !common && !TENANT_TYPO_REAL_WORDS.some((w) => t.includes(w)) && (money || TENANT_SIGNIN_WORD.test(t))) {
+      /* A slip has to finish a word or run into a sign-in or wallet word: payplace and kucing are names. */
+      for (const i of starts) {
+        const end = tenantBrandTypoEnd(t, i, b);
+        if (end >= 0 && (end === t.length || starts.includes(end) || wordy(t.slice(end)))) { kind = 'typo'; break; }
+      }
+    }
+    if (!kind) continue;
+    return {
+      brand: profile.label,
+      kind,
+      matched: h,
+      reason: kind === 'remote-support'
+        ? 'puts the name of ' + profile.label + ' on a remote control service, which is how support scams reach your computer, and is not ' + profile.label
+        : (kind === 'brand-word' ? 'puts the name of ' + profile.label + ' beside a sign-in or wallet word'
+          : 'spells ' + profile.label + ' with look-alike letters') + ' on a free hosting service, and is not ' + profile.label,
+    };
+  }
+  return null;
+}
+
 function loginRiskVerdict(host, url, age, maxDays) {
   const h = String(host || '').replace(/^www\./, '').toLowerCase();
   const rd = regDomainBg(h) || h;

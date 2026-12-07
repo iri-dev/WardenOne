@@ -1,7 +1,7 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
 /* Privacy Badger's pre-trained tracker list (EFF, GPL-3.0-or-later) as the static ruleset
-   rules-badger.json, applied the way Privacy Badger applies it: third-party requests only, sister
+   rules/rules-badger.json, applied the way Privacy Badger applies it: third-party requests only, sister
    sites of one owner exempt, and cookie-only, DNT-policy, yellowlisted, surrogate and widget hosts
    left loading because WardenOne has no stand-in for them.
    node tools/build-badger-dnr.js --check | --build | --refresh | --report */
@@ -12,13 +12,13 @@ const zlib = require('zlib');
 const { helpers, compatibility, sha256 } = require('./build-cname-data.js');
 const ROOT = path.resolve(__dirname, '..');
 const SNAPSHOT = path.join(ROOT, 'docs/badger-source-snapshot.json.gz');
-const RULESET = path.join(ROOT, 'rules-badger.json');
+const RULESET = path.join(ROOT, 'rules/rules-badger.json');
 const SITES = path.join(ROOT, 'first-party-sites.json');
 const BADGER_SOURCE_URL = 'https://github.com/EFForg/privacybadger';
 const FILES = Object.freeze(['LICENSE', 'src/data/pbconfig.json', 'src/data/seed.json', 'src/data/socialwidgets.json',
   'src/data/surrogates.js', 'src/js/multiDomainFirstParties.js']);
 const LICENSE_HASH = '26d6112b2f632f5ee9a6df568b7eb15f250d3f47';
-/* Same types and priority as rules-easyprivacy.json, so the 1900 compatibility allows outrank it. */
+/* Same types and priority as rules/rules-easyprivacy.json, so the 1900 compatibility allows outrank it. */
 const RESOURCE_TYPES = Object.freeze(['sub_frame', 'stylesheet', 'script', 'image', 'font', 'object',
   'xmlhttprequest', 'ping', 'csp_report', 'media', 'websocket', 'other']);
 const PRIORITY = 1000;
@@ -207,7 +207,7 @@ async function main(args) {
   if (args[0] === '--report') { console.log(JSON.stringify({ ...built.report, ruleset: built.summary }, null, 2)); return; }
   if (args[0] === '--build') { fs.writeFileSync(RULESET, built.text); fs.writeFileSync(SITES, built.sitesText); }
   else if (fs.readFileSync(RULESET, 'utf8') !== built.text || fs.readFileSync(SITES, 'utf8') !== built.sitesText) {
-    throw new Error('rules-badger.json or first-party-sites.json differs from its source snapshot');
+    throw new Error('rules/rules-badger.json or first-party-sites.json differs from its source snapshot');
   }
   console.log('[ok] Privacy Badger trained ruleset matches its pinned, licensed source');
 }

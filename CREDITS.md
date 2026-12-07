@@ -16,7 +16,7 @@ The extension includes offline attribution and license notices in
   WardenOne's YouTube engine (`yt-adblock.js`) is a clean re-implementation
   based on AdGuard's publicly published YouTube filter rules (JSON player-response
   pruning, SSAP/segment handling, and the bounded player-request recovery modes).
-  The ad/anti-adblock DNR rules in `rules-adshield.json` are likewise derived from
+  The ad/anti-adblock DNR rules in `rules/rules-adshield.json` are likewise derived from
   publicly available AdGuard and EasyList-compatible filter rules.
 
   AdGuard Filters are distributed under the **GNU General Public License v3**.
@@ -145,8 +145,8 @@ The extension includes offline attribution and license notices in
 - **EasyList & EasyPrivacy**: <https://github.com/easylist/easylist> ·
   <https://easylist.to/pages/licence.html>
 
-  The tracker- and privacy-blocking rules bundled as `rules-easyprivacy.json`,
-  `rules-easyprivacy-general.json` and `rules-trackers.json` are derived from the EasyList project's community
+  The tracker- and privacy-blocking rules bundled as `rules/rules-easyprivacy.json`,
+  `rules/rules-easyprivacy-general.json` and `rules/rules-trackers.json` are derived from the EasyList project's community
   blocklists.
 
   Unless an individual file says otherwise, the EasyList repository is dual
@@ -263,7 +263,7 @@ WardenOne uses independently maintained protection lists. Their maintainers reta
 Published licenses and written permissions are separate permission grants; no personal reply is needed when the applicable license covers the use.
 The inventory records exact addresses, local processing, evidence and any specific scope exception.
 
-[47 runtime feeds](https://github.com/iri-dev/WardenOne/blob/main/docs/source-inventory.json) · [Packaged notices](https://github.com/iri-dev/WardenOne/blob/main/THIRD_PARTY_NOTICES.html) · [Review and exceptions](https://github.com/iri-dev/WardenOne/blob/main/docs/source-usage.md)
+[48 runtime feeds](https://github.com/iri-dev/WardenOne/blob/main/docs/source-inventory.json) · [Packaged notices](https://github.com/iri-dev/WardenOne/blob/main/THIRD_PARTY_NOTICES.html) · [Review and exceptions](https://github.com/iri-dev/WardenOne/blob/main/docs/source-usage.md)
 
 | Source | Runtime feeds | License or permission |
 | --- | --- | --- |
@@ -276,6 +276,7 @@ The inventory records exact addresses, local processing, evidence and any specif
 | [malware-filter VN Badsite hosts](https://gitlab.com/malware-filter/vn-badsite-filter) | 1 | MIT OR CC0-1.0 |
 | [Peter Lowe ad and tracking servers](https://pgl.yoyo.org/adservers/) | 1 | Written permission (2026-10) |
 | [Phishing Army](https://phishing.army/) | 1 | Written permission (2026-10); An open question about how this source may be used, recorded in the source review |
+| [Phishunt](https://phishunt.io) | 1 | CC0-1.0 |
 | [TweetFeed](https://tweetfeed.live) | 1 | CC0-1.0 |
 | [AdAway hosts](https://github.com/AdAway/adaway.github.io) | 1 | CC-BY-3.0 |
 | [AdGuard Base, Tracking Protection and Mobile Ads filters](https://github.com/AdguardTeam/AdguardFilters) | 3 | GPL-3.0 |
@@ -307,7 +308,7 @@ Build-only inputs (not daily runtime downloads):
 - [Unicode confusables](https://www.unicode.org/Public/security/latest/confusables.txt) → `idn-utils.js` (Unicode-3.0).
 - [uBlock Origin silent media](https://raw.githubusercontent.com/gorhill/uBlock/master/src/web_accessible_resources/noop-1s.mp4) → `spotify-silent-1s.mp4` (GPL-3.0).
 - [AdGuard CNAME trackers](https://github.com/AdguardTeam/cname-trackers) → `cname-trackers.json` (MIT).
-- [Privacy Badger pre-trained tracker list](https://github.com/EFForg/privacybadger) → `rules-badger.json` (GPL-3.0-or-later).
+- [Privacy Badger pre-trained tracker list](https://github.com/EFForg/privacybadger) → `rules/rules-badger.json` (GPL-3.0-or-later).
 - [AdGuard Companies DB tracker attribution](https://raw.githubusercontent.com/AdguardTeam/companiesdb/8d845040224a0e3ea9cbba5df68ceb6a988235d2/dist/trackers.json) → `tracker-catalog.json` (CC-BY-SA-4.0).
 - [AdGuard Companies DB tracker attribution](https://raw.githubusercontent.com/AdguardTeam/companiesdb/8d845040224a0e3ea9cbba5df68ceb6a988235d2/dist/companies.json) → `tracker-catalog.json` (CC-BY-SA-4.0).
 
@@ -315,40 +316,40 @@ Bundled and derived material:
 
 | File | Provenance | Distribution terms |
 | --- | --- | --- |
-| `rules-adshield.json` | The EasyList authors; selected network rules plus WardenOne compatibility edits | CC-BY-SA-3.0 |
-| `rules-easyprivacy.json` | The EasyList authors; EasyPrivacy plus WardenOne tracker rules | CC-BY-SA-3.0 |
-| `rules-easyprivacy-general.json` | The EasyList authors; EasyPrivacy general collector rules | CC-BY-SA-3.0 |
-| `rules-ubo-filters.json` | uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters | GPL-3.0-or-later |
-| `rules-ubo-filters-204.json` | uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters | GPL-3.0-or-later |
-| `rules-ubo-filters-240.json` | uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters | GPL-3.0-or-later |
-| `rules-privacy-filters.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
-| `rules-privacy-filters-2.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
-| `rules-privacy-filters-12.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
-| `rules-privacy-filters-14.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
+| `rules/rules-adshield.json` | The EasyList authors; selected network rules plus WardenOne compatibility edits | CC-BY-SA-3.0 |
+| `rules/rules-easyprivacy.json` | The EasyList authors; EasyPrivacy plus WardenOne tracker rules | CC-BY-SA-3.0 |
+| `rules/rules-easyprivacy-general.json` | The EasyList authors; EasyPrivacy general collector rules | CC-BY-SA-3.0 |
+| `rules/rules-ubo-filters.json` | uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters | GPL-3.0-or-later |
+| `rules/rules-ubo-filters-204.json` | uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters | GPL-3.0-or-later |
+| `rules/rules-ubo-filters-240.json` | uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters | GPL-3.0-or-later |
+| `rules/rules-privacy-filters.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
+| `rules/rules-privacy-filters-2.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
+| `rules/rules-privacy-filters-12.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
+| `rules/rules-privacy-filters-14.json` | The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt) | GPL-3.0-or-later |
 | `curated-host-scopes.json` | Host names from the EasyList, EasyPrivacy and uBlock Origin filters already packaged in WardenOne's rule files | GPL-3.0-or-later |
-| `rules-badware-filters.json` | uBlock Origin contributors; uAssets badware.txt network filters other than plain hosts | GPL-3.0-or-later |
+| `rules/rules-badware-filters.json` | uBlock Origin contributors; uAssets badware.txt network filters other than plain hosts | GPL-3.0-or-later |
 | `cosmetic-rules.json` | EasyList, EasyPrivacy, uAssets, AdGuard and Fanboy Social | GPL-3.0; Fanboy CC-BY-3.0 attribution retained |
 | `psl-private.js` | Public Suffix List private and ICANN sections | MPL-2.0 |
 | `domain-utils.js` | WardenOne code with compact Public Suffix List ICANN data | GPL-3.0-or-later; MPL-2.0 covers the marked PSL data |
 | `domain-utils-isolated.js` | Byte-identical copy of domain-utils.js for the isolated execution world | GPL-3.0-or-later; MPL-2.0 covers the marked PSL data |
 | `spotify-silent-1s.mp4` | uBlock Origin noop-1s.mp4 | GPL-3.0 |
-| `rules.json` | WardenOne-maintained rules, with reviewed EasyPrivacy and uAssets patterns captured on 2026-11-21. The shipped JSON is editable source. | GPL-3.0-or-later (WardenOne curation; upstream notices retained) |
-| `rules-download-landings.json` | Owner-reported deceptive download landing family, curated into local rules | GPL-3.0-or-later (WardenOne curation) |
-| `rules-trackers.json` | WardenOne-maintained seed/curation; source is the shipped JSON | GPL-3.0-or-later (WardenOne curation; upstream notices retained) |
+| `rules/rules.json` | WardenOne-maintained rules, with reviewed EasyPrivacy and uAssets patterns captured on 2026-11-21. The shipped JSON is editable source. | GPL-3.0-or-later (WardenOne curation; upstream notices retained) |
+| `rules/rules-download-landings.json` | Owner-reported deceptive download landing family, curated into local rules | GPL-3.0-or-later (WardenOne curation) |
+| `rules/rules-trackers.json` | WardenOne-maintained seed/curation; source is the shipped JSON | GPL-3.0-or-later (WardenOne curation; upstream notices retained) |
 | `grabber-extra.json` | WardenOne-maintained seed/curation; source is the shipped JSON | GPL-3.0-or-later (WardenOne curation; upstream notices retained) |
 | `malware-hashes.json` | WardenOne-maintained seed/curation; source is the shipped JSON | GPL-3.0-or-later (WardenOne curation; upstream notices retained) |
 | `cryptominer-domains.json` | WardenOne-maintained seed/curation; source is the shipped JSON | GPL-3.0-or-later (WardenOne curation; upstream notices retained) |
 | `search-junk-domains.json` | WardenOne-maintained seed/curation; source is the shipped JSON | GPL-3.0-or-later (WardenOne curation; upstream notices retained) |
 | `supplemental-manifest.json` | WardenOne-maintained seed/curation; source is the shipped JSON | GPL-3.0-or-later (WardenOne curation; upstream notices retained) |
 | `extension-reputation.json` | WardenOne-maintained seed/curation; source is the shipped JSON | GPL-3.0-or-later (WardenOne curation; upstream notices retained) |
-| `rules-grabber-compat.json` | WardenOne rules.json domain subset | GPL-3.0-or-later |
-| `rules-grabber-malware-navigation.json` | WardenOne rules.json domain subset | GPL-3.0-or-later |
-| `rules-grabber-navigation.json` | WardenOne rules.json domain subset | GPL-3.0-or-later |
-| `rules-grabber-resources.json` | WardenOne rules.json domain subset | GPL-3.0-or-later |
-| `rules-spotify-media.json` | uAssets Spotify media rules with WardenOne request-type compatibility changes | GPL-3.0 |
+| `rules/rules-grabber-compat.json` | WardenOne rules/rules.json domain subset | GPL-3.0-or-later |
+| `rules/rules-grabber-malware-navigation.json` | WardenOne rules/rules.json domain subset | GPL-3.0-or-later |
+| `rules/rules-grabber-navigation.json` | WardenOne rules/rules.json domain subset | GPL-3.0-or-later |
+| `rules/rules-grabber-resources.json` | WardenOne rules/rules.json domain subset | GPL-3.0-or-later |
+| `rules/rules-spotify-media.json` | uAssets Spotify media rules with WardenOne request-type compatibility changes | GPL-3.0 |
 | `cname-trackers.json` | AdguardTeam/cname-trackers, Eulerian, Etracker, Webtrekk and AT Internet mappings | MIT |
-| `rules-cname.json` | AdguardTeam/cname-trackers, every tracker-provider mapping | MIT |
-| `rules-badger.json` | EFForg/privacybadger, the pre-trained tracker list | GPL-3.0-or-later |
+| `rules/rules-cname.json` | AdguardTeam/cname-trackers, every tracker-provider mapping | MIT |
+| `rules/rules-badger.json` | EFForg/privacybadger, the pre-trained tracker list | GPL-3.0-or-later |
 | `first-party-sites.json` | EFForg/privacybadger, multiDomainFirstParties.js (sites one owner runs) | GPL-3.0-or-later |
 | `tracker-network-data.js` | Observation scopes derived from the licensed CNAME mapping, packaged tracker conditions and WardenOne fingerprint-library inventory. | See contributing input licenses; generator GPL-3.0-or-later |
 | `tracker-catalog.json` | AdGuard Companies DB at 8d845040224a0e3ea9cbba5df68ceb6a988235d2; Companies DB contributors and WhoTracks.Me team. | CC-BY-SA-4.0 |

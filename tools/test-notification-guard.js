@@ -30,7 +30,7 @@ const GUARD = CONTENT.slice(from, to).replace(/\s*$/, '');
 /* The ask is noted at document_start, outside the guard, so a page that asks before the
    config arrives still counts. Lifted as the second slice. */
 /* Code anchors: comments are stripped from content.min.js (2026-11-20). */
-const OBS_START = 'let __woNotifAsked=!1,__woNotifAskHook=null;';
+const OBS_START = 'let __woNotifAsked=!1,__woNotifAskHook=null,__woNotifAskRefuse=null;';
 const OBS_END = 'let __woRuntimeStarted=!1;';
 const obsFrom = CONTENT.indexOf(OBS_START);
 const obsTo = CONTENT.indexOf(OBS_END, obsFrom);
@@ -71,7 +71,8 @@ function run(options) {
     Notification: RealNotification,
     ServiceWorkerRegistration,
     PushManager,
-    document: { body: { innerText: o.pageText || '' }, documentElement: {} },
+    document: { body: { innerText: o.pageText || '' }, documentElement: {},
+      querySelectorAll: () => (o.prominent || []).map((innerText) => ({ innerText })) },
     log(type, detail) { logs.push({ type, detail }); },
     __woObserver: () => ({ observe() {}, disconnect() {} }),
     setTimeout(fn) { timers.push(fn); return timers.length; },
@@ -190,6 +191,50 @@ const types = (r) => r.logs.map((l) => l.type);
     const r = run({ pageText: wording, asked: true });
     check('still caught: ' + note, types(r).includes('warned_notification_bait'), { wording, logs: r.logs });
   }
+}
+
+/* A page that says the prompt proves you are human is answered with Block, and the prompt never opens. */
+{
+  const lure = 'Click Allow to verify you are not a robot. Press Allow on the browser notification prompt to continue.';
+  for (const [wording, note] of [
+    [lure, 'the robot check'],
+    ['Press Allow to prove you are human and watch the video', 'prove you are human'],
+    ['Age verification: tap Allow to confirm you are 18', 'age check'],
+  ]) {
+    const r = run({ pageText: wording, prominent: [wording] });
+    let legacy = null;
+    const answer = r.sandbox.Notification.requestPermission((v) => { legacy = v; });
+    r.drain();
+    check('refused without a prompt: ' + note, !r.RealNotification.__requested && legacy === 'denied' && answer && typeof answer.then === 'function', { legacy, n: r.RealNotification.__requested });
+    answer.then((v) => check('  the promise answers denied: ' + note, v === 'denied', v));
+    const note1 = r.logs.find((l) => l.type === 'warned_notification_bait' && /never opened/.test(l.detail.outcome));
+    check('  and no second, softer note for the same request', r.logs.filter((l) => /left alone/.test(l.detail.outcome) && !/before the page asked/.test(l.detail.outcome)).length === 0, r.logs);
+    check('  and the note says the prompt never opened', note1 && /never opened/.test(note1.detail.outcome) && !/\u2014/.test(JSON.stringify(note1.detail)), r.logs);
+  }
+  const early = run({ pageText: lure, prominent: ['Click Allow to verify you are not a robot', 'Continue & Allow Notifications'] });
+  check('a lure in a heading or button is warned about before the page asks', types(early).includes('warned_notification_bait') && /before the page asked/.test(early.logs[0].detail.outcome), early.logs);
+  const article = 'Scammers write things like click Allow to verify you are not a robot. ' + 'Here is how the trick works and how to spot it. '.repeat(60);
+  const quoted = run({ pageText: article, prominent: ['How notification scams work'] });
+  check('an article quoting the lure in prose is not warned', quoted.logs.length === 0, quoted.logs);
+  quoted.sandbox.Notification.requestPermission();
+  check('and its own request still reaches the prompt', quoted.RealNotification.__requested === 1);
+  for (const [wording, note] of [
+    ['Click Allow to continue watching', 'plain coaxing without a human check'],
+    ['Please verify you are human. I am not a robot.', 'a real captcha page that never mentions Allow'],
+  ]) {
+    const r = run({ pageText: wording, prominent: [wording] });
+    r.sandbox.Notification.requestPermission();
+    check('not refused: ' + note, r.RealNotification.__requested === 1, r.logs);
+  }
+  const granted = run({ pageText: lure, prominent: [lure], permission: 'granted' });
+  granted.sandbox.Notification.requestPermission();
+  check('a site you already allowed is not second guessed', granted.RealNotification.__requested === 1);
+  const off = run({ enabled: false, pageText: lure, prominent: [lure] });
+  off.sandbox.Notification.requestPermission();
+  check('with the guard off the prompt opens as usual', off.RealNotification.__requested === 1);
+  const frame = run({ top: false, pageText: lure, prominent: [lure] });
+  frame.sandbox.Notification.requestPermission();
+  check('a frame is not answered for', frame.RealNotification.__requested === 1);
 }
 
 {

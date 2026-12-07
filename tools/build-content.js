@@ -14,12 +14,15 @@ const OUT = path.join(ROOT, 'content.min.js');
 // src/content.js, so the noise a child frame installs is byte for byte the engine's own.
 const REALM_SRC = path.join(ROOT, 'src', 'fingerprint-realm.js');
 const REALM_OUT = path.join(ROOT, 'fingerprint-realm.js');
+const DEFERRED_SRC = path.join(ROOT, 'src', 'content-deferred.js');
+const DEFERRED_OUT = path.join(ROOT, 'content-deferred.min.js');
 /* Separate world assets share one source; the isolated bridge must get its own load. */
 const DOMAIN_SRC = path.join(ROOT, 'domain-utils.js');
 const DOMAIN_ISOLATED_OUT = path.join(ROOT, 'domain-utils-isolated.js');
 // Each region is delimited in src/content.js by a block comment opening with NAME-BEGIN and one
 // reading exactly NAME-END; the bootstrap names it in an @wardenone-include line.
 const REALM_REGIONS = ['AUTH', 'WEBGL-SAVER', 'CLIENT-HINTS', 'FINGERPRINT-NOISE'];
+const DEFERRED_REGIONS = ['DEFERRED-SOCIAL', 'DEFERRED-BITB', 'DEFERRED-UI'];
 const AUTH_OUTPUTS = ['bridge.js', 'anti-redirect.js', 'cookie-access.js', 'permission-chain.js', 'cryptominer-detect.js', 'spotify-adblock.js', 'yt-adblock.js', 'twitch-adblock.js'];
 
 function read(file) {
@@ -375,6 +378,32 @@ function buildRealm(contentSource, realmSource) {
   return out;
 }
 
+function stripDeferredRegions(source) {
+  let out = String(source || '');
+  for (const name of DEFERRED_REGIONS) {
+    const seg = region(out, name);
+    out = out.replace(seg, '');
+  }
+  return out;
+}
+
+function buildMainFromSource(source) {
+  return buildFromSource(stripDeferredRegions(source));
+}
+
+function buildDeferred(contentSource, deferredSource) {
+  let out = String(deferredSource || '');
+  for (const name of ['AUTH'].concat(DEFERRED_REGIONS)) {
+    const placeholder = new RegExp('^[ \\t]*/\\* @wardenone-include ' + name + ' \\*/[ \\t]*$', 'm');
+    const hits = out.match(new RegExp(placeholder.source, 'mg')) || [];
+    if (hits.length !== 1) throw new Error('src/content-deferred.js must include ' + name + ' exactly once (found ' + hits.length + ')');
+    out = out.replace(placeholder, () => region(contentSource, name));
+  }
+  const left = out.match(/@wardenone-include [A-Z-]+/);
+  if (left) throw new Error('src/content-deferred.js names a region the build does not know: ' + left[0]);
+  return buildFromSource(out);
+}
+
 function buildAuth(contentSource, targetSource) {
   const previous = region(targetSource, 'AUTH');
   return targetSource.replace(previous, () => region(contentSource, 'AUTH'));
@@ -383,7 +412,7 @@ function buildAuth(contentSource, targetSource) {
 function check() {
   const source = read(SRC);
   assertNoLineComments(source);
-  const built = buildFromSource(source);
+  const built = buildMainFromSource(source);
   const runtime = read(OUT);
   if (built !== runtime) {
     console.error('[fail] src/content.js does not rebuild to content.min.js');
@@ -391,6 +420,22 @@ function check() {
     process.exit(1);
   }
   console.log('[ok] src/content.js rebuilds content.min.js exactly');
+  const deferredSrc = read(DEFERRED_SRC);
+  assertNoLineComments(deferredSrc);
+  let deferred;
+  try {
+    deferred = buildDeferred(source, deferredSrc);
+  } catch (e) {
+    console.error('[fail] ' + e.message);
+    process.exit(1);
+  }
+  const shippedDeferred = fs.existsSync(DEFERRED_OUT) ? read(DEFERRED_OUT) : '';
+  if (deferred !== shippedDeferred) {
+    console.error('[fail] src/content-deferred.js + src/content.js do not rebuild to content-deferred.min.js');
+    console.error('[info] built bytes=' + Buffer.byteLength(deferred) + ' shipped bytes=' + Buffer.byteLength(shippedDeferred));
+    process.exit(1);
+  }
+  console.log('[ok] content-deferred.min.js rebuilds exactly from its bootstrap and the deferred regions');
   let realm;
   try {
     realm = buildRealm(source, read(REALM_SRC));
@@ -420,7 +465,7 @@ function check() {
   console.log('[ok] page authentication receivers share the canonical implementation');
 }
 
-module.exports = { buildFromSource, stripBlockComments, KEPT_COMMENT_RE };
+module.exports = { buildFromSource, buildMainFromSource, stripDeferredRegions, stripBlockComments, KEPT_COMMENT_RE };
 const arg = require.main === module ? process.argv[2] || '--build' : null;
 if (arg === null) {
   /* Loaded by a test: build nothing. */
@@ -432,8 +477,17 @@ if (arg === null) {
 } else if (arg === '--build') {
   const source = read(SRC);
   assertNoLineComments(source);
-  write(OUT, buildFromSource(source));
+  write(OUT, buildMainFromSource(source));
   console.log('[ok] rebuilt content.min.js from src/content.js');
+  const deferredSrc = read(DEFERRED_SRC);
+  assertNoLineComments(deferredSrc);
+  try {
+    write(DEFERRED_OUT, buildDeferred(source, deferredSrc));
+  } catch (e) {
+    console.error('[fail] ' + e.message);
+    process.exit(1);
+  }
+  console.log('[ok] rebuilt content-deferred.min.js from src/content-deferred.js and the deferred regions');
   try {
     write(REALM_OUT, buildRealm(source, read(REALM_SRC)));
   } catch (e) {

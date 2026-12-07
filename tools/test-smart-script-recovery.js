@@ -1234,6 +1234,11 @@ async function testFirstPartyAppCdnsStayLoadable() {
   for (const host of ['doodcdn.io', 'i.doodcdn.io']) {
     assert(!exempt.includes(host), 'Playmogo player compatibility exempts an ad script host: ' + host);
   }
+  assert(exempt.includes('awswaf.com'), 'AWS WAF browser verification scripts (awswaf.com) are still blocked in Smart mode');
+  assert(!state.sessionRules.concat(state.dynamicRules).some((rule) =>
+    rule.action && rule.action.type === 'allow'
+    && Array.from((rule.condition && rule.condition.requestDomains) || []).includes('awswaf.com')),
+  'AWS WAF exemption leaked into an allow rule');
 
   // The reported breakage, stated as the site that broke.
   assert(exempt.includes('pinimg.com'),

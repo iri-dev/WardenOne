@@ -212,7 +212,7 @@ function observeForcedDownloadRequest(details) {
   const previous = FORCED_DOWNLOAD_REQUESTS.get(details.url);
   const ambiguous = previous && (previous.ambiguous || previous.tabId !== details.tabId || previous.frameId !== (details.frameId || 0));
   FORCED_DOWNLOAD_REQUESTS.delete(details.url);
-  FORCED_DOWNLOAD_REQUESTS.set(details.url, { tabId: details.tabId, frameId: details.frameId || 0,
+  FORCED_DOWNLOAD_REQUESTS.set(details.url, { tabId: details.tabId, frameId: details.frameId || 0, type: details.type || '',
     initiator: details.initiator || '', documentId: details.documentId || '', at: now, ambiguous: !!ambiguous });
   while (FORCED_DOWNLOAD_REQUESTS.size > 128) FORCED_DOWNLOAD_REQUESTS.delete(FORCED_DOWNLOAD_REQUESTS.keys().next().value);
 }
@@ -431,6 +431,68 @@ function applyFlaggedPageEvidence(rep, item) {
   return rep;
 }
 
+/* Scripts and shortcuts that run when opened; almost nobody means to download one from a web page. */
+const UNUSUAL_PROGRAM_EXT = /\.(scr|pif|cpl|hta|scf|jse|vbe|wsf|wsh|lnk|msc|gadget|chm|diagcab|settingcontent-ms|library-ms|appref-ms|ps1|psm1|ps2|psc1|bat|cmd|vbs|vbscript)$/i;
+/* A program or script that arrived as a frame's own page load: a hidden iframe pointed at the file, which starts it
+   without a click. On for everyone, unlike Forced Download Protection; it pauses for review and never deletes. */
+function frameDeliveredProgram(item) {
+  if (!item || item.byExtensionId) return false;
+  const name = downloadNameFromItemish(item.filename || item.finalUrl || item.url);
+  if (!(DANGEROUS_EXT.test(name) || UNUSUAL_PROGRAM_EXT.test(name))) return false;
+  const owner = FORCED_DOWNLOAD_REQUESTS.get(item.url) || FORCED_DOWNLOAD_REQUESTS.get(item.finalUrl);
+  return !!owner && !owner.ambiguous && owner.type === 'sub_frame' && Date.now() - owner.at <= FORCED_DOWNLOAD_WINDOW_MS;
+}
+const FRAME_DELIVERED_REASON = 'A hidden frame on the page started this program without a click';
+function applyFrameDeliveredEvidence(rep, item) {
+  if (!rep || !frameDeliveredProgram(item)) return rep;
+  rep.reviewEvidence = Object.assign({}, rep.reviewEvidence, { frameDelivered: true });
+  if (!rep.reasons.includes(FRAME_DELIVERED_REASON)) rep.reasons.unshift(FRAME_DELIVERED_REASON);
+  rep.trustAllowed = false;
+  if (rep.action !== 'block') rep.action = 'review';
+  return rep;
+}
+/* Chrome writes the final file only after onDeterminingFilename is answered. A pause stops the network read but not a
+   body that has already arrived, so a small file with strong evidence (a disguised name, a script, a program from a
+   hidden frame or a fake update page) is canceled here instead, before it is saved, and its review offers Download
+   Again. Weaker evidence only pauses, and ordinary files are released at once. */
+const STOPPED_BEFORE_NAME = new Map();
+const STOPPED_BEFORE_NAME_MS = 10 * 60 * 1000;
+function strongDownloadEvidence(item, rep) {
+  if (frameDeliveredProgram(item)) return true;
+  if (flaggedDownloadPage(item) === 'fake_update') return true;
+  return !!(rep && (rep.disguisedName || (rep.reviewEvidence && rep.reviewEvidence.unusualProgram)));
+}
+function holdRiskyBeforeName(item) {
+  try {
+    const key = String(item && item.id);
+    if (!item || item.id == null || STOPPED_BEFORE_NAME.has(key) || downloadAgainPassed(item)) return null;
+    if (__cfgCacheValid && __cfgCache && (__cfgCache.enabled === false || __cfgCache.downloadReputation === false)) return null;
+    const url = item.finalUrl || item.url || '';
+    const rep = scoreDownload(url, item.referrer, downloadNameFromItemish(item.filename || url), item.mime, [], item.danger);
+    if (!(flaggedDownloadPage(item) || frameDeliveredProgram(item) || shouldReviewDownload(rep))) return null;
+    if (!AWAITING_FIRST_SCAN.has(key)) AWAITING_FIRST_SCAN.set(key, item);
+    /* onCreated may have paused it already from the address alone; the saved body still has to be checked. */
+    const pausing = EARLY_PAUSED.has(key) ? Promise.resolve() : earlyPauseDownload(item.id);
+    /* A page can build a file itself (a blob or data address) and click a hidden link to it, so the whole body is already
+       here. Only a program dressed as a document is stopped then, since there is no address to fetch it from again. */
+    const madeInPage = !downloadCanFetchAgain(item);
+    if (!strongDownloadEvidence(item, rep) || (madeInPage && !rep.disguisedName)) return pausing;
+    return pausing.then(async () => {
+      let now = item;
+      try { now = ((await downloadSearch({ id: Number(item.id) }, true)) || [])[0] || item; } catch (_) {}
+      const total = Number(now.totalBytes) || 0;
+      const got = Number(now.bytesReceived) || 0;
+      if (!madeInPage && now.paused && total > 0 && got < total) return;
+      const at = Date.now();
+      for (const [k, t] of STOPPED_BEFORE_NAME) if (at - t > STOPPED_BEFORE_NAME_MS) STOPPED_BEFORE_NAME.delete(k);
+      STOPPED_BEFORE_NAME.set(key, at);
+      const canceled = await downloadApiCall('cancel', item.id);
+      if (!canceled || !canceled.ok) STOPPED_BEFORE_NAME.delete(key);
+    });
+  } catch (_) {
+    return null;
+  }
+}
 function downloadLooksRisky(item) {
   const url = item && (item.finalUrl || item.url) || '';
   const name = downloadNameFromItemish(item && item.filename || url);
@@ -478,6 +540,20 @@ function earlyPauseListedSource(item) {
   return check;
 }
 const DOWNLOAD_SAFE_LOGGED = new Set();
+/* Download Again from a review: the address WardenOne fetches for you, for two minutes, so that copy is not held a
+   second time. Only a download this extension started can use it. */
+const DOWNLOAD_AGAIN_PASSES = new Map();
+const DOWNLOAD_AGAIN_PASS_MS = 120000;
+function downloadAgainPassed(item) {
+  if (!item || !item.byExtensionId || item.byExtensionId !== chrome.runtime.id) return false;
+  const now = Date.now();
+  for (const [u, at] of DOWNLOAD_AGAIN_PASSES) if (now - at > DOWNLOAD_AGAIN_PASS_MS) DOWNLOAD_AGAIN_PASSES.delete(u);
+  return [item.url, item.finalUrl].some((u) => !!u && DOWNLOAD_AGAIN_PASSES.has(u));
+}
+/* Only an ordinary web address can be fetched again; a blob or data download cannot. */
+function downloadCanFetchAgain(item) {
+  return !!item && /^https?:\/\//i.test(String(item.url || '')) && !/^(?:blob|data):/i.test(String(item.finalUrl || ''));
+}
 
 // Session stamps exclude downloads restored from a previous browser run.
 // Never stamp an extension update. Generation-check cold reads so a late
@@ -824,12 +900,12 @@ function shouldReviewDownload(rep) {
   if (rep.blocklisted || rep.critical || rep.payloadUrlListed || rep.flaggedBlock) return true;
   const evidence = rep.reviewEvidence || {};
   if (evidence.flaggedPage) return true;
-  if (evidence.unexpectedDownload) return true;
+  if (evidence.unexpectedDownload || evidence.frameDelivered) return true;
   if (evidence.browserWarning || evidence.malwareDetection) return true;
   if (!evidence.activeContent) return false;
   if (evidence.lure) return true;
   if (rep.trustedEligible) return false;
-  return !!(evidence.publicIp || evidence.obfuscatedUrl || evidence.hiddenProgram
+  return !!(evidence.publicIp || evidence.obfuscatedUrl || evidence.hiddenProgram || evidence.unusualProgram
     || (evidence.flaggedRedirect && (evidence.insecure || evidence.lookalike || evidence.youngDomain || evidence.reputationWarning))
     || (evidence.youngDomain && evidence.reputationWarning));
 }
@@ -1993,6 +2069,26 @@ function downloadApiCall(method, id) {
   });
 }
 
+/* Fetch a file moved aside by its review again, from the address Chrome still lists for it, past this check. */
+async function downloadAgainFromReview(review) {
+  let item = null;
+  try { item = ((await downloadSearch({ id: Number(review.downloadId) }, true)) || [])[0] || null; } catch (_) {}
+  if (!downloadCanFetchAgain(item)) return { ok: false, error: 'Chrome no longer has the address of this download. Download it from the site again if you trust it.' };
+  const filename = String(item.filename || review.file || '').split(/[\\/]/).pop() || undefined;
+  DOWNLOAD_AGAIN_PASSES.set(item.url, Date.now());
+  if (item.finalUrl && item.finalUrl !== item.url) DOWNLOAD_AGAIN_PASSES.set(item.finalUrl, Date.now());
+  return new Promise((resolve) => {
+    try {
+      chrome.downloads.download({ url: item.url, filename, conflictAction: 'uniquify' }, (newId) => {
+        const err = chrome.runtime.lastError && chrome.runtime.lastError.message;
+        resolve(err || newId == null ? { ok: false, error: err || 'Chrome could not start the download again.' } : { ok: true, id: newId });
+      });
+    } catch (e) {
+      resolve({ ok: false, error: String(e) });
+    }
+  });
+}
+
 // chrome.downloads.erase takes a QUERY object ({id}), not a bare id, so it can't go
 // through downloadApiCall (which passes Number(id)).
 function downloadErase(id) {
@@ -2010,7 +2106,8 @@ function downloadErase(id) {
 
 /* Confirm state: a successful cancel callback may mean the file already completed.
    Neither interruption nor exists:false proves partial cleanup; retain the entry until deletion succeeds. */
-async function hardRemoveDownload(id) {
+async function hardRemoveDownload(id, options) {
+  const keepEntry = !!(options && options.keepEntry);
   const out = { canceled: false, removedFile: false, erased: false, state: '', paused: false, verificationFailed: false };
   const cancel = await downloadApiCall('cancel', id);
   try { const r = await downloadApiCall('removeFile', id); out.removedFile = !!(r && r.ok); } catch (_) {}
@@ -2026,7 +2123,7 @@ async function hardRemoveDownload(id) {
   } catch (_) {
     out.verificationFailed = true;
   }
-  if (out.removedFile) {
+  if (out.removedFile && !keepEntry) {
     try { const e = await downloadErase(id); out.erased = !!(e && e.ok); } catch (_) {}
   }
   return out;
@@ -2047,6 +2144,12 @@ function applyDownloadRemovalResult(review, removed) {
 
 async function recordAutomaticDownloadRemoval(review) {
   await rememberPendingDownload(review);
+  if (review.heldAside) {
+    const how = review.removed && review.removed.beforeSaved ? 'stopped before it was saved' : 'moved aside for review';
+    logDownloadDecision(review, how);
+    await rememberHandledDownload(review.downloadId, how);
+    return;
+  }
   logDownloadDecision(review, review.cleanupPending
     ? (review.removed.canceled === true ? 'canceled; cleanup unconfirmed' : 'automatic block failed')
     : (review.finishedBeforeStop ? 'deleted after it finished' : 'blocked before it finished'));
@@ -2139,6 +2242,7 @@ function buildDownloadReview(item, rep, pauseResult, finishedBeforeStop) {
     status: rep.status,
     color: rep.color,
     score: rep.score,
+    /* A name built to pass a program off as a document has no honest use, so it is removed, not offered. */
     blockRequired: !!rep.blocklisted || !!rep.flaggedBlock,
     reviewEvidence: rep.reviewEvidence,
     intentReason: rep.intentReason || '',
@@ -2232,7 +2336,11 @@ async function handleDownloadDecision(id, decision, sender) {
       }
     }
     let resumed = false;
-    if (review.paused) {
+    if (review.heldAside) {
+      const again = await downloadAgainFromReview(review);
+      if (!again.ok) return { ok: false, error: again.error, review };
+      resumed = true;
+    } else if (review.paused) {
       const res = await downloadApiCall('resume', review.downloadId);
       if (!res.ok) return { ok: false, error: res.error || 'Chrome could not resume this download.' };
       review.paused = false;
@@ -2254,7 +2362,8 @@ async function handleDownloadDecision(id, decision, sender) {
       trustedHost = trust.host;
       review.trusted = true;
     }
-    const label = (decision === 'trust-continue' ? 'trusted and ' : '') + (review.finishedBeforeStop ? 'kept' : 'continued');
+    const label = (decision === 'trust-continue' ? 'trusted and ' : '')
+      + (review.heldAside ? 'downloaded again' : review.finishedBeforeStop ? 'kept' : 'continued');
     logDownloadDecision(review, label);
     await removePendingDownload(id);
     await rememberHandledDownload(review.downloadId || id, label);
@@ -2276,6 +2385,7 @@ async function handleDownloadDecision(id, decision, sender) {
           : 'WardenOne could not confirm this download was stopped or deleted. ')
           + 'Retry removal, or check Chrome Downloads and delete the file without opening it.' };
     }
+    if (review.heldAside) { try { await downloadErase(review.downloadId); } catch (_) {} }
     await removePendingDownload(id);
     await rememberHandledDownload(review.downloadId || id, label);
     dismissDownloadReviewPanels(id);
@@ -2615,7 +2725,13 @@ function scoreDownload(finalUrl, referrer, filename, mime, trustedSites, chromeD
     }
   }
 
-  const critical = !!(onBlocklist || chromeKnownBad || hasDoubleExt || hasHiddenChars || hasPaddingTrick || dangerousMimeMismatch || redirectCritical);
+  /* Types ordinary software is not handed out as (screensavers, HTML applications, shortcuts, control panel items)
+     and Windows scripts, and any program from a domain ending malware favors. Reviewed unless the source is
+     trusted; the TLD waiver above only spares the score. */
+  reviewEvidence.unusualProgram = UNUSUAL_PROGRAM_EXT.test(name);
+
+  const disguisedName = !!(hasDoubleExt || hasHiddenChars || hasPaddingTrick || dangerousMimeMismatch);
+  const critical = !!(onBlocklist || chromeKnownBad || disguisedName || redirectCritical);
   // Refund the public-internet-only charges for a host on the user's own network -- but never for
   // a file that is critical (disguised name, blocklisted, Chrome-flagged) or lure-named.
   if (lanNoise > 0 && privateHost && !critical && !lureName) {
@@ -2683,6 +2799,7 @@ function scoreDownload(finalUrl, referrer, filename, mime, trustedSites, chromeD
     trustAllowed: !!(downloadTrustTarget(host) && !critical && !redirectTrustBreaker),
     trustHost: trustMatch || downloadTrustTarget(host),
     critical,
+    disguisedName,
     reviewEvidence,
     blocklisted: !!(onBlocklist || chromeKnownBad || redirectCritical),
     chromeDanger: chromeDanger || '',
@@ -3025,9 +3142,15 @@ async function runDownloadGuardScan(id, hint, reason) {
 
     const item = await latestDownloadItem(key, hint);
     if (!item || item.id == null) return;
+    if (!pending && downloadAgainPassed(item)) {
+      if (EARLY_PAUSED.has(key)) { EARLY_PAUSED.delete(key); await downloadApiCall('resume', item.id); }
+      await rememberHandledDownload(key, 'downloaded again after review');
+      return;
+    }
     if (!pending && (FORCED_DOWNLOAD_CONTEXT.has(key) || reason === 'recover')) await checkForcedDownload(item);
 
-    if (item.state === 'interrupted' && !(pending && pending.interventionFailed)) {
+    const stoppedBeforeName = !pending && STOPPED_BEFORE_NAME.has(key) && item.state === 'interrupted';
+    if (item.state === 'interrupted' && !(pending && pending.interventionFailed) && !stoppedBeforeName) {
       if (pending) {
         await removePendingDownload(key);
         await rememberHandledDownload(key, 'interrupted');
@@ -3088,6 +3211,7 @@ async function runDownloadGuardScan(id, hint, reason) {
     rep.intentSourceHost = intentSourceHost;
     applyForcedDownloadEvidence(rep, intentWhy);
     applyFlaggedPageEvidence(rep, item);
+    applyFrameDeliveredEvidence(rep, item);
     /* Checked before the pause decision: a listed address must not finish while lookups run. */
     if (cfg.downloadReputation !== false) rep = await enrichDownloadWithPayloadUrlFeed(rep, [item.url, item.finalUrl]);
     let pauseResult = await pauseDownloadForReview(item, rep, null);
@@ -3103,6 +3227,7 @@ async function runDownloadGuardScan(id, hint, reason) {
     }
     applyForcedDownloadEvidence(rep, intentWhy);
     applyFlaggedPageEvidence(rep, item);
+    applyFrameDeliveredEvidence(rep, item);
 
     if (!shouldReviewDownload(rep)) {
       // Resume if WE paused it -- either the scan's own pause, or the onCreated early-pause.
@@ -3145,8 +3270,25 @@ async function runDownloadGuardScan(id, hint, reason) {
 
     /* Threat findings default to removal; a high heuristic score alone does not.
        downloadHardBlockCritical:false retains pause-only review. */
-    if (review.blockRequired && cfg.downloadHardBlockCritical !== false) {
+    if (stoppedBeforeName) {
+      STOPPED_BEFORE_NAME.delete(key);
+      review.removed = { canceled: true, removedFile: true, erased: false, state: 'interrupted', paused: false,
+        verificationFailed: false, beforeSaved: true, madeInPage: !downloadCanFetchAgain(item) };
+      review.heldAside = true;
+      review.recommendation = review.removed.madeInPage
+        ? 'WardenOne stopped this file before it was saved. It was a program dressed up as a document, built by the page itself.'
+        : 'WardenOne stopped this file before it was saved. Download it again only if you trust where it came from.';
+    } else if (review.blockRequired && cfg.downloadHardBlockCritical !== false) {
       applyDownloadRemovalResult(review, await hardRemoveDownload(item.id));
+    } else if (finishedBeforeStop && !oldReview && (rep.disguisedName || (rep.reviewEvidence || {}).unusualProgram) && downloadCanFetchAgain(item)) {
+      /* A disguised name, script or shortcut that finished before the pause is moved out of the way until you choose; Download Again
+         fetches it once more. Ordinary programs stay reviewed as saved, since some links only work once. */
+      const removed = await hardRemoveDownload(item.id, { keepEntry: true });
+      if (removed.removedFile) {
+        review.removed = removed;
+        review.heldAside = true;
+        review.recommendation = 'WardenOne removed this file before it could be opened. Download it again only if you trust where it came from.';
+      }
     }
     // From here the review's own pause/removed state owns the download; drop the early-pause tag.
     EARLY_PAUSED.delete(key);
@@ -3194,7 +3336,8 @@ function handleDownloadCreated(item) {
     const guardOff = __cfgCacheValid && __cfgCache && (__cfgCache.enabled === false || __cfgCache.downloadReputation === false);
     if (!guardOff && item && item.id != null && item.state !== 'complete' && item.state !== 'interrupted') {
       AWAITING_FIRST_SCAN.set(String(item.id), item);
-      if (flaggedDownloadPage(item) || downloadLooksRisky(item)) earlyPauseDownload(item.id);
+      if (downloadAgainPassed(item)) { /* you already chose this file in its review */ }
+      else if (flaggedDownloadPage(item) || frameDeliveredProgram(item) || downloadLooksRisky(item)) earlyPauseDownload(item.id);
       else sourceCheck = earlyPauseListedSource(item);
     }
   } catch (_) {}
@@ -3223,7 +3366,7 @@ try {
     let finished = false;
     const release = () => { if (!finished) { finished = true; clearTimeout(timer); suggest(); } };
     const timer = setTimeout(release, 1000);
-    checkForcedDownload(item).then(release, release);
+    Promise.all([holdRiskyBeforeName(item), checkForcedDownload(item)]).then(release, release);
     return true;
   });
 } catch (_) {}

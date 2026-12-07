@@ -5,20 +5,20 @@
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
 // Batch third-party tracker hosts by resource type.
-// Usage: node tools/build-easyprivacy-dnr.js <easyprivacy.txt> <rules-trackers.json> <out rules-easyprivacy.json> [maxHosts]
+// Usage: node tools/build-easyprivacy-dnr.js <easyprivacy.txt> <rules/rules-trackers.json> <out rules/rules-easyprivacy.json> [maxHosts]
 'use strict';
 
 const fs = require('fs');
 
-// Resource types a tracker host is blocked for. Mirrors rules-trackers.json EXACTLY:
+// Resource types a tracker host is blocked for. Mirrors rules/rules-trackers.json EXACTLY:
 // every subresource type, but NOT main_frame / document -- so navigating directly to a
 // tracker domain still works, we only stop it loading as a third-party subresource.
 const RESOURCE_TYPES = [
   'sub_frame', 'stylesheet', 'script', 'image', 'font', 'object',
   'xmlhttprequest', 'ping', 'csp_report', 'media', 'websocket', 'other',
 ];
-const BATCH = 500;          // hostnames per rule; rules-cname.json proves far larger lists load
-const PRIORITY = 1000;      // same priority band as rules-trackers.json
+const BATCH = 500;          // hostnames per rule; rules/rules-cname.json proves far larger lists load
+const PRIORITY = 1000;      // same priority band as rules/rules-trackers.json
 
 // Well-known, high-prevalence trackers/RUM/session-replay/attribution vendors the audit
 // flagged as missing from the 44-host list. Guaranteed into the output regardless of where
@@ -146,7 +146,7 @@ function compileHostRules(text, existing) {
 function main() {
   const [, , epPath, trackersPath, outPath, maxArg] = process.argv;
   if (!epPath || !trackersPath || !outPath) {
-    console.error('usage: node build-easyprivacy-dnr.js <easyprivacy.txt> <rules-trackers.json> <out> [maxHosts]');
+    console.error('usage: node build-easyprivacy-dnr.js <easyprivacy.txt> <rules/rules-trackers.json> <out> [maxHosts]');
     process.exit(2);
   }
   const maxHosts = Math.max(100, Number(maxArg) || 100000);

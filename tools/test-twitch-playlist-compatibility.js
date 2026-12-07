@@ -1750,7 +1750,7 @@ test('nested standard tokens and top-level sig/token aliases are accepted', asyn
   }
 });
 
-test('backup identities use mobile_feed/android, popout/web, then autoplay/android', async () => {
+test('backup identities use mobile_feed/android, popout/web, autoplay/android, then frontpage/web', async () => {
   const runtime = createRuntime({
     fetchRoute: standardFetchRoute({ originalMedia: STITCHED_AD, backupMedia: CLEAN_MEDIA }),
     gqlRoute() {
@@ -1763,7 +1763,7 @@ test('backup identities use mobile_feed/android, popout/web, then autoplay/andro
     request.body.variables.playerType + '/' + request.body.variables.platform);
   assertNativeFailOpen(runtime, body, STITCHED_AD, 'exhausted source-capable types');
   equal(pairs, ['mobile_feed/android', 'mobile_feed/android', 'popout/web', 'popout/web',
-    'autoplay/android', 'autoplay/android'],
+    'autoplay/android', 'autoplay/android', 'frontpage/web', 'frontpage/web'],
   'backup identity order or persisted-to-document retry changed');
   for (let index = 0; index < runtime.state.gqlRequests.length; index += 2) {
     const persisted = runtime.state.gqlRequests[index].body;
@@ -2284,8 +2284,8 @@ test('strong-metadata all-ad backups fail open on native media within 250ms', as
   assertNativeFailOpen(runtime, body, STRONG_METADATA_ALL_AD, 'strong-metadata all-ad fallback');
   const pairs = runtime.state.gqlRequests.map((request) =>
     request.body.variables.playerType + '/' + request.body.variables.platform);
-  equal(pairs, ['mobile_feed/android', 'popout/web', 'autoplay/android'],
-    'all-ad fallback did not stop after the three ordered local identities');
+  equal(pairs, ['mobile_feed/android', 'popout/web', 'autoplay/android', 'frontpage/web'],
+    'all-ad fallback did not stop after the four ordered local identities');
 });
 
 test('50 clean media requests take a zero-backup fast path', async () => {
@@ -3747,8 +3747,8 @@ test('negative backup cache stays bounded and never returns its failed sentinel 
       return false;
     }
   }), 'failed single-flight callers did not all receive native pass-through media');
-  assert(runtime.state.gqlRequests.length === 6,
-    'failed concurrent flight was not bounded to three identities with one full-query retry each');
+  assert(runtime.state.gqlRequests.length === 8,
+    'failed concurrent flight was not bounded to four identities with one full-query retry each');
 
   const beforeRetry = runtime.state.gqlRequests.length;
   const retryBody = await (await runtime.fetch(ORIGINAL_MEDIA_URL)).text();
@@ -3758,7 +3758,7 @@ test('negative backup cache stays bounded and never returns its failed sentinel 
     'failed-cache sentinel became an empty successful playlist');
   assertNativeFailOpen(runtime, retryBody, STITCHED_AD, 'negative-cache retry inside TTL');
 
-  runtime.advance(5999);
+  runtime.advance(1999);
   const earlyBody = await (await runtime.fetch(ORIGINAL_MEDIA_URL)).text();
   assert(runtime.state.gqlRequests.length === beforeRetry,
     'failed backup retried before the bounded ad-time delay');
@@ -3766,21 +3766,21 @@ test('negative backup cache stays bounded and never returns its failed sentinel 
 
   runtime.advance(2);
   const expiredBody = await (await runtime.fetch(ORIGINAL_MEDIA_URL)).text();
-  assert(runtime.state.gqlRequests.length === beforeRetry + 6,
+  assert(runtime.state.gqlRequests.length === beforeRetry + 8,
     'first ad-time retry did not launch exactly one bounded token flight');
   assertNativeFailOpen(runtime, expiredBody, STITCHED_AD, 'negative-cache ad-time retry');
 
-  runtime.advance(6001);
+  runtime.advance(5999);
   await runtime.fetch(ORIGINAL_MEDIA_URL);
-  assert(runtime.state.gqlRequests.length === beforeRetry + 6,
+  assert(runtime.state.gqlRequests.length === beforeRetry + 8,
     'second failed backup ignored its longer backoff');
-  runtime.advance(6000);
+  runtime.advance(2);
   await runtime.fetch(ORIGINAL_MEDIA_URL);
-  assert(runtime.state.gqlRequests.length === beforeRetry + 12,
+  assert(runtime.state.gqlRequests.length === beforeRetry + 16,
     'second ad-time retry did not run after the longer backoff');
 });
 
-test('a later clean route can recover the same ad pod after a transient backup failure', async () => {
+test('a later clean route recovers the same ad pod one playlist refresh after a failed race', async () => {
   let available = false;
   let ad = false;
   const start = Date.parse('2026-07-23T00:00:00.000Z');
@@ -3811,7 +3811,7 @@ test('a later clean route can recover the same ad pod after a transient backup f
   const first = await (await runtime.fetch(ORIGINAL_MEDIA_URL)).text();
   assertNativeFailOpen(runtime, first, adMedia, 'first failed backup');
   available = true;
-  runtime.advance(6001);
+  runtime.advance(2001);
   const recovered = await (await runtime.fetch(ORIGINAL_MEDIA_URL)).text();
   assert(recovered.includes('/recovered-clean/') && !recovered.includes('/commercial/'),
     'retry did not replace the remaining ad with advancing clean media: '
@@ -5544,6 +5544,26 @@ function requestedIdentities(runtime, from) {
   return runtime.state.gqlRequests.slice(from || 0)
     .map((request) => request.body && request.body.variables && request.body.variables.playerType);
 }
+
+test('frontpage rescues a break where the first three identities all open on a pre-roll', async () => {
+  const runtime = createRuntime({
+    fetchRoute: ownAdRoute({
+      native: () => STITCHED_AD,
+      identities: {
+        frontpage: () => liveSequencePlaylist({ sequence: 7000, liveSequence: 1000,
+          startMs: SEQUENCE_BASE_TIME, path: 'rescue-frontpage' }),
+      },
+    }),
+    gqlRoute: (message) => jsonResponse(nestedToken(message.body.variables.playerType)),
+  });
+  await mapMaster(runtime);
+  const body = await (await runtime.fetch(ORIGINAL_MEDIA_URL)).text();
+  assert(body.includes('/rescue-frontpage/'),
+    'native ad played although frontpage had a clean stream');
+  equal(requestedIdentities(runtime).sort(), ['autoplay', 'frontpage', 'mobile_feed', 'popout'],
+    'the ad-time race did not ask each identity exactly once');
+  runtime.configure(false);
+});
 
 test('an alternate that announces its own ad is replaced from another identity before its hints go', async () => {
   for (const [breaking, replacement] of [['popout', 'mobile_feed'], ['mobile_feed', 'popout']]) {

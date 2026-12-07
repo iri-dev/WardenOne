@@ -34,9 +34,9 @@ try {
     content_scripts: [{ matches: ['<all_urls>'], js: ['content.js'] }],
     content_security_policy: { extension_pages: "script-src 'self'; object-src 'none'; frame-ancestors 'none'" },
     permissions: ['declarativeNetRequest', 'storage', 'webRequest', 'webNavigation', 'downloads', 'tabs'],
-    declarative_net_request: { rule_resources: [{ path: 'rules.json' }, { path: 'rules-adshield.json' }, { path: 'rules-trackers.json' }] },
+    declarative_net_request: { rule_resources: [{ path: 'rules/rules.json' }, { path: 'rules/rules-adshield.json' }, { path: 'rules/rules-trackers.json' }] },
   }));
-  for (const file of ['rules.json', 'rules-adshield.json', 'rules-trackers.json']) write(file, '[]\n');
+  for (const file of ['rules/rules.json', 'rules/rules-adshield.json', 'rules/rules-trackers.json']) write(file, '[]\n');
   write('background.js', "/* messageSenderIsExtensionPage messageSenderIsTab TAB_CONTEXT_ALLOWED_MESSAGES TAB_CONTEXT_RATE_LIMITS hardRemoveDownload downloadHardBlockCritical DOWNLOAD_HASH_SOURCE_KIND url-refetch */\nimportScripts('background-startup.js'); importScripts('background-memory.js'); importScripts('background-downloads.js');\n");
   write('bridge.js', '/* safeBrowsingIntentAllowed markTrustedSafeBrowsingEvent No recent user intent for this reputation check */\n');
   write('tools/package-allowlist.json', JSON.stringify(['manifest.json', 'worker.js', 'worker-module.js', 'content.js',

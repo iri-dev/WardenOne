@@ -14,7 +14,13 @@ try {
   /* The gate runs before a commit. Build a temporary, unreachable commit from the staged tree
      so the candidate under test is exactly what would be committed. No branch or tag moves. */
   const cwd = path.resolve(__dirname, '..');
-  const tree = spawnSync('git', ['write-tree'], { cwd, encoding: 'utf8' });
+  /* write-tree takes index.lock, and the Store profile suite starts at the same moment: retry a lock. */
+  let tree = null;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    tree = spawnSync('git', ['write-tree'], { cwd, encoding: 'utf8' });
+    if (tree.status === 0 || !/index\.lock/.test(String(tree.stderr || ''))) break;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+  }
   assert.strictEqual(tree.status, 0, tree.stderr);
   const parent = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' });
   assert.strictEqual(parent.status, 0, parent.stderr);

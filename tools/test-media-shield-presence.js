@@ -14,7 +14,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const CONTENT_PATH = process.env.WARDENONE_CONTENT_MIN ? path.resolve(process.env.WARDENONE_CONTENT_MIN) : path.join(ROOT, 'content.min.js');
-const CONTENT = fs.readFileSync(CONTENT_PATH, 'utf8');
+const CONTENT = fs.readFileSync(CONTENT_PATH, 'utf8') + (process.env.WARDENONE_CONTENT_MIN ? '' : '\n' + fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8'));
 const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
 const POPUP = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
 const README = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');

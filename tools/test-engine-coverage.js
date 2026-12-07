@@ -109,4 +109,11 @@ const engineHost = src.match(/HOSTED_APP_COMPAT_HOST=(\/[^\n]+\/i),/);
 const sharedHost = read('engine-compat.js').match(/return (\/[^\n]+\/i)\.test/);
 assert(engineHost && sharedHost && engineHost[1] === sharedHost[1], 'private engine matcher agrees with the isolated bridge and popup policy');
 assert(popup.includes('wardenOneHostedAppHost(host)'));
+/* DataDome's challenge frame keeps native signals (yelp.com showed its robot slider every visit); the site behind it does not. */
+{
+  const hosted = vm.runInNewContext(read('engine-compat.js') + '\nwardenOneHostedAppHost;');
+  for (const host of ['geo.captcha-delivery.com', 'ct.captcha-delivery.com']) assert(hosted(host), host + ' is the bot check frame');
+  for (const host of ['www.yelp.com', 'captcha-delivery.com.evil.example', 'captcha-delivery.co', 'notcaptcha-delivery.com'])
+    assert(!hosted(host), host + ' must keep the fingerprint shield');
+}
 console.log('Engine coverage: content pages protected, login routes excluded, health aligned and security guards retained');

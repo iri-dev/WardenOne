@@ -14,13 +14,13 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const CONTENT = fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
 const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
 const HISTORY = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
 const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
 
 const START = 'if(WO.fakeWindowGuard&&WO_TOP&&!trustedMediaHost&&';
-const END = 'if(WO.fullscreenGuard&&WO_TOP&&!trustedMediaHost)try{';
+const END = '/* DEFERRED-BITB-END */';
 const from = CONTENT.indexOf(START);
 const to = CONTENT.indexOf(END, from + START.length);
 assert(from >= 0 && to > from, 'the shipped fake-window guard markers are missing');

@@ -156,11 +156,11 @@ test('curated scopes narrow only hosts no packaged list blocks whole', () => {
   const ALL = ['sub_frame', 'stylesheet', 'script', 'image', 'font', 'object', 'xmlhttprequest', 'ping', 'csp_report', 'media', 'websocket', 'other'];
   const block = (condition) => ({ action: { type: 'block' }, condition });
   const files = {
-    'rules-easyprivacy.json': [block({ requestDomains: ['typed.example', 'both.example'], resourceTypes: ['script'] })],
-    'rules-adshield.json': [block({ urlFilter: '||sites.example^', initiatorDomains: ['one.example'] }), block({ urlFilter: '||paths.example/ad.js' }),
+    'rules/rules-easyprivacy.json': [block({ requestDomains: ['typed.example', 'both.example'], resourceTypes: ['script'] })],
+    'rules/rules-adshield.json': [block({ urlFilter: '||sites.example^', initiatorDomains: ['one.example'] }), block({ urlFilter: '||paths.example/ad.js' }),
       block({ urlFilter: '||child.parent.example^', resourceTypes: ['image'] }), block({ urlFilter: '||player.cdn.example^', resourceTypes: ['script'] })],
-    'rules-trackers.json': [block({ requestDomains: ['both.example', 'parent.example'], resourceTypes: ALL })],
-    'rules-badger.json': [block({ requestDomains: ['cdn.example'], resourceTypes: ALL, excludedRequestDomains: ['player.cdn.example'] })],
+    'rules/rules-trackers.json': [block({ requestDomains: ['both.example', 'parent.example'], resourceTypes: ALL })],
+    'rules/rules-badger.json': [block({ requestDomains: ['cdn.example'], resourceTypes: ALL, excludedRequestDomains: ['player.cdn.example'] })],
   };
   const scoped = B.curatedScopedHosts((file) => files[file] || []);
   assert.deepStrictEqual(scoped, ['paths.example', 'player.cdn.example', 'sites.example', 'typed.example'],
@@ -176,7 +176,7 @@ test('a host another protection is built around blocking whole is never narrowed
   const keep = B.protectionWholeHosts();
   assert(keep.length >= 1, 'the anti adblock shield lists no loader hosts any more');
   const block = (condition) => ({ action: { type: 'block' }, condition });
-  const files = { 'rules-ubo-filters.json': [block({ urlFilter: '||loader.example/l/', resourceTypes: ['xmlhttprequest'] }),
+  const files = { 'rules/rules-ubo-filters.json': [block({ urlFilter: '||loader.example/l/', resourceTypes: ['xmlhttprequest'] }),
     block({ urlFilter: '||cdn.loader.example^', resourceTypes: ['image'] })] };
   assert.deepStrictEqual(B.curatedScopedHosts((file) => files[file] || [], []), ['cdn.loader.example', 'loader.example']);
   assert.deepStrictEqual(B.curatedScopedHosts((file) => files[file] || [], ['loader.example']), [],
@@ -223,7 +223,7 @@ test('WardenOne engine sites, payments and bot checks are left alone', () => {
   assert.strictEqual(skipped('/checkout/analytics.js'), 'fail open path');
   const lines = B.networkLines('easyprivacy', ['! *** easylist:easyprivacy/easyprivacy_general.txt ***', '||tracker.example^$third-party',
     '/beacon.js?', '! *** easylist:easyprivacy/easyprivacy_specific_perimeterx.txt ***', '/px/client/main.min.js'].join('\n'));
-  assert.deepStrictEqual(lines, ['/beacon.js?'], 'EasyPrivacy plain hosts live in rules-easyprivacy.json; PerimeterX sensors fail open');
+  assert.deepStrictEqual(lines, ['/beacon.js?'], 'EasyPrivacy plain hosts live in rules/rules-easyprivacy.json; PerimeterX sensors fail open');
 });
 
 test('the shipped rulesets match their snapshot and stay inside their limits', () => {

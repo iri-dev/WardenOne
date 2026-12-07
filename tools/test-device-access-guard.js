@@ -20,7 +20,7 @@ const HISTORY = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
 const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
 
 const START = 'if(WO.deviceAccessGuard)try{';
-const END = 'if(WO.fakeWindowGuard&&WO_TOP&&!trustedMediaHost&&';
+const END = 'if(WO.fullscreenGuard&&WO_TOP&&!trustedMediaHost';
 const from = CONTENT.indexOf(START);
 const to = CONTENT.indexOf(END, from + START.length);
 assert(from >= 0 && to > from, 'the shipped device-access guard markers are missing');

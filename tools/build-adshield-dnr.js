@@ -6,7 +6,7 @@
    with the date, and to keep these notices intact. */
 // Compile supported EasyList network filters into static DNR rules. Skip and count rules whose
 // semantics cannot be preserved; approximation can break sites or broaden exceptions.
-// Usage: node tools/build-adshield-dnr.js <easylist.txt> <rules-adshield.json>
+// Usage: node tools/build-adshield-dnr.js <easylist.txt> <rules/rules-adshield.json>
 'use strict';
 
 const fs = require('fs');
@@ -179,7 +179,7 @@ function convertLine(line, stats) {
 
 function main() {
   const [, , inPath, outPath] = process.argv;
-  if (!inPath || !outPath) { console.error('usage: node build-adshield-dnr.js <easylist.txt> <rules-adshield.json>'); process.exit(2); }
+  if (!inPath || !outPath) { console.error('usage: node build-adshield-dnr.js <easylist.txt> <rules/rules-adshield.json>'); process.exit(2); }
   const text = fs.readFileSync(inPath, 'utf8');
   const stats = {
     comment: 0, cosmetic: 0, unsupportedOption: 0, regex: 0, nonAscii: 0,

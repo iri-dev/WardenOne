@@ -253,10 +253,11 @@ files, and **your browsing history is not sent**; the list host only sees the no
 request (including your IP address, as with any website you load). No personal data is
 attached.
 
-Those downloads reach eight hosts, and this is all of them:
+Those downloads reach nine hosts, and this is all of them:
 `raw.githubusercontent.com`, `easylist.to`,
 `easylist-downloads.adblockplus.org`, `phishing.army`, `malware-filter.gitlab.io`,
-`pgl.yoyo.org`, `ublockorigin.github.io` and `threatview.io`. An earlier version of this policy named four
+`pgl.yoyo.org`, `ublockorigin.github.io`, `threatview.io` and `phishunt.io`. Phishunt's phishing links are
+checked every hour, the same plain download. An earlier version of this policy named four
 of them behind a "for example", which is not a disclosure. Every individual list, its
 maintainer and its exact URL are published in
 [`docs/source-inventory.json`](https://github.com/iri-dev/WardenOne/blob/main/docs/source-inventory.json), which is **generated from the

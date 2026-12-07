@@ -89,22 +89,37 @@ const ok = (cond, msg) => { assert(cond, msg); checks++; };
       ok(fs.existsSync(path.join(ROOT, file)) && new RegExp("checkCommand\\([^\\n]*'" + file.replace(/[.]/g, '\\.') + "'").test(gate), file + ' exists and is run by the gate');
     }
 
-    /* Optional Firefox build tests: explicitly report skips when absent, and fail when Firefox release validation requires them. */
-    ok(resolveOptionalFirefoxTest({ hasTest: true, hasBuilder: false, workflowText: '', argv: [], env: {} }).action === 'run',
-      'runs Firefox build tests when present');
-    const skipped = resolveOptionalFirefoxTest({ hasTest: false, hasBuilder: false, workflowText: '', argv: [], env: {} });
-    ok(skipped.action === 'skip' && /\[skip\].*Firefox build tests/i.test(skipped.message),
-      'reports an explicit [skip] message when Firefox build tests are absent and not required');
-    ok(resolveOptionalFirefoxTest({ hasTest: false, hasBuilder: true, workflowText: '', argv: [], env: {} }).action === 'fail',
-      'fails when tools/build-firefox.js is present without tools/test-build-firefox.js');
-    ok(resolveOptionalFirefoxTest({ hasTest: false, hasBuilder: false, workflowText: 'run: node tools/build-firefox.js', argv: [], env: {} }).action === 'fail',
-      'fails when the release workflow builds Firefox without tools/test-build-firefox.js');
-    ok(resolveOptionalFirefoxTest({ hasTest: false, hasBuilder: false, workflowText: '', argv: ['--require-firefox'], env: {} }).action === 'fail',
-      'fails when --require-firefox is passed without tools/test-build-firefox.js');
-    ok(resolveOptionalFirefoxTest({ hasTest: false, hasBuilder: false, workflowText: '', argv: [], env: { WARDENONE_REQUIRE_FIREFOX: '1' } }).action === 'fail',
-      'fails when WARDENONE_REQUIRE_FIREFOX=1 is set without tools/test-build-firefox.js');
-    ok(gate.includes('resolveOptionalFirefoxTest(') && !/if \(fs\.existsSync\('tools\/test-build-firefox\.js'\)\)/.test(gate),
-      'check-maintainability.js routes optional Firefox testing through resolveOptionalFirefoxTest');
+    /* Firefox gate: the builder and its tests travel together, and only an explicit request makes them required.
+       Every combination of builder, tests and request is decided here, and nothing is read from workflow text. */
+    const ff = (hasBuilder, hasTest, how) => resolveOptionalFirefoxTest({
+      hasBuilder, hasTest,
+      argv: how === 'flag' ? ['--require-firefox'] : [],
+      env: how === 'env' ? { WARDENONE_REQUIRE_FIREFOX: '1' } : {},
+    });
+    for (const how of ['none', 'flag', 'env']) {
+      const asked = how !== 'none';
+      const label = asked ? ' when a Firefox release is requested by ' + how : ' when no Firefox release is requested';
+      const both = ff(true, true, how);
+      ok(both.action === 'run' && both.required === asked, 'runs the Firefox tests with builder and tests present' + label);
+      const builderOnly = ff(true, false, how);
+      ok(builderOnly.action === 'fail' && /build-firefox\.js is present without its tests/.test(builderOnly.reason), 'fails on a builder without its tests' + label);
+      const testOnly = ff(false, true, how);
+      ok(testOnly.action === 'fail' && /test-build-firefox\.js is present without the builder/.test(testOnly.reason), 'fails on tests without their builder' + label);
+      const neither = ff(false, false, how);
+      if (asked) ok(neither.action === 'fail' && /both missing/.test(neither.reason), 'fails with both missing' + label);
+      else ok(neither.action === 'skip' && /^\[skip\].*--require-firefox/.test(neither.message), 'skips, saying so and naming the flag,' + label);
+    }
+    ok(ff(false, false, 'none').action === 'skip'
+      && resolveOptionalFirefoxTest({ hasBuilder: false, hasTest: false, argv: [], env: { WARDENONE_REQUIRE_FIREFOX: 'true' } }).action === 'skip',
+      'only the exact value 1 requests a Firefox release through the environment');
+    ok(resolveOptionalFirefoxTest({ hasTest: false, argv: [], env: {} }).action === 'fail',
+      'fails closed when the caller does not say whether the builder exists');
+    ok(resolveOptionalFirefoxTest({ hasBuilder: false, hasTest: false, workflowText: 'run: node tools/build-firefox.js', argv: [], env: {} }).action === 'skip',
+      'workflow text is not read as release intent (a comment or unrelated step cannot change the decision)');
+    ok(gate.includes('resolveOptionalFirefoxTest(') && !/if \(fs\.existsSync\('tools\/test-build-firefox\.js'\)\)/.test(gate) && !/workflowText/.test(gate),
+      'check-maintainability.js routes Firefox testing through resolveOptionalFirefoxTest and passes no workflow text');
+    ok(/hasBuilder: exists\('tools\/build-firefox\.js'\)/.test(gate) && /hasTest: exists\('tools\/test-build-firefox\.js'\)/.test(gate),
+      'and tells it about both files');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

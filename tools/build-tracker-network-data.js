@@ -10,7 +10,7 @@ function build() {
   const { WOCname, siteIdentity } = helpers();
   const cname = JSON.parse(fs.readFileSync(path.join(ROOT, 'cname-trackers.json')));
   const mapping = WOCname.validateData(cname);
-  const trackers = fs.readFileSync(path.join(ROOT, 'rules-trackers.json'));
+  const trackers = fs.readFileSync(path.join(ROOT, 'rules/rules-trackers.json'));
   const trackerRules = JSON.parse(trackers).filter(rule => rule.action?.type === 'block' && rule.condition?.requestDomains).map(rule => {
     if (Object.keys(rule.condition).some(key => !['requestDomains', 'resourceTypes', 'initiatorDomains'].includes(key))) throw new Error('Tracker observation condition needs review');
     const hosts = rule.condition.requestDomains.map(host => WOCname.normalizeHost(host));

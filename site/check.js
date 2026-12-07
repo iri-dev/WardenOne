@@ -149,8 +149,70 @@ const homeLd = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/scr
 assert.equal(homeLd['@type'], 'SoftwareApplication', 'Home structured data must be SoftwareApplication');
 assert(typeof homeLd.description === 'string' && homeLd.description.length > 80, 'Home structured data needs a concrete description');
 assert(Array.isArray(homeLd.featureList) && homeLd.featureList.length >= 6, 'Home structured data needs a featureList');
+/* Visible text the way a reader gets it: tags dropped, entities decoded, white space collapsed. */
+const textOf = html => String(html).replace(/<[^>]+>/g, ' ')
+  .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+  .replace(/\s+/g, ' ').trim();
+
+/* Every inline JSON script: it parses, and nothing in it can end the element or open an HTML comment. */
+let jsonScripts = 0;
+for (const route of routes) {
+  const html = fs.readFileSync(path.join(dist, route), 'utf8');
+  for (const [, type, body] of html.matchAll(/<script type="(application\/ld\+json|speculationrules)">([\s\S]*?)<\/script>/g)) {
+    assert(!/[<>&]/.test(body), `${route}: ${type} must escape <, > and & so its text cannot close the script element`);
+    assert(![...body].some(c => c.charCodeAt(0) === 0x2028 || c.charCodeAt(0) === 0x2029), `${route}: ${type} must escape line separators`);
+    JSON.parse(body);
+    jsonScripts++;
+  }
+}
+assert(jsonScripts >= 4, 'expected the home, FAQ and article structured data plus speculation rules');
+
+/* The serializer itself, on strings written to break out: they must survive inside the element and round-trip. */
+{
+  const build = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
+  const from = build.indexOf('const LINE_SEPARATORS =');
+  const to = build.indexOf('\nfunction jsonLdScript(', from);
+  assert(from >= 0 && to > from, 'build.js must define serializeJsonLd');
+  const serialize = vm.runInNewContext(build.slice(from, to) + '\nserializeJsonLd', {});
+  const sep = String.fromCharCode(0x2028) + String.fromCharCode(0x2029);
+  const hostile = {
+    name: 'Why does </script><script>alert(1)</script> appear?',
+    text: '<!-- not a comment --> & </SCRIPT > <\/script>',
+    nested: ['a' + sep + 'b', { x: '</script' }]
+  };
+  const out = serialize(hostile);
+  assert(!/[<>&]/.test(out) && ![...out].some(c => sep.includes(c)), 'serializeJsonLd must leave no <, >, & or line separator in its output');
+  assert.deepEqual(JSON.parse(out), hostile, 'serializeJsonLd output must parse back to the same value');
+  const page = `<script type="application/ld+json">${out}</script>`;
+  assert.equal(page.toLowerCase().split('</script').length, 2, 'only the real closing tag may end the element');
+}
+
+/* The FAQ page and its FAQPage data come from site/src/content/faq.json: every question and answer, in order, must
+   agree across the data, the visible page and the structured data, not just their count. */
+const faq = JSON.parse(fs.readFileSync(path.join(__dirname, 'src', 'content', 'faq.json'), 'utf8'));
+const faqData = faq.groups.flatMap(group => group.items);
 const faqHtml = fs.readFileSync(path.join(dist, 'faq', 'index.html'), 'utf8');
-const faqLd = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(faqHtml)[1]);
+const faqLdBlocks = [...faqHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+assert.equal(faqLdBlocks.length, 1, 'the FAQ page carries exactly one structured data block');
+const faqLd = JSON.parse(faqLdBlocks[0][1]);
 assert.equal(faqLd['@type'], 'FAQPage', 'FAQ structured data must be FAQPage');
-assert.equal(faqLd.mainEntity.length, (faqHtml.match(/<details class="disclosure"/g) || []).length, 'FAQPage JSON-LD must match every visible FAQ entry');
-console.log(`Checked ${routes.length} pages, ${checkedLinks} local links/assets, ${checkedFileLinks} links opened from disk, ${checkedImages} image sizes, ${data.stats.catalogEntries} catalog entries, accessible markup, Pages paths and asset budgets`);
+const visibleFaq = [...faqHtml.matchAll(/<details\b[^>]*\bdata-item\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>\s*<div class="answer"[^>]*>([\s\S]*?)<\/div>\s*<\/details>/g)]
+  .map(([, question, answer]) => ({ question: textOf(question), answer: textOf(answer) }));
+assert.equal(visibleFaq.length, faqData.length, 'the FAQ page shows every entry in faq.json');
+assert.equal(faqLd.mainEntity.length, faqData.length, 'FAQPage JSON-LD covers every entry in faq.json');
+faqData.forEach((item, i) => {
+  const visible = visibleFaq[i];
+  const ld = faqLd.mainEntity[i];
+  assert.equal(visible.question, item.question, `FAQ ${i + 1}: the page shows the question from faq.json`);
+  assert.equal(ld['@type'], 'Question', `FAQ ${i + 1}: structured entry is a Question`);
+  assert.equal(ld.name, item.question, `FAQ ${i + 1}: structured question matches faq.json`);
+  assert.equal(ld.acceptedAnswer && ld.acceptedAnswer['@type'], 'Answer', `FAQ ${i + 1}: structured answer is an Answer`);
+  assert.equal(ld.acceptedAnswer.text, visible.answer, `FAQ ${i + 1} (${item.question}): structured answer text matches what the page shows`);
+  assert(!/\{\{|\}\}/.test(ld.acceptedAnswer.text + visible.answer), `FAQ ${i + 1}: no unfilled template token reaches the page or the data`);
+});
+for (const group of faq.groups) {
+  assert(new RegExp(`<h2 id="${group.id}">`).test(faqHtml) && faqHtml.includes(`<a href="#${group.id}">`), `FAQ topic ${group.id} has its heading and its topic link`);
+}
+assert(faqHtml.includes(`data-faq-status role="status" aria-live="polite">${faqData.length} questions</p>`), 'the FAQ question count is generated from faq.json');
+assert(!/\{\{faq-/.test(faqHtml), 'no FAQ placeholder is left unfilled');
+console.log(`Checked ${routes.length} pages, ${checkedLinks} local links/assets, ${checkedFileLinks} links opened from disk, ${checkedImages} image sizes, ${data.stats.catalogEntries} catalog entries, ${faqData.length} FAQ entries across page and structured data, ${jsonScripts} inline JSON scripts, accessible markup, Pages paths and asset budgets`);

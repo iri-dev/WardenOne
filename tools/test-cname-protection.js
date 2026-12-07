@@ -97,7 +97,7 @@ assert.throws(() => build({ ...source, files: source.files.concat({ ...extra, sh
 
 async function policyTests() {
   const data = JSON.parse(fs.readFileSync('cname-trackers.json'));
-  const catalogText = fs.readFileSync('rules-cname.json', 'utf8');
+  const catalogText = fs.readFileSync('rules/rules-cname.json', 'utf8');
   let installed = [], writes = 0, fetches = [], fail = false, unavailable = false, invalid = false, session = {};
   const context = vm.createContext({ console: { warn() {} }, WOCname, CNAME_RULE_BASE: 730000, CNAME_RULES_BUDGET: 300,
     activeAllowlist: cfg => cfg.allowlist || [], normalizeAllowlistHost: WOCname.normalizeHost,
@@ -106,8 +106,8 @@ async function policyTests() {
     fetch: async url => {
       const name = url.replace('chrome-extension://fixture/', '');
       fetches.push(name);
-      assert(['cname-trackers.json', 'rules-cname.json'].includes(name));
-      const text = name === 'rules-cname.json' ? (invalid ? '[]' : catalogText) : JSON.stringify(data);
+      assert(['cname-trackers.json', 'rules/rules-cname.json'].includes(name));
+      const text = name === 'rules/rules-cname.json' ? (invalid ? '[]' : catalogText) : JSON.stringify(data);
       return { ok: !unavailable, text: async () => text };
     },
     getDynamicRulesInBand: async () => installed, dnrBandUnchanged: (a, b) => JSON.stringify(a) === JSON.stringify(b),
@@ -129,9 +129,9 @@ async function policyTests() {
   assert(rule.condition.requestDomains.includes('a.trowow.de') && rule.condition.requestDomains.every(host => host.endsWith('.trowow.de')),
     'an exception allows only that site\'s own catalog hosts');
   assert(!('domainType' in rule.condition) && !rule.condition.resourceTypes.includes('main_frame'));
-  const reads = fetches.filter(name => name === 'rules-cname.json').length, written = writes;
+  const reads = fetches.filter(name => name === 'rules/rules-cname.json').length, written = writes;
   await context.api.apply(except('shop.trowow.de'));
-  assert.equal(fetches.filter(name => name === 'rules-cname.json').length, reads, 'a worker wake reuses the session cache instead of re-reading the catalog');
+  assert.equal(fetches.filter(name => name === 'rules/rules-cname.json').length, reads, 'a worker wake reuses the session cache instead of re-reading the catalog');
   assert.equal(writes, written, 'unchanged exceptions skip the native rewrite');
   installed = [];
   await context.api.apply(except('shop.trowow.de'));

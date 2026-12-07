@@ -130,8 +130,14 @@ section('the profile', () => {
 /* ---- 2. the Store tree ------------------------------------------------------------------ */
 let TREE = null;
 section('the Store tree', () => {
-  const staged = spawnSync('git', ['write-tree'], { cwd: ROOT, encoding: 'utf8' });
-  if (staged.status !== 0) throw new Error('git write-tree failed');
+  /* write-tree takes index.lock, and the gate runs other suites that call it at the same moment: retry a lock. */
+  let staged = null;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    staged = spawnSync('git', ['write-tree'], { cwd: ROOT, encoding: 'utf8' });
+    if (staged.status === 0 || !/index\.lock/.test(String(staged.stderr || ''))) break;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+  }
+  if (staged.status !== 0) throw new Error('git write-tree failed: ' + String(staged.stderr || '').trim());
   TREE = tool.buildStoreTree({ treeish: staged.stdout.trim() });
   check('the replay files are gone', ['twitch-rewind.js', 'twitch-vod-rewind.js'].every((f) => TREE.removed.includes(f) && !TREE.files.has(f)), TREE.omittedFiles);
   check('the Memory Shield module remains', TREE.files.has('background-memory.js') && !TREE.removed.includes('background-memory.js'));

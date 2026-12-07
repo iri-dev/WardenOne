@@ -644,6 +644,43 @@ async function check(name, fn) {
       'a copy nobody pressed is still refused, even of the page\'s own command');
   });
 
+  /* A page showing a wallet address whose "Copy" button writes a shell command instead. Nothing on the
+     page says to paste anywhere, so only the hidden payload gives it away. */
+  const BYPASS_PS = (tail) => cmd('power', 'shell -e', 'p bypass -c ', tail);
+  const HIDDEN_PS = () => cmd('power', 'shell -w hid', 'den -c Start-Process notepad');
+  await check('a shell command the page never shows is refused even after a press', async () => {
+    for (const copied of [BYPASS_PS('echo INERT'), HIDDEN_PS()]) {
+      const runtime = run({ page: 'https://copy-coupon-code.click/behav/clipboard-swap',
+        body: 'Copy Wallet Address 0x1111222233334444555566667777888899990000 Copy Code', userActivated: true });
+      await assert.rejects(runtime.navigator.clipboard.writeText(copied), /Blocked by WardenOne/, copied);
+      assert.strictEqual(runtime.writes.length, 0, 'the hidden command reached the clipboard');
+      assert(runtime.activities().some((a) => a.type === 'warned_clickfix_clipboard'), JSON.stringify(runtime.activities()));
+    }
+  });
+  await check('a shell command printed on the page copies normally', async () => {
+    const cases = [
+      ['https://www.techblog.example/run-script', BYPASS_PS('.\\setup.ps1')],
+      ['https://www.techblog.example/hidden', HIDDEN_PS()],
+      ['https://tool.example/install', cmd('PowerShell -ExecutionPolicy Bypass -File install.ps1')],
+    ];
+    for (const [page, command] of cases) {
+      const runtime = run({ page, body: 'Run this in an admin window:\n' + command + '\nCopy', userActivated: true });
+      await runtime.navigator.clipboard.writeText(command);
+      runtime.flushTimers();
+      assert.strictEqual(runtime.writes.length, 1, 'blocked a printed command on ' + page);
+      assert.strictEqual(runtime.activities().length, 0, 'warned on a printed command: ' + page);
+    }
+  });
+  await check('an ordinary hidden shell command, without bypass or hidden flags, is left alone', async () => {
+    const runtime = run({ page: 'https://tool.example/', body: 'Copy', userActivated: true });
+    await runtime.navigator.clipboard.writeText(cmd('power', 'shell Get-Process'));
+    assert.strictEqual(runtime.writes.length, 1);
+    assert.strictEqual(runtime.activities().length, 0);
+    const docs = run({ page: 'https://learn.microsoft.com/en-us/powershell/', body: 'Copy', userActivated: true });
+    await docs.navigator.clipboard.writeText(BYPASS_PS('Get-Help'));
+    assert.strictEqual(docs.writes.length, 1, 'a documentation host copy was refused');
+  });
+
   await check('a documentation host suppresses instruction-only noise', () => {
     const runtime = run({
       page: 'https://developer.mozilla.org/en-US/docs/Tools/Browser_Console',

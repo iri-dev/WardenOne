@@ -5,7 +5,7 @@
 const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
-const { buildFromSource, stripBlockComments, KEPT_COMMENT_RE } = require('./build-content.js');
+const { buildFromSource, buildMainFromSource, stripBlockComments, KEPT_COMMENT_RE } = require('./build-content.js');
 
 let checks = 0;
 const ok = (cond, label) => { assert(cond, label); checks++; };
@@ -59,8 +59,11 @@ catch (e) { assert.fail('a removed span was not a comment: ' + e.message); }
 
 /* 5. The shipped runtime is that build, parses, and keeps its markers and license. */
 const runtime = fs.readFileSync('content.min.js', 'utf8');
-ok(buildFromSource(source) === runtime, 'content.min.js is the stripped build of src/content.js');
+ok(buildMainFromSource(source) === runtime, 'content.min.js is the stripped build of src/content.js');
 ok(new vm.Script(runtime, { filename: 'content.min.js' }) instanceof vm.Script, 'the runtime parses');
+const deferredRuntime = fs.readFileSync('content-deferred.min.js', 'utf8');
+ok(new vm.Script(deferredRuntime, { filename: 'content-deferred.min.js' }) instanceof vm.Script, 'the deferred runtime parses');
+ok(/^\/\* WardenOne — Copyright/.test(deferredRuntime), 'the deferred license header ships');
 ok(/^\/\* WardenOne — Copyright/.test(runtime), 'the license header ships');
 for (const name of ['AUTH', 'WEBGL-SAVER', 'CLIENT-HINTS', 'FINGERPRINT-NOISE'])
   ok(runtime.includes('/* ' + name + '-BEGIN') && runtime.includes('/* ' + name + '-END */'), 'region markers ship: ' + name);

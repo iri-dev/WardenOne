@@ -204,11 +204,11 @@ enforcedBy.cache = new WeakMap();
       chrome: { runtime: { getURL: (f) => f } },
       fetch: async (f) => ({ json: async () => box.files[f] || [] }) };
     box.files = {
-      'rules.json': [{ condition: { requestDomains: ['base-only.example', 'in-feed.example'] } }],
-      'rules-adshield.json': [{ condition: { urlFilter: '||ads-only.example^' } },
+      'rules/rules.json': [{ condition: { requestDomains: ['base-only.example', 'in-feed.example'] } }],
+      'rules/rules-adshield.json': [{ condition: { urlFilter: '||ads-only.example^' } },
         { condition: { requestDomains: ['in-feed.example', 'sub.in-feed.example', 'base-only.example'] } }],
-      'rules-trackers.json': [], 'rules-easyprivacy.json': [], 'rules-badger.json': [],
-      'rules-cname.json': [{ condition: { requestDomains: ['cname-only.example'] } }],
+      'rules/rules-trackers.json': [], 'rules/rules-easyprivacy.json': [], 'rules/rules-badger.json': [],
+      'rules/rules-cname.json': [{ condition: { requestDomains: ['cname-only.example'] } }],
     };
     vm.createContext(box);
     vm.runInContext([constant('ADSHIELD_STATIC_RULESET_ID'), constant('TRACKERS_STATIC_RULESET_ID'),

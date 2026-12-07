@@ -24,6 +24,11 @@ const WOTrackingRedirects = (() => {
     { id: 'clickserve', hosts: ['clickserve.dartsearch.net'], path: '/link/click', keys: ['ds_dest_url'] },
     { id: 'steam', hosts: ['steamcommunity.com'], exactHost: true, path: '/linkfilter/?', keys: ['url', 'u'] },
     { id: 'tumblr', hosts: ['t.umblr.com'], exactHost: true, path: '/redirect', keys: ['z'] },
+    /* Hosts that exist only to forward an outside link change their paths and parameter names over time, so any path
+       counts and the target is whichever single parameter holds a full web address. Two such parameters: left alone.
+       One host per profile: Chrome refuses this expression with a list of hosts in it as too large. */
+    ...['out.reddit.com', 'l.facebook.com', 'lm.facebook.com', 'l.instagram.com', 'l.threads.net', 't.umblr.com']
+      .map(host => ({ id: 'link-wrapper:' + host, hosts: [host], exactHost: true, path: '/[^?#]*', keys: [], anyKey: true })),
   ].map(profile => Object.freeze({ ...profile, hosts: Object.freeze(profile.hosts), keys: Object.freeze(profile.keys) })));
   const MAX_URL = 8192, MAX_HOPS = 5;
   const protectedKeys = /^(?:signature|sig|hmac|access_token|id_token|code|state|ticket|nonce|otp|x-amz-signature|x-goog-signature)$/i;
@@ -69,6 +74,7 @@ const WOTrackingRedirects = (() => {
       if (!rawPathTarget && [...current.searchParams.keys()].some(key => protectedKeys.test(key))) return { status: 'unchanged' };
       const values = [];
       if (profile.pathTarget) values.push(decode(pathValue, profile) + (rawPathTarget ? current.search + current.hash : ''));
+      else if (profile.anyKey) for (const [, value] of current.searchParams) { const next = decode(value, profile); if (parse(next)) values.push(next); }
       else for (const [key, value] of current.searchParams) if (profile.keys.includes(key.toLowerCase())) values.push(decode(value, profile));
       if (values.length !== 1 || !values[0]) return { status: 'unchanged' };
       const target = parse(values[0]);

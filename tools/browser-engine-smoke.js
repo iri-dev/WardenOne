@@ -30,7 +30,7 @@ const DEVICE_FIXTURE = '0123456789abcdef0123456789abcdef';
    initiator, method or first-party condition that would leave this page out. */
 function listedTrackers() {
   const out = [];
-  const rules = JSON.parse(fs.readFileSync(path.join(root, 'rules-trackers.json'), 'utf8'));
+  const rules = JSON.parse(fs.readFileSync(path.join(root, 'rules/rules-trackers.json'), 'utf8'));
   for (const rule of rules) {
     const c = rule.condition || {};
     if (!rule.action || rule.action.type !== 'block') continue;

@@ -236,6 +236,16 @@ const bridgeNoticeChecks = (async () => {
   const own = { type: 'wo-event' };
   e.dispatching(own);
   check('the engine\'s own events still pass every listener of their dispatch', e.trusted(ev5, own) && e.trusted(ev5, own) && e.trusted(ev5, own));
+  /* Later listeners reuse the first check; a page that edits the event between listeners is still caught. */
+  const ev6 = e.signed({ type: 'blocked_popup', detail: { url: 'https://y.example/' } });
+  const shared = { type: 'wo-event' };
+  e.dispatching(shared);
+  check('a later listener of the same event believes it too', e.trusted(ev6, shared) && e.trusted(ev6, shared));
+  ev6.type = 'blocked_redirect_chain';
+  check('but not once the page changed its type between listeners', e.trusted(ev6, shared) === false);
+  ev6.type = 'blocked_popup';
+  ev6.detail.url = 'https://evil.example/';
+  check('or its detail', e.trusted(ev6, shared) === false);
   await Promise.resolve();
   check('and are refused when the page dispatches the same object again', e.trusted(ev5, own) === false);
   check('the bridge does not record its own notice as a finding', /if \(!eventSigned\(d\) \|\| d\.src === 'bridge'\) return;/.test(BRIDGE));
@@ -243,7 +253,10 @@ const bridgeNoticeChecks = (async () => {
 
 console.log('wiring');
 check('the engine\'s notice card, page badge and risk score believe only signed events',
-  (CONTENT.match(/if\(!__woEventTrusted\(d,e\)\)return;/g) || []).length === 3);
+  /* Each checks the type first (it is inside the signed text), then the signature, before acting. */
+  ['"blocked_meta_refresh"===t)||!__woEventTrusted(d,e))return;',
+    '"behavioral_risk"===d.type)||!__woEventTrusted(d,e))return;',
+    '"detected_download_gate"===t||!__woEventTrusted(d,e))return;'].every((tail) => CONTENT.split(tail).length === 2));
 check('the media-active flag and the reload-loop panel need a signed report',
   /pageNoticeSigned\('media', e\.data, e\.data\.active \? '1' : '0'\)/.test(BRIDGE) && /pageNoticeSigned\('reload-loop', e\.data, ''\)/.test(BRIDGE));
 check('the permission-chain relay needs a signed signal', /!permissionChainGuardOn\(\) \|\| !permissionSignalSigned\(d\)\) return;/.test(BRIDGE));

@@ -112,7 +112,7 @@ const metaStart = background.indexOf('function buildListMeta(');
 const metaEnd = background.indexOf('function refreshListMetaCounts(', metaStart);
 const worker = {
   LEARNED: { a: {}, b: {}, c: {} }, LEARNED_MAX: 2, MAX_DYNAMIC: 18000, STATIC_RULE_COUNT: 162,
-  PACKAGED_RULESET_FILES: [['base', 'rules.json'], ['adshield_easylist', 'rules-adshield.json']],
+  PACKAGED_RULESET_FILES: [['base', 'rules/rules.json'], ['adshield_easylist', 'rules/rules-adshield.json']],
   STATIC_RULESET_ACTIVE: { base: true, adshield_easylist: false },
 };
 vm.createContext(worker);

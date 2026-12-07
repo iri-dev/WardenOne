@@ -19,7 +19,7 @@ const vm = require('vm');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
 const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
 
 const tests = [];

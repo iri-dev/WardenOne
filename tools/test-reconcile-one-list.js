@@ -40,7 +40,7 @@ function balancedFrom(src, start) {
 
 const CONFIG_CACHE = between('let __cfgCache = null;', '\n/* These stores are derived from sites visited', 'the config cache');
 /* The dynamic readers and the band each asks for, as the real appliers do. */
-const DYNAMIC_BANDS = { fingerprintScripts: [931500, 80], searchSponsoredAllow: [931700, 20] };
+const DYNAMIC_BANDS = { mediaCompatibility: [806000, 100], fingerprintScripts: [931500, 80], searchSponsoredAllow: [931700, 20] };
 /* The worker's band read, with both bands in the one read they share. */
 const BAND_READ = dynamicRuleIo.prelude(BG, Object.values(DYNAMIC_BANDS));
 const ORCHESTRATOR = between('const RECONCILE_DEGRADED_KEY = ', '\nfunction searchAiCleanupActive', 'the reconciler');

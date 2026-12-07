@@ -80,7 +80,7 @@ function lift() {
   const downloadReturn = after(bg, 'function downloadSiteBlockedUrl(raw)', 'background.js');
   const consentIf = consent.slice(consent.indexOf('const compatibilityHost'), consent.indexOf('return;', consent.indexOf('const compatibilityHost')));
   const trustCode = after(engine, 'TOKEN_EXFIL_TRUST_POLICY=', 'content.min.js');
-  const trust = Object.fromEntries(['globalDestinations', 'managedBackends', 'families'].map((k) => [k, evaluate(after(trustCode, k + '=', 'the token trust policy'))]));
+  const trust = Object.fromEntries(['globalDestinations', 'managedBackends', 'serviceBackends', 'families'].map((k) => [k, evaluate(after(trustCode, k + '=', 'the token trust policy'))]));
   const engineRe = (name) => pattern(evaluate(after(engine, name + '=', 'content.min.js')));
   return {
     'never-block-core': hosts(evaluate(after(bg, 'const NEVER_BLOCK_DOMAINS = new Set(', 'background.js'))),

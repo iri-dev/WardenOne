@@ -36,7 +36,7 @@ function generate() {
   for (const content of manifest.content_scripts || []) for (const file of content.js || []) worlds.set(file, content.world || 'ISOLATED');
   for (const file of ['animated-image-saver.js', 'consent-reject.js', 'consent-wall.js', 'eyeshield.js', 'mail-shield.js', 'resource-saver.js']) worlds.set(file, 'ISOLATED');
   for (const file of scripts) {
-    const text = sources.get(file), sourceFile = file === 'content.min.js' ? 'src/content.js' : file === 'fingerprint-realm.js' ? 'src/fingerprint-realm.js' : file;
+    const text = sources.get(file), sourceFile = file === 'content.min.js' ? 'src/content.js' : file === 'content-deferred.min.js' ? 'src/content-deferred.js' : file === 'fingerprint-realm.js' ? 'src/fingerprint-realm.js' : file;
     let count = 0;
     for (const [operation, pattern] of operations) for (const m of text.matchAll(pattern)) {
       if (operation === 'port-message' && text.slice(Math.max(0, m.index - 7), m.index) === 'runtime') continue;
@@ -84,7 +84,7 @@ function generate() {
   });
   return { schemaVersion: 1, sources: files, endpoints, messages,
     webAccessibleResources: manifest.web_accessible_resources, externallyConnectable: manifest.externally_connectable || null,
-    generated: { 'content.min.js': 'src/content.js (byte-exact build gate)', 'fingerprint-realm.js': 'src/fingerprint-realm.js (byte-exact build gate)' },
+    generated: { 'content.min.js': 'src/content.js (byte-exact build gate)', 'content-deferred.min.js': 'src/content-deferred.js (byte-exact build gate)', 'fingerprint-realm.js': 'src/fingerprint-realm.js (byte-exact build gate)' },
     notes: ['Lexical census includes sender and receiver sites, including embedded worker text. Handler schemas and validation remain in their executable source.',
       'Observed fields identify review locations, not an authorization allowlist. All branch-specific checks remain executable in the named handler.'] };
 }

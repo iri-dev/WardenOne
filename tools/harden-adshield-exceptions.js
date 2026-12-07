@@ -4,7 +4,7 @@
 const assert = require('assert/strict');
 const fs = require('fs');
 const policy = require('./lib/network-policy.js');
-const file = 'rules-adshield.json';
+const file = 'rules/rules-adshield.json';
 const original = fs.readFileSync(file, 'utf8');
 const rules = JSON.parse(original);
 let changed = 0;

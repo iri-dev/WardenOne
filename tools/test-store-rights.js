@@ -10,7 +10,7 @@ const source = {
   evidence: [{ url: 'https://example.test/LICENSE', finding: 'Applicable license for the exact feed.' }],
   compliance: { status: 'implemented', conditions: ['Retain notice.'], implementation: ['Notice included.'], noticeFiles: ['NOTICE'], issueIds: [] },
 };
-const artifact = { file: 'rules.json', sha256: hash, license: 'MIT', provenance: 'Example', modifications: 'Converted to DNR.', compliance: { status: 'implemented', noticeFiles: ['NOTICE'], issueIds: [] } };
+const artifact = { file: 'rules/rules.json', sha256: hash, license: 'MIT', provenance: 'Example', modifications: 'Converted to DNR.', compliance: { status: 'implemented', noticeFiles: ['NOTICE'], issueIds: [] } };
 const inv = (entry = source, generated = artifact) => ({ schemaVersion: 2, sources: [entry], buildSources: [], generated: [generated] });
 assert.deepStrictEqual(unresolvedRights(inv(), () => hash), []);
 const grant = { status: 'granted', date: '2026-10', scope: 'Direct runtime use only.', evidenceRef: 'owner-record', evidence: 'Original retained privately.' };
@@ -22,7 +22,7 @@ for (const change of [
   { compliance: { ...source.compliance, status: 'clarification-required' } },
   { evidence: [] }, { compliance: { ...source.compliance, noticeFiles: [] } },
 ]) assert.deepStrictEqual(unresolvedRights(inv({ ...source, ...change }), () => hash), [source.url]);
-assert.deepStrictEqual(unresolvedRights(inv(), () => 'b'.repeat(64)), ['rules.json']);
+assert.deepStrictEqual(unresolvedRights(inv(), () => 'b'.repeat(64)), ['rules/rules.json']);
 assert.deepStrictEqual(unresolvedRights({ ...inv(), buildSources: [{ ...source, url: 'https://example.test/historical', evidence: [] }] }, () => hash), ['https://example.test/historical']);
 assert.deepStrictEqual(unresolvedRights({ sources: [], generated: [] }), ['(source inventory missing, empty or obsolete)']);
 console.log('Store rights gate: license grants, scoped permission, pending contact, upstream exceptions, notices and artifact integrity checked');

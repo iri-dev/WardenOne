@@ -30,7 +30,7 @@ const ANTI_REDIRECT = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8
 const DOMAIN_UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
 const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const RULES = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules.json'), 'utf8'));
+const RULES = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules.json'), 'utf8'));
 
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }

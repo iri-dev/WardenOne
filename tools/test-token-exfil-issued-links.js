@@ -28,8 +28,12 @@ const a = SRC.indexOf(FROM);
 const b = SRC.indexOf(TO, a);
 if (a < 0 || b < 0) throw new Error('token detection block not found in src/content.js');
 const BLOCK = 'const ' + SRC.slice(a, b) + ';\nreturn { bodyHasToken, noteIssued, watchResponse, xhrDone };';
+const POLICY_FROM = SRC.indexOf('TOKEN_EXFIL_TRUST_POLICY=');
+const POLICY_TO = SRC.indexOf(',\n      suppressExpectedTokenLog=', POLICY_FROM);
+if (POLICY_FROM < 0 || POLICY_TO < 0) throw new Error('token trust policy not found in src/content.js');
+const POLICY = SRC.slice(POLICY_FROM + 'TOKEN_EXFIL_TRUST_POLICY='.length, POLICY_TO);
 
-function engine(stored, media) {
+function engine(stored, media, page) {
   const store = (entries) => ({
     get length() { return entries.length; },
     key: (i) => (entries[i] ? entries[i][0] : null),
@@ -42,7 +46,7 @@ function engine(stored, media) {
       if (!/^[A-Za-z0-9+/]*={0,2}$/.test(String(t))) throw new Error('InvalidCharacterError');
       return Buffer.from(String(t), 'base64').toString('binary');
     },
-    location: { href: 'https://player.stream.example/embed/31629', hostname: 'player.stream.example' },
+    location: page ? { href: 'https://' + page + '/', hostname: page } : { href: 'https://player.stream.example/embed/31629', hostname: 'player.stream.example' },
     localStorage: store(stored || []),
     sessionStorage: store([]),
     document: { cookie: '', getElementsByTagName: (tag) => (media && tag === 'video' ? [{}] : []) },
@@ -50,6 +54,7 @@ function engine(stored, media) {
     regDomain: (host) => String(host || '').toLowerCase().split('.').slice(-2).join('.'),
   };
   vm.createContext(sandbox);
+  vm.runInContext('var TOKEN_EXFIL_TRUST_POLICY=' + POLICY, sandbox, { filename: 'src/content.js:TOKEN_EXFIL_TRUST_POLICY' });
   return vm.runInContext('(() => {' + BLOCK + '})()', sandbox, { filename: 'src/content.js:token-detection' });
 }
 
@@ -251,6 +256,46 @@ const sources = 'https://player.stream.example/stream/getSources?id=31629';
   uploadForm().forEach((v, k) => typeof v === 'string' && flat.append(k, v));
   check('the same fields sent as text, not an upload form, still count', upBlocked(s3, flat));
 
+  console.log('what a destination is owed');
+  const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const mkJwt = (claims) => b64u({ alg: 'RS256', typ: 'JWT' }) + '.' + b64u(claims) + '.' + 'c2lnbmF0dXJlLXBsYWNlaG9sZGVy';
+  const fbToken = (project) => mkJwt({ iss: 'https://securetoken.google.com/' + project, aud: project, sub: 'u1' });
+  const sbAccess = (ref) => mkJwt({ iss: 'https://' + ref + '.supabase.co/auth/v1', ref, role: 'authenticated', sub: 'u1' });
+  const sbAnon = (ref) => mkJwt({ iss: 'supabase', ref, role: 'anon' });
+  const bearer = (t) => 'Authorization: Bearer ' + t;
+  const app = engine([], false, 'app.example');
+  const sends = (url, body, headers) => app.bodyHasToken(body, url, headers || '');
+
+  /* Firebase: a sign in token goes to its own project's functions, database or hosting. */
+  check('a Firebase token to its own project\'s functions is not leaving', !sends('https://us-central1-ttsreader.cloudfunctions.net/fetchBinary', '', bearer(fbToken('ttsreader'))));
+  check('nor to its own Realtime Database', !sends('https://ttsreader-default-rtdb.firebaseio.com/x.json', '', bearer(fbToken('ttsreader'))));
+  check('a Firebase token sent to another project\'s functions still counts', sends('https://us-central1-attacker.cloudfunctions.net/collect', '', bearer(fbToken('ttsreader'))));
+  check('even when the other project name contains the real one', sends('https://us-central1-ttsreader-evil.cloudfunctions.net/collect', '', bearer(fbToken('ttsreader'))));
+  check('a Firebase token in the body to another project still counts', sends('https://us-central1-attacker.cloudfunctions.net/collect', JSON.stringify({ t: fbToken('ttsreader') })));
+  /* Supabase: the project ref is in the token and in the host. */
+  check('a Supabase session token to its own project is not leaving', !sends('https://abcdefghijklmnopqrst.supabase.co/rest/v1/notes', '', bearer(sbAccess('abcdefghijklmnopqrst')) + '\napikey: ' + sbAnon('abcdefghijklmnopqrst')));
+  check('a Supabase token sent to another project still counts', sends('https://zzzzzzzzzzzzzzzzzzzz.supabase.co/rest/v1/loot', '', bearer(sbAccess('abcdefghijklmnopqrst'))));
+  check('a bound token does not cover another token beside it', sends('https://abcdefghijklmnopqrst.supabase.co/rest/v1/notes', JSON.stringify({ other: jwt }), bearer(sbAccess('abcdefghijklmnopqrst'))));
+  check('nor a stored credential beside it', engine([['blob', storedToken]], false, 'app.example').bodyHasToken('note=' + storedToken, 'https://abcdefghijklmnopqrst.supabase.co/rest/v1/notes', bearer(sbAccess('abcdefghijklmnopqrst'))));
+  /* A token always goes home to the host that issued it. */
+  check('a token returning to the host named as its issuer is not leaving', !sends('https://auth.vendor.example/refresh', JSON.stringify({ token: mkJwt({ iss: 'https://auth.vendor.example', sub: 'u1' }) })));
+  check('but the same token sent to a lookalike counts', sends('https://auth.vendor.example.evil.test/refresh', JSON.stringify({ token: mkJwt({ iss: 'https://auth.vendor.example', sub: 'u1' }) })));
+  check('a malformed token is never treated as bound', sends('https://abcdefghijklmnopqrst.supabase.co/x', '', bearer('eyJhbGciOiJIUzI1NiJ9.bm90IGpzb24.abcdefghijklmnop')));
+
+  /* Accent Changer signs in with Firebase project accent-changer-c1eac and calls functions in accent-changer-502017. */
+  const ac = engine([], false, 'accentchanger.com');
+  const acFn = 'https://europe-west1-accent-changer-502017.cloudfunctions.net/accent-changer';
+  const acToken = fbToken('accent-changer-c1eac');
+  const acForm = new FormData();
+  acForm.append('conversionId', 'c-1'); acForm.append('audioStoragePath', 'users/u1/in.webm'); acForm.append('accent', 'british');
+  check('Accent Changer may send its sign in header to its backend', !ac.bodyHasToken(acForm, acFn + '/process', bearer(acToken), 'POST'));
+  check('and poll its conversions with it', !ac.bodyHasToken(null, acFn + '/conversions?cursor=abc', bearer(acToken), 'GET'));
+  check('but a token in the body to that backend still counts', ac.bodyHasToken(JSON.stringify({ session: acToken }), acFn + '/process', bearer(acToken), 'POST'));
+  check('and so does one in its address', ac.bodyHasToken(null, acFn + '/x?access_token=' + acToken, '', 'GET'));
+  check('and one in a header that is not a credential header', ac.bodyHasToken(null, acFn + '/x', bearer(acToken) + '\nX-Debug: ' + jwt, 'GET'));
+  check('the header allowance is for Accent Changer pages only', app.bodyHasToken(null, acFn + '/process', bearer(acToken), 'POST'));
+  check('and for its backend only', ac.bodyHasToken(null, 'https://europe-west1-attacker.cloudfunctions.net/x', bearer(acToken), 'POST'));
+
   console.log('wiring');
   check('fetch, XHR and sendBeacon pass the method',
     /method=init&&init\.method\|\|input&&"object"==typeof input&&input\.method\|\|"GET";/.test(SRC)
@@ -259,12 +304,13 @@ const sources = 'https://player.stream.example/stream/getSources?id=31629';
     /const pending=rf\.apply\(this,\s*arguments\);/.test(SRC) && /pending\.then\(r=>watchResponse\(r,reqUrl,init&&init\.body\|\|input&&input\.body\),\(\)=>\{\}\)/.test(SRC));
   check('XHR listens, capturing, before the page\'s own handler', /this\.addEventListener\("readystatechange",xhrDone,!0\)/.test(SRC));
   check('and remembers what it sent, for the echo rule', /this\.__wo_body=body,!this\.__wo_dest/.test(SRC));
-  check('the URL counts unless it was handed out', /url&&urlHasToken\(url\)&&!linkWasIssued\(url\)/.test(SRC));
+  check('the URL counts unless it was handed out', /url&&urlHasToken\(dropBound\(String\(url\),host\)\)&&!linkWasIssued\(url\)/.test(SRC));
   check('the looser media-path rule is gone', SRC.indexOf('MEDIA_LOAD_PATH') < 0 && SRC.indexOf('isMediaLoad') < 0);
   const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
   check('and the built engine carries it', MIN.indexOf('linkWasIssued=') >= 0 && MIN.indexOf('MEDIA_LOAD_PATH') < 0);
-  check('the body is scanned through the S3 upload rule', /stringHasToken\(dataToString\(s3UploadScanData\(data,url\)\)\)/.test(SRC)
-    && MIN.indexOf('stringHasToken(dataToString(s3UploadScanData(data,url)))') >= 0);
+  check('the body is scanned through the S3 upload rule', /stringHasToken\(dropBound\(dataToString\(s3UploadScanData\(data,url\)\),host\)\)/.test(SRC)
+    && MIN.indexOf('stringHasToken(dropBound(dataToString(s3UploadScanData(data,url)),host))') >= 0);
+  check('the page naming a host in its markup grants no trust', SRC.indexOf('pageDeclaresHost') < 0 && MIN.indexOf('pageDeclaresHost') < 0);
 
   if (failed) { console.error('\n' + failed + ' issued-link check(s) failed'); process.exit(1); }
   console.log('\nall issued-link checks passed');

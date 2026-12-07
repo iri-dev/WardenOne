@@ -21,7 +21,7 @@ function build(snapshot,roots) {
   if(inputs.LICENSE!==fs.readFileSync(path.join(ROOT,'licenses/CC-BY-SA-4.0.txt'),'utf8'))throw Error('Catalog license differs from pinned text');
   const upstream=JSON.parse(inputs['dist/trackers.json']),companies=JSON.parse(inputs['dist/companies.json']).companies;
   if(!roots) {
-    roots=JSON.parse(fs.readFileSync(path.join(ROOT,'rules-trackers.json'))).flatMap(r=>r.condition?.requestDomains||[]);
+    roots=JSON.parse(fs.readFileSync(path.join(ROOT,'rules/rules-trackers.json'))).flatMap(r=>r.condition?.requestDomains||[]);
     const source=fs.readFileSync(path.join(ROOT,'background.js'),'utf8');
     const match=source.match(/const FINGERPRINT_LIBRARY_DOMAIN_FILTERS = (\[[\s\S]*?\]);/);if(!match)throw Error('Fingerprint inventory missing');
     roots.push(...vm.runInNewContext(match[1]),'googletagmanager.com','etracker.com','eulerian.net','webtrekk.net');

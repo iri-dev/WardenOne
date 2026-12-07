@@ -10,7 +10,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const rules = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules-spotify-media.json'), 'utf8'));
+const rules = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules-spotify-media.json'), 'utf8'));
 const bg = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
 const asset = 'spotify-silent-1s.mp4';
 const expected = [
@@ -20,7 +20,7 @@ const expected = [
 ];
 
 const entry = manifest.declarative_net_request.rule_resources.find((item) => item.id === 'spotify_media');
-assert.deepStrictEqual(entry, { id: 'spotify_media', enabled: true, path: 'rules-spotify-media.json' });
+assert.deepStrictEqual(entry, { id: 'spotify_media', enabled: true, path: 'rules/rules-spotify-media.json' });
 const war = (manifest.web_accessible_resources || []).find((item) =>
   item.resources.length === 1 && item.resources[0] === asset);
 assert(war && war.matches.length === 1 && war.matches[0] === 'https://open.spotify.com/*',
@@ -50,13 +50,13 @@ assert.deepStrictEqual(Object.keys(mediaAllow.condition).sort(), ['initiatorDoma
   'the media allow is scoped by initiator and type only, never by host');
 assert.strictEqual(mediaAllow.priority, 1050);
 assert(mediaAllow.priority > 1000 && mediaAllow.priority < 1100 && mediaAllow.priority < 2000);
-const easyprivacy = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules-easyprivacy.json'), 'utf8'));
+const easyprivacy = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules-easyprivacy.json'), 'utf8'));
 const prefixBlock = easyprivacy.find((rule) => rule.action.type === 'block' &&
   (rule.condition.requestDomains || []).includes('chtbl.com'));
 assert.deepStrictEqual(prefixBlock?.condition.resourceTypes, ['script', 'xmlhttprequest'],
   'the EasyPrivacy rule for the podcast prefix must preserve its script and XHR scope');
 assert(prefixBlock.priority < mediaAllow.priority);
-for (const file of ['rules-trackers.json', 'rules-easyprivacy.json', 'rules-adshield.json']) {
+for (const file of ['rules/rules-trackers.json', 'rules/rules-easyprivacy.json', 'rules/rules-adshield.json']) {
   const pack = JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
   for (const rule of pack) {
     if (rule.action.type !== 'block') continue;

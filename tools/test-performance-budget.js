@@ -7,11 +7,11 @@ const files = new Map([
   ['content.js', { size: 10 }],
   ['background.js', { size: 20 }],
   ['background-memory.js', { size: 30 }],
-  ['rules.json', { size: 5 }],
+  ['rules/rules.json', { size: 5 }],
 ]);
 const manifest = {
   content_scripts: [{ js: ['content.js'] }, { js: ['content.js'] }],
-  declarative_net_request: { rule_resources: [{ path: 'rules.json', enabled: true }] },
+  declarative_net_request: { rule_resources: [{ path: 'rules/rules.json', enabled: true }] },
 };
 const metrics = summarizeMetrics(42, files, manifest, () => 3);
 assert.deepStrictEqual(metrics, {
@@ -24,7 +24,7 @@ assert.deepStrictEqual(budgetFailures(metrics, { stagedZipBytes: 41 }), ['staged
 const withDisabled = {
   ...manifest,
   declarative_net_request: { rule_resources: [
-    { path: 'rules.json', enabled: true }, { path: 'optional.json', enabled: false },
+    { path: 'rules/rules.json', enabled: true }, { path: 'optional.json', enabled: false },
   ] },
 };
 const optionalMetrics = summarizeMetrics(42, files, withDisabled,

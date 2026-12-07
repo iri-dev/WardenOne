@@ -30,7 +30,7 @@ assert(start >= 0, 'token-exfil trust policy is present in src/content.js');
 assert(end > start, 'token-exfil trust policy has a stable end marker');
 
 const expression = source.slice(start + startMarker.length, end).trim();
-const isTrustedDestination = vm.runInNewContext(expression, Object.create(null), {
+const isTrustedDestination = vm.runInNewContext(expression, { atob, URL }, {
   filename: 'src/content.js:TOKEN_EXFIL_TRUST_POLICY',
 });
 
@@ -114,9 +114,6 @@ const familyDestinations = [
   ['www.notion.so', 'static.notion-static.com'],
   ['www.naturalreaders.com', '2poo4vxwjc.execute-api.us-east-1.amazonaws.com'],
   ['www.naturalreaders.com', 'r0lk19wn54.execute-api.us-east-1.amazonaws.com'],
-  ['ttsreader.com', 'us-central1-ttsreader.cloudfunctions.net'],
-  ['accentchanger.com', 'europe-west1-accent-changer-502017.cloudfunctions.net'],
-  ['www.accentchanger.com', 'europe-west1-accent-changer-502017.cloudfunctions.net'],
   ['www.dropbox.com', 'content.dropboxapi.com'],
   ['drive.google.com', 'lh3.googleusercontent.com'],
   ['accounts.google.com', 'oauth2.googleapis.com'],
@@ -326,6 +323,57 @@ let siteChecks = 0;
   assert.strictEqual(bare('https://edition.cnn.com/x'), false, 'and the page host itself is never foreign');
   siteChecks += 2;
 }
+
+/* Shared platforms never get whole host trust. A sign in token bound to the project passes inside the request
+   check instead (boundTo), and Accent Changer, whose token is bound to another project, gets its credential
+   headers excused and nothing more (serviceCredential). The page naming a host in its markup counts for nothing. */
+let platformChecks = 0;
+for (const [page, target] of [
+  ['ttsreader.com', 'us-central1-ttsreader.cloudfunctions.net'],
+  ['accentchanger.com', 'europe-west1-accent-changer-502017.cloudfunctions.net'],
+  ['www.accentchanger.com', 'europe-west1-accent-changer-502017.cloudfunctions.net'],
+  ['app.example', 'abcdefghijklmnopqrst.supabase.co'],
+  ['app.example', 'myapp.firebaseapp.com'],
+  ['app.example', 'cloud.appwrite.io'],
+]) {
+  assert.strictEqual(isTrustedDestination(page, target), false, `${target} must not be trusted outright from ${page}`);
+  platformChecks++;
+}
+const service = isTrustedDestination.serviceCredential;
+for (const [page, target, want] of [
+  ['accentchanger.com', 'europe-west1-accent-changer-502017.cloudfunctions.net', true],
+  ['www.accentchanger.com', 'europe-west1-accent-changer-502017.cloudfunctions.net', true],
+  ['accentchanger.com', 'x.europe-west1-accent-changer-502017.cloudfunctions.net', false],
+  ['accentchanger.com', 'us-central1-attacker.cloudfunctions.net', false],
+  ['other-site.example', 'europe-west1-accent-changer-502017.cloudfunctions.net', false],
+  ['accentchanger.com.evil.example', 'europe-west1-accent-changer-502017.cloudfunctions.net', false],
+]) {
+  assert.strictEqual(service(page, target), want, `serviceCredential(${page}, ${target}) should be ${want}`);
+  platformChecks++;
+}
+const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const mkJwt = (claims) => b64u({ alg: 'RS256' }) + '.' + b64u(claims) + '.c2ln';
+const bound = isTrustedDestination.boundTo;
+for (const [token, target, want, why] of [
+  [mkJwt({ iss: 'https://securetoken.google.com/ttsreader', aud: 'ttsreader' }), 'us-central1-ttsreader.cloudfunctions.net', true, 'Firebase token to its own functions'],
+  [mkJwt({ iss: 'https://securetoken.google.com/ttsreader', aud: 'ttsreader' }), 'ttsreader-default-rtdb.firebaseio.com', true, 'Firebase token to its own database'],
+  [mkJwt({ iss: 'https://securetoken.google.com/ttsreader', aud: 'ttsreader' }), 'ttsreader.firebaseapp.com', true, 'Firebase token to its own hosting'],
+  [mkJwt({ iss: 'https://securetoken.google.com/ttsreader', aud: 'other' }), 'us-central1-ttsreader.cloudfunctions.net', false, 'audience for another project'],
+  [mkJwt({ iss: 'https://securetoken.google.com/accent-changer-c1eac', aud: 'accent-changer-c1eac' }), 'europe-west1-accent-changer-502017.cloudfunctions.net', false, 'Accent Changer\'s token is not bound to its functions project'],
+  [mkJwt({ iss: 'https://securetoken.google.com/ttsreader', aud: 'ttsreader' }), 'us-central1-ttsreader-evil.cloudfunctions.net', false, 'a project whose name contains the real one'],
+  [mkJwt({ ref: 'abcdefghijklmnopqrst', role: 'anon' }), 'abcdefghijklmnopqrst.supabase.co', true, 'Supabase key to its own project'],
+  [mkJwt({ ref: 'abcdefghijklmnopqrst', role: 'anon' }), 'zzzzzzzzzzzzzzzzzzzz.supabase.co', false, 'Supabase key to another project'],
+  [mkJwt({ iss: 'https://abcdefghijklmnopqrst.supabase.co/auth/v1' }), 'abcdefghijklmnopqrst.supabase.co', true, 'token returning to its issuer'],
+  [mkJwt({ iss: 'https://abcdefghijklmnopqrst.supabase.co/auth/v1' }), 'abcdefghijklmnopqrst.supabase.co.evil.test', false, 'issuer lookalike'],
+  [mkJwt({ sub: 'u1' }), 'cloud.appwrite.io', false, 'a token that names no project'],
+  ['not.a.jwt', 'abcdefghijklmnopqrst.supabase.co', false, 'not a token'],
+]) {
+  assert.strictEqual(bound(token, target), want, `boundTo: ${why}`);
+  platformChecks++;
+}
+assert(!/\bpageDeclaresHost\b/.test(source), 'the page naming a host in its markup no longer grants trust');
+platformChecks++;
+siteChecks += platformChecks;
 
 /* The family covers Bleacher Report only, and its owner's data platform stays untrusted. */
 for (const [page, target] of [['bleacherreport.com', 'receive.wmcdp.io'], ['news.example', 'fed-api.sportsplatform.io'],

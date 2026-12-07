@@ -72,6 +72,10 @@ function sandbox(overrides) {
     locallyBlockedReputationHost: async () => '',
     getPhishingUrlIndex: async () => null,
     getOpenPhishFeed: async () => ({ ok: false }),
+    getTweetFeedUrlIndex: async () => null,
+    tweetFeedHostListed: () => false,
+    PHISHUNT_FRESH: { get: async () => null },
+    freshFeedHostListed: () => false,
   }, overrides || {});
   vm.createContext(ctx);
   vm.runInContext(code, ctx, { filename: 'phishing-url-slice.js' });
@@ -208,6 +212,17 @@ function sandbox(overrides) {
       r = await v.localPhishingUrlVerdict(url, { ...cfg, disabledListSources });
       check(key + ' source off ignores its cached entries', r === null);
     }
+    const tenant = sandbox({
+      sharedTenantBrandRisk: (h) => (h === 'kuc0in-login.gitbook.io' ? { brand: 'KuCoin', kind: 'lookalike', reason: 'looks like KuCoin' } : null),
+      activeAllowlist: (c) => c.allow || [],
+      hostMatchesAllowlist: (h, list) => list.includes(h),
+    });
+    r = await tenant.localPhishingUrlVerdict('https://kuc0in-login.gitbook.io/', cfg);
+    check('a brand look-alike on free hosting is stopped', r && r.provider === 'WardenOne look-alike check' && r.why === 'looks like KuCoin');
+    r = await tenant.localPhishingUrlVerdict('https://kuc0in-login.gitbook.io/', { ...cfg, allow: ['kuc0in-login.gitbook.io'] });
+    check('your allowlist overrides the look-alike check', r === null);
+    r = await tenant.localPhishingUrlVerdict('https://kuc0in-login.gitbook.io/', { ...cfg, blockMalwareSites: false });
+    check('the look-alike check follows dangerous site blocking', r === null);
   }
   /* 8. Wiring in the page visit check. */
   {

@@ -19,7 +19,7 @@ const TEST_KEY = require('crypto').randomBytes(32).toString('hex');
 const signedReloadLoop = (sandbox) => ({ source: 'wardenone-reload-loop', token: 'tok-123', seq: 1,
   mac: sandbox.__woAuth.hmac(TEST_KEY, 'reload-loop\n1\n') });
 const ENGINE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
 
 let failures = 0;
 function check(name, cond, detail) {

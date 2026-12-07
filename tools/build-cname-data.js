@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '..');
 const SNAPSHOT = path.join(ROOT, 'docs/cname-source-snapshot.json.gz');
 const OUT = path.join(ROOT, 'cname-trackers.json');
-const CATALOG = path.join(ROOT, 'rules-cname.json');
+const CATALOG = path.join(ROOT, 'rules/rules-cname.json');
 const CNAME_SOURCE_URL = 'https://github.com/AdguardTeam/cname-trackers';
 const TRACKERS = 'data/trackers/';
 /* The small runtime mapping keeps its reviewed four-provider scope for logging and learning. */

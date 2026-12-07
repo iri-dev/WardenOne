@@ -1,0 +1,78 @@
+{
+  "note": "The FAQ page and its FAQPage structured data are both built from this file by site/build.js. Answers are HTML; questions are plain text.",
+  "groups": [
+    {
+      "id": "getting-started",
+      "title": "Getting started",
+      "nav": "Getting started",
+      "items": [
+        {
+          "question": "Where can I download WardenOne?",
+          "answer": "Use the <a href=\"{{root}}download/\">download page</a>, which points to the latest GitHub release from <code>iri-dev/WardenOne</code>. WardenOne is a ZIP of extension files, not an installer or an executable."
+        },
+        {
+          "question": "How do I install the ZIP?",
+          "answer": "Unzip it to a folder you will keep, open your browser's extensions page, turn on Developer mode and choose <strong>Load unpacked</strong>. Select the folder with <code>manifest.json</code> directly inside it. Leave Developer mode on afterwards: Chrome switches unpacked extensions off without it. The <a href=\"{{root}}download/\">installation guide</a> has the address for each browser."
+        },
+        {
+          "question": "Which browsers are supported?",
+          "answer": "WardenOne is built for Chromium browsers and documents Chrome, Edge, Brave and Opera. The manifest declares Chrome {{stat:minimumChrome}} as the minimum version. Browser differences can affect individual features, so include the browser and version in a bug report."
+        },
+        {
+          "question": "How do updates work?",
+          "answer": "Official GitHub ZIP builds can tell you when a newer complete build is available. To update, download and extract the latest ZIP, replace the files in your saved extension folder and press Reload on the extensions page. Settings → About WardenOne shows your version and build ID."
+        }
+      ]
+    },
+    {
+      "id": "compatibility",
+      "title": "Protection and compatibility",
+      "nav": "Protection and compatibility",
+      "items": [
+        {
+          "question": "Can WardenOne guarantee that a site is safe?",
+          "answer": "No. Blocklists can miss a new threat and behavior checks can be uncertain. A warning is a reason to stop and look; the absence of a warning is not a safety verdict. <a href=\"{{root}}how-it-works/\">How it works</a> explains the layers and their limits."
+        },
+        {
+          "question": "Why did a legitimate site stop working?",
+          "answer": "A site may depend on a request or browser behavior that a protection blocks. Try pausing WardenOne on that site, or turning off the relevant feature there for a moment. If you can reproduce it, <a href=\"https://github.com/iri-dev/WardenOne/issues/new/choose\">report it</a> with the site, browser version and control involved."
+        },
+        {
+          "question": "Will it interfere with video or music?",
+          "answer": "Media players are sensitive to blocking. WardenOne has dedicated handling for YouTube, Twitch and Spotify, plus compatibility exemptions and fail-open behavior in selected cases. If playback fails, pause the relevant protection for that site and report the details."
+        },
+        {
+          "question": "Can I control protection for one site?",
+          "answer": "Yes. The popup and Settings provide site-level exceptions, and Site Firewall offers advanced per-domain rules. Advanced rules can break a page, so review what you changed and undo the rule if needed."
+        }
+      ]
+    },
+    {
+      "id": "trust",
+      "title": "Privacy and trust",
+      "nav": "Privacy and trust",
+      "items": [
+        {
+          "question": "Does WardenOne need an account?",
+          "answer": "No. It runs without an account or a WardenOne cloud service. Your settings and activity record live in your browser's extension storage."
+        },
+        {
+          "question": "Does it send my browsing history to the developer?",
+          "answer": "No. WardenOne has no developer-run telemetry service. Some automatic maintenance requests and optional provider lookups still reach outside services; <a href=\"{{root}}privacy/\">the privacy overview</a> explains the difference, and the <a href=\"{{root}}PRIVACY\">full policy</a> lists every detail."
+        },
+        {
+          "question": "What do optional reputation checks share?",
+          "answer": "When you enable them, automatic reputation providers can receive the addresses of pages you open. They are off by default. Review each provider and its data flow in Settings and the <a href=\"{{root}}PRIVACY\">privacy policy</a> before turning one on."
+        },
+        {
+          "question": "Is WardenOne open source?",
+          "answer": "Yes. WardenOne’s code, website source and tests are published in the <a href=\"https://github.com/iri-dev/WardenOne\">official repository</a> under the GNU GPL v3 or later. Third-party list material retains its applicable terms, including Creative Commons licenses for some bundled rule data. See <a href=\"{{root}}CREDITS\">Credits</a> and the <a href=\"{{root}}THIRD_PARTY_NOTICES.html\">source notices</a>."
+        },
+        {
+          "question": "How can I tell a fake download from the real one?",
+          "answer": "The only official source is <a href=\"https://github.com/iri-dev/WardenOne\">github.com/iri-dev/WardenOne</a>. A WardenOne <code>.exe</code> or setup program is not genuine. Read the <a href=\"{{root}}stolen\">fake download incident notice</a> if you may have run one."
+        }
+      ]
+    }
+  ]
+}

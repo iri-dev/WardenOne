@@ -29,14 +29,16 @@ const SHARED = ['bit.ly', 'sites.google.com', 'firebasestorage.googleapis.com', 
   'cloudflare-ipfs.com', 'dweb.link', 'gateway.pinata.cloud', 's.id', 'shorturl.at', 't.co', 'www.dropbox.com',
   's3.eu-west-2.amazonaws.com', 'f005.backblazeb2.com', 'docs.google.com',
   /* Round 5 (2026-11-14): Phishing.Database listed the AMP cache bare, so every AMP link showed "Dangerous Site". */
-  'cdn.ampproject.org', 'ampproject.org', 'bing-amp.com'];
+  'cdn.ampproject.org', 'ampproject.org', 'bing-amp.com',
+  /* Boss 8 (2026-12-03): Phishing.Database lists l.instagram.com bare, so every link out of Instagram was blocked. */
+  'l.instagram.com', 'l.facebook.com', 'lm.facebook.com', 'out.reddit.com', 'l.threads.net', 't.umblr.com', 'go.bsky.app'];
 const forms = [(h) => h, (h) => '0.0.0.0 ' + h, (h) => '||' + h + '^', (h) => JSON.stringify({ domains: [h] })];
 for (const host of SHARED) for (const form of forms) ok(parse(form(host)).length === 0, 'whole-host entry ignored: ' + form(host));
 
 /* A tenant of its own, and ordinary hosts, are still blocked whole-host. github.com stays blockable by a
    security feed's confirmed entry (see test-infrastructure-threat-precedence.js). */
 for (const host of ['phish-tenant.s3.amazonaws.com', 'evil-login.feed-fixture.net', 'bit.ly.feed-fixture.net', 'notbit.ly', 'github.com',
-  'evil-phish-com.cdn.ampproject.org', 'cdn.ampproject.org.evil-login-feed-fixture.net'])
+  'evil-phish-com.cdn.ampproject.org', 'cdn.ampproject.org.evil-login-feed-fixture.net', 'l.instagram.com.evil-login-feed-fixture.net'])
   ok(parse(host).length === 1, 'ordinary or tenant host still accepted: ' + host);
 
 /* URL feeds still reach the one bad page on a shared platform. */

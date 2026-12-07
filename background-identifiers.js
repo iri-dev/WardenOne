@@ -46,7 +46,7 @@ const WOIdentifierObserver = (() => {
   function reconcile(enabled) {
     try {
       const event = chrome.webRequest.onBeforeRequest;
-      if (enabled && !event.hasListener(listener)) event.addListener(listener, { urls: ['https://*/*'], types: WOIdentifiers.TYPES.slice() });
+      if (enabled && !event.hasListener(listener)) event.addListener(listener, { urls: ['https://*/*?*'], types: WOIdentifiers.TYPES.slice() });
       if (!enabled) { if (event.hasListener(listener)) event.removeListener(listener); clear(); }
     } catch (_) { return false; }
   }

@@ -48,6 +48,18 @@ for (const source of [
   'https://user:secret@www.awin1.com/cread.php?ued=' + encodeURIComponent(target),
   'x'.repeat(9000),
 ]) assert.equal(redirect.resolve(source, publicHost).status, 'unsupported', source);
+for (const source of [
+  wrap('https://out.reddit.com/redir/hop1', 'to'), wrap('https://l.instagram.com/', 'u'),
+  wrap('https://l.facebook.com/x/go', 'next') + '&h=AT0abc', wrap('https://l.threads.net/', 'u'),
+  wrap('https://lm.facebook.com/l.php', 'u') + '&s=1',
+]) assert.equal(redirect.resolve(source, publicHost).url, target, 'a link wrapper host gives up its one full address: ' + source);
+for (const source of [
+  wrap('https://out.reddit.com/redir', 'to') + '&back=' + encodeURIComponent('https://other.example.org/'),
+  'https://out.reddit.com/redir?to=merchant.example.org', wrap('https://l.facebook.com/l.php', 'u') + '&state=SIGNED',
+]) assert.equal(redirect.resolve(source, publicHost).status, 'unchanged', 'two addresses, none, or a signed field: ' + source);
+for (const source of [wrap('https://www.out.reddit.com/redir', 'to'), wrap('https://out.reddit.com.attacker.example.org/redir', 'to'),
+  wrap('https://www.reddit.com/redir', 'to')]) assert.equal(redirect.resolve(source, publicHost).status, 'unsupported', source);
+assert.equal(redirect.resolve(wrap('https://out.reddit.com/redir', 'to', 'http://127.0.0.1/admin'), publicHost).status, 'unsafe');
 let deep = target;
 for (let i = 0; i < 7; i++) deep = wrap('https://www.awin1.com/cread.php', 'ued', deep);
 assert.equal(redirect.resolve(deep, publicHost).status, 'unchanged', 'bounded nested chains');

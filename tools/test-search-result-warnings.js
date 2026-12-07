@@ -199,11 +199,11 @@ check('the pressure trim cuts the count with the array',
   check('an IP logger that is also on a malware feed is described as an IP logger', both && /IP logger/.test(both.label), both && both.label);
   check('the scorer never reads the packaged ruleset off disk itself', !/rules\.json|fetch\(/.test(CODE));
   check('the worker reads the packaged ruleset once and the handler waits for it',
-    /const GRABBER_PACKAGED_DOMAINS = new Set\(\)/.test(BG) && /getURL\('rules\.json'\)/.test(BG)
+    /const GRABBER_PACKAGED_DOMAINS = new Set\(\)/.test(BG) && /getURL\('rules\/rules\.json'\)/.test(BG)
     && /await loadPackagedGrabberDomains\(\);/.test(BG.slice(BG.indexOf("msg.kind === 'search-result-check'"), BG.indexOf("msg.kind === 'search-result-check'") + 1900)));
 }
 {
-  /* rules.json is not only block rules: it carries ALLOW rules for google.com, googleapis.com,
+  /* rules/rules.json is not only block rules: it carries ALLOW rules for google.com, googleapis.com,
      accounts.google.com and the login-compat set. Reading every rule's domains labeled
      Google's own tabs on a Google results page as IP loggers. The real loader, run against
      the real file, and against a hand-built one. */
@@ -218,7 +218,7 @@ check('the pressure trim cuts the count with the array',
   };
   vm.createContext(sandbox);
   vm.runInContext(BG.slice(from, to) + ';globalThis.__load = packagedGrabberDomainsFrom;', sandbox, { filename: 'background.js:packaged-grabbers' });
-  const real = sandbox.__load(JSON.parse(fs.readFileSync(path.join(ROOT, 'rules.json'), 'utf8')));
+  const real = sandbox.__load(JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules.json'), 'utf8')));
   realLoggers = real;
   check('the real ruleset yields the loggers', real.has('grabify.link') && real.has('grabify.org') && real.size >= 100, real.size);
   for (const never of ['google.com', 'googleapis.com', 'accounts.google.com', 'login.microsoftonline.com', 'appleid.apple.com']) {
@@ -632,7 +632,7 @@ check('the worker leaves no copy of the list in storage either', !/wardenone_pac
   const gen = require('./build-search-loggers');
   const shipped = fs.readFileSync(path.join(ROOT, 'search-loggers.js'), 'utf8');
   const listed = (() => { const s = { }; vm.createContext(s); vm.runInContext(shipped + ';globalThis.__l = WO_SEARCH_LOGGERS;', s); return s.__l; })();
-  check('search-loggers.js is what the generator makes of rules.json', shipped === gen.currentText(), 'run node tools/build-search-loggers.js');
+  check('search-loggers.js is what the generator makes of rules/rules.json', shipped === gen.currentText(), 'run node tools/build-search-loggers.js');
   check('and it lists what the worker reads out of the same file', Array.isArray(listed) && listed.join(',') === Array.from(realLoggers).sort().join(','), listed.length + ' vs ' + realLoggers.size);
   check('it is a plain list and nothing else', /^var WO_SEARCH_LOGGERS = \[\n(  '[a-z0-9.-]+',\n)+\];\n$/.test(shipped.slice(shipped.indexOf('var WO_SEARCH_LOGGERS'))));
   check('the gate keeps it current', /build-search-loggers\.js', '--check'/.test(fs.readFileSync(path.join(ROOT, 'tools', 'check-maintainability.js'), 'utf8')));

@@ -414,13 +414,13 @@
    "id": "path-tenant-hosts",
    "where": "background.js PATH_TENANT_HOSTS and PATH_TENANT_HOST_RE",
    "relaxes": "A feed entry naming one of these hosts bare is ignored; entries with a path still block that one page.",
-   "reason": "Short links, shared documents, file buckets, pastes and AMP caches host many unrelated people under one name. Phishing.Database listed cdn.ampproject.org bare and put every AMP link behind Dangerous Site.",
-   "evidence": "Round 5, 2026-11-14 (AMP).",
+   "reason": "Short links, shared documents, file buckets, pastes, AMP caches and social link wrappers host many unrelated people under one name. Phishing.Database listed cdn.ampproject.org bare and put every AMP link behind Dangerous Site, and lists l.instagram.com bare, which blocked every link out of Instagram.",
+   "evidence": "Round 5, 2026-11-14 (AMP). Boss 8, 2026-12-03 (l.instagram.com).",
    "tests": [
     "tools/test-phishing-url-feed.js",
     "tools/test-feed-shared-platforms.js"
    ],
-   "reviewed": "2026-11-20",
+   "reviewed": "2026-12-03",
    "value": {
     "hosts": [
      "1drv.ms",
@@ -453,19 +453,27 @@
      "gateway.pinata.cloud",
      "gist.github.com",
      "gitlab.com",
+     "go.bsky.app",
      "goo.gl",
      "graph.org",
      "ipfs.io",
      "is.gd",
      "jotform.com",
      "jsfiddle.net",
+     "l.facebook.com",
+     "l.instagram.com",
+     "l.messenger.com",
+     "l.threads.com",
+     "l.threads.net",
      "linktr.ee",
+     "lm.facebook.com",
      "lnkd.in",
      "media.discordapp.net",
      "mediafire.com",
      "medium.com",
      "mega.nz",
      "onedrive.live.com",
+     "out.reddit.com",
      "ow.ly",
      "pastebin.com",
      "qrco.de",
@@ -483,6 +491,7 @@
      "t.co",
      "t.ly",
      "t.me",
+     "t.umblr.com",
      "telegra.ph",
      "tiny.cc",
      "tinyurl.com",
@@ -500,17 +509,18 @@
   {
    "id": "fingerprint-hosted-apps",
    "where": "background.js FINGERPRINT_HOSTED_APP_MATCHES",
-   "relaxes": "The fingerprint shield is off on hosted editors and sign in providers.",
-   "reason": "Hosted editors and identity providers keep their browser signals native, matching the engine's own pause there (hosted-app-pauses); canvas noise in an editor or changed signals during sign in put documents and logins at risk.",
+   "relaxes": "The fingerprint shield is off on hosted editors, sign in providers and the DataDome bot check frame.",
+   "reason": "Hosted editors and identity providers keep their browser signals native, matching the engine's own pause there (hosted-app-pauses); canvas noise in an editor or changed signals during sign in put documents and logins at risk. captcha-delivery.com is DataDome's challenge frame: with noise in it, yelp.com showed its robot slider on every visit instead of letting the page through, while the shield stays on yelp.com itself.",
    "tests": [
     "tools/test-fingerprint-shield.js",
     "tools/test-fingerprint-early.js"
    ],
-   "reviewed": "2026-11-20",
+   "reviewed": "2026-12-04",
    "value": [
     "*://*.amazoncognito.com/*",
     "*://*.auth0.com/*",
     "*://*.b2clogin.com/*",
+    "*://*.captcha-delivery.com/*",
     "*://*.ciamlogin.com/*",
     "*://*.duosecurity.com/*",
     "*://*.okta.com/*",
@@ -897,16 +907,16 @@
   {
    "id": "hosted-app-pauses",
    "where": "src/content.js HOSTED_APP_COMPAT_HOST and HOSTED_APP_COMPAT_PAUSED",
-   "relaxes": "The named protections pause on hosted editors and identity portals.",
+   "relaxes": "The named protections pause on hosted editors, identity portals and the DataDome bot check frame.",
    "reason": "They keep their controls and browser signals native; page level security checks stay on.",
    "tests": [
     "tools/test-compat-host-scope.js",
     "tools/test-fingerprint-shield.js"
    ],
-   "reviewed": "2026-11-20",
+   "reviewed": "2026-12-04",
    "value": {
     "pattern": {
-     "source": "^(?:(?:docs|drive)\\.google\\.com|(?:[a-z0-9-]+\\.)*(?:okta|auth0|onelogin|duosecurity|pingone|b2clogin|ciamlogin|amazoncognito|shopify)\\.com)$",
+     "source": "^(?:(?:docs|drive)\\.google\\.com|(?:[a-z0-9-]+\\.)*(?:okta|auth0|onelogin|duosecurity|pingone|b2clogin|ciamlogin|amazoncognito|shopify|captcha-delivery)\\.com)$",
      "flags": "i"
     },
     "paused": [
@@ -962,12 +972,13 @@
   {
    "id": "token-exfil-trust",
    "where": "src/content.js TOKEN_EXFIL_TRUST_POLICY",
-   "relaxes": "A token shaped value sent to these destinations, or within these site families, raises no warning.",
-   "reason": "Sign in, payment and media services hand out tokens by design; a family covers one owner's sites and services (Bleacher Report's sports data and video platform, for example).",
+   "relaxes": "A token shaped value sent to a global destination, or within one owner's site family, raises no warning. A listed app backend gets less: only its credential headers are excused, and its body, address and other headers are still checked.",
+   "reason": "Sign in, payment and media services hand out tokens by design, and a family covers one owner's sites and services. Hosts on shared platforms such as Supabase and Firebase are never trusted, even when the page names them, because a script on the page could name its own; a token issued for that exact project still passes. Accent Changer signs in with one Firebase project and calls functions in another, so its sign in header is excused by name.",
    "tests": [
-    "tools/test-token-exfil-trust.js"
+    "tools/test-token-exfil-trust.js",
+    "tools/test-sessionshield-requests.js"
    ],
-   "reviewed": "2026-12-02",
+   "reviewed": "2026-12-03",
    "value": {
     "globalDestinations": [
      "google.com",
@@ -1026,6 +1037,16 @@
      "firebaseapp.com",
      "cloudfunctions.net",
      "appwrite.io"
+    ],
+    "serviceBackends": [
+     {
+      "pages": [
+       "accentchanger.com"
+      ],
+      "destinations": [
+       "europe-west1-accent-changer-502017.cloudfunctions.net"
+      ]
+     }
     ],
     "families": [
      {
@@ -1188,22 +1209,6 @@
       "destinations": [
        "2poo4vxwjc.execute-api.us-east-1.amazonaws.com",
        "r0lk19wn54.execute-api.us-east-1.amazonaws.com"
-      ]
-     },
-     {
-      "pages": [
-       "ttsreader.com"
-      ],
-      "destinations": [
-       "us-central1-ttsreader.cloudfunctions.net"
-      ]
-     },
-     {
-      "pages": [
-       "accentchanger.com"
-      ],
-      "destinations": [
-       "europe-west1-accent-changer-502017.cloudfunctions.net"
       ]
      },
      {

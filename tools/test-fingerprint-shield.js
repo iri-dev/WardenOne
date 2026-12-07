@@ -147,6 +147,17 @@ const painted = (g, w = 40, h = 10) => {
   check('core count and memory are rounded to common buckets', std.navigator.hardwareConcurrency === 8 && std.navigator.deviceMemory === 8);
   const small = realm({ cores: 2, memory: 2 }); vm.runInContext('__noise(null, "standard")', small);
   check('small machines report the lower bucket', small.navigator.hardwareConcurrency === 4 && small.navigator.deviceMemory === 4);
+  for (const host of ['www.youtube.com', 'youtube.com', 'www.youtube.com.example.net']) {
+    const page = realm({ host });
+    const nativeMemory = Object.getOwnPropertyDescriptor(page.Navigator.prototype, 'deviceMemory').get;
+    vm.runInContext('__noise(null, "standard")', page);
+    const keepsNativeValues = host !== 'www.youtube.com.example.net';
+    check(`${host} ${keepsNativeValues ? 'keeps native' : 'buckets'} device memory`,
+      page.navigator.deviceMemory === (keepsNativeValues ? 32 : 8) &&
+      (Object.getOwnPropertyDescriptor(page.Navigator.prototype, 'deviceMemory').get === nativeMemory) === keepsNativeValues);
+    check(`${host} ${keepsNativeValues ? 'keeps native' : 'normalizes'} CPU cores and screen work area`,
+      page.navigator.hardwareConcurrency === (keepsNativeValues ? 12 : 8) && page.screen.availHeight === (keepsNativeValues ? 1040 : 1080));
+  }
   check('no own properties are added to navigator', Object.getOwnPropertyNames(std.navigator).length === 0);
   check('the screen work area is the whole screen', std.screen.availWidth === 1920 && std.screen.availHeight === 1080 && std.screen.availTop === 0 && std.screen.availLeft === 0);
   check('the screen size itself is left alone at the standard level', std.screen.width === 1920 && std.screen.height === 1080);

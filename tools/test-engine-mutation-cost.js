@@ -1054,10 +1054,11 @@ check('the grabber watch skips added nodes with no src before any URL is built',
 })();
 
 /* ---- the shipped bundle carries all of it ------------------------------- */
+const DEFERRED_MIN = fs.readFileSync('content-deferred.min.js', 'utf8');
 check('the built engine has the hoists', /if\(!WO\.blockAutoplay\)return;/.test(MIN)
   && /autoplayApprovedMedia\.has\(m\)/.test(MIN)
-  && /if\(!WO\.socialWidgetGuard\)return;/.test(MIN),
-  'src and content.min.js are kept in sync by build-content --check');
+  && /if\(!WO\.socialWidgetGuard\)return;/.test(DEFERRED_MIN),
+  'src, content.min.js and content-deferred.min.js are kept in sync by build-content --check');
 
 if (failed) {
   console.error('engine mutation cost: ' + failed + ' failed');

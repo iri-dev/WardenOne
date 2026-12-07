@@ -81,10 +81,10 @@ vm.runInContext(BG.slice(from, to)
   sandbox, { filename: 'background.js:modifiers' });
 const api = sandbox.__api;
 
-const trackers = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules-trackers.json'), 'utf8'));
+const trackers = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules-trackers.json'), 'utf8'));
 {
   /* uBlock's googlesyndication_adsbygoogle.js redirects land on this stand in (tools/build-filter-lists-dnr.js). */
-  const ubo = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules-ubo-filters.json'), 'utf8'));
+  const ubo = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules-ubo-filters.json'), 'utf8'));
   const adsbygoogle = ubo.filter(rule => rule.action.redirect?.extensionPath === '/surrogates/adsbygoogle.js');
   check('the ads queue replacement only answers scripts', adsbygoogle.length > 0 &&
     adsbygoogle.every(rule => rule.condition.resourceTypes.every(type => type === 'script' || type === 'xmlhttprequest')));

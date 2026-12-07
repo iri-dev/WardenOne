@@ -2,6 +2,47 @@
 
 ## 1.0.4 — 2026-12-02
 
+- Pages start drawing sooner and use less CPU while they load. The overlay cleaner, notices, badge and a couple of post load checks now load after the page starts drawing instead of before, and the background tracker checks skip ordinary first party requests earlier so the worker stays quieter.
+
+- I fixed pages using Amazon's browser check, like Trustpilot, getting stuck on "Verifying your connection" with Smart Script Shield on. Its check script at awswaf.com is no longer stopped by Smart Script Shield, while tracker and security rules still apply to it.
+
+- Twitch ads got through for people signed in to Twitch, because the ad free copy of the stream AdShield switches to was asked for with your login, and Twitch gave that copy the same ad. Those copies are now asked for as a brand new anonymous viewer every time, which also tells Twitch less about you. AdShield now races four copies instead of three, since Twitch sometimes puts its opening ad on one copy and not another, and if every copy misses it tries again after two seconds instead of six. The popout copy still uses your login so mature and subscriber only streams keep working.
+
+- WardenOne now warns before a page loads on a free hosting address whose name dresses up as a brand, like a KuCoin login page on gitbook.io or a Coinbase page spelled with a zero. Brands' own pages there, learning projects and ordinary names that happen to contain a brand word are left alone.
+
+- I now check the fastest moving threat reports (TweetFeed) every four hours instead of once a day. The check asks the server whether anything changed, so an unchanged file costs almost nothing. Its reported domains are blocked as well as its addresses, and a reported link on a shared site, like a short link, is blocked on its own without blocking the rest of that site.
+
+- Download Guard now stops a risky file before it is saved, not after. A program wearing a fake name like invoice.pdf.exe, a program sent as a PDF, a script, or a program a hidden frame starts without a click is caught at the moment Chrome asks where to save it, so it never reaches your Downloads folder, even when it is tiny. The review offers Download Again if you really want it. A big file is paused instead, and ordinary zips, PDFs, videos and text files go straight through.
+- I added Phishunt's phishing reports (CC0), checked every hour. When it names a page on a free hosting service like gitbook.io or pages.dev, the whole of that person's space is blocked, since it is theirs alone; the service itself and everyone else on it stay reachable. Any other reported link is matched exactly, so a hacked ordinary site is not blocked whole. OpenPhish reports of free hosting spaces now count for every page in them too.
+- The look-alike check now also covers remote control services like ScreenConnect, where a space named after Microsoft, PayPal, Norton or your bank is how support scams get onto your computer, and a few more free site builders.
+- Link wrappers that only exist to send you somewhere else, like out.reddit.com, l.facebook.com, l.instagram.com and l.threads.net, are now skipped whatever shape the link takes. When the address inside is the only full web address in the link, WardenOne goes straight there without loading the wrapper. A link with two addresses in it, or a signed one, still goes the normal way.
+- I fixed every link out of Instagram showing Dangerous Site Blocked. A phishing list names l.instagram.com, the address Instagram sends all outside links through, because scammers use it too. Those link services are now treated like t.co: the address inside is checked, and the service itself is not blocked for everyone. The same goes for Facebook, Messenger, Threads, Reddit, Tumblr and Bluesky.
+- A page that shows you one thing and quietly copies a PowerShell command with its safety switches off can no longer put it on your clipboard. Copy buttons on guides that print the command they copy work exactly as before.
+- WardenOne now warns on a sign in page with a throwaway address that borrows a brand like Microsoft and sends your password to a different site. It only warns, and real sign in pages, which post to their own site, are left alone.
+- Pages that ask for your browser's full version details straight away now get the trimmed version too. Before, the very first answer on a page could slip out untrimmed while your settings were still on their way.
+- I fixed Yelp showing a "make sure you are not a robot" slider on every visit. Its bot check frame now sees your browser as it really is, while Yelp itself keeps the fingerprint shield.
+- I fixed the NBA homepage losing its headlines and stories. WardenOne tidies away empty advert spaces, and NBA labels every section of its page with an advert marker set to false, so the whole page was tidied away. A section that says it is not an advert, or that holds headlines, articles, links or real text, now stays put; empty advert spaces still go.
+- Empty advert spaces on Yahoo, ESPN, TechCrunch and Vogue no longer leave blank gaps in the page. When an advert box is left with nothing in it, it now folds away, even on sites that keep resetting its size. A box with anything inside it stays.
+- Switching WardenOne off is much quicker now. It used to take around 17 seconds to finish on a big set of lists, because each small rule change made the browser go through every list rule again. I clear the big list first now, so the rest is near instant.
+- I found why some pages kept your computer busy long after they loaded. The little bar that counts down on a WardenOne notice made the whole page redraw sixty times a second for as long as the notice stayed up. On The Guardian that cost more than three times the work of the page itself. The bar now moves in small steps a few times a second, looks the same, and the page goes quiet as soon as it has loaded.
+- Pages start drawing a touch sooner too. Every page you open used to make WardenOne read through all of its temporary rules twice, right when the page asked for its stylesheets. It only looks at the few rules it actually needs now.
+- Pages with lots of little ad frames load a bit lighter. Each frame used to ask how big it was in a way that made the whole page work out its layout early, while it was still loading. It asks a gentler way now and gets the same answer.
+- The little WardenOne badge waits until the page has finished loading (or two and a half seconds, whichever comes first) before working out where to sit. Until then it stays put and lets your clicks through, so it never gets in the way of the page.
+- A page that says pressing Allow on the notification prompt proves you are human now gets the answer Block would give, so the prompt never opens, and you are told why. No real human check works that way. When the page puts that line in a heading or a button, I warn you before it even asks. An article that only quotes the trick is left alone.
+- A program dressed up as a document that a page builds itself, like Invoice.pdf.exe made in the page and clicked through a hidden link, is now stopped before it is saved too. There is no address to fetch it from again, so the review just tells you what happened.
+- Malware download links listed by URLhaus are now stopped when you open them as a page too, not only when they start a download.
+
+- I fixed tracking redirect links from Google, Facebook, Reddit, YouTube, Tumblr and Steam. WardenOne now sends you straight to where they point without loading the redirect page first. They had stopped matching because the encoded address inside them used capital letters.
+
+- When you click a site's own Cookie Settings or Your Privacy Choices button, the OneTrust preferences panel now opens instead of being hidden again.
+- Some sites, like dell.com, only let you change your cookie answer through OneTrust's little floating button, and since I answer for you without loading OneTrust, that button never shows up. On those sites the popup now has Open this site's cookie settings under This site, which opens the site's real OneTrust panel so you can change your mind. A page can't press it for you.
+
+- I fixed a YouTube playback stall by leaving the browser's memory, CPU count and screen work area alone on YouTube.
+
+- I fixed a YouTube playback fallback that could carry over to a different video after an error.
+
+- SessionShield no longer trusts a Supabase, Firebase or Appwrite address just because the page mentions it, since a script on the page could mention its own. A sign in token can still go to the project it was issued for. On Accent Changer, I now let through only its sign in header, so anything else sensitive it sends still gets checked.
+
 - Turning WardenOne off now waits for dynamic rules to finish clearing before the switch settles, and the recovery alarm clears itself once everything is in place.
 
 - Named Optimizely scripts now use the local stub instead of blocking outright, and third party ad hosts no longer land in first party security blocks when another list already handles them as ads or trackers.

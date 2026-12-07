@@ -118,10 +118,11 @@ function loadMediaCompatibilityRules() {
     updates: [],
   };
   const declarativeNetRequest = {
-    async getSessionRules() {
-      return state.rules.slice();
+    async getDynamicRules(filter) {
+      const ids = filter && Array.isArray(filter.ruleIds) ? new Set(filter.ruleIds) : null;
+      return state.rules.filter((rule) => !ids || ids.has(rule.id));
     },
-    async updateSessionRules(update) {
+    async updateDynamicRules(update) {
       if (state.failWrite) { state.failWrite = false; throw new Error('media write failed'); }
       const removeRuleIds = Array.from(update.removeRuleIds || []);
       const removeSet = new Set(removeRuleIds);
@@ -132,8 +133,15 @@ function loadMediaCompatibilityRules() {
   };
   const sandbox = Object.assign({
     MEDIA_COMPAT_RULE_BASE: 806000,
+    MEDIA_COMPAT_RULES_BUDGET: 100,
     chrome: { declarativeNetRequest },
     console,
+    getDynamicRulesInBand: async (base, size) => declarativeNetRequest.getDynamicRules({
+      ruleIds: Array.from({ length: size }, (_, i) => base + i),
+    }),
+    writeDynamicRules: (update) => declarativeNetRequest.updateDynamicRules(update),
+    dnrBandUnchanged: (existing, desired) => existing.length === desired.length
+      && JSON.stringify(existing.slice().sort((a, b) => a.id - b.id)) === JSON.stringify(desired.slice().sort((a, b) => a.id - b.id)),
     normalizeAllowlistHost: value => typeof value === 'string' && /^[a-z0-9.-]+$/.test(value) ? value.replace(/^www\./, '') : '',
     hostMatchesSite: (host, pattern) => host === pattern || host.endsWith('.' + pattern),
   }, resourceTypes.resolveAll(BACKGROUND));

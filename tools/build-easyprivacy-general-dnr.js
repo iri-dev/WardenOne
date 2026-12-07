@@ -5,7 +5,7 @@
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
 /* EasyPrivacy's general section blocks tracking endpoints by path on every site, the site's own collectors included.
-   rules-easyprivacy.json carries only EasyPrivacy's tracker hosts, so a page sending analytics to its own address was
+   rules/rules-easyprivacy.json carries only EasyPrivacy's tracker hosts, so a page sending analytics to its own address was
    untouched. This compiles the general rules that name a collector (collect, beacon, telemetry) into a static
    ruleset. EasyPrivacy's allowlist exceptions for those rules are folded into the rules they undo as excluded
    domains, so an exception can loosen these rules only and never another list.
@@ -19,7 +19,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SNAPSHOT = path.join(ROOT, 'docs', 'easyprivacy-general-snapshot.txt');
-const OUT = path.join(ROOT, 'rules-easyprivacy-general.json');
+const OUT = path.join(ROOT, 'rules/rules-easyprivacy-general.json');
 const KEYWORD = /collect|beacon|telemetry/i;
 /* WardenOne fails open on payments and bot checks: a blocked PerimeterX sensor can lock a reader out behind a challenge. */
 const FAIL_OPEN = /(?:^|\/)(?:pay|payment|checkout|captcha|challenge)(?:\/|$)|\/api\/v2\/collector/i;
@@ -155,7 +155,7 @@ function check() {
   const { general, allowlist } = readSnapshot();
   const { rules } = compile(general, allowlist);
   if (fs.readFileSync(OUT, 'utf8') !== serialize(rules)) {
-    console.error('[fail] rules-easyprivacy-general.json differs from its pinned EasyPrivacy excerpt;'
+    console.error('[fail] rules/rules-easyprivacy-general.json differs from its pinned EasyPrivacy excerpt;'
       + ' run: node tools/build-easyprivacy-general-dnr.js --build <easyprivacy.txt>');
     process.exit(1);
   }

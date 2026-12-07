@@ -17,10 +17,10 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const rules = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules.json'), 'utf8'));
-const trackerRules = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules-trackers.json'), 'utf8'));
+const rules = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules.json'), 'utf8'));
+const trackerRules = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules-trackers.json'), 'utf8'));
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const adRules = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules-adshield.json'), 'utf8'));
+const adRules = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules-adshield.json'), 'utf8'));
 const assetsAds = adRules.find(rule => rule.action.type === 'block' && rule.condition.urlFilter === '/assets/ads/*');
 assert.equal(assetsAds?.condition.domainType, 'thirdParty', 'the generic asset path must leave first-party application code alone');
 assert(assetsAds.condition.excludedInitiatorDomains.includes('outlook.live.com'), 'the upstream Outlook exception still applies');
@@ -186,7 +186,7 @@ assert(!conditionMatches(grabifyRule, 'grabify.link.evil.example', 'example.com'
 const pawchiveAds = trackerRules.find((rule) => rule.id === 47);
 assert(pawchiveAds && pawchiveAds.action.type === 'block', 'the observed ad frames have an enabled static rule');
 assert((manifest.declarative_net_request?.rule_resources || []).some((pack) => pack.id === 'trackers'
-  && pack.path === 'rules-trackers.json' && pack.enabled === true), 'the reviewed frame rule is in an enabled ruleset');
+  && pack.path === 'rules/rules-trackers.json' && pack.enabled === true), 'the reviewed frame rule is in an enabled ruleset');
 for (const host of ['phonydepth.com', 'armvupzc.in']) {
   assert(conditionMatches(pawchiveAds, host, '', 'sub_frame'),
     'script-driven ad frames can have an opaque initiator');

@@ -16,6 +16,7 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
 const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const DEFERRED = fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
 
 let failures = 0;
 function check(name, cond, detail) {
@@ -27,15 +28,15 @@ function check(name, cond, detail) {
 // ---------------------------------------------------------------------------
 // 1. The declaration is mutable, and is not back inside the const chain.
 // ---------------------------------------------------------------------------
-for (const [label, text] of [['source', SRC], ['shipped build', MIN]]) {
+for (const [label, text] of [['source', SRC], ['shipped build', DEFERRED]]) {
   check(label + ': cleanerMonitoring is declared with let',
     /let cleanerMonitoring=!1/.test(text));
   check(label + ': it is not part of a const chain',
     !/const [^;]{0,40000}?cleanerMonitoring=!1,/.test(text));
 }
 check('it is still actually assigned (the flag is in use)',
-  (MIN.match(/cleanerMonitoring=!/g) || []).length >= 3,
-  (MIN.match(/cleanerMonitoring=!/g) || []).length + ' occurrences');
+  (DEFERRED.match(/cleanerMonitoring=!/g) || []).length >= 3,
+  (DEFERRED.match(/cleanerMonitoring=!/g) || []).length + ' occurrences');
 
 // ---------------------------------------------------------------------------
 // 2. Run the shipped engine. A stub page cannot carry it to completion, so the

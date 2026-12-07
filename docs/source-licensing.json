@@ -2029,7 +2029,7 @@
         ],
         "implementation": [
           "Direct runtime download of month.csv; nothing is bundled or mirrored.",
-          "Only bare IPv4 addresses are kept: reported IPs and the hosts of reported URLs that are IP literals. Domains are left to HaGeZi TIF, which already takes TweetFeed as an input.",
+          "Reported IP addresses and reported domains are kept; shared platforms, local names and known false positives are screened out. Reported links are matched exactly by the page check, so a shared host is never blocked whole.",
           "Private, local and documentation ranges and a short list of public resolvers are never blocked.",
           "Source and license notices in CREDITS.md and the packaged THIRD_PARTY_NOTICES.html."
         ],
@@ -2055,6 +2055,53 @@
         }
       ],
       "checkedAt": "2026-11-13"
+    },
+    "phishunt": {
+      "name": "Phishunt",
+      "publisher": "phishunt.io",
+      "home": "https://phishunt.io",
+      "urls": [
+        "https://phishunt.io/feed.txt"
+      ],
+      "license": {
+        "type": "published-license",
+        "id": "CC0-1.0",
+        "url": "https://phishunt.io/tos/"
+      },
+      "permission": {
+        "status": "not-required",
+        "scope": "The Terms of Service (section 7, Data license) release the TXT, JSON and CSV feeds and API responses into the public domain under CC0 1.0; attribution is appreciated but not required. Use for any lawful purpose is allowed, and the feeds are served free of charge without authentication."
+      },
+      "attribution": "Phishunt, phishing links found by phishunt.io. Credited although CC0 asks for none.",
+      "compliance": {
+        "status": "implemented",
+        "conditions": [
+          "CC0 1.0 public-domain dedication for the feed data; the site design and source code are not covered and are not used.",
+          "The terms describe a listing as suspicion rather than a verdict and ask users not to call a domain confirmed phishing on that basis alone. WardenOne names Phishunt as the reporter and lets you continue past the warning.",
+          "Feeds are rate limited to 10 requests per second per IP; WardenOne asks at most once an hour."
+        ],
+        "implementation": [
+          "Direct runtime download of feed.txt; nothing is bundled or mirrored.",
+          "Only a whole free hosting tenant (name.gitbook.io, name.pages.dev) becomes a host rule. The platform itself, path tenants and never blocked hosts are left out, and every other link is matched exactly by the page check, so a hacked ordinary site is never blocked whole.",
+          "Source and license notices in CREDITS.md and the packaged THIRD_PARTY_NOTICES.html."
+        ],
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html"
+        ],
+        "issueIds": []
+      },
+      "evidence": [
+        {
+          "url": "https://phishunt.io/tos/",
+          "finding": "Terms of Service last updated November 24, 2026. Section 7 releases the TXT, JSON and CSV feeds and API responses into the public domain under CC0 1.0, attribution appreciated but not required; section 4 allows any lawful purpose; section 5 sets a 10 requests per second rate limit. Checked December 3, 2026."
+        },
+        {
+          "url": "https://phishunt.io/feed/",
+          "finding": "Plain text feed, one URL per line, updated hourly; about 700 active links. Checked December 3, 2026."
+        }
+      ],
+      "checkedAt": "2026-12-03"
     }
   },
   "buildInputs": [
@@ -2091,7 +2138,7 @@
     {
       "builtBy": "tools/build-badger-dnr.js",
       "constant": "BADGER_SOURCE_URL",
-      "artifact": "rules-badger.json",
+      "artifact": "rules/rules-badger.json",
       "purpose": "Pinned pre-trained tracker decisions, yellowlist, site fixes and owner groups; exact input paths and hashes retained in the source snapshot"
     },
     {
@@ -2109,7 +2156,7 @@
   ],
   "artifacts": [
     {
-      "file": "rules-adshield.json",
+      "file": "rules/rules-adshield.json",
       "license": "CC-BY-SA-3.0",
       "provenance": "The EasyList authors; selected network rules plus WardenOne compatibility edits",
       "builtBy": "tools/build-adshield-dnr.js",
@@ -2126,7 +2173,7 @@
       }
     },
     {
-      "file": "rules-easyprivacy.json",
+      "file": "rules/rules-easyprivacy.json",
       "license": "CC-BY-SA-3.0",
       "provenance": "The EasyList authors; EasyPrivacy plus WardenOne tracker rules",
       "builtBy": "tools/build-easyprivacy-dnr.js",
@@ -2143,7 +2190,7 @@
       }
     },
     {
-      "file": "rules-easyprivacy-general.json",
+      "file": "rules/rules-easyprivacy-general.json",
       "license": "CC-BY-SA-3.0",
       "provenance": "The EasyList authors; EasyPrivacy general collector rules",
       "builtBy": "tools/build-easyprivacy-general-dnr.js",
@@ -2163,7 +2210,7 @@
       }
     },
     {
-      "file": "rules-ubo-filters.json",
+      "file": "rules/rules-ubo-filters.json",
       "license": "GPL-3.0-or-later",
       "provenance": "uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters",
       "builtBy": "tools/build-filter-lists-dnr.js",
@@ -2183,7 +2230,7 @@
       }
     },
     {
-      "file": "rules-ubo-filters-204.json",
+      "file": "rules/rules-ubo-filters-204.json",
       "license": "GPL-3.0-or-later",
       "provenance": "uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters",
       "builtBy": "tools/build-filter-lists-dnr.js",
@@ -2203,7 +2250,7 @@
       }
     },
     {
-      "file": "rules-ubo-filters-240.json",
+      "file": "rules/rules-ubo-filters-240.json",
       "license": "GPL-3.0-or-later",
       "provenance": "uBlock Origin contributors; uAssets filters.txt, quick-fixes.txt and unbreak.txt network filters",
       "builtBy": "tools/build-filter-lists-dnr.js",
@@ -2223,7 +2270,7 @@
       }
     },
     {
-      "file": "rules-privacy-filters.json",
+      "file": "rules/rules-privacy-filters.json",
       "license": "GPL-3.0-or-later",
       "provenance": "The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt)",
       "builtBy": "tools/build-filter-lists-dnr.js",
@@ -2243,7 +2290,7 @@
       }
     },
     {
-      "file": "rules-privacy-filters-2.json",
+      "file": "rules/rules-privacy-filters-2.json",
       "license": "GPL-3.0-or-later",
       "provenance": "The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt)",
       "builtBy": "tools/build-filter-lists-dnr.js",
@@ -2263,7 +2310,7 @@
       }
     },
     {
-      "file": "rules-privacy-filters-12.json",
+      "file": "rules/rules-privacy-filters-12.json",
       "license": "GPL-3.0-or-later",
       "provenance": "The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt)",
       "builtBy": "tools/build-filter-lists-dnr.js",
@@ -2283,7 +2330,7 @@
       }
     },
     {
-      "file": "rules-privacy-filters-14.json",
+      "file": "rules/rules-privacy-filters-14.json",
       "license": "GPL-3.0-or-later",
       "provenance": "The EasyList authors (EasyPrivacy, dual licensed GPLv3 and CC BY-SA 3.0) and uBlock Origin contributors (uAssets privacy.txt)",
       "builtBy": "tools/build-filter-lists-dnr.js",
@@ -2323,7 +2370,7 @@
       }
     },
     {
-      "file": "rules-badware-filters.json",
+      "file": "rules/rules-badware-filters.json",
       "license": "GPL-3.0-or-later",
       "provenance": "uBlock Origin contributors; uAssets badware.txt network filters other than plain hosts",
       "builtBy": "tools/build-filter-lists-dnr.js",
@@ -2443,13 +2490,13 @@
       }
     },
     {
-      "file": "rules.json",
+      "file": "rules/rules.json",
       "license": "GPL-3.0-or-later (WardenOne curation; upstream notices retained)",
       "provenance": "WardenOne-maintained rules, with reviewed EasyPrivacy and uAssets patterns captured on 2026-11-21. The shipped JSON is editable source.",
       "builtBy": null,
       "modifications": "Reviewed analytics script paths reuse the packaged surrogates. Selected upstream regular expressions are restricted to their supplied request types and site relationship.",
       "sourceFiles": [
-        "rules.json"
+        "rules/rules.json"
       ],
       "compliance": {
         "status": "implemented",
@@ -2462,13 +2509,13 @@
       }
     },
     {
-      "file": "rules-download-landings.json",
+      "file": "rules/rules-download-landings.json",
       "license": "GPL-3.0-or-later (WardenOne curation)",
       "provenance": "Owner-reported deceptive download landing family, curated into local rules",
       "builtBy": null,
       "modifications": "Locally maintained host-boundary rules; no third-party dataset imported.",
       "sourceFiles": [
-        "rules-download-landings.json"
+        "rules/rules-download-landings.json"
       ],
       "compliance": {
         "status": "implemented",
@@ -2481,13 +2528,13 @@
       }
     },
     {
-      "file": "rules-trackers.json",
+      "file": "rules/rules-trackers.json",
       "license": "GPL-3.0-or-later (WardenOne curation; upstream notices retained)",
       "provenance": "WardenOne-maintained seed/curation; source is the shipped JSON",
       "builtBy": null,
       "modifications": "Maintained as editable source data; no new upstream dataset introduced by this review.",
       "sourceFiles": [
-        "rules-trackers.json"
+        "rules/rules-trackers.json"
       ],
       "compliance": {
         "status": "implemented",
@@ -2614,13 +2661,13 @@
       }
     },
     {
-      "file": "rules-grabber-compat.json",
+      "file": "rules/rules-grabber-compat.json",
       "license": "GPL-3.0-or-later",
-      "provenance": "WardenOne rules.json domain subset",
+      "provenance": "WardenOne rules/rules.json domain subset",
       "builtBy": "tools/build-grabber-rulepacks.js",
       "modifications": "Domain rules grouped into browser DNR rule packs.",
       "sourceFiles": [
-        "rules.json",
+        "rules/rules.json",
         "tools/build-grabber-rulepacks.js"
       ],
       "compliance": {
@@ -2634,13 +2681,13 @@
       }
     },
     {
-      "file": "rules-grabber-malware-navigation.json",
+      "file": "rules/rules-grabber-malware-navigation.json",
       "license": "GPL-3.0-or-later",
-      "provenance": "WardenOne rules.json domain subset",
+      "provenance": "WardenOne rules/rules.json domain subset",
       "builtBy": "tools/build-grabber-rulepacks.js",
       "modifications": "Domain rules grouped into browser DNR rule packs.",
       "sourceFiles": [
-        "rules.json",
+        "rules/rules.json",
         "tools/build-grabber-rulepacks.js"
       ],
       "compliance": {
@@ -2654,13 +2701,13 @@
       }
     },
     {
-      "file": "rules-grabber-navigation.json",
+      "file": "rules/rules-grabber-navigation.json",
       "license": "GPL-3.0-or-later",
-      "provenance": "WardenOne rules.json domain subset",
+      "provenance": "WardenOne rules/rules.json domain subset",
       "builtBy": "tools/build-grabber-rulepacks.js",
       "modifications": "Domain rules grouped into browser DNR rule packs.",
       "sourceFiles": [
-        "rules.json",
+        "rules/rules.json",
         "tools/build-grabber-rulepacks.js"
       ],
       "compliance": {
@@ -2674,13 +2721,13 @@
       }
     },
     {
-      "file": "rules-grabber-resources.json",
+      "file": "rules/rules-grabber-resources.json",
       "license": "GPL-3.0-or-later",
-      "provenance": "WardenOne rules.json domain subset",
+      "provenance": "WardenOne rules/rules.json domain subset",
       "builtBy": "tools/build-grabber-rulepacks.js",
       "modifications": "Domain rules grouped into browser DNR rule packs.",
       "sourceFiles": [
-        "rules.json",
+        "rules/rules.json",
         "tools/build-grabber-rulepacks.js"
       ],
       "compliance": {
@@ -2694,13 +2741,13 @@
       }
     },
     {
-      "file": "rules-spotify-media.json",
+      "file": "rules/rules-spotify-media.json",
       "license": "GPL-3.0",
       "provenance": "uAssets Spotify media rules with WardenOne request-type compatibility changes",
       "builtBy": null,
       "modifications": "Dedicated ad-media redirects and shared-media compatibility allowances; editable JSON source. Original uAssets attribution in CREDITS.md.",
       "sourceFiles": [
-        "rules-spotify-media.json"
+        "rules/rules-spotify-media.json"
       ],
       "compliance": {
         "status": "implemented",
@@ -2733,7 +2780,7 @@
       }
     },
     {
-      "file": "rules-cname.json",
+      "file": "rules/rules-cname.json",
       "license": "MIT",
       "provenance": "AdguardTeam/cname-trackers, every tracker-provider mapping",
       "builtBy": "tools/build-cname-data.js",
@@ -2753,7 +2800,7 @@
       }
     },
     {
-      "file": "rules-badger.json",
+      "file": "rules/rules-badger.json",
       "license": "GPL-3.0-or-later",
       "provenance": "EFForg/privacybadger, the pre-trained tracker list",
       "builtBy": "tools/build-badger-dnr.js",
@@ -2800,7 +2847,7 @@
       "modifications": "Exact CNAME hosts and full supported tracker request/initiator/type conditions, with no per-site DNS lookup.",
       "sourceFiles": [
         "cname-trackers.json",
-        "rules-trackers.json",
+        "rules/rules-trackers.json",
         "background.js",
         "tools/build-tracker-network-data.js"
       ],
@@ -2823,7 +2870,7 @@
       "sourceFiles": [
         "docs/tracker-catalog-source.json.gz",
         "tools/build-tracker-catalog.js",
-        "rules-trackers.json",
+        "rules/rules-trackers.json",
         "background.js"
       ],
       "compliance": {
