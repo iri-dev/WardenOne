@@ -96,8 +96,8 @@
   const discordAppHost=/^(?:discord\.com|discordapp\.com|canary\.discord\.com|ptb\.discord\.com)$/i.test(location.hostname);
   const isGoogleSearchResults=()=>/(^|\.)google\.[a-z.]+$/i.test(location.hostname)&&/^\/(search|webhp)?$/i.test(location.pathname||"/");
   const youtubeAdUiPaused=()=>trustedMediaHost&&WO.__youtubeCompatibilityMode&&(!__woConfigStore.__configReady||!WO.adShield);
-  const __woOnFrame=fn=>{"function"==typeof requestAnimationFrame?requestAnimationFrame(fn):setTimeout(fn,16)};
-  const __woIdle=(fn,ms)=>{"function"==typeof requestIdleCallback?requestIdleCallback(fn,{timeout:ms||300}):setTimeout(fn,Math.min(ms||300,120))};
+  const __woOnFrame=fn=>{let ran=!1;const run=()=>{if(ran)return;ran=!0;fn()};try{if("function"==typeof requestAnimationFrame&&!document.hidden){requestAnimationFrame(run);setTimeout(run,200);return}}catch(_){}run()};
+  const __woIdle=(fn,ms)=>{try{if("function"==typeof requestIdleCallback&&!document.hidden)return void requestIdleCallback(fn,{timeout:ms||250})}catch(_){}setTimeout(fn,0)};
   const __woAfterParse=fn=>{if("loading"!==document.readyState)return void fn();woOn(document,"DOMContentLoaded",fn,{once:!0})};
   const __woMoSubs=[];
   let __woMoObserver=null;
