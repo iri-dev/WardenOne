@@ -8169,8 +8169,6 @@ function reconcileTrackerCookieObserver(enabled, frameProtection = false) {
     const event = chrome.webRequest.onBeforeRequest, response = chrome.webRequest.onHeadersReceived;
     const filter = { urls: ['https://*/*'], types: TRACKER_COOKIE_NETWORK_TYPES };
     if (enabled && !event.hasListener(trackerCookieListener)) event.addListener(trackerCookieListener, filter);
-    /* extraHeaders is what exposes Set-Cookie to the listener. When only frame protection is on,
-       watch sub_frame responses only instead of every script, image and XHR. */
     const wantScope = enabled ? 'all' : frameProtection ? 'sub_frame' : '';
     if (wantScope) {
       const respFilter = wantScope === 'all' ? filter : { urls: ['https://*/*'], types: ['sub_frame'] };
@@ -13175,8 +13173,15 @@ async function applyMediaCompatibilityRules(enabled, readRules, submitRules, cfg
     const youtubeInitiators = enabled ? youtubeAdCompatibilityInitiators(cfg) : [];
     const stateKey = JSON.stringify([enabled, youtubeInitiators]);
     if (__mediaCompatibilityRulesEnabled === stateKey) return;
-    /* Keep media compatibility rules in the dynamic store so they survive browser restarts
-       and are already active before restored YouTube/Twitch/X tabs fire their first request. */
+    if (!readRules && !submitRules && chrome.declarativeNetRequest?.getSessionRules) {
+      const bandIds = [];
+      for (let i = 0; i < MEDIA_COMPAT_RULES_BUDGET; i++) bandIds.push(MEDIA_COMPAT_RULE_BASE + i);
+      const legacySession = await chrome.declarativeNetRequest.getSessionRules({ ruleIds: bandIds });
+      const legacyIds = legacySession
+        .filter((r) => r.id >= MEDIA_COMPAT_RULE_BASE && r.id < MEDIA_COMPAT_RULE_BASE + MEDIA_COMPAT_RULES_BUDGET)
+        .map((r) => r.id);
+      if (legacyIds.length) await writeSessionRules({ removeRuleIds: legacyIds, addRules: [] });
+    }
     const existing = await (readRules || getDynamicRulesInBand)(MEDIA_COMPAT_RULE_BASE, MEDIA_COMPAT_RULES_BUDGET);
     const mine = existing
       .filter((r) => r.id >= MEDIA_COMPAT_RULE_BASE && r.id < MEDIA_COMPAT_RULE_BASE + MEDIA_COMPAT_RULES_BUDGET);

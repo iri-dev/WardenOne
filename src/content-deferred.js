@@ -1,7 +1,4 @@
 /* WardenOne — Copyright (C) 2026 iri · GNU GPL v3 or later, see LICENSE · Official source: https://github.com/iri-dev/WardenOne · Upstream filter-list attribution: CREDITS.md · A modified copy must say so, with a date (GPLv3 5a), and keep this notice. */
-/* content-deferred.min.js is GENERATED from src/content-deferred.js + src/content.js via tools/build-content.js.
-   Runs in ISOLATED world at document_idle so post-load UI, overlays, badge, toasts, BitB and social widget guards
-   do not delay first paint. */
 !function(){
   "use strict";
   if("function"==typeof wardenOneEngineLoginUrl&&wardenOneEngineLoginUrl(location.href))return;
@@ -18,7 +15,7 @@
   const woOn=(target,type,fn,o)=>{try{target.addEventListener(type,fn,__woOpts(o))}catch(_){}};
   /* @wardenone-include AUTH */
   const __woRawKey=__woBridge.getKey();
-  const __woKey=__woRawKey?__woAuth.pads(__woRawKey):null;
+  const __woKey=__woRawKey?__woAuth.key(__woRawKey):null;
   const __woToken=__woBridge.getToken();
   let __woEventSeq=0,__woReqSeq=0;
   const __woPendingRequests=new Map();
@@ -54,33 +51,15 @@
   }
   const log=(type,detail)=>{try{__woEmit({type:type,detail:detail||{}})}catch(_){}};
   function __woSignedRequest(payload){
-    const msg=Object.assign({source:"wardenone-req",token:__woToken},payload);
-    if(null!==__woKey){
-      msg.rseq=++__woReqSeq;
-      const body={};
-      Object.keys(payload||{}).sort().forEach(k=>{if(void 0!==payload[k])body[k]=payload[k]});
-      msg.rmac=__woAuth.hmac(__woKey,"req|"+msg.rseq+"|"+JSON.stringify(body))
-    }
-    return msg
+    return Object.assign({},payload)
   }
   function __woBackgroundRequest(payload,onResult,timeoutMs){
-    if(null===__woToken)return;
-    const id="wo-def-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
-    const msg=Object.assign({},payload,{id:id});
-    if("function"==typeof onResult){
-      const timeout=setTimeout(()=>{const p=__woPendingRequests.get(id);if(p){__woPendingRequests.delete(id);try{p.onResult(null)}catch(_){}}},timeoutMs||3000);
-      __woPendingRequests.set(id,{onResult:onResult,timeout:timeout})
-    }
-    try{window.postMessage(msg,"*")}catch(_){}
+    if("function"!=typeof __woBridge.sendRequest)return;
+    let settled=!1;
+    const finish=res=>{if(settled)return;settled=!0;clearTimeout(timer);if("function"==typeof onResult)try{onResult(res)}catch(_){}};
+    const timer=setTimeout(()=>finish({ok:!1,error:"Timed out waiting for WardenOne bridge."}),timeoutMs||6000);
+    __woBridge.sendRequest(payload,finish)
   }
-  woOn(window,"message",ev=>{
-    if(ev.source!==window||!ev.data||"wardenone-res"!==ev.data.source||ev.data.token!==__woToken)return;
-    const p=__woPendingRequests.get(ev.data.id);
-    if(!p)return;
-    clearTimeout(p.timeout);
-    __woPendingRequests.delete(ev.data.id);
-    try{p.onResult(ev.data.result)}catch(_){}
-  });
   const __woWarn={
     seen:new Map(),
     up(id){const el=this.seen.get(id);return!!(el&&el.isConnected)},

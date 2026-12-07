@@ -2670,6 +2670,21 @@
       getBadgeTheme: () => ({ dark: badgeThemeResolved === 'dark', ready: badgeThemeResolved !== null }),
       getBadgeActivity: () => deferredLastBadgeActivity,
       claimPendingToasts: () => { deferredReady = true; return deferredPendingToasts.splice(0); },
+      sendRequest: (payload, onResult) => {
+        const done = (res) => { if (typeof onResult === 'function') { try { onResult(res); } catch (_) {} } };
+        const msg = Object.assign({}, payload || {});
+        if (msg.kind === 'badge-rule-menu' || msg.kind === 'badge-rule-menu-close') {
+          const open = msg.kind === 'badge-rule-menu' ? (badgeControlsPanel ? badgeControlsPanel.toggle() : false) : (badgeControlsPanel && badgeControlsPanel.close(), false);
+          done({ ok: true, open });
+          return;
+        }
+        try {
+          chrome.runtime.sendMessage(msg, (res) => {
+            void chrome.runtime.lastError;
+            done(res || { ok: false, error: 'No WardenOne response' });
+          });
+        } catch (_) { done({ ok: false, error: 'Could not reach WardenOne.' }); }
+      },
     });
   } catch (_) {}
   const bridgeReplay = () => {
