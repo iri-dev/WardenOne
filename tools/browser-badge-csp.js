@@ -100,7 +100,7 @@ async function run() {
     for (const name of Object.keys(policies)) {
       const url = 'https://badge.wardenone-compat.example.net:' + server.address().port + '/' + name;
       await cdp.send('Page.navigate', { url }, page);
-      await until(page, 'window.fixtureReady&&document.getElementById("rg-badge-host")?.shadowRoot?.getElementById("rg-b")');
+      await until(page, 'window.fixtureReady&&(()=>{const b=document.getElementById("rg-badge-host")?.shadowRoot?.getElementById("rg-b");return !!(b&&!b.classList.contains("inert"))})()');
       const before = await evaluate(page, state);
       assert.equal(before.badge, 'fixed', name);
       assert.equal(before.panel, null, name);
