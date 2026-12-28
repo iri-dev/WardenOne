@@ -358,8 +358,8 @@ check('and the menu entry says so before it is chosen',
  * when you are watching a stream. */
 check('every outcome that changed something reloads the tab',
   /function wardenReloadAfterSiteChange\(tab\)/.test(BG)
-    && (BG.match(/wardenReloadAfterSiteChange\(tab\);/g) || []).length === 3,
-  'unblock, a fresh block, and re-asserting one that was already blocked');
+    && (BG.match(/wardenReloadAfterSiteChange\(tab\);/g) || []).length === 4,
+  'unblock (from the menu or the popup), a fresh block, and re-asserting one that was already blocked');
 check('and re-asserting only reloads when the rule is genuinely live',
   /if \(stillLive\) wardenReloadAfterSiteChange\(tab\);/.test(BG),
   'reloading into a page that is not actually blocked is the old lie again');

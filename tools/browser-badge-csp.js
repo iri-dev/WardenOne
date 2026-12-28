@@ -138,7 +138,7 @@ async function run() {
             const css = getComputedStyle(list);
             list.scrollTop = list.scrollHeight;
             const scrolled = list.scrollTop > 0;
-            const button = list.querySelector('button[aria-label*="third-party cookies" i]');
+            const button = list.querySelector('button[aria-label*="third party cookies" i]');
             if (button) button.scrollIntoView({block:'nearest'});
             const box = list.getBoundingClientRect(), target = button?.getBoundingClientRect();
             return { scheme: css.colorScheme, width: css.scrollbarWidth, colors: css.scrollbarColor, scrolled,

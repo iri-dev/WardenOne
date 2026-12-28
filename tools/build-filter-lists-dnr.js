@@ -74,6 +74,8 @@ const EASYPRIVACY_HOST_RULE = /^\|\|([a-z0-9][a-z0-9.-]*[a-z0-9])\^(?:\$([a-z0-9
 
 /* uBlock's redirect resources that WardenOne ships. The inert files mirror REDIRECT_RESOURCES in background.js;
    the scripts are WardenOne's own surrogates with the same API as uBlock's resource of that name. */
+/* One silent clip serves Spotify and every other redirect. */
+const SILENT_CLIP = { path: '/spotify-silent-1s.mp4', types: ['media'] };
 const NOOP = (file, types) => ({ path: '/redirect-resources/' + file, types });
 const REDIRECTS = {
   'noop.js': NOOP('noop.js', ['script']), noopjs: NOOP('noop.js', ['script']),
@@ -86,8 +88,8 @@ const REDIRECTS = {
   '3x2.png': NOOP('noop-3x2.png', ['image']), '3x2-transparent.png': NOOP('noop-3x2.png', ['image']),
   '32x32.png': NOOP('noop-32x32.png', ['image']), '32x32-transparent.png': NOOP('noop-32x32.png', ['image']),
   'noop-0.1s.mp3': NOOP('noop-0.1s.mp3', ['media']), 'noopmp3-0.1s': NOOP('noop-0.1s.mp3', ['media']),
-  'noop-0.5s.mp3': NOOP('noop-0.5s.mp3', ['media']), 'noop-1s.mp4': NOOP('noop-1s.mp4', ['media']),
-  'noopmp4-1s': NOOP('noop-1s.mp4', ['media']),
+  'noop-0.5s.mp3': NOOP('noop-0.5s.mp3', ['media']), 'noop-1s.mp4': SILENT_CLIP,
+  'noopmp4-1s': SILENT_CLIP,
   'noopvast-2.0': NOOP('noop-vast2.xml', ['xmlhttprequest', 'other']), 'noopvast-3.0': NOOP('noop-vast3.xml', ['xmlhttprequest', 'other']),
   'noopvast-4.0': NOOP('noop-vast4.xml', ['xmlhttprequest', 'other']), 'noopvmap-1.0': NOOP('noop-vmap1.xml', ['xmlhttprequest', 'other']),
   'google-analytics_analytics.js': { path: '/surrogates/analytics.js', types: ['script'] },

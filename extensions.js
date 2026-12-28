@@ -110,7 +110,7 @@ function summaryWhy(report) {
   if (unexpected) attention.push(plural(unexpected, 'can do something its kind normally does not',
     'can do things their kind normally does not'));
   if (sourceMismatch) attention.push(plural(sourceMismatch,
-    'was loaded from a non-standard source', 'were loaded from non-standard sources'));
+    'was loaded from a non standard source', 'were loaded from non standard sources'));
   if (accessChanged) attention.push(plural(accessChanged,
     'has an unreviewed access change', 'have unreviewed access changes'));
   const describedAttention = incidents + unexpected + sourceMismatch + accessChanged;
@@ -122,13 +122,13 @@ function summaryWhy(report) {
       unknown ? unknown + ' with no record' : ''].filter(Boolean).join(' · '),
     'sum-attention': attention.length ? attention.join('; ') : 'Nothing is asking anything of you',
     'sum-matches': incidents
-      ? 'Evidence-backed, exact ID — worth acting on'
+      ? 'Evidence backed, exact ID, worth acting on'
       : 'No installed extension matches a recorded incident',
     'sum-changed': (Number(summary.changed) || 0)
-      ? 'Material access or install-source state moved since the last local snapshot'
+      ? 'Material access or install source state moved since the last local snapshot'
       : 'Nothing has changed since the last snapshot',
     'sum-reviewed': (Number(summary.reviewed) || 0)
-      ? 'Re-opens automatically if permissions change'
+      ? 'Opens again automatically if permissions change'
       : 'Review applies to this access snapshot; documented incident warnings remain visible',
     disabled,
   };
@@ -165,7 +165,7 @@ function renderSummary(report) {
     ? why['sum-attention'] + '. Each item below says what changed and why it matters.'
     : ((Number(summary.recognized) || 0)
       ? (Number(summary.recognized) || 0) + ' verified extension' + ((Number(summary.recognized) || 0) === 1 ? '' : 's')
-        + ' match their evidence-backed access contract. Changes continue to be watched locally.'
+        + ' match their evidence backed access contract. Changes continue to be watched locally.'
       : 'No actionable findings in the current local evidence. Powerful permissions remain visible; this is not a safety guarantee.');
 
   const database = report.database || {};
@@ -180,12 +180,12 @@ function renderSummary(report) {
   } else {
     dbCopy.style.color = '';
     /* Chrome exposes no other extension’s source/signature; an unknown catalog ID is not proof of safety. */
-    dbCopy.textContent = 'Exact extension IDs only — names, icons and publisher-looking text never establish identity. '
+    dbCopy.textContent = 'Exact extension IDs only. Names, icons and text that looks like a publisher never establish identity. '
       + 'Chrome does not let WardenOne read another extension’s code or signature, so "no local record" means '
       + 'nothing is written down about it, not that it is safe.';
     facts.appendChild(makeFact('Dataset ' + (database.datasetVersion || 'version unknown')));
-    facts.appendChild(makeFact((Number(database.verifiedIdentityRecordCount) || 0) + ' publisher-verified identities'));
-    facts.appendChild(makeFact((Number(database.catalogedListingRecordCount) || 0) + ' catalog-only listings'));
+    facts.appendChild(makeFact((Number(database.verifiedIdentityRecordCount) || 0) + ' publisher verified identities'));
+    facts.appendChild(makeFact((Number(database.catalogedListingRecordCount) || 0) + ' catalog only listings'));
     facts.appendChild(makeFact((Number(database.incidentRecordCount) || 0) + ' incident records'));
     facts.appendChild(makeFact((Number(database.capabilitySignatureCount) || 0) + ' capability signature(s)'));
     facts.appendChild(makeFact((Number(database.customRecordCount) || 0) + ' imported local record(s)'));
@@ -274,11 +274,11 @@ function makeExtensionCard(item) {
   } else {
     appendText(card, 'p', ['high', 'critical'].includes(String(item.access && item.access.level))
       ? 'Chrome reports powerful access that has not yet been mapped to a named capability.'
-      : 'No high-impact Chrome permission combination.', 'ext-quiet');
+      : 'No high impact Chrome permission combination.', 'ext-quiet');
   }
 
   if (item.latestChange) {
-    appendText(card, 'p', changeTitle(item) + (changeDetail(item) ? ' — ' + changeDetail(item) : ''), 'ext-change');
+    appendText(card, 'p', changeTitle(item) + (changeDetail(item) ? ': ' + changeDetail(item) : ''), 'ext-change');
   }
 
   if (item.reputation.exactMatch || (item.access.chromeWarnings && item.access.chromeWarnings.length)) {
@@ -292,7 +292,7 @@ function makeExtensionCard(item) {
     if (item.reputation.exactMatch) {
       appendText(evidence, 'b', 'Database evidence');
       const source = item.reputation.source || {};
-      appendText(evidence, 'div', (source.label || 'Local exact-ID record')
+      appendText(evidence, 'div', (source.label || 'Local exact ID record')
         + (item.reputation.reviewedAt ? ' · reviewed ' + item.reputation.reviewedAt.slice(0, 10) : '')
         + (item.reputation.origin === 'custom' ? ' · imported by you' : ' · bundled with WardenOne'));
       const reference = safeHttpsReference(source.reference);
@@ -424,8 +424,8 @@ function renderExtensionList() {
     fold.className = 'quiet-fold';
     const summary = document.createElement('summary');
     summary.className = 'quiet-summary';
-    summary.textContent = calm.length + ' publisher-verified, expected access'
-      + (loud.length ? '' : ' — nothing here needs you');
+    summary.textContent = calm.length + ' publisher verified, expected access'
+      + (loud.length ? '' : ', nothing here needs you');
     fold.appendChild(summary);
     /* The names are worth showing without expanding: someone scanning for one
        extension should not have to open a fold to find out it is in there. */
@@ -452,7 +452,7 @@ async function scanExtensions(manual) {
   const button = $('rescan');
   button.disabled = true;
   button.textContent = 'Scanning locally…';
-  setScanStatus('Reading Chrome\'s inventory, local change ledger and bundled exact-ID database…', false);
+  setScanStatus('Reading Chrome\'s inventory, local change ledger and bundled exact ID database…', false);
   try {
     const report = await sendLocalMessage({
       kind: 'extension-security-report',
@@ -567,14 +567,14 @@ $('intel-file').addEventListener('change', async (event) => {
   try {
     const database = JSON.parse(await file.text());
     const result = await sendLocalMessage({ kind: 'import-extension-reputation', database });
-    setScanStatus('Imported ' + (Number(result.imported) || 0) + ' exact-ID record(s) into local storage.', false);
+    setScanStatus('Imported ' + (Number(result.imported) || 0) + ' exact ID record(s) into local storage.', false);
     await scanExtensions(false);
   } catch (error) {
     setScanStatus('Could not import that local intelligence file: ' + cleanError(error), true);
   } finally { event.target.value = ''; }
 });
 $('clear-intel').addEventListener('click', async () => {
-  if (!confirm('Clear all extension-reputation records that you imported locally? The bundled database is not affected.')) return;
+  if (!confirm('Clear all extension reputation records that you imported locally? The bundled database is not affected.')) return;
   try {
     await sendLocalMessage({ kind: 'clear-imported-extension-reputation' });
     await scanExtensions(false);
@@ -638,7 +638,7 @@ scanExtensions(false);
       return { cls: 'is-known', title: 'A publisher identity WardenOne recognizes' };
     }
     if (status === 'cataloged_listing') {
-      return { cls: 'is-unknown', title: 'A known Web Store listing — that is all' };
+      return { cls: 'is-unknown', title: 'A known Web Store listing, and that is all' };
     }
     if (res.catalogedAs) {
       return { cls: 'is-unknown', title: 'The catalog holds this ID, but cannot confirm it is this extension' };
@@ -652,12 +652,12 @@ scanExtensions(false);
     if (rep.status === 'recognized_identity' || rep.status === 'cataloged_listing') return rep.reason;
     if (res.catalogedAs) {
       return 'WardenOne holds a record for this exact ID, listed as "' + res.catalogedAs + '". It has not '
-        + 'been matched to a name yet, so recognition is withheld on purpose — a wrong ID must fail as a '
+        + 'been matched to a name yet, so recognition is withheld on purpose. A wrong ID must fail as a '
         + 'missing reassurance rather than a false one. Press Ask the Web Store to fetch the name it is '
         + 'published under.';
     }
-    return 'Nothing is recorded for this ID. The catalog is a few hundred exact identities — documented '
-      + 'incidents and verified publishers — not a list of every safe extension. Most of the Web Store is '
+    return 'Nothing is recorded for this ID. The catalog is a few hundred exact identities. It holds documented '
+      + 'incidents and verified publishers, not a list of every safe extension. Most of the Web Store is '
       + 'not in it, so this means unexamined, not examined and cleared.';
   }
 
@@ -677,7 +677,7 @@ scanExtensions(false);
     if (res.name) row(dl, 'Name', res.name + (res.nameSource ? ' (from the ' + res.nameSource + ')' : ''));
     if (res.listing) {
       row(dl, 'On the Web Store', res.listing.listed ? 'Yes, still listed'
-        : 'No listing found — it has been removed, or this ID never existed. Those two look the same from outside.');
+        : 'No listing found. It has been removed, or this ID never existed. Those two look the same from outside.');
     }
     if (res.installed) {
       row(dl, 'You already have it', res.installed.name + ' ' + res.installed.version
@@ -695,10 +695,10 @@ scanExtensions(false);
     /* What this answer cannot tell you, every time -- not only when it is bad. */
     el('check-limits').textContent = res.installed
       ? 'Permissions above are what this extension asks for on your machine right now. For anything not '
-        + 'installed, WardenOne cannot read the permissions it would request — Chrome does not expose them '
+        + 'installed, WardenOne cannot read the permissions it would request. Chrome does not expose them '
         + 'until it is installed.'
       : 'WardenOne cannot read the permissions an uninstalled extension would ask for; Chrome does not '
-        + 'expose them until it is installed. This check is an exact-ID lookup and, if you ask for it, '
+        + 'expose them until it is installed. This check is an exact ID lookup and, if you ask for it, '
         + 'whether the listing still exists. It is not a review of the code.';
     store.disabled = false;
   }

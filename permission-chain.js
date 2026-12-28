@@ -12,6 +12,9 @@
 (function () {
   'use strict';
   if (typeof wardenOneEngineLoginUrl === 'function' && wardenOneEngineLoginUrl(location.href)) return;
+  /* permission-reset.js also adds this file to frames, and that copy runs before the engine. In the
+     top page it leaves the work to the manifest's copy, which loads engine-compat.js first. */
+  if (window.top === window && typeof wardenOneEngineLoginUrl !== 'function') return;
 
   const WO_GUARD_VERSION = '1.0.4';
   /* SEC-03: refuse a second copy of any version. Repair reloads the tab; no page-callable disposer is exposed. */
@@ -287,7 +290,8 @@
   }
 
   function emit(permission, action, extra) {
-    if (!chainEnabled) return;
+    /* A grant is reported even when this guard is off: permission-reset.js needs it. */
+    if (!chainEnabled && action !== 'granted') return;
     const key = cleanPermission(permission);
     if (!key) return;
     const act = String(action || 'request').toLowerCase().replace(/[^a-z0-9_-]+/g, '-');

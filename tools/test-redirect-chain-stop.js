@@ -103,7 +103,7 @@ function test() {
     assert.equal(t.navigate({ sameDocument: true }), false);
     assert.equal(t.navigate({ cancelable: false }), false);
   });
-  for (const label of ['Resume page redirects', '<- Go back to safety']) {
+  for (const label of ['Resume page redirects', 'Go back to safety']) {
     check('synthetic ' + label + ' does not release the stop', () => {
       const t = build(); t.click(label, false); assert.equal(t.navigate(), true);
     });
@@ -133,12 +133,14 @@ function test() {
     const pack = manifest.declarative_net_request.rule_resources.find(entry => entry.id === 'download_landings');
     assert.equal(pack.enabled, true);
     const rules = JSON.parse(fs.readFileSync(path.join(root, pack.path), 'utf8'));
-    assert.equal(rules.length, 2);
+    assert.equal(rules.length, 5);
+    const family = ['whuw8g.site', 's5486y.store', 's9m1u1.site', 'ascvedc.info', 'vryuipkdes.cfd', 'dadesdr.sbs'];
     const rule = rules[0];
-    assert.deepEqual(rule.condition, { requestDomains: ['whuw8g.site'], resourceTypes: ['main_frame', 'sub_frame'] });
+    assert.deepEqual(rule.condition, { requestDomains: family, resourceTypes: ['main_frame', 'sub_frame'] });
     assert.equal(rule.priority, 3001);
     assert.deepEqual(rule.action, { type: 'redirect', redirect: { extensionPath: '/download-site-blocked.html' } });
-    assert.deepEqual(rules[1], { id: 2, priority: 3000, action: { type: 'block' }, condition: { requestDomains: ['whuw8g.site'] } });
+    assert.deepEqual(rules[1], { id: 2, priority: 3000, action: { type: 'block' }, condition: { requestDomains: family } });
+    assert.deepEqual([rules[2].priority, rules[2].action, rules[2].condition.resourceTypes], [3001, rule.action, ['main_frame', 'sub_frame']], 'a domain nobody has seen yet gets the same warning');
     assert.ok(rule.priority > rules[1].priority, 'page warning wins while every other request type is blocked');
     assert.ok(manifest.web_accessible_resources.some(entry => entry.resources.includes('download-site-blocked.html')));
     const page = fs.readFileSync(path.join(root, 'download-site-blocked.html'), 'utf8');

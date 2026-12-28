@@ -116,7 +116,7 @@ async function checkPrivateSaveReplies() {
   const POPUP = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
   assert(/res\.persisted === false[\s\S]{0,160}only until this page reloads/.test(PICKER));
   assert(/if \(tab\.incognito\)[\s\S]{0,160}cannot be saved/.test(POPUP));
-  assert(POPUP.includes('Private-window JavaScript change lasts only for this session'));
+  assert(POPUP.includes('Private window JavaScript change lasts only for this session'));
 }
 
 assert(/function queueHistory\(entry\)\s*\{\s*if \(INCOGNITO_CONTEXT\) return;/.test(SOURCE),

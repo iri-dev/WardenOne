@@ -594,14 +594,14 @@ check('never submits a form', !/\.submit\s*\(/.test(SOURCE));
 /* ---- 8. the popup copy is honest about the limits --------------------------------- */
 
 const descOf = (name) => (POPUP_HTML.split(name + '</div><div class="desc">')[1] || '').split('</div>')[0];
-const desc = descOf('Lift full-screen cookie walls');
+const desc = descOf('Lift full screen cookie walls');
 check('the description exists', desc.length > 80);
 check('says nothing is consented to', /nothing is consented to/i.test(desc));
 check('admits the page can be empty behind the wall, and that it goes back',
   /empty behind it/i.test(desc) && /goes back/i.test(desc));
 check('admits some walls live on a domain it cannot reach',
   /separate domain|different domain|another domain/i.test(desc) && /nothing can reach/i.test(desc));
-check('marks itself opt-in', /Opt-in/.test(desc));
+check('marks itself opt-in', /Optional/.test(desc));
 /* It reads in a popup panel about 230px wide, so an honest description still has to be a
    description and not an essay. The first draft ran to 774 characters -- longer than anything
    else in the popup by 60% -- and read as an autobiography. Every claim above still has to be
@@ -626,7 +626,7 @@ check('the three cookie-banner settings sit together',
 check('nothing but rows between them — no explainer block that matches nothing else',
   !/class="note"/.test(POPUP_HTML.slice(groupStart, groupEnd)));
 check('each one names the case it handles, so the set explains itself',
-  /^When the banner offers a way to say no/.test(descOf('Auto-reject cookie banners'))
+  /^When the banner offers a way to say no/.test(descOf('Auto reject cookie banners'))
   && /^When it offers none/.test(desc)
   && /^When you accept one yourself/.test(descOf("Clear a site's cookies after accepting")));
 

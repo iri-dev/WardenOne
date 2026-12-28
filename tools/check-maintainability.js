@@ -60,7 +60,6 @@ function checkSyntax(file) {
    Suites that compare a measured time with a limit run alone afterwards, because other suites' load slows them. */
 const ALONE_SUITES = new Set([
   'tools/test-xss-sink-cost.js',
-  'tools/test-twitch-playlist-compatibility.js',
   'tools/test-list-domain-rules.js',
 ]);
 /* The slowest suites start first, so the run does not wait on one of them at the end. */
@@ -71,6 +70,7 @@ const FIRST_SUITES = new Set([
   'tools/test-store-profile.js',
   'tools/test-tracker-learner-auto.js',
   'tools/build-cname-data.js',
+  'tools/test-twitch-breaks.js',
 ]);
 const queuedSuites = [];
 function checkCommand(label, args) {
@@ -177,9 +177,22 @@ function checkContentBuild() {
   'popup-scroll-memory.js',
   'popup-first-paint.js',
   'popup-diagnostics.js',
+  'popup-tiles.js',
   'popup-settings-search.js',
   'site-dashboard-shared.js',
   'site-recovery.js',
+  'feed-exceptions.js',
+  'app-impostors.js',
+  'fake-documents.js',
+  'remote-control-apps.js',
+  'sign-in-codes.js',
+  'new-shops.js',
+  'countdown-timers.js',
+  'free-trials.js',
+  'subscription-reader.js',
+  'subscription-reminders.js',
+  'popup-subscriptions.js',
+  'permission-reset.js',
   'upgrade-config.js',
   'notifications.js',
   'notification-schema.js',
@@ -276,6 +289,23 @@ function checkContentBuild() {
   'tools/browser-site-recovery.js',
   'tools/test-outbound-inventory.js',
   'tools/test-site-recovery.js',
+  'tools/test-feed-exceptions.js',
+  'tools/test-app-impostors.js',
+  'tools/test-fake-documents.js',
+  'tools/test-remote-control-apps.js',
+  'tools/test-app-links.js',
+  'tools/test-ready-ticked.js',
+  'tools/test-sign-in-codes.js',
+  'tools/test-new-shops.js',
+  'tools/test-countdown-timers.js',
+  'tools/test-free-trials.js',
+  'tools/test-google-prompt.js',
+  'tools/test-subscriptions.js',
+  'tools/test-hidden-style-script.js',
+  'tools/test-covered-links.js',
+  'tools/test-fake-file-lander.js',
+  'tools/test-settings-during-save.js',
+  'tools/test-permission-reset.js',
   'tools/test-privacy-erase-write.js',
   'tools/test-script-mode-order.js',
   'tools/test-payment-frame-origin.js',
@@ -375,8 +405,9 @@ function checkContentBuild() {
   'tools/test-health-extension-drop.js',
   'tools/test-twitch-adblock.js',
   'tools/test-spotify-adblock.js',
-  'tools/test-twitch-failopen.js',
-  'tools/test-twitch-playlist-compatibility.js',
+  'tools/lib/twitch-sim.js',
+  'tools/test-twitch-breaks.js',
+  'tools/test-twitch-second-line.js',
   'tools/test-twitch-rewind.js',
   'tools/test-twitch-rewind-dispose.js',
   'tools/test-twitch-vod-rewind.js',
@@ -414,6 +445,7 @@ function checkContentBuild() {
   'tools/build-psl.js',
   'tools/build-idn-confusables.js',
   'tools/build-store-package.js',
+  'tools/index-tree.js',
   'tools/test-safe-search.js',
   'tools/test-search-junk.js',
   'tools/test-insecure-login.js',
@@ -537,6 +569,7 @@ function checkContentBuild() {
   'identifier-detector.js',
   'background-identifiers.js',
   'consent-state.js',
+  'tools/test-consent-early.js',
   'tools/test-consent-stress.js',
   'tools/browser-consent-stress.js',
   'privacy-signals.js',
@@ -580,6 +613,7 @@ function checkContentBuild() {
   'tools/test-arrange-drag.js',
   'tools/test-section-order.js',
   'tools/test-onboarding-site-card.js',
+  'tools/test-popup-layout.js',
   'tools/test-onboarding-pin-guidance.js',
   'tools/test-onboarding-coverage.js',
   'tools/test-onboarding-motion.js',
@@ -632,6 +666,7 @@ function checkContentBuild() {
   'tools/test-guard-lifecycle.js',
   'tools/test-json-prune-stacking.js',
   'tools/test-owned-ui.js',
+  'tools/test-overlay-notice.js',
   'tools/test-context-checks.js',
   'tools/test-context-menu-actions.js',
   'tools/test-selected-text.js',
@@ -656,8 +691,10 @@ function checkContentBuild() {
   'fingerprint-early-standard.js',
   'fingerprint-early-off.js',
   'engine-early-off.js',
+  'hidden-style-early-off.js',
   'fingerprint-realm.js',
   'cert-error.js',
+  'consent-ready.js',
   'consent-reject.js',
   'consent-wall.js',
   'domain-utils.js',
@@ -671,6 +708,7 @@ function checkContentBuild() {
   'background-link-check.js',
   'link-check.js',
   'history.js',
+  'allowlist.js',
   'hidden-elements.js',
   'logger.js',
   'file-shield.js',
@@ -685,7 +723,7 @@ function checkContentBuild() {
   'ip-logger-warning.js',
   'safe-browsing-block.js',
   'yt-adblock.js',
-  'yt-adblock-arm.js',
+  'yt-adblock-pause.js',
   'resource-saver.js',
   'animated-image-saver.js',
   'spotify-adblock.js',
@@ -948,6 +986,7 @@ checkCommand('engine block scope tests', ['tools/test-engine-block-scope.js']);
 checkCommand('guard lifecycle tests', ['tools/test-guard-lifecycle.js']);
 checkCommand('JSON-prune stacking tests', ['tools/test-json-prune-stacking.js']);
 checkCommand('owned-UI tests', ['tools/test-owned-ui.js']);
+checkCommand('overlay notice tests', ['tools/test-overlay-notice.js']);
 checkCommand('stale-state tests', ['tools/test-stale-state.js']);
 checkCommand('storage prune ladder tests', ['tools/test-storage-prune-ladder.js']);
 checkCommand('cosmetic provenance tests', ['tools/test-cosmetic-provenance.js']);
@@ -969,6 +1008,7 @@ checkCommand('tracker attribution data parity', ['tools/build-tracker-catalog.js
 checkCommand('tracker attribution boundaries', ['tools/test-tracker-attribution.js']);
 checkCommand('adaptive identifier evidence', ['tools/test-identifier-detector.js']);
 checkCommand('consent outcome verification', ['tools/test-consent-outcomes.js']);
+checkCommand('consent early answer tests', ['tools/test-consent-early.js']);
 checkCommand('consent stress regressions', ['tools/test-consent-stress.js']);
 checkCommand('GPC surface parity', ['tools/test-privacy-signals.js']);
 checkCommand('frame cookie access', ['tools/test-cookie-access.js']);
@@ -1056,7 +1096,25 @@ checkCommand('tracker learner consent tests', ['tools/test-tracker-learner-conse
 checkCommand('settings round-trip tests', ['tools/test-settings-roundtrip.js']);
 checkCommand('master switch tests', ['tools/test-master-switch.js']);
 checkCommand('site override scope tests', ['tools/test-site-override-scope.js']);
+checkCommand('toolbar icon tests', ['tools/test-toolbar-icon.js']);
+checkCommand('popup page status tests', ['tools/test-popup-page-status.js']);
 checkCommand('guided site recovery tests', ['tools/test-site-recovery.js']);
+checkCommand('feed exception tests', ['tools/test-feed-exceptions.js']);
+checkCommand('fake download site tests', ['tools/test-app-impostors.js']);
+checkCommand('fake document tests', ['tools/test-fake-documents.js']);
+checkCommand('remote control app tests', ['tools/test-remote-control-apps.js']);
+checkCommand('app link tests', ['tools/test-app-links.js']);
+checkCommand('ready ticked tests', ['tools/test-ready-ticked.js']);
+checkCommand('sign in code tests', ['tools/test-sign-in-codes.js']);
+checkCommand('new shop tests', ['tools/test-new-shops.js']);
+checkCommand('countdown timer tests', ['tools/test-countdown-timers.js']);
+checkCommand('free trial tests', ['tools/test-free-trials.js']);
+checkCommand('Google sign in popup tests', ['tools/test-google-prompt.js']);
+checkCommand('subscription reminder tests', ['tools/test-subscriptions.js']);
+checkCommand('hidden style script tests', ['tools/test-hidden-style-script.js']);
+checkCommand('covered link tests', ['tools/test-covered-links.js']);
+checkCommand('fake file page tests', ['tools/test-fake-file-lander.js']);
+checkCommand('settings during a rule save tests', ['tools/test-settings-during-save.js']);
 checkCommand('permission sweep tests', ['tools/test-permission-sweep.js']);
 checkCommand('device access guard tests', ['tools/test-device-access-guard.js']);
 checkCommand('notification guard tests', ['tools/test-notification-guard.js']);
@@ -1073,6 +1131,7 @@ checkCommand('site card fold tests', ['tools/test-site-card-fold.js']);
 checkCommand('arrange drag tests', ['tools/test-arrange-drag.js']);
 checkCommand('section order persistence tests', ['tools/test-section-order.js']);
 checkCommand('onboarding site card tests', ['tools/test-onboarding-site-card.js']);
+checkCommand('popup layout tests', ['tools/test-popup-layout.js']);
 checkCommand('onboarding pin guidance tests', ['tools/test-onboarding-pin-guidance.js']);
 checkCommand('onboarding feature coverage tests', ['tools/test-onboarding-coverage.js']);
 checkCommand('onboarding motion cost tests', ['tools/test-onboarding-motion.js']);
@@ -1193,8 +1252,8 @@ checkCommand('Spotify adblock tests', ['tools/test-spotify-adblock.js']);
 checkCommand('Spotify media redirect tests', ['tools/test-spotify-media-dnr.js']);
 checkCommand('parked-lander rule tests', ['tools/test-parked-lander-rules.js']);
 checkCommand('Spotify silent media asset', ['tools/build-spotify-media.js', '--check']);
-checkCommand('Twitch fail-open tests', ['tools/test-twitch-failopen.js']);
-checkCommand('Twitch playlist compatibility tests', ['tools/test-twitch-playlist-compatibility.js']);
+for (const part of ['1/3', '2/3', '3/3']) checkCommand('Twitch ad break tests ' + part, ['tools/test-twitch-breaks.js', '--part', part]);
+checkCommand('Twitch second connection tests', ['tools/test-twitch-second-line.js']);
 checkCommand('Twitch rewind tests', ['tools/test-twitch-rewind.js']);
 checkCommand('Twitch rewind dispose tests', ['tools/test-twitch-rewind-dispose.js']);
 checkCommand('Twitch VOD rewind tests', ['tools/test-twitch-vod-rewind.js']);
@@ -1207,6 +1266,7 @@ checkCommand('page notice carry-over tests', ['tools/test-page-notice-carry.js']
 checkCommand('targeted ad resource notice tests', ['tools/test-targeted-ad-notices.js']);
 checkCommand('beacon logging tests', ['tools/test-beacon-logging.js']);
 checkCommand('clear-on-leave tests', ['tools/test-clear-on-leave.js']);
+checkCommand('permission reset tests', ['tools/test-permission-reset.js']);
 checkCommand('script/ad popup shield tests', ['tools/test-script-popup-shield.js']);
 checkCommand('X compatibility tests', ['tools/test-x-compatibility.js']);
 checkCommand('YouTube adblock tests', ['tools/test-yt-adblock.js']);

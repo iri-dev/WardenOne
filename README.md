@@ -12,7 +12,7 @@ redirects. It keeps an eye on your other extensions too. And it all runs on your
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-6f42c1.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-2ea44f.svg)](manifest.json)
 [![Download latest build](https://img.shields.io/badge/download-latest_build-e84393.svg)](https://github.com/iri-dev/WardenOne/releases/latest/download/WardenOne-latest.zip)
-![Protections](https://img.shields.io/badge/protections-112-8e44ad.svg)
+![Protections](https://img.shields.io/badge/protections-123-8e44ad.svg)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-2ea44f.svg)
 [![Open source](https://img.shields.io/badge/source-open-2ea44f.svg)](LICENSE)
 [![Report a bug](https://img.shields.io/badge/report_a-bug-e74c3c.svg)](https://github.com/iri-dev/WardenOne/issues/new/choose)
@@ -30,9 +30,9 @@ redirects. It keeps an eye on your other extensions too. And it all runs on your
 > [!WARNING]
 > **Official builds only.** WardenOne is a browser extension, never an `.exe`, installer or setup program. Download it only from [github.com/iri-dev/WardenOne](https://github.com/iri-dev/WardenOne). If you received another copy, read the [impersonation incident notice](https://iri-dev.github.io/WardenOne/stolen).
 
-> ## One master switch. 112 protections.
+> ## One master switch. 123 protections.
 >
-> **109 individually controllable · 3 watch-only**
+> **120 individually controllable · 3 watch-only**
 >
 > Three of them are watch-only: **Background Reports**, **Hardware & File Access** and **Browser
 > Capabilities**. They write down what happened. They don't block anything so there's nothing
@@ -113,7 +113,7 @@ to look.
 The on-page badge opens a compact list of triggered rules, with their IDs and site-specific
 controls. Rule names open matching settings; a closed lock pauses a supported control on
 this site, including YouTube ad blocking. The open lock restores it, including after reload.
-Its count includes available browser network matches
+Its count includes available browser network matches, grouped in the list by what they were,
 and fades back to a hint after its brief highlight. Observations are
 separate from blocks; Activity holds the site's history. When network counts are unavailable,
 the badge marks the count as partial rather than claiming nothing was blocked.
@@ -238,6 +238,8 @@ thousands of domains are stored locally and the upstream feeds cover millions.
 If an update fails the last working copy stays put, so there's no gap. And the update only
 downloads a public list file. Nothing about your history or the page you're on goes with it.
 
+I use the [Phishing Army](https://phishing.army/) feed, which includes domains from [PhishStats](https://phishstats.info/).
+
 Expand **Domains by source** beneath the popup's blocklist total to see each downloaded feed,
 built-in list and locally learned contribution. Each source shows its full domain count, with
 its contribution to the unique total underneath. Lists overlap, so their full sizes are not
@@ -310,6 +312,7 @@ left alone unless the spoofing signs are there.
 
 ClickFix scams get you to install the malware yourself. The page tells you to "prove you are
 human", then press `Win+R` and paste a command. Or open DevTools and type something it prepared.
+A newer version has you paste into File Explorer, where the command hides behind a fake file path.
 WardenOne recognizes those instructions and stops the page quietly putting a suspicious command on
 your clipboard. It warns you if you copy something dangerous yourself too. And it treats it as
 more serious when the instructions and the command turn up together.
@@ -327,10 +330,10 @@ WardenOne only stops it if it also tries to copy the command for you.
 
 <p align="center">
   <a href="docs/screenshots/14-clickfix-warning.webp">
-    <img src="docs/screenshots/14-clickfix-warning.webp" alt="WardenOne warns over a fake verification page that a real CAPTCHA never asks you to open the Run dialog and paste something" width="860">
+    <img src="docs/screenshots/14-clickfix-warning.webp" alt="WardenOne warns over a fake verification page that a real human check never asks you to paste anything into your computer" width="860">
   </a>
 </p>
-<p align="center"><em>A test page doing the ClickFix trick and the warning WardenOne puts over it. It names the trick instead of just saying "blocked".</em></p>
+<p align="center"><em>A test page doing the ClickFix trick and the warning WardenOne puts over it. It says what looks wrong and what to do next instead of just saying "blocked".</em></p>
 
 ## Fake Update & Tech-support Scam Protection
 
@@ -350,7 +353,7 @@ The wording gets checked locally and thrown away and only the type of event goes
 Activity Center. One limit though: a push notification sent later by a service worker happens
 outside the page, where this can't see it.
 
-## XSS Behavior Guard
+## Warn about injected code
 
 This watches values coming in from the URL, `window.name`, `postMessage` or the referrer and checks
 if they end up somewhere code actually runs. It records where the value came from and where it
@@ -359,6 +362,11 @@ went and how serious it looks. Not the value itself.
 It's a record of behavior. It's not a promise that WardenOne finds every cross-site scripting bug
 (it won't). Findings that come from the page stay as warnings and can't quietly turn into a
 blocking rule.
+
+It also stops one trick outright. Some pages keep a whole script, scrambled, inside their styling, then
+read it back and run it. Nobody looking at the page would notice, and whoever controls the address it
+loads from could change links or read what you type there. WardenOne hands that script nothing, so it
+never runs, and tells you which address it wanted. Ordinary colors, fonts and images are not affected.
 
 ## Anti-clickjacking
 
@@ -408,12 +416,19 @@ It does not execute a button's JavaScript to guess where it goes, and conflictin
 Once the intended tab opens, its redirects remain subject to normal threat checks without being
 mistaken for a separate ad tab. Following the intended link does not establish that its file is safe.
 
+Some pages lay an invisible sheet over their download buttons, so your first press lands on an ad and not
+on the button. Once a page has shown it does this kind of thing, WardenOne checks what is lying over the
+link you press. If nothing about that layer can be seen, it lets your press through to the link underneath,
+in the place you pressed and nowhere else. A menu, a picture or a notice that you can see is left alone.
+
 When the redirect-chain detector displays its warning, supported browsers cancel the relay’s
 automatic navigation. Dismissing the warning keeps that stop active. “Resume page redirects”
 is an explicit override for the current document. Unsupported browsers show a detection warning
-without claiming that native navigation was stopped. The reported deceptive-download host
-`whuw8g.site` and its subdomains have a separate native request rule, controlled by malicious-site
-protection. The fake-ad warning offers a return to the original page or source tab and
+without claiming that native navigation was stopped. The deceptive download network behind
+`whuw8g.site` changes its name and address all the time, so a separate native request rule knows it by
+the recipe of its addresses, even on a domain nobody has reported yet. Those pages copy the title of the
+game or program you wanted, call the file ready and say it was scanned for malware. Malicious site
+protection controls this rule. The fake-ad warning offers a return to the original page or source tab and
 explains how to try the original download button again. If that source is unavailable,
 it keeps the warning open with manual instructions. These protections do not verify the
 contents of a file.
@@ -428,7 +443,7 @@ Auto-skip download ads follows a continuation only after you click a visible dow
 the gate identifies that same destination. Loading a sponsor offer does not start a download.
 Gates with an uncertain continuation stay under your control.
 
-You can remove overlays on the page and there's an Undo chip if you change your mind. It tries to
+You can remove overlays on the page, and turning that off for a site brings back what I hid there. It tries to
 leave real payment forms, CAPTCHAs, logins and media controls alone. If WardenOne stops a jump
 right after a real click you get its warning page with a Continue button. Only the guard that
 stopped the jump can open that page, so a script on the site can't sneak its own destination in
@@ -458,6 +473,37 @@ Breaking someone's sign-in halfway through isn't.
   <img src="docs/site-blocked.png" alt="A WardenOne dangerous-site interstitial explaining its evidence" width="840">
 </p>
 <p align="center"><em>When WardenOne stops a page it tells you why.</em></p>
+
+### When a page moves you by itself
+
+If a page tries to send your tab to another site and you didn't press anything, WardenOne stops it before
+you leave. You stay on the page, and a small notice says where it wanted to take you. This covers the first
+minute on a page that has its own content. Sign ins, payments, downloads, chat invites, a site's version for
+another country and pages that tell you where they are taking you are left alone. If a jump gets through and
+Chrome reports it as forced, you get the full **Redirect Check** page instead, with a button to carry on.
+
+### When I stop a link you wanted
+
+The notice for a blocked popup or redirect shows where the link was going and has an **Open anyway**
+button. It opens that one link in a new tab, once. Nothing is remembered, and sites on the danger lists
+stay blocked. Links that a frame inside the page tried to open do not get the button.
+
+### Risky app links
+
+On from the start, under Pop-ups. Some links open a program on your computer instead of a page. Most
+are fine: Zoom, Discord, Steam and your mail app all use them, and WardenOne leaves those alone.
+
+It stops two kinds that scams use. A `search-ms` link opens File Explorer with a search the page chose,
+which can list files on a stranger's server as if they were in your own folder. An `ms-appinstaller`
+link starts a Windows app install straight from a page. When a page tries either one, nothing opens and
+you get a short notice.
+
+A page can also hide one of these links in a frame it was built with. WardenOne cannot get in before that
+one, but your browser asks before opening anything, and WardenOne tells you to choose Cancel.
+
+If you meant to press it, choose **Open anyway** on the notice. That lets the one link through once, and
+your browser still asks you first. To stop checking a site you trust, turn the protection off there from
+the badge.
 
 ## SessionShield
 
@@ -518,6 +564,11 @@ there's no visible login form to explain them. A normal login that fills its vis
 hidden helper field won't set it off. It needs both. Hidden fields getting filled and no visible
 login.
 
+The same switch warns you when a page copies Google's sign in and the address isn't Google's. It
+looks for Google's page title, its wording and its logo around a password box, and needs two of
+them. A site that just has a "Continue with Google" button stays quiet. This happens in your browser
+and nothing about the page is sent anywhere.
+
 ### Paste Protection
 
 Warns you before you paste a password, API token, private key or seed phrase into an insecure
@@ -535,7 +586,7 @@ A second check when you paste. If the address you copied and the one you're past
 currency but don't match, it shows you both so you can compare. That can even catch malware doing
 the swap outside the browser. Neither address gets sent anywhere.
 
-### OAuth Grant Guard
+### Warn about risky app permissions
 
 A Google, Microsoft, GitHub, Discord, Apple, Meta, Spotify, Slack, Dropbox, GitLab, Atlassian,
 LinkedIn or Twitch consent page can hand over way more than a simple sign-in.
@@ -543,7 +594,7 @@ WardenOne warns when an app asks for your mail, contacts, repos, admin rights or
 access, or when the redirect looks off. It doesn't block OAuth just because of the brand. It looks
 at what's being asked for and where it's going.
 
-### Honeytoken Mode
+### Fake secrets trap
 
 Experimental. It plants fake secret names in the page (only ones the site isn't already using).
 Normal site code has no reason to know they exist so a script that reads one is probably hunting
@@ -590,6 +641,51 @@ normal privacy cleaning because it's for emergencies, not tidying up.
 <sub><strong>AUTOMATIC PROTECTION · DOWNLOAD CONTEXT & REPUTATION</strong></sub>
 
 **What it does:** checks downloads in the background and interrupts when meaningful threat evidence needs your attention.
+
+### Fake download sites
+
+On from the start, with its own toggle in Download checks. Scammers copy the home page of an app
+people trust, like VLC, OBS or WinRAR, and hand out their own installer from it. WardenOne knows where
+about 70 of these apps really come from. When a site poses as one of them and starts a download, the
+file is paused and you're told, for example, that VLC comes from videolan.org and not from the site
+you're on. One button takes you to the real site and cancels the fake. You can still continue if you
+know better.
+
+Two things have to line up: the file or the page names the app, and the address or home page poses as
+the app's own. Download portals, mirrors, articles and the projects' own GitHub pages don't pose as
+anything, so they carry on as normal. The page is only read when a matching download starts, and
+nothing about it leaves your computer. It can't spot an app it doesn't know.
+
+### Fake documents
+
+On from the start, with its own toggle in Download checks. A common email trick is a file called
+Invoice.html or Voicemail.svg. It looks like a document, but opening it shows a fake sign in page or
+sends you to one. WardenOne pauses a file like that and tells you what it really is.
+
+The name alone isn't enough, because plenty of harmless icons are called invoice.svg. WardenOne looks
+inside the file and only steps in when it asks for a password, takes you to another site, hides what it
+does or, for a picture, has code in it. If a web page named like an invoice can't be read at all, you
+get the warning too. Pages you save yourself are left alone.
+
+Chrome doesn't let me read the file it saved, so WardenOne asks the same site for the same file once
+more, reads up to 4 MB of it on your computer and throws it away. Nothing goes to anyone else. It
+doesn't look inside PDFs, Office files or zips here. Some banks and companies do send locked messages
+as a web page, so if you were expecting one, check with them and continue.
+
+### Remote control apps
+
+On from the start, with its own toggle in Download checks. Apps like AnyDesk and TeamViewer let
+someone else see your screen and use your computer. They're real apps and good ones, which is why
+fake tech support and fake bank callers ask people to install them.
+
+When one of these downloads starts, WardenOne pauses it and asks one question: did someone tell you to
+get this? If the answer is yes, one click cancels it. If you picked it yourself, one click carries on,
+and you can tick a box so it never asks about that app again. The apps you ticked are listed with your
+silenced notifications, so you can bring the question back.
+
+It knows 28 of these apps by the name of the file or the site it came from. It can't see apps that are
+already on your computer, or ones from the Microsoft Store such as Quick Assist. Nothing leaves your
+computer.
 
 ### Forced Download Protection
 
@@ -836,7 +932,7 @@ every other way a frame can request an image. Network rules still block reviewed
 regardless of how the request starts. An unknown logger loaded through CSS may reach its destination
 without an image-specific warning.
 
-**IP lookup blocking** (on by default) blocks the common third-party "what is my IP" services, so a
+**Block IP address lookups** (on by default) blocks the common third-party "what is my IP" services, so a
 page can't ask an outside service for your address. It leaves WebRTC itself alone.
 
 **Harden WebRTC** (off by default) strips the ICE servers from peer connections and refuses ones
@@ -844,7 +940,7 @@ created without a recent click. That's what actually stops WebRTC handing out yo
 public addresses. It's also what breaks video calls, screen sharing and some streaming. Which is
 why it's a separate choice.
 
-The Privacy Self-Test checks for local address candidates without contacting a STUN server. The
+The Privacy Self Test checks for local address candidates without contacting a STUN server. The
 local leak is the useful thing to measure and it doesn't need an outside service to show it.
 
 ### HTTPS & Certificate Protection
@@ -906,7 +1002,7 @@ location prompt. Never straight to automatic access. And that exception ends whe
 Turning the block off completely removes every location rule WardenOne wrote and leaves Chrome's
 default (and your own per-site choices) the way they were.
 
-### Permission Chain Guard
+### Warn when a site asks for too much
 
 Looks at permission prompts together instead of one at a time. A notification request followed by
 camera, clipboard, location, screen sharing or file access can be riskier as a sequence than any of
@@ -1100,7 +1196,7 @@ see it. WardenOne detects those first-party routes. It also has a local tracker 
 up evidence on your device over time.
 
 **Block trackers & ad analytics** blocks known trackers by default, independently of learning.
-The **Local tracker learner** has one on/off switch and a **Learning mode** selector.
+The **Learn new trackers** setting has one on/off switch and a **Learning mode** selector.
 **Review suggestions** collects repeated third-party activity. After three of
 your sites it can show a suggestion under *Learned trackers* in one browser session when
 WardenOne observes the tracking behavior itself. Page-only claims still need two sessions.
@@ -1135,7 +1231,7 @@ not appeared for a year. Switching to **Review suggestions** stops new automatic
 and keeps saved blocks. Turning off the learner or WardenOne pauses its rules; resuming
 restores them. At most 20 new automatic decisions are made per day.
 
-**Block tracker cache validators** is also on by default. It removes ETag and If-None-Match only
+**Stop trackers using your cache** is also on by default. It removes ETag and If-None-Match only
 from passive third-party image and data requests to known tracker hosts. Normal site caching stays
 available; repeated tracker responses can use more bandwidth.
 
@@ -1290,6 +1386,20 @@ Opt-in. Notes which sites install service workers and can remove one after you c
 last tab. It's off by default because service workers also do useful things like offline reading
 and notifications. Removing one means those stop until you visit again.
 
+## Site permission reset
+
+Opt in. When you leave a site, its camera, microphone, location and clipboard permission goes back
+to asking. The next time you visit, the browser asks once, and your Allow lasts until you leave
+again. A site counts as left when its last tab is closed or has moved on to another site.
+
+It doesn't touch your sign ins, cookies, images, scripts or sound, and anything you blocked stays
+blocked. Notifications stay too, because they're for when you're away. Apps
+WardenOne stays out of, like Google Meet, keep their permission. It's off by default because
+a site you use for calls would have to ask you on every visit.
+
+An extension can't hand a permission back to the browser, only set it to allow, ask or block. So
+if you turn this off later, a site I already reset asks you one more time, and then your answer sticks.
+
 ## Header Shield
 
 Cuts down the Client Hints sent to third parties, can remove cross-site referrers, and has ETag
@@ -1304,7 +1414,7 @@ native metadata. The broader graphics, audio, font and screen changes remain opt
 **Anti-fingerprinting mode**; hosted editor and identity-provider compatibility exemptions apply.
 Workers retain their native metadata.
 
-**Referrer cap** is on by default. Some pages ask your browser to send their full address, the
+**Hide full page addresses from other sites** is on by default. Some pages ask your browser to send their full address, the
 page you're reading and everything after it, to every other site they load from. WardenOne puts
 the browser's own default back, so those sites see only the site's name. It works whether the page
 asks in its headers or in a meta tag. Pictures in the very first part of a page can still go out
@@ -1325,6 +1435,110 @@ Cookie banners come in a few different shapes and one action doesn't fit them al
 Login compatibility stays on by default. A sign-in hand-off can look like a redirect. A request to
 an identity provider can look like data being stolen. A login pop-up can look like an overlay. So
 those flows are excluded by how they work, not patched one site at a time.
+
+## Sign in code scams
+
+TVs and command line apps sign in by showing you a code to type on a real page, like
+microsoft.com/devicelogin. Scammers use that page too. They make a code, send it to you as a "document"
+or a "meeting", and ask you to type it in. The page is real, so nothing looks wrong, and two step login
+doesn't stop it. It signs them in as you.
+
+WardenOne asks **Did you start this yourself?** on those pages before you type anything. If another
+website sent you there, it says which one. You can leave, or carry on if it was you. If you sign in this
+way a lot, tick **Don't ask again** for that company. It still asks when another website sends you.
+
+It also warns on a page that shows you a code and points you at one of those sign in pages. This is on
+from the start and covers Microsoft, Google, GitHub, GitLab, Salesforce, AWS, Amazon and Facebook. The
+check happens in your browser, and WardenOne never reads or keeps the code.
+
+## Brand new shops
+
+Scam shops often come and go within weeks. If you turn on **Warn about brand new shops**, WardenOne looks
+up when a shop's address was registered and tells you if it was in the last six months. It starts off,
+because the date comes from an outside service.
+
+I only ask when you're about to buy: when you press an Add to basket button, or open a basket or a
+checkout. Looking around a shop sends nothing. The lookup sends the shop's address (like `example.com`, not
+the page or what's in your basket) to rdap.org, or your enabled WhoisXML service. The answer stays on your
+device so the same shop isn't looked up again and again. Well known shops and private windows are never
+looked up.
+
+New doesn't mean fake, and plenty of small shops start this way. Look for reviews on other sites, and pay
+in a way that lets you get your money back. It works the other way round too: no notice doesn't mean a
+shop is safe. Some registries don't share a date, and shops on a shared address like myshopify.com can't be
+checked.
+
+## Free trials
+
+Plenty of people start a free trial meaning to cancel it, then forget. When you press a button like "Start
+free trial", **Warn before a free trial charges you** reads the terms on that page and tells you the part
+that's easy to miss: "This looks free, but it's £9.99 a month from 25 January."
+
+You then choose. **Save and remind me** keeps it in My subscriptions and WardenOne reminds you two days
+before, so there's time to cancel. **No thanks** saves nothing. If pressing the button takes you to another
+page, the question follows you there.
+
+It only speaks up when the page gives the price and the length clearly. It doesn't read long contracts, so
+no warning doesn't mean something stays free. The page is read on your computer and nothing is sent anywhere.
+In a private window it still warns you, but it doesn't offer to save. It starts on.
+
+## Subscription reminders
+
+Free trials count on you forgetting. When you start one, open WardenOne on that site, find **Remind me before
+I'm charged** under Tools for this site, and pick when it ends. It saves by itself. WardenOne reminds you two
+days before, or the next time you open your browser if it was closed.
+
+You often don't have to type anything. When you open the tool, it reads the page you're on and fills in the
+name, the price and the date if the page says them clearly. On a page that lists several, like the
+subscriptions page of an account, tick the ones you want and add them together. If a page is vague, or gives
+a date like 03/04 that could mean two different days, that part is left for you. Nothing is saved until you
+press the date or Add. You can have several for one site, and add things with no website, like a gym.
+
+Click the reminder and WardenOne opens with a card at the top that says which one it is. Open the card to go
+and cancel. If you don't answer, it reminds you again each morning until the day itself. **My subscriptions**
+lists everything you saved.
+
+I can't see your bank or cancel anything for you. The Windows notice never names the site, because it can
+show on a lock screen. The site's address, the date and the price stay on your computer, and nothing is saved
+from private windows.
+
+## Google's sign in popup
+
+Many sites open a "Sign in with Google" box by themselves, with your name and email already in it. If you
+turn on **Hide Google's sign in popup**, that box stays away. The site gets the same answer Chrome gives when
+nobody is signed in to Google.
+
+If you press a sign in button yourself, Google's sign in still works. Google's own sites, passkeys and saved
+passwords are left alone. It starts off.
+
+## Fake countdown timers
+
+"Offer ends in 09:59" is meant to stop you thinking. On some shops the timer just starts again every time
+you come back. If you turn on **Fade fake countdown timers**, WardenOne remembers when a sale timer said it
+would run out. If you come back before then and it has moved later, the timer isn't a real deadline, so
+WardenOne fades it and shows you both times.
+
+It can't tell the first time you see a timer, because there's nothing to compare it with yet. Auctions,
+delivery cut offs and video players are left alone, and a ticket or basket held for you only counts if a
+reload gives it more time. Nothing is sent anywhere, and the times are forgotten when you close the browser.
+It starts off.
+
+## Ready ticked extras
+
+Some shops tick a box for you and hope you don't notice: insurance, shipping protection, a donation, or
+marketing emails. Some pick a tip or "Yes, add cover" for you instead. On basket, checkout, booking and
+sign up pages, WardenOne turns those off as soon as they show up. You don't have to press anything. A
+small notice says which ones, how much that takes off when the page shows a price, and has a button to
+put them back.
+
+If you'd rather decide each time, turn off **Untick those extras for me**. You then get the notice with
+a button to untick them and one that shows you where they are. Both switches are on from the start.
+
+It leaves alone anything you ticked yourself, terms you have to accept, "remember me", cookie choices,
+and choices with no "no" to pick, like delivery speed. When you come back to a page or reload it, it only
+points, because a tick there may be your own. The same goes for insurance and donation pages, where you
+probably want it. It can't see into a payment form that another company shows inside the page. The names
+of the boxes stay on the page. They are not saved in your history.
 
 ## Mail Shield
 
@@ -1516,7 +1730,7 @@ flowchart TB
 
 ## Activity Center
 
-Settings → Clean-up & backup lets you keep Activity and notification history with normal
+Settings → Clean up & backup lets you keep Activity and notification history with normal
 retention, keep it only until the browser closes, or save none. Changing this choice clears
 both histories. Clear history goes through the worker so pending writes cannot bring old
 events back. Clear observations also removes tracker observations, Script Drift baselines
@@ -1535,17 +1749,17 @@ doesn't need to repeat the secret (or the harmful command) just to prove it saw 
 
 <p align="center">
   <a href="docs/screenshots/03-activity-center.webp">
-    <img src="docs/screenshots/03-activity-center.webp" alt="The local WardenOne Activity Center with its protection record, recent events and blocked-site controls" width="900">
+    <img src="docs/screenshots/03-activity-center.webp" alt="The local WardenOne Activity Center with its protection record and recent events" width="900">
   </a>
 </p>
 <p align="center"><em>Stays on this device. Keeps the reason, not the secret.</em></p>
 
 <details>
-<summary><strong>Inspect the local timeline and exception controls</strong></summary>
+<summary><strong>Inspect the local timeline</strong></summary>
 
 <p align="center">
   <a href="docs/screenshots/03-activity-timeline.webp">
-    <img src="docs/screenshots/03-activity-timeline.webp" alt="Activity Center timeline with recent protection decisions, blocked sites and trusted-site controls" width="900">
+    <img src="docs/screenshots/03-activity-timeline.webp" alt="Activity Center timeline with recent protection decisions" width="900">
   </a>
 </p>
 
@@ -1609,7 +1823,7 @@ a vetted replacement if one's needed.
 </p>
 <p align="center"><em>Protection Health expanded in a fresh profile. Built-in rules are active, and the list-download status stays visible.</em></p>
 
-## Privacy Self-Test
+## Privacy Self Test
 
 <sub><strong>VERIFICATION TOOL · MEASURED PAGE RESULTS</strong></sub>
 
@@ -1644,7 +1858,7 @@ page gets removed after, and the address bar gets put back even if a check fails
 
 <p align="center">
   <a href="docs/screenshots/07-privacy-self-test.webp">
-    <img src="docs/screenshots/07-privacy-self-test-preview.webp" alt="Privacy Self-Test reports measured protection, minimal exposure, allowed-by-design and untestable browser surfaces separately" width="900">
+    <img src="docs/screenshots/07-privacy-self-test-preview.webp" alt="Privacy Self Test reports measured protection, minimal exposure, allowed-by-design and untestable browser surfaces separately" width="900">
   </a>
 </p>
 <p align="center"><em>Results come from what the page actually received. Click the image for the full list of measurements.</em></p>
@@ -1670,7 +1884,7 @@ Protection enabled
         ↓
 Protection Health
         ↓
-Privacy Self-Test
+Privacy Self Test
         ↓
 Verify & Repair
         ↓
@@ -1693,6 +1907,10 @@ the popup's current-site card as one line or with counts.
 </p>
 <p align="center"><em>Full Settings: search, presets, protection status and grouped controls.</em></p>
 
+The popup has two layouts. **Full scroll** is the default and shows every section in one long list. **Compact** shows a
+tile for each section, and you press one to open it. Pick one during setup, or swap any time with **Popup layout**
+under **Interface** in the popup or **Settings → Look & reading → Popup**. Both have the same switches.
+
 Use **Arrange sections** from the popup's top bar or **Settings → Look & reading → Popup → Section order** to
 put the popup's sections in your preferred order. Drag them, use the arrow buttons, or reset to the
 original order. The order is shared between the popup and Settings; rearranging does not change any
@@ -1707,7 +1925,7 @@ protection switches.
 
 ## Per-site control
 
-**109 of the 112 protections have their own toggle**. The other three are watch-only. They record
+**120 of the 123 protections have their own toggle**. The other three are watch-only. They record
 events but never block or change a page, so there's nothing for a switch to decide.
 
 When one protection gets one site wrong the **This site** panel lets you back off one step at a
@@ -1719,6 +1937,10 @@ time:
    checks) that keeps working on that site. Protections with no page part just aren't listed.
 3. Pause WardenOne here for 15 minutes, an hour or eight hours if a narrow trial does not help.
 4. Allowlist the site for good, if that's really what you want.
+
+**Block this site** in the popup does the opposite: the site stops loading until you press
+**Unblock this site**. **Allowed & blocked** at the bottom of the popup opens one page with every
+site you allowed or blocked, and you can undo any of them there.
 
 A site override can only turn a protection off. It can't sneakily turn something on everywhere. And
 pausing doesn't force a reload so you won't lose a half-filled form.
@@ -1750,7 +1972,7 @@ Unknown blocks stay unattributed, and local tracker suspicions remain separate. 
 reloads the local catalog without restarting the browser. No hostname is sent to a lookup service.
 
 It only records while a logger page is open. Up to 1,000 requests are kept in memory and thrown
-away when the last logger closes. Sign-in details, query values, the fragment and any part of a path that is not plain route vocabulary are removed
+away when the last logger closes. Sign in details, query values, the fragment and any part of a path that is not plain route vocabulary are removed
 before a request gets recorded. What's left is the scheme, host, route and parameter names, plus a
 value only if it's a flag, a small number or a plain word. Nothing gets saved to disk unless you
 press Export. (And remember an export is still a list of the sites you visited.)
@@ -1844,7 +2066,7 @@ third-party script hosts, or filter known fingerprinting scripts. Lockdown and S
 modes because "this page won't run any scripts" and "untrusted third-party scripts get limited"
 are really different promises.
 
-Script drift guard separately remembers the hash of a third-party script at a URL and warns when
+The **Warn when a site's scripts change** switch separately remembers the hash of a third-party script at a URL and warns when
 that URL later serves changed code with new behavior or outbound hosts. It is on by default.
 
 <p align="center">
@@ -1878,18 +2100,42 @@ video won't play the protection has failed. Doesn't matter how many ads it block
 
 ## Twitch AdShield
 
-Twitch stitches ads straight into live streams, so normal request blocking can freeze the player or
-leave it looping. Instead WardenOne asks Twitch for another clean stream session (signed by Twitch
-itself) and keeps the video sequence continuous while it switches over. Display and
-picture-in-picture ads get declined before they load.
+Twitch puts its ads straight into the live video. Blocking a request doesn't help there, the player
+just freezes or loops. So WardenOne waits until an ad shows up in the stream you're watching and
+plays you something better in its place, in this order:
 
-Steadier Twitch playback is a separate comfort switch. It keeps a few seconds buffered through ad
-breaks and network hiccups, so the stream may sit a little further behind live. It turns Twitch's
-Low Latency mode off unless you chose that mode yourself.
+1. **Another copy of the same stream.** Twitch makes several, for phones and small players, and the
+   ad is often only in some of them. The video carries on and you don't notice the switch. I ask for
+   one without your login first. If that has the ad too and you're signed in, I also ask in your own
+   name, because Twitch leaves the ad out of those more often.
+2. **The channel's own live recording.** Many channels save their broadcasts, and the ad isn't in
+   there. Twitch writes that recording in pieces of about 10 seconds, so there's one pause of a few
+   seconds, 10 or so at most. You then see everything that happened, and afterwards the video plays
+   5% faster for a few minutes until you're as close to live as before.
+3. **A still picture.** If Twitch has neither, the picture holds with a short note until the ad is
+   over. You still don't get the ad. Only if nothing else turns up for 4 minutes do I let Twitch's
+   own stream through again, ad or not, so you're never stuck there for good.
 
-No third-party proxy ever touches the video. If Twitch doesn't offer a usable clean session the ad
-just plays, instead of the player freezing or looping behind a cover. That's on purpose. A stream
-you can watch matters more than a blocked ad you can't get past.
+While there's no ad, Twitch's own stream goes through untouched and with no delay added. If your PC
+slept or your connection dropped and you'd be far behind afterwards, WardenOne goes back to live with
+one jump forward. Nobody wants the chat to spoil the play.
+
+It also deals with something I kept seeing in Twitch itself. Every few minutes one of the connections
+the video comes through stands still for a few seconds. When that happens WardenOne asks Twitch for
+the same piece over a second connection and uses whichever answers first.
+
+Twitch's player also gets more careful every time the picture stops. It wants 2 more seconds of video
+before it plays on, up to 10, and on a bad connection it can end up spinning for good with half a
+minute of video already loaded. WardenOne keeps that wait at 4 seconds or less. If the player still
+stands there with plenty to play, it gets a quick pause and play, the same thing you'd do yourself.
+
+Steadier Twitch playback is a separate comfort switch. It turns Twitch's Low Latency mode off unless
+you chose that mode yourself, so you see things 2 to 3 seconds later. I measured whether that's worth
+it on 3 hours of video from 8 channels. With 2 seconds of video in hand the picture stopped about 48
+times an hour, with 5 seconds about 9 times.
+
+No third party proxy ever touches the video, it all comes from Twitch. If something goes wrong in a
+way I didn't think of, Twitch's own player carries on by itself.
 
 ## Spotify AdShield
 
@@ -2242,7 +2488,7 @@ In short:
 - **No account and no telemetry.** Your browsing doesn't go through any server of mine and there's no analytics.
 - **Open source.** The code, the pages, the tests and the bundled rule data are all here in this repo.
 - **Local.** Your activity, settings, learned tracker evidence, file analysis and extension-ID matching all stay on your device.
-- **Secrets stay secret.** No login token or password ever gets stored, and none gets sent anywhere except the site it came from. The only place a token moves at all is Twitch ad blocking. It sends the Twitch page's own `Authorization` header back to `gql.twitch.tv` so the playback request gets accepted. It's read from the page, never written down, and never leaves Twitch.
+- **Secrets stay secret.** No login token or password ever gets stored, and none gets sent anywhere except the site it came from. The only place a token moves at all is Twitch ad blocking, and only when you're signed in and a copy of the stream it got without your login had the ad. Then it sends the Twitch page's own `Authorization` header back to `gql.twitch.tv`. It's read from the page, never written down, and never leaves Twitch.
 - **Outside checks are disclosed.** Optional reputation switches can send page or download addresses automatically while enabled; manual scans send what you ask them to check. Public rule updates and the browser-release check also contact their named endpoints. The network filtering self-test loads favicons from named adult and malware-test domains only when you start it. The [privacy policy](PRIVACY.md) lists the requests and what they send.
 - **Files never get uploaded.** File Shield's VirusTotal button sends only the SHA-256, only when you press it, and only with your own key.
 - **Updates aren't telemetry.** Rule updates just download public list files and say nothing about your browsing. If one fails the old copy stays.
@@ -2432,7 +2678,7 @@ see [LICENSE](LICENSE), [NOTICE](NOTICE) and [CREDITS.md](CREDITS.md). You're we
 modified versions under the license, as long as the changes are marked and the notices are kept.
 
 WardenOne wouldn't exist without the open-source blocking community. AdGuard, EasyList,
-EasyPrivacy, TwitchAdSolutions, scamorza/TwitchAdBlock, GosuDRM/TTV-AB, uBlock Origin uAssets and
+EasyPrivacy, TwitchAdSolutions, scamorza/TwitchAdBlock, GosuDRM/TTV-AB, Purple AdBlock, uBlock Origin uAssets and
 more. The full list of sources and credits is in [CREDITS.md](CREDITS.md).
 
 **Settings → About WardenOne → Licenses & credits** opens the packaged notices

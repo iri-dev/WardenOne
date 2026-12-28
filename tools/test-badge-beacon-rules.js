@@ -71,6 +71,13 @@ function world(options = {}) {
     assert.deepEqual(w.state.reports, [false]);
     assert.ok(!rule.condition.resourceTypes.includes('xmlhttprequest') && !rule.condition.resourceTypes.includes('main_frame'));
   });
+  await check('every beacon the page showed can be blocked, also when newer ones pushed it out of the short list', async () => {
+    const w = world({ observed: ['a', 'b', 'c', 'd', 'e'].map(name => name + '.newer.example') });
+    w.report.page.beacons = ['collector.github.com', ...w.report.page.events.map(event => event.detail.host)];
+    const result = await w.set('collector.github.com', true);
+    assert.equal(result.ok, true, result.error); assert.equal(result.blocked, true);
+    assert.equal((await w.set('never-seen.example', true)).ok, false, 'a host the page never contacted is still refused');
+  });
   await check('saved decisions survive a fresh worker and unblock stays reversible without an allow rule', async () => {
     const w = world(); await w.set('collector.github.com', true);
     const fresh = world({ matrix: w.state.matrix, observed: [] });

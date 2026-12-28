@@ -77,7 +77,7 @@ function lift() {
   if (appsAt < 0) throw new Error('background.js: the apps list after the login never-block copy moved');
   const apps = evaluate(balanced(bg, bg.indexOf('\n[', appsAt) + 1));
   const invite = after(bg, 'function knownInviteRedirect(fromUrl, toUrl)', 'background.js');
-  const downloadReturn = after(bg, 'function downloadSiteBlockedUrl(raw)', 'background.js');
+  const downloadReturn = after(bg, 'function fakeFileLander(rawUrl)', 'background.js');
   const consentIf = consent.slice(consent.indexOf('const compatibilityHost'), consent.indexOf('return;', consent.indexOf('const compatibilityHost')));
   const trustCode = after(engine, 'TOKEN_EXFIL_TRUST_POLICY=', 'content.min.js');
   const trust = Object.fromEntries(['globalDestinations', 'managedBackends', 'serviceBackends', 'families'].map((k) => [k, evaluate(after(trustCode, k + '=', 'the token trust policy'))]));
@@ -114,7 +114,7 @@ function lift() {
     },
     'pinned-redirects': evaluate(after(bg, 'const PINNED_REDIRECT_RULES =', 'background.js')),
     'invite-redirect': hosts([...invite.matchAll(/hostname [!=]== '([^']+)'/g)].map((m) => m[1])),
-    'download-return-host': hosts([...downloadReturn.matchAll(/host === '([^']+)'/g)].map((m) => m[1])),
+    'download-return-host': hosts(/\(\?:\^\|\\\.\)\(\?:([^)]+)\)/.exec(downloadReturn)[1].replace(/\\/g, '').split('|')),
     'trusted-media-hosts': engineRe('trustedMediaHost'),
     'discord-app': engineRe('discordAppHost'),
     'conversation-hosts': engineRe('conversationHost'),

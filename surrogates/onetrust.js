@@ -113,6 +113,8 @@
   }
 
   let openingPreferences = false;
+  let recentPrivacyClickAt = 0;
+  const privacyControlRe = /(?:cookie|privacy)\s+(?:settings|preferences|choices|options)|manage\s+(?:cookies|preferences|consent)/i;
   /* Only WardenOne's worker can let the real stub past the redirect, so a forged request gets this stand-in back. */
   function loadRealSdk() {
     const script = document.createElement('script');
@@ -160,7 +162,8 @@
     } catch (_) { failed(); }
   }
   function openPreferences() {
-    if (!source || openingPreferences || window.OneTrust !== api || !navigator.userActivation?.isActive) return;
+    const activated = !!(navigator.userActivation && navigator.userActivation.isActive) || (Date.now() - recentPrivacyClickAt < 2500);
+    if (!source || openingPreferences || window.OneTrust !== api || !activated) return;
     openingPreferences = true;
     const ready = () => {
       clearTimeout(replyTimeout);
@@ -206,7 +209,16 @@
   window.OneTrust = api;
   window.Optanon = api;
   if (source) document.addEventListener('click', event => {
-    if (event.isTrusted && event.composedPath().some(el => el.matches?.(settingsControl))) openPreferences();
+    if (!event.isTrusted) return;
+    const path = event.composedPath();
+    if (path.some(el => el.matches?.(settingsControl))) {
+      recentPrivacyClickAt = Date.now();
+      openPreferences();
+      return;
+    }
+    if (path.some(el => el.matches?.('button,a,[role=button]') && privacyControlRe.test((el.innerText || el.getAttribute?.('aria-label') || '').trim()))) {
+      recentPrivacyClickAt = Date.now();
+    }
   }, true);
   /* The popup's "open this site's cookie settings": the isolated world sends this only after the worker allowed the
      real stub for this tab, and the redirect still answers anyone else with this stand-in. */

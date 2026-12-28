@@ -331,7 +331,7 @@ pending.push((async function theTopLevelVariantIsCoveredToo() {
   check('the Maximum Privacy bundle does not turn on blanket refusal',
     bundle.indexOf('blockAllStorageAccess') < 0);
 
-  const row = POPUP_HTML.slice(POPUP_HTML.indexOf('Refuse every cross-site cookie request'));
+  const row = POPUP_HTML.slice(POPUP_HTML.indexOf('Refuse every cross site cookie request'));
   const desc = row.slice(0, row.indexOf('</div></div>'));
   check('the copy says plainly what blanket refusal breaks',
     /sign(ing)? in|checkout|comment login/i.test(desc), desc.slice(0, 140));

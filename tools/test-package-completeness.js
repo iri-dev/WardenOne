@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { indexTree } = require('./index-tree.js');
 const { zipEntries, validateEntries, stagedZip } = require('./check-package-archive');
 const { forbiddenPaths } = require('./check-repository-hygiene.js');
 
@@ -106,13 +107,11 @@ for (const file of shippedHtml) {
 /* ---- what the release package actually contains --------------------------- *
  * Before a commit, inspect the staged candidate tree. On CI the index and HEAD are identical,
  * while locally this lets the mandatory pre-commit gate validate a newly added runtime asset. */
-const tree = spawnSync('git', ['write-tree'], { cwd: ROOT, encoding: 'utf8' });
-if (tree.status !== 0 || !String(tree.stdout || '').trim()) {
-  console.error('  FAIL - could not inspect the staged release tree :: '
-    + String(tree.stderr || '').slice(0, 200));
+let releaseTree = '';
+try { releaseTree = indexTree(ROOT); } catch (error) {
+  console.error('  FAIL - could not inspect the staged release tree :: ' + String(error.message).slice(0, 200));
   process.exit(1);
 }
-const releaseTree = String(tree.stdout).trim();
 const archive = spawnSync('git', ['archive', '--format=tar', releaseTree], {
   cwd: ROOT, encoding: 'buffer', maxBuffer: 1024 * 1024 * 256,
 });

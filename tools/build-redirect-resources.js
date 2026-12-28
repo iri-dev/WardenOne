@@ -6,8 +6,8 @@
    with the date, and to keep these notices intact. */
 /* The inert files a $redirect rule serves in place of a blocked request. Everything here is
    generated from this script rather than copied from a filter-list project, so the bytes are
-   reviewable and reproducible -- the one exception is the silent clip, which is uBlock Origin's
-   noop-1s.mp4 and is already tracked as spotify-silent-1s.mp4 (see CREDITS.md).
+   reviewable and reproducible. The silent clip is not made here: it is uBlock Origin's noop-1s.mp4,
+   shipped once as spotify-silent-1s.mp4 (tools/build-spotify-media.js, CREDITS.md).
 
    A blocked request fails; a redirected one succeeds with nothing in it. That difference is the
    whole point: a script tag that 404s can trip an anti-adblock check or leave a loader waiting,
@@ -23,7 +23,6 @@ const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIR = path.join(ROOT, 'redirect-resources');
-const SILENT_CLIP = path.join(ROOT, 'spotify-silent-1s.mp4');
 
 /* ---------------------------------------------------------------------------
    PNG. A transparent image of an exact size, because a page that lays out to a
@@ -140,8 +139,6 @@ const RESOURCES = [
     body: () => silentMp3(0.1) },
   { file: 'noop-0.5s.mp3', type: 'audio/mpeg', aliases: [],
     body: () => silentMp3(0.5) },
-  { file: 'noop-1s.mp4', type: 'video/mp4', aliases: ['noopmp4-1s'],
-    body: () => fs.readFileSync(SILENT_CLIP) },
   { file: 'noop-vast2.xml', type: 'text/xml', aliases: ['noopvast-2.0'],
     body: () => Buffer.from(VAST('2.0'), 'utf8') },
   { file: 'noop-vast3.xml', type: 'text/xml', aliases: ['noopvast-3.0'],

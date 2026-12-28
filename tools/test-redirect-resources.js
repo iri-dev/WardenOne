@@ -413,7 +413,8 @@ const surrogateSource = file => fs.readFileSync(path.join(ROOT, 'surrogates', fi
 // The table, the files, the manifest and the package all name the same things.
 // ---------------------------------------------------------------------------
 {
-  const generated = new Set(generator.RESOURCES.map((r) => 'redirect-resources/' + r.file));
+  /* The silent clip is shared with Spotify and has its own pinned builder. */
+  const generated = new Set(generator.RESOURCES.map((r) => 'redirect-resources/' + r.file).concat('spotify-silent-1s.mp4'));
   const referenced = new Set(Object.values(api.REDIRECT_RESOURCES).map((r) => r.path.replace(/^\//, '')));
 
   for (const file of referenced) {

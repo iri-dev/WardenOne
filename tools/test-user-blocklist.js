@@ -15,8 +15,8 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const HTML = fs.readFileSync(path.join(ROOT, 'history.html'), 'utf8');
-const HISTORY = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'allowlist.html'), 'utf8');
+const HISTORY = fs.readFileSync(path.join(ROOT, 'allowlist.js'), 'utf8');
 
 let failed = 0;
 function check(what, ok, why) {
@@ -211,7 +211,7 @@ check('the page warns that this overrides compatibility exceptions',
   /overrides WardenOne/i.test(HTML),
   'blocking YouTube really does stop YouTube loading, and that should not be a surprise');
 check('a failed add keeps what was typed',
-  /if \(!res \|\| !res\.ok\) \{ say\(/.test(HISTORY),
+  /if \(!failed\) input\.value = '';/.test(HISTORY),
   'wiping the field and then saying it was wrong leaves nothing to correct');
 check('Forget all clears the reader\'s list too',
   /blocklist-clear/.test(HISTORY),

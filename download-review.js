@@ -24,7 +24,7 @@ function setResult(text, color) {
 
 function setBusy(on) {
   busy = on;
-  ['cancel', 'continue', 'trust-continue', 'advanced', 'continue-anyway'].forEach((id) => {
+  ['real-site', 'cancel', 'continue', 'trust-continue', 'advanced', 'continue-anyway'].forEach((id) => {
     const btn = byId(id);
     if (btn && !btn.dataset.counting) btn.disabled = on;
   });
@@ -322,6 +322,29 @@ function render(review) {
   }
   renderReasons(review.reasons);
   byId('recommendation').textContent = review.recommendation || 'Review this download before continuing.';
+  const impostor = review.appImpostor;
+  byId('real-site').hidden = !impostor;
+  const fake = review.fakeDocument;
+  byId('keys-nudge').style.display = impostor || fake ? 'none' : '';
+  byId('continue').className = impostor || fake ? 'quiet' : 'primary';
+  if (fake) {
+    byId('score').textContent = fake.trick ? 'Based on what’s inside the file' : 'Based on its name, because the file couldn’t be read';
+    const what = fake.named || (fake.kind === 'page' ? 'attachment' : 'picture');
+    byId('mime-row').style.display = 'none';
+    if (review.hashReputation && review.hashReputation.skipped) hashRow.style.display = 'none';
+    byId('recommendation').textContent = (fake.kind === 'page' ? 'Don’t open it, and never type a password into a page that came as a file.' : 'Don’t open it. An ordinary picture has no code in it.')
+      + ' If you were expecting it, check with the sender first.' + (fake.kind === 'page' ? ' Some banks do send locked messages this way.' : '');
+    if (!heldAside && !interventionFailed && !review.trustSaveFailed) byId('title').textContent = 'This ' + what + (fake.kind === 'page' ? ' is really a web page' : ' isn’t what it says');
+  }
+  if (impostor) {
+    byId('score').textContent = 'Based on the site it came from';
+    /* Keeps the way out on screen. */
+    byId('mime-row').style.display = 'none';
+    if (review.hashReputation && review.hashReputation.skipped) hashRow.style.display = 'none';
+    byId('real-site').textContent = 'Go to ' + impostor.real;
+    byId('recommendation').textContent = 'Get ' + impostor.app + ' from ' + impostor.real + ' instead. Sites that pose as a well known app often hand out a copy with something nasty inside.';
+    if (!finished && !heldAside && !interventionFailed && !review.trustSaveFailed) byId('title').textContent = 'This isn’t the real ' + impostor.app + ' site';
+  }
 
   const pauseNote = byId('pause-note');
   if (heldAside) {
@@ -348,6 +371,24 @@ function render(review) {
     pauseNote.textContent = 'This download is paused until you choose Continue or Cancel.';
   } else {
     pauseNote.textContent = 'Chrome could not pause this download. Cancel may still stop it if it has not finished.';
+  }
+
+  /* The app is real, so this is a question. A C or D keeps its grade and reasons on show, and a worse one keeps the ordinary warning. */
+  const remote = !impostor && !fake && /^[A-D]$/.test(grade) && review.remoteApp;
+  byId('grade-band').style.display = remote && /[AB]/.test(grade) ? 'none' : '';
+  byId('reasons-panel').style.display = remote && /[AB]/.test(grade) ? 'none' : '';
+  byId('stop-asking-row').hidden = !remote;
+  byId('advice-title').textContent = remote ? 'Before you open it' : 'Recommendation';
+  if (remote) {
+    byId('keys-nudge').style.display = 'none';
+    byId('mime-row').style.display = 'none';
+    if (review.hashReputation && review.hashReputation.skipped) hashRow.style.display = 'none';
+    if (!interventionFailed) byId('title').textContent = 'Did someone tell you to get ' + remote.app + '?';
+    byId('recommendation').textContent = remote.app + ' lets another person see your screen and control your computer. If someone called or messaged you, or a popup gave you a number to call, it’s very likely a scam, even if they say they’re Microsoft, your bank or the police. Go ahead if you picked it yourself or asked someone you know for help.';
+    if (/[CD]/.test(grade)) renderReasons((review.reasons || []).filter((reason) => !reason.startsWith(remote.app + ' lets ')));
+    if (review.paused && !finished && !heldAside && !interventionFailed) pauseNote.textContent = 'The download is paused until you choose.';
+    else if (finished && !heldAside && !interventionFailed) pauseNote.textContent = 'It finished downloading before I could pause it, so it’s already on your computer. Yes deletes it.';
+    byId('stop-asking-text').textContent = 'Don’t ask me about ' + remote.app + ' again';
   }
 
   const continueBtn = byId('continue');
@@ -380,6 +421,13 @@ function render(review) {
     continueBtn.textContent = heldAside ? 'Download Again' : finished ? 'Keep File' : 'Continue Download';
   }
 
+  if (remote && !interventionFailed) {
+    cancelBtn.className = 'danger';
+    cancelBtn.textContent = heldAside ? 'Yes, leave it removed' : finished ? 'Yes, delete it' : 'Yes, cancel it';
+    continueBtn.className = 'quiet';
+    continueBtn.textContent = heldAside ? 'No, download it again' : 'No, keep it';
+  }
+
   const blockRequired = madeInPage || review.blockRequired === true || (review.blockRequired !== false && grade === 'F');
   if (blockRequired) {
     continueBtn.hidden = true;
@@ -400,21 +448,21 @@ function render(review) {
     // installer -- and offering no way to remember the decision meant clicking through a warning
     // every time, which is the habit that gets people hurt. Only reachable now that trustHost is an
     // exact host on shared CDNs and raw IPs rather than the whole platform.
-    trustBtn.hidden = !((grade === 'C' || grade === 'D') && review.trustAllowed && !review.trusted && review.trustHost);
+    trustBtn.hidden = remote || !((grade === 'C' || grade === 'D') && review.trustAllowed && !review.trusted && review.trustHost);
     if (!trustBtn.hidden) trustBtn.textContent = 'Trust ' + review.trustHost + (heldAside ? ' & Download Again' : finished ? ' & Keep' : ' & Continue');
   }
 }
 
 function loadReview() {
   if (!reviewId) {
-    setResult('No download review id was provided.', 'var(--red)');
+    setResult('No download review id was provided.', 'var(--red-text)');
     setTimeout(() => window.close(), 1200);
     return;
   }
   chrome.runtime.sendMessage({ kind: 'download-review-get', id: reviewId }, (res) => {
     const err = chrome.runtime.lastError && chrome.runtime.lastError.message;
     if (err || !res || !res.ok) {
-      setResult(((res && res.error) || err || 'Could not load this download review.') + ' Closing...', 'var(--red)');
+      setResult(((res && res.error) || err || 'Could not load this download review.') + ' Closing...', 'var(--red-text)');
       byId('cancel').disabled = true;
       byId('continue').disabled = true;
       byId('trust-continue').disabled = true;
@@ -441,25 +489,30 @@ function decide(decision) {
     if (err || !res || !res.ok) {
       if (res && res.review) render(res.review);
       setBusy(false);
-      setResult((res && res.error) || err || 'Could not apply that decision.', 'var(--red)');
+      setResult((res && res.error) || err || 'Could not apply that decision.', 'var(--red-text)');
       return;
     }
     if (decision === 'cancel' && finished && !res.deleted) {
       /* Stays open: the background leaves this window up so the instruction can be read. */
-      setResult('WardenOne could not confirm the file was deleted. Check your Downloads folder and delete it without opening it.', 'var(--red)');
+      setResult('WardenOne could not confirm the file was deleted. Check your Downloads folder and delete it without opening it.', 'var(--red-text)');
       return;
     }
     const outcome = decision === 'cancel' ? (heldAside ? 'The file stays removed.' : res.deleted ? 'File deleted.' : 'Download canceled.')
       : (heldAside ? 'Downloading again.' : finished ? 'File kept.' : 'Download continued.');
     setResult((decision === 'trust-continue' ? 'Site trusted. ' : '') + outcome,
-      decision === 'cancel' ? 'var(--red)' : 'var(--green)');
+      decision === 'cancel' ? 'var(--red-text)' : 'var(--green-text)');
     setTimeout(() => window.close(), 900);
   });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   byId('cancel').addEventListener('click', () => decide('cancel'));
-  byId('continue').addEventListener('click', () => decide('continue'));
+  byId('real-site').addEventListener('click', () => {
+    if (busy || !currentReview || !currentReview.appImpostor) return;
+    chrome.tabs.create({ url: 'https://' + currentReview.appImpostor.real + '/' });
+    decide('cancel');
+  });
+  byId('continue').addEventListener('click', () => decide(!byId('stop-asking-row').hidden && byId('stop-asking').checked ? 'continue-quiet' : 'continue'));
   byId('trust-continue').addEventListener('click', () => decide('trust-continue'));
   byId('continue-anyway').addEventListener('click', () => decide('continue'));
   loadReview();

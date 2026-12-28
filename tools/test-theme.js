@@ -39,7 +39,7 @@ for (const page of pages) {
 /* ---- the shared guide shell ---------------------------------------------- *
  * The DNS, permissions and API-key guides established what a WardenOne page
  * looks like: a dark topbar with the brand and section links, a hero carrying an
- * eyebrow, one headline, a lead and a summary card, then titled sections, then a
+ * headline, a lead and a summary card, then titled sections, then a
  * footer. guide-shell.css is that layout extracted. Activity, the notification
  * center and the zapped-element manager each grew their own layout first and
  * each looked like a dialog that had kept growing; they are on the shell now.
@@ -49,10 +49,11 @@ assert(/\.guide-hero::after\s*\{[\s\S]*?linear-gradient\(180deg, rgba\(236, 224,
   'the hero ends at a hard edge instead of fading into the page');
 assert(/\.guide-brand::after\s*\{[\s\S]*?width: 1px/.test(shellCss),
   'the topbar has no hairline between the brand and the links');
-/* Only the hero eyebrow carries the live dot; a kicker on every section head
-   would make the page look like it is reporting six separate things. */
-assert(/\.guide-eyebrow::before \{/.test(shellCss) && !/\.guide-kicker::before/.test(shellCss),
-  'the section kickers have been given the hero eyebrow dot');
+/* A status dot must report a state; labels and the credit have none. */
+for (const page of ['guide-shell.css', ...pages]) {
+  assert(!/\.(?:dev-credit|guide-credit|eyebrow|guide-eyebrow|guide-kicker)::before/.test(read(page))
+    && !/class="pip"/.test(read(page)), page + ' has a decorative status dot on a label');
+}
 const shellPages = pages.filter((file) => /<link rel="stylesheet" href="guide-shell\.css">/.test(read(file)));
 assert(shellPages.length >= 3,
   'only ' + shellPages.length + ' pages use the shared shell: ' + shellPages.join(', '));
@@ -91,17 +92,16 @@ for (const page of shellPages) {
     m[1].split(/\s+/).filter(Boolean).forEach((token) => classTokens.add(token));
   }
   for (const landmark of ['guide-topbar', 'guide-brand', 'guide-nav', 'guide-hero',
-    'guide-eyebrow', 'guide-lead', 'guide-section', 'guide-section-head', 'guide-footer']) {
+    'guide-lead', 'guide-section', 'guide-section-head', 'guide-footer']) {
     assert(classTokens.has(landmark), page + ' is missing the shell landmark .' + landmark);
   }
   /* One headline per page, in the hero, the way every guide does it. */
   assert((html.match(/<h1[\s>]/g) || []).length === 1,
     page + ' should have exactly one <h1>, in its hero');
-  assert(/guide-credit">Developer <strong><a class="creator-profile" href="https:\/\/github\.com\/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev<\/a><\/strong>/.test(html),
+  assert(/guide-credit">Made by <strong><a class="creator-profile" href="https:\/\/github\.com\/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev<\/a><\/strong>/.test(html),
     page + ' is missing the shared developer credit and profile link');
   /* The pieces that were missing and made these read as a different product:
-     no buttons in the hero at all, and a hero that stopped at a hard line
-     instead of fading into the page. */
+     no buttons in the hero at all. */
   assert(html.includes('guide-hero-actions'), page + ' has no action buttons in its hero');
   /* Counted inside the hero, not across the page. The page-wide count read as
      the same thing only because no page had a primary button anywhere else; the
@@ -110,6 +110,16 @@ for (const page of shellPages) {
   const heroActions = (html.match(/<div class="guide-hero-actions">([\s\S]*?)<\/div>/) || ['', ''])[1];
   assert((heroActions.match(/class="guide-btn primary"/g) || []).length === 1,
     page + ' should offer exactly one primary hero action');
+}
+
+/* An undefined variable silently drops its whole declaration, which can leave a switch with no color. */
+for (const page of pages) {
+  const html = read(page);
+  const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => read(m[1])).join('\n');
+  const source = html + sheets;
+  const defined = new Set([...source.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+  const missing = [...new Set([...source.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]))].filter((name) => !defined.has(name));
+  assert.deepStrictEqual(missing, [], page + ' uses colors that are never defined');
 }
 
 const popupHtml = read('popup.html');
@@ -170,8 +180,7 @@ const originalLightSignatures = {
        look like a different product beside those three. */
     /\.guide-topbar\s*\{[\s\S]*?linear-gradient\(135deg, rgba\(91, 56, 122, \.96\), rgba\(142, 67, 169, \.92\) 52%, rgba\(218, 100, 166, \.88\)\)/,
     /\.guide-nav a::after\s*\{[\s\S]*?linear-gradient\(90deg, #b06fd6, #df6ca9\)/,
-    /\.guide-credit::before\s*\{[\s\S]*?background: #49c879/,
-    /\.activity-grid\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1\.35fr\) minmax\(340px, \.65fr\)/,
+    /\.activity-grid\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\)/,
   ],
   'network.html': [
     /--paper: #fff;[\s\S]*?--paper-soft: #fbf6fe;[\s\S]*?--mist: #f2def2;[\s\S]*?--mist-strong: #dec5ed;/,
@@ -310,7 +319,8 @@ assert(/--wo-popup-soft-danger:\s*#973c69[\s\S]*?--wo-popup-soft-danger-line:\s*
 assert(/popup"\]\[data-wardenone-theme-resolved="light"\][\s\S]*?color-scheme:\s*normal/.test(css), 'light popup must retain the browser scrollbar treatment used by the original UI');
 assert(/--wo-popup-mode-gradient:\s*linear-gradient\(135deg,\s*#b06ad4,\s*#e07ab0\)/.test(css), 'light popup memory mode must retain the original lilac-pink gradient');
 assert(/--wo-popup-interface-gradient:\s*linear-gradient\(135deg,\s*#9e61d1,\s*#dd72aa\)/.test(css), 'light Interface theme selection must match the established EyeShield active gradient');
-assert(/\.wo-interface-theme-options \.wo-theme-option\[aria-pressed="true"\][\s\S]*?var\(--wo-popup-interface-gradient\)/.test(css), 'Interface theme controls must use their page-specific active gradient');
+assert(/\.wo-interface-theme-options \.wo-theme-option\[aria-pressed="true"\] \{\s*background: var\(--wo-control\);\s*color: var\(--wo-brand-text\)/.test(css), 'Interface pickers use the same fill as every other button so the gradient keeps meaning the main action');
+assert.deepStrictEqual([...popupHtml.matchAll(/class="btn primary" id="([^"]+)"/g)].map((m) => m[1]).sort(), ['all-on', 'arrange-done', 'perm-scan'], 'the gradient button is for main actions only');
 assert(/b\.style\.background\s*=\s*on\s*\?\s*'var\(--wo-popup-mode-gradient\)'/.test(popupSource), 'memory mode selection must use its theme-aware original gradient');
 assert(/A:\s*'var\(--wo-popup-grade-a\)'[\s\S]*?F:\s*'var\(--wo-popup-grade-f\)'/.test(popupSource), 'runtime score grades must use theme-aware popup colors');
 assert(/wo-popup-soft-danger-line/.test(popupSource) && /wo-popup-soft-danger-bg/.test(popupSource), 'runtime light danger controls must use the original rose palette through theme tokens');

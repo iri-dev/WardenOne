@@ -52,7 +52,7 @@ assert.deepStrictEqual(sensitive.allowlist, ['sensitive.bank.example', 'shop.exa
 
 const frameFields = [
   'enabled', 'allowlist', 'frameSite', 'frameNoise', 'frameClientHints', 'frameTrackerLearning', 'webglDisabled',
-  'blockForcedPopups', 'strictPopupShield', 'blockPopupTricks',
+  'blockForcedPopups', 'strictPopupShield', 'blockPopupTricks', 'riskyAppLinks',
   'blockTokenExfil', 'detectSkimmers', 'paymentCardGuard', 'gestureWindowMs',
   'blockThirdPartyCookies', 'blockSupercookies', 'storageAccessGuard',
   'blockAllStorageAccess', 'commandPasteGuard', 'permissionChainGuard',

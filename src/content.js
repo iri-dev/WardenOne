@@ -152,8 +152,23 @@
       const el=this.seen.get(id);
       return !!(el&&el.isConnected)
     },
+    sign(card){
+      try{
+        const name=document.createElement("div");
+        name.setAttribute("style","position:absolute!important;top:24px!important;right:22px!important;color:#6b5183!important;font:700 12px/1.4 Quicksand,system-ui,sans-serif!important;");
+        name.textContent="WardenOne";
+        card.insertBefore(name,card.firstChild);
+        card.style.setProperty("color","#7a3fa8","important");
+        /* Reset every part first, or the page's own button and div styles pull the card apart. */
+        for(const part of card.querySelectorAll("*"))part.setAttribute("style","all:unset!important;display:block!important;box-sizing:border-box!important;"+("BUTTON"===part.tagName?"text-align:center!important;":"")+(part.getAttribute("style")||""))
+      }
+      catch(_){
+
+      }
+    },
     mark(id,el,decisionId){
       this.seen.set(id,el);
+      this.sign("wo-scam-lock"===id?el.firstElementChild:el);
       try{
         const detail={id:String(id).slice(0,64)};
         if(Number.isInteger(decisionId)&&decisionId>0)detail.decisionId=decisionId;
@@ -181,6 +196,7 @@
       return out
     }
   };
+  let __woPhishBar=null;
   /* Keep the built overlay's identity private; a page can forge its id. */
   let __woLastOverlay=null;
   const __woAmazonHost=/(^|\.)amazon\.(com|com\.au|com\.be|com\.br|com\.co|com\.mx|com\.tr|co\.jp|co\.uk|co\.za|ae|ca|cl|cn|de|eg|es|fr|ie|in|it|nl|ng|pl|sa|se|sg)$/i;
@@ -1831,8 +1847,8 @@
           dmd=Object.getOwnPropertyDescriptor(NP,"deviceMemory"),
           realHc=hcd&&hcd.get?Number(hcd.get.call(navigator)):0,
           realDm=dmd&&dmd.get?Number(dmd.get.call(navigator)):0;
-          realHc&&defStd(NP,"hardwareConcurrency",realHc>=8?8:4);
-          realDm&&defStd(NP,"deviceMemory",realDm>=8?8:4)
+          realHc&&defStd(NP,"hardwareConcurrency","max"===__woLevel?4:realHc>=8?8:4);
+          realDm&&defStd(NP,"deviceMemory","max"===__woLevel?4:realDm>=8?8:4)
         }
         /* The work area is reported as the whole screen. The stronger level rounds the screen itself further down. */
         if("standard"===__woLevel&&window.Screen&&!nativeYouTubeSystem){
@@ -2602,6 +2618,71 @@
   woOn(document,"wo-fingerprint-early-off",()=>{
     __woFpProvisional&&__woFpEarly()&&(__woFpUndo(),__woRealmSettled())
   });
+  const __woHiddenStyle={host:null,report:null};
+  /* HIDDEN-STYLE-BEGIN */
+  /* Runnable code kept in a style value is only there so another script can read it back and run it unseen,
+     often in the first lines of the page, so this is ready before settings arrive. Hand back nothing instead. Colors, fonts, images and gradients never have this shape. */
+  try{
+    const styleProto=CSSStyleDeclaration.prototype,
+    realStyleValue=styleProto.getPropertyValue,
+    judgedStyleValues=new Map,
+    runnableShape=text=>/\b(?:createElement|eval|Function|atob|import|fetch|setTimeout|insertAdjacentHTML|XMLHttpRequest)\s*\(/.test(text)&&/\b(?:document|window|self|globalThis|location|navigator|script)\b/.test(text),
+    hiddenStyleCode=value=>{
+      const text=String(value).trim().replace(/^["']|["']$/g,"").trim();
+      if(text.length<120||text.length>262144||/^(?:url|var|(?:repeating-)?(?:linear|radial|conic)-gradient)\(/i.test(text))return"";
+      const packed=text.replace(/\\?\s+/g,"");
+      try{
+        if(/^(?:[0-9a-f]{2})+$/i.test(packed)){
+          const plain=packed.replace(/../g,pair=>String.fromCharCode(parseInt(pair,16)));
+          return runnableShape(plain)?plain:""
+        }
+        if(/^[A-Za-z0-9+/_-]+={0,2}$/.test(packed)){
+          const plain=atob(packed.replace(/-/g,"+").replace(/_/g,"/"));
+          return runnableShape(plain)?plain:""
+        }
+        const plain=/%[0-9a-f]{2}/i.test(text)?decodeURIComponent(text):text;
+        return runnableShape(plain)?plain:""
+      }
+      catch(_){
+        return""
+      }
+    },
+    hiddenStyleHost=code=>{
+      try{
+        const packed=/atob\(\s*["'`]([A-Za-z0-9+/=]{8,2000})["'`]/.exec(code),
+        found=/(?:https?:)?\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)/i.exec((packed?atob(packed[1])+" ":"")+code);
+        return found?found[1].toLowerCase():""
+      }
+      catch(_){
+        return""
+      }
+    };
+    styleProto.getPropertyValue={getPropertyValue(name){
+      const value=realStyleValue.apply(this,arguments);
+      if("string"!=typeof value||value.length<120||!__woConfigStore.enabled||!__woConfigStore.xssBehaviorGuard)return value;
+      try{
+        let code=judgedStyleValues.get(value);
+        if(void 0===code){
+          judgedStyleValues.size>63&&judgedStyleValues.clear(),
+          judgedStyleValues.set(value,code=hiddenStyleCode(value))
+        }
+        if(!code)return value;
+        null===__woHiddenStyle.host&&(__woHiddenStyle.host=hiddenStyleHost(code),
+        __woHiddenStyle.report&&__woHiddenStyle.report(__woHiddenStyle.host));
+        return""
+      }
+      catch(_){
+        return value
+      }
+    }}.getPropertyValue
+  }
+  catch(_){
+
+  }
+  /* HIDDEN-STYLE-END */
+  woOn(document,"wo-hidden-style-early-off",()=>{
+    __woConfigStore.__configReady||!__woFpEarly()||(__woConfigStore.xssBehaviorGuard=!1)
+  });
   /* WardenOne switched off for this site, or everywhere: the registered engine-early-off.js says so before page code
      runs, where the worker's answer lands about 150 ms in. The real settings still replace this when they arrive. */
   woOn(document,"wo-engine-early-off",()=>{
@@ -2658,7 +2739,9 @@
       (document.head||document.documentElement).appendChild(m)
     }catch(_){}
   };
-  const __woStartRuntime=()=>{
+  /* Kept in parentheses: they make the browser compile this once, at load. Without them it skims the whole function
+     and parses it again when the engine starts, often just before the page first paints. */
+  const __woStartRuntime=(()=>{
     if(__woRuntimeStarted)return;
     __woRuntimeStarted=!0;
     /* Another copy already ran this page's adult gate. */
@@ -3348,31 +3431,31 @@
         const wrap=document.createElement("div");
         wrap.id="wo-sb-block",
         wrap.setAttribute("style",
-        "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;max-width:460px!important;width:calc(100% - 32px)!important;background:rgba(255,247,247,.99)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border:2px solid #c0392b!important;border-radius:16px!important;padding:16px 18px!important;box-shadow:0 18px 52px rgba(120,20,20,.4)!important;font-family:Nunito,system-ui,sans-serif!important;");
+        "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;box-sizing:border-box!important;max-width:460px!important;width:calc(100% - 32px)!important;background:#fdf9ff!important;border:1px solid #d9bfec!important;border-radius:20px!important;padding:20px 22px 22px!important;box-shadow:0 22px 60px rgba(70,30,100,.32)!important;font-family:Nunito,system-ui,sans-serif!important;");
         const tag=document.createElement("div");
         tag.setAttribute("style",
-        "display:inline-block!important;background:rgba(192,57,43,.14)!important;color:#c0392b!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:11px!important;letter-spacing:.04em!important;text-transform:uppercase!important;padding:3px 9px!important;border-radius:8px!important;margin:0 0 8px 0!important;"),
+        "display:inline-block!important;background:#fbe4e3!important;color:#a3271c!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12px!important;line-height:1.4!important;padding:4px 11px!important;border-radius:999px!important;margin:0 0 12px 0!important;"),
         tag.textContent=urlReputationProvider(verdict),
         wrap.appendChild(tag);
         const h=document.createElement("div");
         h.setAttribute("style",
-        "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;color:#2d1b40!important;margin:0 0 6px 0!important;"),
-        h.textContent=title||"Dangerous URL blocked",
+        "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:18px!important;color:#2d1b40!important;margin:0 0 6px 0!important;line-height:1.3!important;"),
+        h.textContent=title||"Dangerous link blocked",
         wrap.appendChild(h);
         const body=document.createElement("div");
         body.setAttribute("style",
-        "font-size:12.5px!important;color:#4a3661!important;line-height:1.55!important;margin:0 0 10px 0!important;"),
-        body.textContent=urlReputationProvider(verdict)+" flagged this URL as "+safeBrowsingThreatText(verdict)+". WardenOne stopped the action.",
+        "font-size:14px!important;color:#4a3661!important;line-height:1.5!important;margin:0 0 14px 0!important;"),
+        body.textContent=urlReputationProvider(verdict)+" says this address is "+safeBrowsingThreatText(verdict)+". WardenOne stopped the action.",
         wrap.appendChild(body);
         const code=document.createElement("div");
         code.setAttribute("style",
-        "font-family:ui-monospace,monospace!important;font-size:11px!important;color:#7a2020!important;word-break:break-all!important;background:rgba(192,57,43,.08)!important;border-radius:8px!important;padding:7px 9px!important;margin:0 0 12px 0!important;"),
+        "font-family:ui-monospace,monospace!important;font-size:12px!important;color:#3d2a52!important;word-break:break-all!important;background:#f1e7f8!important;border-radius:8px!important;padding:7px 9px!important;margin:0 0 12px 0!important;"),
         code.textContent=String(url||verdict&&verdict.url||"").slice(0,
         240),
         wrap.appendChild(code);
         const btn=document.createElement("button");
         btn.setAttribute("style",
-        "width:100%!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:10px!important;padding:10px 14px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12.5px!important;"),
+        "width:100%!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:12px!important;padding:12px 16px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;"),
         btn.textContent="Stay here",
         btn.addEventListener("click",
         ()=>{
@@ -3971,9 +4054,17 @@
       paint=el=>{
         if(drop(),
         !el||!el.style)return;
+        /* The surrounding text color contrasts with the card; a filled button's own text color may not. */
+        let color="currentColor";
+        try{
+          color=getComputedStyle(el.parentElement).color||color
+        }
+        catch(_){
+
+        }
         try{
           el.style.setProperty("outline",
-          "3px solid currentColor",
+          "3px solid "+color,
           "important"),
           el.style.setProperty("outline-offset",
           "2px",
@@ -4365,7 +4456,7 @@
             BTNROW);
             oBtn(btns,
             BLEAVE,
-            "<- Take me back",
+            "Take me back",
             ()=>{
               teardown&&teardown(),
               realGoBack()
@@ -4794,6 +4885,7 @@
             log("blocked_meta_refresh",
             {
               content:c,
+              url:dest,
               frozen:!!WO.__frozen
             }))
           }
@@ -4964,7 +5056,7 @@
           "color:#7a5f93!important;margin:0 0 18px 0!important;font-size:13.5px!important;line-height:1.55!important;font-family:Nunito,system-ui,sans-serif!important;",
           navigationStopped?"WardenOne is blocking this page's automatic navigation. Dismissing this warning keeps the stop active. This does not verify any download.":"This page looks like a redirect relay. This browser cannot fully stop its automatic navigation. Go back to leave the page.");
           const ROW="background:rgba(176,106,212,.08)!important;border:1px solid rgba(176,106,212,.2)!important;border-radius:10px!important;padding:10px 12px!important;margin:6px 0!important;word-break:break-all!important;font-family:ui-monospace,monospace!important;font-size:12px!important;color:#5a4570!important;",
-          LBL="color:#a98fc0!important;font-size:11px!important;font-weight:700!important;text-transform:uppercase!important;letter-spacing:.05em!important;margin:10px 0 3px 0!important;font-family:Nunito,system-ui,sans-serif!important;";
+          LBL="color:#a98fc0!important;font-size:11px!important;font-weight:700!important;margin:10px 0 3px 0!important;font-family:Nunito,system-ui,sans-serif!important;";
           oDiv(card,
           LBL,
           "You are here"),
@@ -4983,7 +5075,7 @@
           "display:flex!important;gap:10px!important;margin-top:20px!important;flex-wrap:wrap!important;");
           oBtn(btns,
           "background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:11px!important;padding:11px 18px!important;font-size:13.5px!important;font-weight:700!important;font-family:Quicksand,system-ui,sans-serif!important;box-shadow:0 6px 16px rgba(176,106,212,.35)!important;",
-          "<- Go back to safety",
+          "Go back to safety",
           event=>{
             if(!event||event.isTrusted!==!0)return;
             __woRedirectChainControl.release(),
@@ -6725,6 +6817,11 @@
           destinations:["tiktokv.com","tiktokv.eu","tiktokw.eu"]
         },
         {
+          /* Balsamiq Cloud's project store and live editing servers; its analytics host stays blocked. */
+          pages:["balsamiq.cloud"],
+          destinations:["bas20.balsamiq.com","rte.balsamiq.com"]
+        },
+        {
           /* Bleacher Report's own sports data and its owner's video platform; the data platform there stays blocked. */
           pages:["bleacherreport.com"],
           destinations:["sportsplatform.io","ngtv.io"]
@@ -7643,7 +7740,7 @@
               try{
                 if(WO.detectSkimmers&&isSensitiveField(this)&&/^(keydown|keyup|keypress|input|change)$/.test(type)){
                   const foreign=callerForeign();
-                  foreign&&warnSkim("third-party script ("+foreign+") is reading a "+("password"===this.type?"password":"card")+" field")
+                  foreign&&warnSkim("third party script ("+foreign+") is reading a "+("password"===this.type?"password":"card")+" field")
                 }
 
               }
@@ -8127,7 +8224,7 @@
           pr=WO.__pageRisk||{
 
           };
-          pr.phishing&&add("this page looks like a fake/look-alike of "+(pr.brand||"a real site"),
+          pr.phishing&&add("this page looks like a fake version of "+(pr.brand||"a real site"),
           4,
           !0),
           pr.newDomain&&add("this domain was registered very recently",
@@ -8217,7 +8314,7 @@
           }
           if(WO.__pageRisk&&WO.__pageRisk.phishing){
             hard=!0,
-            reasons.push("this page looks like a fake/look-alike of "+(WO.__pageRisk.brand||"a real site"))
+            reasons.push("this page looks like a fake version of "+(WO.__pageRisk.brand||"a real site"))
           }
           if(rawHost(location.hostname)){
             hard=!0,
@@ -9049,33 +9146,33 @@
           const wrap=document.createElement("div");
           wrap.id="wo-clip-swap",
           wrap.setAttribute("style",
-          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;max-width:480px!important;width:calc(100% - 32px)!important;background:rgba(255,247,247,.99)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border:2px solid #c0392b!important;border-radius:16px!important;padding:16px 18px!important;box-shadow:0 18px 52px rgba(120,20,20,.4)!important;font-family:Nunito,system-ui,sans-serif!important;");
+          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;box-sizing:border-box!important;max-width:460px!important;width:calc(100% - 32px)!important;background:#fdf9ff!important;border:1px solid #d9bfec!important;border-radius:20px!important;padding:20px 22px 22px!important;box-shadow:0 22px 60px rgba(70,30,100,.32)!important;font-family:Nunito,system-ui,sans-serif!important;");
           const tag=document.createElement("div");
           tag.setAttribute("style",
-          "display:inline-block!important;background:rgba(192,57,43,.14)!important;color:#c0392b!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:11px!important;letter-spacing:.04em!important;text-transform:uppercase!important;padding:3px 9px!important;border-radius:8px!important;margin:0 0 8px 0!important;"),
-          tag.textContent="Clipboard swap warning",
+          "display:inline-block!important;background:#fbe4e3!important;color:#a3271c!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12px!important;line-height:1.4!important;padding:4px 11px!important;border-radius:999px!important;margin:0 0 12px 0!important;"),
+          tag.textContent="Check before you pay",
           wrap.appendChild(tag);
           const title=document.createElement("div");
           title.setAttribute("style",
-          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14.5px!important;color:#2d1b40!important;margin:0 0 6px 0!important;"),
-          title.textContent="The address you pasted is NOT the one you copied",
+          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:18px!important;color:#2d1b40!important;margin:0 0 6px 0!important;line-height:1.3!important;"),
+          title.textContent="The address you pasted is not the one you copied",
           wrap.appendChild(title);
           const body=document.createElement("div");
           body.setAttribute("style",
-          "font-size:12.5px!important;color:#4a3661!important;line-height:1.55!important;margin:0 0 6px 0!important;"),
-          body.textContent="Clipboard-hijacking malware swaps crypto wallet addresses so your payment goes to an attacker. Compare carefully before you send anything.",
+          "font-size:14px!important;color:#4a3661!important;line-height:1.5!important;margin:0 0 14px 0!important;"),
+          body.textContent="Something swapped it. If you send money to this address, it could go to a thief.",
           wrap.appendChild(body);
           const mkRow=(label,
           addr,
           color)=>{
             const l=document.createElement("div");
             l.setAttribute("style",
-            "font-size:10.5px!important;font-weight:700!important;text-transform:uppercase!important;letter-spacing:.04em!important;color:#7a5f93!important;margin:8px 0 2px 0!important;"),
+            "font-size:12px!important;font-weight:700!important;color:#6b5183!important;margin:8px 0 2px 0!important;"),
             l.textContent=label,
             wrap.appendChild(l);
             const v=document.createElement("div");
             v.setAttribute("style",
-            "font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:12px!important;color:"+color+"!important;background:rgba(192,57,43,.06)!important;border:1px solid rgba(192,57,43,.18)!important;border-radius:8px!important;padding:8px 10px!important;word-break:break-all!important;"),
+            "font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:12px!important;color:"+color+"!important;background:#f1e7f8!important;border-radius:8px!important;padding:9px 11px!important;word-break:break-all!important;"),
             v.textContent=addr,
             wrap.appendChild(v)
           };
@@ -9087,8 +9184,8 @@
           "#b91c1c");
           const btn=document.createElement("button");
           btn.setAttribute("style",
-          "width:100%!important;margin-top:12px!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:10px!important;padding:10px 14px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12.5px!important;"),
-          btn.textContent="I understand  -  let me check",
+          "width:100%!important;margin-top:12px!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:12px!important;padding:12px 16px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;"),
+          btn.textContent="I'll check it first",
           btn.addEventListener("click",
           ()=>{
             try{
@@ -9483,7 +9580,7 @@
             "all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(20,8,28,.86)!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important;font-family:Nunito,system-ui,sans-serif!important;");
             const card=document.createElement("div");
             card.setAttribute("style",
-            "all:initial!important;box-sizing:border-box!important;display:block!important;max-width:460px!important;width:calc(100% - 36px)!important;background:#fff7f7!important;border:2px solid #c0392b!important;border-radius:18px!important;padding:22px 22px 18px!important;box-shadow:0 24px 70px rgba(80,10,20,.55)!important;font-family:Nunito,system-ui,sans-serif!important;");
+            "all:initial!important;box-sizing:border-box!important;display:block!important;max-width:460px!important;width:calc(100% - 36px)!important;background:#fdf9ff!important;position:relative!important;border:1px solid #d9bfec!important;border-radius:20px!important;padding:20px 22px 22px!important;box-shadow:0 22px 60px rgba(70,30,100,.32)!important;font-family:Nunito,system-ui,sans-serif!important;");
             const mk=(tag,
             style,
             text)=>{
@@ -9495,20 +9592,20 @@
               n
             };
             mk("div",
-            "display:inline-block!important;background:rgba(192,57,43,.14)!important;color:#c0392b!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:11px!important;letter-spacing:.05em!important;text-transform:uppercase!important;padding:3px 9px!important;border-radius:8px!important;margin:0 0 10px 0!important;",
-            "Possible tech-support scam"),
+            "display:inline-block!important;background:#fbe4e3!important;color:#a3271c!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12px!important;line-height:1.4!important;padding:4px 11px!important;border-radius:999px!important;margin:0 0 12px 0!important;",
+            "Do not call that number"),
             mk("div",
-            "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:18px!important;color:#2d1b40!important;margin:0 0 8px 0!important;line-height:1.3!important;",
-            "This is almost certainly a scam"),
+            "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:18px!important;color:#2d1b40!important;margin:0 0 6px 0!important;line-height:1.3!important;",
+            "This virus warning looks fake"),
             mk("div",
-            "font-size:13px!important;color:#4a3661!important;line-height:1.6!important;margin:0 0 14px 0!important;",
-            'Your computer is NOT infected or locked. Pages like this fake a virus warning to scare you into calling a fake "support" number or installing remote-access software. Do not call any number shown, and do not download anything. Microsoft, Apple, and Windows never warn you this way in a web page.');
+            "font-size:14px!important;color:#4a3661!important;line-height:1.5!important;margin:0 0 14px 0!important;",
+            "A web page can't check your computer for viruses. Don't call any number it shows, and don't download anything it offers.");
             const row=document.createElement("div");
             row.setAttribute("style",
             "display:flex!important;gap:10px!important;flex-wrap:wrap!important;");
             const leave=document.createElement("button");
             leave.setAttribute("style",
-            "flex:1!important;min-width:150px!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:11px!important;padding:12px 16px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:13px!important;box-shadow:0 8px 20px rgba(176,106,212,.34)!important;"),
+            "flex:1!important;min-width:150px!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:12px!important;padding:12px 16px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;"),
             leave.textContent="Leave this page",
             leave.addEventListener("click",
             e=>{
@@ -9517,8 +9614,8 @@
             });
             const stay=document.createElement("button");
             stay.setAttribute("style",
-            "flex:none!important;border:1px solid rgba(176,106,212,.3)!important;cursor:pointer!important;background:rgba(255,255,255,.8)!important;color:#7a5f93!important;border-radius:11px!important;padding:12px 16px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:13px!important;"),
-            stay.textContent="Dismiss",
+            "flex:none!important;border:1px solid rgba(176,106,212,.3)!important;cursor:pointer!important;background:rgba(255,255,255,.8)!important;color:#7a5f93!important;border-radius:12px!important;padding:12px 16px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;"),
+            stay.textContent="Stay here",
             stay.addEventListener("click",
             e=>{
               if(!e||!1!==e.isTrusted){
@@ -9678,12 +9775,13 @@
       /\bcurl\b[\s\S]{0,1200}?\|\s*(bash|sh|zsh)\b/i,
       /\bwget\b[\s\S]{0,1200}?\|\s*(bash|sh|zsh)\b/i,
       /\b(?:curl|wget)\b[^\r\n]{0,800}(?:-o|--output)\b[^\r\n]{0,300}(?:&&|;|\n)\s*(?:chmod\s+\+x\s+)?(?:\.\/|bash\b|sh\b|zsh\b|cmd(?:\.exe)?\b|powershell(?:\.exe)?\b|pwsh(?:\.exe)?\b)/i,
-      /\bmshta\b\s+https?:/i,
+      /\bmshta(?:\.exe)?["']?\s+https?:/i,
       /\bregsvr32\b.{0,1200}\/i:/i,
       /\bcertutil\b.{0,1200}-urlcache/i,
       /\bbitsadmin\b.{0,1200}\/transfer/i,
       /\b(rundll32|msiexec)\b.{0,1200}https?:/i,
-      /\b(?:powershell|pwsh)(?:\.exe)?\s+.{0,1200}(downloadstring|downloadfile|webclient|invoke-webrequest)/i],
+      /\b(?:powershell|pwsh)(?:\.exe)?\s+.{0,1200}(downloadstring|downloadfile|webclient|invoke-webrequest)/i,
+      /\b(?:powershell|pwsh|cmd|conhost|mshta|msiexec|rundll32|wscript|cscript|forfiles|curl)(?:\.exe)?["']?\s[^\r\n]{0,1200}?(?:\s(?:#|::|&?\s?rem\s)[^\r\n]{0,60}?(?:[a-z]:\\|\\\\\w|captcha|not a robot|verification id|ray id)|\s{20}["']?(?:[a-z]:\\|\\\\\w))[^\r\n|<>]{2,260}\s*$/i],
       CONTEXT_COMMAND_PATTERNS=[/\bcmd(?:\.exe)?(?:\s+\/[dqs]\b)*\s*\/c\b/i],
       CONSOLE_CODE_PATTERNS=[/\b(?:document\.cookie|localStorage|sessionStorage)\b[\s\S]{0,500}\b(?:fetch|XMLHttpRequest|sendBeacon|WebSocket)\b/i,
       /\b(?:fetch|XMLHttpRequest|sendBeacon|WebSocket)\b[\s\S]{0,500}\b(?:document\.cookie|localStorage|sessionStorage)\b/i,
@@ -9709,6 +9807,9 @@
       "Open a command shell"],
       [/\bpaste\b[^\n.]{0,100}\b(?:powershell|terminal|run\s+dialog|cmd|command\s+prompt)\b/i,
       "Paste into a command shell"]],
+      /* FileFix: the same trick through File Explorer's address bar. Guides say this honestly too (paste %appdata%),
+         so it never warns on its own. */
+      CLICKFIX_EXPLORER_PASTE=/\b(?:file|windows)\s+explorer\b[^\n]{0,160}\b(?:paste|address\s+bar)\b|\bpaste\b[^\n]{0,100}\b(?:file|windows)\s+explorer\b/i,
       CLICKFIX_HUMAN_VERIFICATION=/(?:verify|confirm|prove)(?:\s+that)?\s+you(?:'re|\s+are)?\s+(?:a\s+)?human|human\s+verification|complete\s+(?:the\s+)?captcha|(?:verify|confirm|prove)\s+(?:that\s+)?you(?:'re|\s+are)?\s+not\s+(?:a\s+)?robot|i(?:'m|\s+am)\s+not\s+a\s+robot/i,
       CLICKFIX_VERIFICATION_STEPS=/(?:security\s+)?verification\s+(?:step|steps|required)|complete\s+(?:the\s+)?verification/i,
       CLICKFIX_PASTE_GUIDANCE=/(?:copy|paste|type|enter)[^\n.]{0,100}(?:console|devtools|developer\s+tools|powershell|terminal|command\s+prompt|run\s+dialog)|(?:console|devtools|developer\s+tools|powershell|terminal|command\s+prompt|run\s+dialog)[^\n.]{0,100}(?:copy|paste|type|enter)|(?:press\s+)?(?:ctrl|control)\s*\+\s*v/i,
@@ -9956,13 +10057,16 @@
       /* A shell launched with its safety flags off, written by a button whose page never shows it. Tutorials print the
          command they copy; a swap page shows something else (an address, a coupon) and copies this instead. */
       HIDDEN_SHELL_RE=/\b(?:powershell|pwsh)(?:\.exe)?\b[^\r\n]{0,200}?\s-(?:ep|ex|exec|executionpolicy)\s+bypass\b|\b(?:powershell|pwsh)(?:\.exe)?\b[^\r\n]{0,200}?\s-(?:w|win|window|windowstyle)\s+hidden\b|\b(?:powershell|pwsh)(?:\.exe)?\s+(?:-nop\s+|-noprofile\s+)?-(?:c|command)\s+(?:i(?:ex|rm|wr)|invoke-)/i,
-      clickfixHiddenShellCopy=text=>{
+      DISGUISED_COMMAND_RE=CMD_PATTERNS[CMD_PATTERNS.length-1],
+      SHELL_START_RE=/^["']?(?:[^\s"']*\\)?(?:powershell|pwsh|cmd|conhost|mshta|msiexec|rundll32|wscript|cscript|forfiles)(?:\.exe)?\b/i,
+      clickfixHiddenShellCopy=(text,
+      explorerPaste)=>{
         try{
           if(conversationHost||searchResultsHost)return"";
           const copied=normalizeClickfixText(text).replace(/\s+/g,
           " ").trim();
           if(copied.length<12||copied.length>2e3)return"";
-          const m=copied.match(HIDDEN_SHELL_RE);
+          const m=copied.match(HIDDEN_SHELL_RE)||normalizeClickfixText(text).match(DISGUISED_COMMAND_RE)||explorerPaste&&!/[\r\n]/.test(String(text).trim())&&copied.match(SHELL_START_RE);
           if(!m)return"";
           const body=document.body;
           if(!body)return"";
@@ -10005,8 +10109,19 @@
         commandHit=suspiciousCommandEvidence(bodyText,
         !0,
         !0),
+        explorerHit=clickfixNearestRegexHit(bodyText,
+        CLICKFIX_EXPLORER_PASTE,
+        void 0,
+        (text,
+        hit)=>!clickfixNegated(text,
+        hit)&&clickfixUnquoted(text,
+        hit)),
         instructionHit=instructionEvidence(bodyText,
-        commandHit&&commandHit.index),
+        commandHit&&commandHit.index)||explorerHit&&{
+          index:explorerHit.index,
+          sample:explorerHit.sample,
+          instruction:"Paste into File Explorer"
+        },
         instruction=instructionHit?instructionHit.instruction:"",
         /* Quoted verification wording is reported speech. Step, paste and clipboard checks still apply. */
         humanHit=instructionHit&&clickfixNearestRegexHit(bodyText,
@@ -10041,6 +10156,7 @@
         hit));
         return{
           instruction:instruction,
+          explorerPaste:!!explorerHit,
           fakeCaptcha:fakeCaptcha,
           pasteGuidance:pasteGuidance,
           documentation:clickfixDocsContext(),
@@ -10159,36 +10275,37 @@
           }
           if(!document.body&&!document.documentElement)return;
           clickfixPanelLevel=level;
-          const wrap=document.createElement("div");
+          const disguised=!!(signal&&signal.disguised),
+          wrap=document.createElement("div");
           wrap.id="wo-cmd-warn",
           wrap.setAttribute("style",
-          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;max-width:460px!important;width:calc(100% - 32px)!important;background:rgba(255,247,247,.99)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border:2px solid #c0392b!important;border-radius:16px!important;padding:16px 18px!important;box-shadow:0 18px 52px rgba(120,20,20,.4)!important;font-family:Nunito,system-ui,sans-serif!important;");
+          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;box-sizing:border-box!important;max-width:460px!important;width:calc(100% - 32px)!important;background:#fdf9ff!important;border:1px solid #d9bfec!important;border-radius:20px!important;padding:20px 22px 22px!important;box-shadow:0 22px 60px rgba(70,30,100,.32)!important;font-family:Nunito,system-ui,sans-serif!important;");
           const tag=document.createElement("div");
           tag.setAttribute("style",
-          "display:inline-block!important;background:rgba(192,57,43,.14)!important;color:#c0392b!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:11px!important;letter-spacing:.04em!important;text-transform:uppercase!important;padding:3px 9px!important;border-radius:8px!important;margin:0 0 8px 0!important;"),
-          tag.textContent="ClickFix warning - do not paste this",
+          "display:inline-block!important;background:#fbe4e3!important;color:#a3271c!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12px!important;line-height:1.4!important;padding:4px 11px!important;border-radius:999px!important;margin:0 0 12px 0!important;"),
+          tag.textContent="Do not paste this",
           wrap.appendChild(tag);
           const title=document.createElement("div");
           title.setAttribute("style",
-          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14.5px!important;color:#2d1b40!important;margin:0 0 6px 0!important;"),
-          title.textContent="correlated"===kind?"Verification steps and a suspicious command were detected":"fakeCaptcha"===kind?"These verification steps look like a ClickFix scam":"frame"===kind?"Something embedded in this page tried to copy a suspicious command":"clipboard"===kind?"This page tried to copy a suspicious command":"This page wants you to paste into developer tools",
+          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:18px!important;color:#2d1b40!important;margin:0 0 6px 0!important;line-height:1.3!important;"),
+          title.textContent=disguised?"This page hid a command in what you copied":"fakeCaptcha"===kind?"This human check looks fake":"correlated"===kind?"This page wants you to run a risky command":"frame"===kind?"Something on this page tried to copy a risky command":"clipboard"===kind?"This page tried to copy a risky command":"This page wants you to paste a command",
           wrap.appendChild(title);
           const body=document.createElement("div");
           if(body.setAttribute("style",
-          "font-size:12.5px!important;color:#4a3661!important;line-height:1.55!important;margin:0 0 10px 0!important;"),
-          body.textContent="fakeCaptcha"===kind||"correlated"===kind?'A real CAPTCHA never asks you to open DevTools, Console, PowerShell, Terminal, or the Run dialog and paste something. This is a common ClickFix trick used to run malware or steal account data.':"Do not paste or run this content unless you independently understand and trust it. WardenOne does not hook Chrome's DevTools Console; Chrome owns that protected interface and has its own self-XSS barrier.",
+          "font-size:14px!important;color:#4a3661!important;line-height:1.5!important;margin:0 0 14px 0!important;"),
+          body.textContent=disguised?"It looked like a file path or a code. Pasting it would have run the command on your computer.":"fakeCaptcha"===kind?"A real one never asks you to paste anything into your computer. The safest thing to do is close this page.":"It could install malware or take over your accounts. Close this page unless you know exactly what the command does.",
           wrap.appendChild(body),
           sample){
             const code=document.createElement("div");
             code.setAttribute("style",
-            "font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:11px!important;color:#7a2020!important;background:rgba(192,57,43,.08)!important;border-radius:8px!important;padding:8px 10px!important;margin:0 0 12px 0!important;word-break:break-all!important;max-height:64px!important;overflow:hidden!important;"),
+            "font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:12px!important;color:#3d2a52!important;background:#f1e7f8!important;border-radius:8px!important;padding:8px 10px!important;margin:0 0 12px 0!important;word-break:break-all!important;max-height:64px!important;overflow:hidden!important;"),
             code.textContent=String(sample).slice(0,
             180),
             wrap.appendChild(code)
           }
           const btn=document.createElement("button");
           btn.setAttribute("style",
-          "width:100%!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:10px!important;padding:10px 14px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12.5px!important;"),
+          "width:100%!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:12px!important;padding:12px 16px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;"),
           btn.textContent="Got it, I won't paste it",
           btn.addEventListener("click",
           ()=>{
@@ -10244,8 +10361,11 @@
         matched=suspiciousCommandMatch(text,
         !1,
         contextualCommand),
-        hiddenShell=matched||found.trustedDocumentation?"":clickfixHiddenShellCopy(text),
+        disguised=DISGUISED_COMMAND_RE.test(normalizeClickfixText(text)),
+        hiddenShell=matched&&!disguised||found.trustedDocumentation?"":clickfixHiddenShellCopy(text,
+        found.explorerPaste),
         sample=matched||hiddenShell;
+        safeSignal.disguised=disguised;
         if(!sample)return!1;
         const highRiskCorrelation=clickfixHighRiskCorrelation(found,
         sample),
@@ -10453,7 +10573,7 @@
              or a download-and-run command shown with them. Opening a shell to type something
              the page shows you is how every command tutorial reads; on trusted media hosts,
              require a command sample so ordinary video titles do not trigger text-only modals. */
-          else if(!found.documentation&&"Paste with Ctrl+V"!==found.instruction&&(found.commandSample||!("boolean"==typeof trustedMediaHost&&trustedMediaHost)&&found.pasteStep))warned=!0,
+          else if(!found.documentation&&"Paste with Ctrl+V"!==found.instruction&&"Paste into File Explorer"!==found.instruction&&(found.commandSample||!("boolean"==typeof trustedMediaHost&&trustedMediaHost)&&found.pasteStep))warned=!0,
           warnClickfix("instruction",
           safeSignal,
           "page instructions",
@@ -10477,7 +10597,7 @@
             for(let i=0;
             i<CLICKFIX_INSTRUCTIONS.length;
             i++)if(CLICKFIX_INSTRUCTIONS[i][0].test(value))return CLICKFIX_INSTRUCTIONS[i][1];
-            return""
+            return CLICKFIX_EXPLORER_PASTE.test(value)?"Paste into File Explorer":""
           },
           run:()=>scanPageForClickFix()
         });
@@ -10603,21 +10723,21 @@
           const wrap=document.createElement("div");
           wrap.id="wo-insecure-login",
           wrap.setAttribute("style",
-          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;max-width:460px!important;width:calc(100% - 32px)!important;background:rgba(255,247,247,.99)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border:2px solid #c0392b!important;border-radius:16px!important;padding:16px 18px!important;box-shadow:0 18px 52px rgba(120,20,20,.4)!important;font-family:Nunito,system-ui,sans-serif!important;");
+          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;box-sizing:border-box!important;max-width:460px!important;width:calc(100% - 32px)!important;background:#fdf9ff!important;border:1px solid #d9bfec!important;border-radius:20px!important;padding:20px 22px 22px!important;box-shadow:0 22px 60px rgba(70,30,100,.32)!important;font-family:Nunito,system-ui,sans-serif!important;");
           const tag=document.createElement("div");
           tag.setAttribute("style",
-          "display:inline-block!important;background:rgba(192,57,43,.14)!important;color:#c0392b!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:11px!important;letter-spacing:.04em!important;text-transform:uppercase!important;padding:3px 9px!important;border-radius:8px!important;margin:0 0 8px 0!important;"),
-          tag.textContent="Stop  -  this sign-in is not secure",
+          "display:inline-block!important;background:#fbe4e3!important;color:#a3271c!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12px!important;line-height:1.4!important;padding:4px 11px!important;border-radius:999px!important;margin:0 0 12px 0!important;"),
+          tag.textContent="Your password is at risk",
           wrap.appendChild(tag);
           const title=document.createElement("div");
           title.setAttribute("style",
-          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:15px!important;color:#3d2a52!important;margin:0 0 6px 0!important;line-height:1.35!important;"),
-          title.textContent=downgraded?"This form sends your password unencrypted":"You are about to sign in over an unencrypted connection",
+          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:18px!important;color:#2d1b40!important;margin:0 0 6px 0!important;line-height:1.3!important;"),
+          title.textContent=downgraded?"This form sends your password without protection":"This page can't keep your password private",
           wrap.appendChild(title);
           const body=document.createElement("div");
           body.setAttribute("style",
-          "font-size:12.5px!important;color:#4a3a5c!important;line-height:1.55!important;margin:0 0 12px 0!important;"),
-          body.textContent=downgraded?"The padlock on this page is real, but the form posts to a plain http:// address. Your password would leave this page in the clear, and anyone between you and the site could read it.":"Anything you type here travels in plain text. Anyone on this network  -  the cafe wifi, the hotel, your ISP  -  can read your password as you send it.",
+          "font-size:14px!important;color:#4a3661!important;line-height:1.5!important;margin:0 0 14px 0!important;"),
+          body.textContent=downgraded?"The page itself is secure, but its form is not. Someone on the same network could read your password.":"Nothing you type here is protected. Someone on the same network could read your password.",
           wrap.appendChild(body);
           const row=document.createElement("div");
           row.setAttribute("style",
@@ -10627,7 +10747,7 @@
             return b.setAttribute("type",
             "button"),
             b.setAttribute("style",
-            "all:initial!important;cursor:pointer!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12.5px!important;padding:8px 14px!important;border-radius:10px!important;"+(primary?"background:#c0392b!important;color:#fff!important;":"background:rgba(122,95,147,.12)!important;color:#4a3a5c!important;")),
+            "all:initial!important;cursor:pointer!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;padding:12px 16px!important;border-radius:12px!important;"+(primary?"background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;":"background:rgba(122,95,147,.12)!important;color:#4a3a5c!important;")),
             b.textContent=text,
             b
           };
@@ -10649,7 +10769,7 @@
             row.appendChild(go)
           }
           /* Keep an explicit way through for false positives, including unrecognized local devices and captive portals. */
-          const stay=mkBtn("Continue anyway  -  not recommended",
+          const stay=mkBtn("Continue anyway (not recommended)",
           !1);
           stay.addEventListener("click",
           dismissInsecure),
@@ -10657,8 +10777,8 @@
           wrap.appendChild(row);
           const foot=document.createElement("div");
           foot.setAttribute("style",
-          "font-size:11px!important;color:#7a5f93!important;line-height:1.5!important;margin:10px 0 0 0!important;"),
-          foot.textContent=downgraded?"If this is your own site, the form's action should start with https://.":"If you continue, avoid reusing this password anywhere else.",
+          "font-size:12.5px!important;color:#6b5183!important;line-height:1.5!important;margin:12px 0 0 0!important;"),
+          foot.textContent=downgraded?"If this is your own site, make the form's action start with https://.":"If you continue, use a password you don't use anywhere else.",
           wrap.appendChild(foot),
           (document.body||document.documentElement).appendChild(wrap),
           __woWarn.mark("wo-insecure-login",wrap)
@@ -10743,7 +10863,7 @@
         }
 
       },
-      pageRiskReason=el=>WO.__pageRisk&&WO.__pageRisk.phishing?"This page looks like a fake/look-alike of "+(WO.__pageRisk.brand||"a real site"):isInsecure?"This page is not secure (http://)  -  anything you paste can be read in transit":formGoesForeign(el)?"This form sends what you type to a different website":"";
+      pageRiskReason=el=>WO.__pageRisk&&WO.__pageRisk.phishing?"This page looks like a fake version of "+(WO.__pageRisk.brand||"a real site"):isInsecure?"This page is not secure (http://), so anything you paste can be read in transit":formGoesForeign(el)?"This form sends what you type to a different website":"";
       let pasteWarned=!1,
       pasteDecision=null,
       pasteDecisionSeq=0,
@@ -10769,20 +10889,20 @@
           const wrap=document.createElement("div");
           wrap.id="wo-paste-warn",
           wrap.setAttribute("style",
-          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;max-width:440px!important;width:calc(100% - 32px)!important;background:rgba(255,247,247,.99)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border:2px solid #c0392b!important;border-radius:16px!important;padding:16px 18px!important;box-shadow:0 18px 52px rgba(120,20,20,.4)!important;font-family:Nunito,system-ui,sans-serif!important;");
+          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;box-sizing:border-box!important;max-width:460px!important;width:calc(100% - 32px)!important;background:#fdf9ff!important;border:1px solid #d9bfec!important;border-radius:20px!important;padding:20px 22px 22px!important;box-shadow:0 22px 60px rgba(70,30,100,.32)!important;font-family:Nunito,system-ui,sans-serif!important;");
           const tag=document.createElement("div");
           tag.setAttribute("style",
-          "display:inline-block!important;background:rgba(192,57,43,.14)!important;color:#c0392b!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:11px!important;letter-spacing:.04em!important;text-transform:uppercase!important;padding:3px 9px!important;border-radius:8px!important;margin:0 0 8px 0!important;"),
-          tag.textContent="Hold on  -  about to paste a secret",
+          "display:inline-block!important;background:#fbe4e3!important;color:#a3271c!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12px!important;line-height:1.4!important;padding:4px 11px!important;border-radius:999px!important;margin:0 0 12px 0!important;"),
+          tag.textContent="Paste stopped",
           wrap.appendChild(tag);
           const title=document.createElement("div");
           title.setAttribute("style",
-          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;color:#2d1b40!important;margin:0 0 6px 0!important;"),
-          title.textContent="You are about to paste a password or token here",
+          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:18px!important;color:#2d1b40!important;margin:0 0 6px 0!important;line-height:1.3!important;"),
+          title.textContent="That looks like a password or a secret key",
           wrap.appendChild(title);
           const body=document.createElement("div");
           body.setAttribute("style",
-          "font-size:12.5px!important;color:#4a3661!important;line-height:1.55!important;margin:0 0 12px 0!important;"),
+          "font-size:14px!important;color:#4a3661!important;line-height:1.5!important;margin:0 0 14px 0!important;"),
           body.textContent=reason+". If you did not mean to enter a secret here, do not paste.",
           wrap.appendChild(body);
           const row=document.createElement("div");
@@ -10790,7 +10910,7 @@
           "display:flex!important;gap:8px!important;");
           const cancel=document.createElement("button");
           cancel.setAttribute("style",
-          "flex:1!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:10px!important;padding:10px 14px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12.5px!important;"),
+          "flex:1!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:12px!important;padding:12px 16px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;"),
           cancel.textContent="Cancel paste",
           cancel.addEventListener("click",
           ()=>{
@@ -10806,7 +10926,7 @@
           row.appendChild(cancel);
           const go=document.createElement("div");
           go.setAttribute("style",
-          "flex:none!important;color:#7a2020!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12.5px!important;"),
+          "flex:none!important;color:#7a2020!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;"),
           go.textContent="Use WardenOne's separate warning to paste anyway",
           row.appendChild(go),
           pasteDecision=()=>{
@@ -11167,6 +11287,74 @@
         }
         return""
       },
+      GOOGLE_PAGE_TITLE=/^(?:(?:sign|log)[ -]?in\W+(?:to\s+)?)?(?:gmail|google accounts?)$|(?:^|[\s:–—-])(?:google[- ](?:accounts?|konten|konto|аккаунты?|アカウント|계정|账号|帐号|帳戶)|(?:comptes?|cuentas? de|contas? (?:do )?|account) google)$/i,
+      GOOGLE_PAGE_PHRASE=/^(?:sign in )?(?:use|with) your google account\b|^(?:sign in )?to continue to (?:gmail|youtube|google [a-z]+)[.!]?$/i,
+      googleCopyPressable=el=>{
+        try{
+          return!!el.closest('a,button,label,summary,[role="button"],[role="link"],[onclick]')||"pointer"===getComputedStyle(el).cursor
+        }
+        catch(_){
+          return!0
+        }
+
+      },
+      googleCopyShown=el=>{
+        try{
+          const box=el.getBoundingClientRect(),
+          cs=getComputedStyle(el);
+          return box.width>4&&box.height>4&&"visible"===cs.visibility&&Number(cs.opacity)>.1
+        }
+        catch(_){
+          return!1
+        }
+
+      },
+      googleCopyLogo=()=>{
+        const mine=el=>googleCopyShown(el)&&!googleCopyPressable(el);
+        for(const el of Array.from(document.querySelectorAll('[aria-label="Google" i],img[alt="Google" i],img[alt="Google logo" i],img[src*="googlelogo" i]')).slice(0,
+        20))if(mine(el))return!0;
+        /* The four brand colors identify an unlabeled logo in any language. */
+        for(const svg of Array.from(document.querySelectorAll("svg")).slice(0,
+        40)){
+          const colors=new Set;
+          for(const part of Array.from(svg.querySelectorAll("[fill]")).slice(0,
+          12)){
+            const m=/^#(?:(4285f4)|(ea4335)|(fbbc0[45])|(34a853))$/i.exec(part.getAttribute("fill")||"");
+            m&&colors.add(m[1]?1:m[2]?2:m[3]?3:4)
+          }
+          if(4===colors.size&&mine(svg))return!0
+        }
+        return!1
+      },
+      /* A copied Google page keeps its name, logo and wording outside the form. One sign can be a coincidence, so it takes
+         two. A site that offers Google as a button is not claiming that its own password box is Google's. */
+      googleCopyClaim=()=>{
+        try{
+          if(/^(?:localhost|127\.)/.test(here)||BRAND_LOGIN.google.some(d=>sibling(here,
+          d))||"function"==typeof wardenOneBrandCountrySite&&wardenOneBrandCountrySite(here,
+          "google"))return!1;
+          const title=GOOGLE_PAGE_TITLE.test(String(document.title||"").trim());
+          let phrase=!1;
+          for(const el of Array.from(document.querySelectorAll("h1,h2,h3,p,span,div")).slice(0,
+          500)){
+            if(el.childElementCount>4)continue;
+            const text=String(el.textContent||"").replace(/\s+/g,
+            " ").trim();
+            if(text.length>170||!/google|gmail|youtube/i.test(text))continue;
+            if(/^H[12]$/.test(el.tagName)&&/^(?:sign|log)[ -]?in to (?:your )?google(?: account)?[.!:]?$/i.test(text)&&googleCopyShown(el)&&!googleCopyPressable(el))return!0;
+            if(!phrase&&GOOGLE_PAGE_PHRASE.test(text)&&googleCopyShown(el)&&!googleCopyPressable(el))phrase=!0
+          }
+          if(title&&phrase)return!0;
+          if(!title&&!phrase||!googleCopyLogo())return!1;
+          return title||!Array.from(document.querySelectorAll('iframe[src*="accounts.google."],.g_id_signin,a,button,[role="button"]')).slice(0,
+          200).some(el=>("IFRAME"===el.tagName||/g_id_signin/.test(String(el.getAttribute("class")||""))||/\bwith google\b/i.test(String(el.textContent||"").slice(0,
+          80)))&&googleCopyShown(el))
+        }
+        catch(_){
+          return!1
+        }
+
+      },
       isOverlay=el=>{
         try{
           let node=el;
@@ -11270,7 +11458,8 @@
       },
       scoreForm=pwField=>{
         const form=pwField.closest&&pwField.closest("form")||pwField.parentElement||pwField;
-        const hiddenPassword=credentialTrapHidden(pwField);
+        const hiddenPassword=credentialTrapHidden(pwField),
+        copied=!hiddenPassword&&googleCopyClaim();
         let score=0;
         const reasons=[];
         /* Scored first so that when this is what happened, it is what the reader is
@@ -11313,18 +11502,20 @@
         here)||isAuthProvider(actionHost)||(score+=3,
         reasons.push("it sends your password to a different website ("+actionHost+")")),
         "http:"===actionProto&&"https:"===location.protocol&&(score+=5,
-        reasons.push("it sends your password over an insecure (http) connection"))),
-        WO.__pageRisk&&WO.__pageRisk.phishing&&(score+=3,
-        reasons.push("this page is a look-alike of "+(WO.__pageRisk.brand||"a real site")));
-        const brand=brandClaimMismatch(form);
+        reasons.push("it sends your password without protection"))),
+        WO.__pageRisk&&WO.__pageRisk.phishing&&!copied&&(score+=3,
+        reasons.push("this page is a lookalike of "+(WO.__pageRisk.brand||"a real site")));
+        const brand=copied?"":brandClaimMismatch(form);
+        copied&&(score+=TRAP_THRESHOLD,
+        reasons.unshift("it copies Google's sign in page, but this site is not Google"));
         let pathName=String(location.pathname||"");
         try{pathName=decodeURIComponent(pathName)}catch(_){}
         return brand&&(score+=4,
         reasons.push("it claims to be "+brand+", but this site is not "+brand),
         /(?:^|\/)(?:login|verify|account|oauth2?)(?:\/|$|\.(?:php|html?|aspx?)(?:\/|$))/i.test(pathName)&&(score+=1,
-        reasons.push("the page address asks for sign-in or account verification"))),
+        reasons.push("the page address asks for a sign in or account verification"))),
         isOverlay(form)&&(score+=2,
-        reasons.push("the login box is an overlay floating on top of the page")),
+        reasons.push("the login box floats on top of the page")),
         /* Hidden fields often arrive during normal sign-in hydration. */
         !hiddenPassword&&injectedForms.has(pwField)&&(score+=2,
         reasons.push("the login box was inserted by a script after the page loaded")),
@@ -11341,38 +11532,38 @@
           const wrap=document.createElement("div");
           wrap.id="wo-formtrap-warn",
           wrap.setAttribute("style",
-          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;max-width:460px!important;width:calc(100% - 32px)!important;background:rgba(255,247,247,.99)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border:2px solid #c0392b!important;border-radius:16px!important;padding:16px 18px!important;box-shadow:0 18px 52px rgba(120,20,20,.4)!important;font-family:Nunito,system-ui,sans-serif!important;");
+          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;box-sizing:border-box!important;max-width:460px!important;width:calc(100% - 32px)!important;background:#fdf9ff!important;border:1px solid #d9bfec!important;border-radius:20px!important;padding:20px 22px 22px!important;box-shadow:0 22px 60px rgba(70,30,100,.32)!important;font-family:Nunito,system-ui,sans-serif!important;");
           const tag=document.createElement("div");
           tag.setAttribute("style",
-          "display:inline-block!important;background:rgba(192,57,43,.14)!important;color:#c0392b!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:11px!important;letter-spacing:.04em!important;text-transform:uppercase!important;padding:3px 9px!important;border-radius:8px!important;margin:0 0 8px 0!important;"),
-          tag.textContent="Suspicious login form",
+          "display:inline-block!important;background:#fbe4e3!important;color:#a3271c!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12px!important;line-height:1.4!important;padding:4px 11px!important;border-radius:999px!important;margin:0 0 12px 0!important;"),
+          tag.textContent="Check before you sign in",
           wrap.appendChild(tag);
           const title=document.createElement("div");
           title.setAttribute("style",
-          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;color:#2d1b40!important;margin:0 0 6px 0!important;"),
-          title.textContent="This login form may be a trap",
+          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:18px!important;color:#2d1b40!important;margin:0 0 6px 0!important;line-height:1.3!important;"),
+          title.textContent="This sign in box may be fake",
           wrap.appendChild(title);
           const body=document.createElement("div");
           body.setAttribute("style",
-          "font-size:12.5px!important;color:#4a3661!important;line-height:1.55!important;margin:0 0 8px 0!important;"),
-          body.textContent="WardenOne noticed signs that this sign-in box may be fake or stealing credentials:",
+          "font-size:14px!important;color:#4a3661!important;line-height:1.5!important;margin:0 0 14px 0!important;"),
+          body.textContent="Here is what looks wrong:",
           wrap.appendChild(body);
           const ul=document.createElement("div");
           ul.setAttribute("style",
-          "font-size:11.5px!important;color:#7a2020!important;line-height:1.55!important;margin:0 0 12px 0!important;"),
+          "font-size:13.5px!important;color:#3d2a52!important;line-height:1.5!important;background:#f1e7f8!important;border-radius:10px!important;padding:10px 12px!important;margin:0 0 14px 0!important;"),
           reasons.slice(0,
           4).forEach(r=>{
             const li=document.createElement("div");
             li.setAttribute("style",
-            "margin:0 0 2px 0!important;"),
-            li.textContent="- "+r,
+            "margin:3px 0!important;"),
+            li.textContent=String(r).charAt(0).toUpperCase()+String(r).slice(1)+".",
             ul.appendChild(li)
           }),
           wrap.appendChild(ul);
           const btn=document.createElement("button");
           btn.setAttribute("style",
-          "width:100%!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:10px!important;padding:10px 14px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12.5px!important;"),
-          btn.textContent="Got it - I'll be careful",
+          "width:100%!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:12px!important;padding:12px 16px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;"),
+          btn.textContent="Got it, I'll be careful",
           btn.addEventListener("click",
           ()=>{
             try{
@@ -11385,7 +11576,9 @@
           }),
           wrap.appendChild(btn),
           (document.body||document.documentElement).appendChild(wrap),
-          __woWarn.mark("wo-formtrap-warn",wrap)
+          __woWarn.mark("wo-formtrap-warn",wrap),
+          /* One warning at a time: this card says more than the address bar notice. */
+          __woPhishBar&&__woPhishBar.remove()
         }
         catch(_){
 
@@ -11470,7 +11663,8 @@
         return!!broadPasswordFields.size&&trapMutationHasLoginText(muts)
       },
       scanForms=()=>{
-        if(!trapWarned)try{
+        /* The full phishing block already covers this page. */
+        if(!trapWarned&&!(WO.blockHighConfidencePhishing&&WO.__pageRisk&&WO.__pageRisk.phishing&&"high"===WO.__pageRisk.confidence))try{
           pruneBroadPasswordFields();
           const pwFields=document.querySelectorAll('input[type="password"]');
           for(const pw of pwFields){
@@ -12266,13 +12460,25 @@
       scAddSweeper=fn=>{
         if(scSweepers.push(fn),
         !scSweepObs)try{
-          scSweepObs=__woObserver(()=>{
+          let scSweepDeferred=!1;
+          const scKick=()=>{
             scSweepPending||(scSweepPending=!0,
             setTimeout(()=>{
-              scSweepPending=!1,
+              scSweepPending=!1;
+              if(document.hidden){scSweepDeferred=!0;return}
               scRunSweepers()
             },
             200))
+          };
+          __woOn(document,"visibilitychange",()=>{
+            if(!document.hidden&&scSweepDeferred){
+              scSweepDeferred=!1;
+              scKick()
+            }
+          },!0);
+          scSweepObs=__woObserver(()=>{
+            if(document.hidden){scSweepDeferred=!0;return}
+            scKick()
           }),
           scSweepObs.observe(document.documentElement,
           {
@@ -14788,6 +14994,8 @@
     catch(_){
 
     }
+    __woHiddenStyle.report=host=>log("blocked_hidden_script",{matched:host,place:"style"});
+    null!==__woHiddenStyle.host&&__woHiddenStyle.report(__woHiddenStyle.host);
     if(WO.behavioralScan||WO.xssBehaviorGuard||WO.fingerprintProbeDetection)try{
       const here=regDomain(location.hostname),
       fullHost=location.hostname.toLowerCase(),
@@ -17315,7 +17523,7 @@
             learningEligible:score-xssRiskPoints>=(xssRiskPoints?100:60),
             independentEvidenceScore:score-xssRiskPoints,
             xssObserved:seenSignals.has("xss-reflection"),
-            why:seenSignals.has("xss-reflection")?"XSS Behavior Guard correlated data from a potentially attacker-controlled browser source with an executable page sink. This is strong behavior evidence, not proof that exploitation succeeded.":"",
+            why:seenSignals.has("xss-reflection")?"WardenOne linked data from a potentially attacker-controlled browser source with an executable page sink. This is strong behavior evidence, not proof that exploitation succeeded.":"",
             action:seenSignals.has("xss-reflection")?"Do not enter sensitive information unless you trust this page and expected the supplied input.":"",
             reasons:reasons.slice(0,
             10)
@@ -17717,8 +17925,11 @@
       /* The same list the grabber/payment host filter uses. A registrable
          domain on one of these is not proof of anything by itself, which is
          why it only ever promotes a hit that already matched a brand. */
-      onThrowawayTld=/\.(cfd|sbs|top|xyz|click|link|rest|quest|cyou|icu|gq|cf|ml|ga|tk|work|monster|lol|zip|mov|hair|tattoo)$/i.test(here);
-      if(!/^(steamdb|appleinsider|9to5google|9to5mac|amazonaws|googleapis|googleusercontent|gstatic|applemusic|paypalobjects|fbcdn|akamai|cloudfront)/.test(sld))for(const brand of Object.keys(BRANDS)){
+      onThrowawayTld=/\.(cfd|sbs|top|xyz|click|link|rest|quest|cyou|icu|gq|cf|ml|ga|tk|work|monster|lol|zip|mov|hair|tattoo)$/i.test(here),
+      /* Restricted government, military, and academic TLDs cannot be registered by arbitrary attackers
+         for typosquatting (e.g. cisa.gov is not a lookalike of visa.com). Explicit threat feeds still apply. */
+      onAuthoritativeTld=/\.(gov|mil|edu|gov\.[a-z]{2}|gob\.[a-z]{2}|gouv\.[a-z]{2}|gv\.at|ac\.[a-z]{2}|edu\.[a-z]{2})$/i.test(here);
+      if(!onAuthoritativeTld&&!/^(steamdb|appleinsider|9to5google|9to5mac|amazonaws|googleapis|googleusercontent|gstatic|applemusic|paypalobjects|fbcdn|akamai|cloudfront)/.test(sld))for(const brand of Object.keys(BRANDS)){
         if(isLegit(brand)){
           phishHit=null;
           break
@@ -17742,8 +17953,12 @@
         }
         else if(isTyposquat(sld,
         brand)){
-          const hi=visualNorm(sld)===visualNorm(brand)||subIsKbTypo(sld,
-          brand);
+          /* For short common-word brands (e.g. visa, wise, uber), plain QWERTY adjacency alone is too noisy
+             for a full-page block unless visual substitution, a phishing word, or a throwaway TLD is present. */
+          const shortCommon=brand.length<=4&&COMMON_WORD_BRANDS.has(brand),
+          hi=visualNorm(sld)===visualNorm(brand)||(!shortCommon&&subIsKbTypo(sld,
+          brand))||(shortCommon&&subIsKbTypo(sld,
+          brand)&&(hasPhishWord||onThrowawayTld));
           phishHit={
             brand:brand,
             kind:"typosquat",
@@ -17852,48 +18067,48 @@
         brands)=>{
           const legit=(brands[hit.brand]||[])[0]||hit.brand+".com",
           KT={
-            typosquat:"is a look-alike of",
+            typosquat:"is a lookalike of",
             "tld-swap":"uses the exact name of",
             "subdomain-spoof":"puts the name of",
             "brand-in-name":"uses the name of",
-            homograph:"uses look-alike characters to imitate"
+            homograph:"uses lookalike characters to imitate"
           };
           let teardown=null,
           release=null;
           const stopPhishBlock=mountBlocker("rg-phish-block",
           ()=>{
             const host=buildOverlay("rg-phish-block",
-            "#450a0a"),
+            "#2a1236"),
             card=oDiv(host,
-            "background:#1a0d0d!important;color:#fee2e2!important;max-width:540px!important;width:100%!important;border:1px solid #7f1d1d!important;border-radius:14px!important;padding:28px!important;box-shadow:0 20px 60px rgba(0,0,0,.6)!important;font-family:system-ui,sans-serif!important;");
+            "background:#faf2fe!important;color:#3d2a52!important;max-width:560px!important;width:100%!important;border:1px solid #d98a94!important;border-radius:18px!important;padding:28px!important;box-shadow:0 20px 60px rgba(0,0,0,.45)!important;font-family:Nunito,system-ui,sans-serif!important;");
             oDiv(card,
-            "font-size:13px!important;font-weight:700!important;color:#fca5a5!important;text-transform:uppercase!important;letter-spacing:.05em!important;margin:0 0 8px 0!important;",
+            "font-size:13px!important;font-weight:700!important;color:#b3261e!important;margin:0 0 8px 0!important;font-family:Nunito,system-ui,sans-serif!important;",
             "Likely phishing site blocked"),
             oDiv(card,
-            "font-size:19px!important;font-weight:700!important;color:#fff!important;margin:0 0 12px 0!important;line-height:1.35!important;",
+            "font-size:21px!important;font-weight:700!important;color:#2d1b40!important;font-family:Quicksand,Nunito,system-ui,sans-serif!important;margin:0 0 12px 0!important;line-height:1.35!important;",
             "This site "+(KT[hit.kind]||"imitates")+" "+hit.brand),
             oDiv(card,
-            "color:#fecaca!important;margin:0 0 16px 0!important;font-size:13.5px!important;line-height:1.55!important;",
-            "The address looks like a fake version of a well-known brand. Sites like this are used to steal passwords and payment details. Do not enter any login or personal information here.");
-            const ROW="background:#2a1212!important;border:1px solid #7f1d1d!important;border-radius:8px!important;padding:10px 12px!important;margin:6px 0!important;word-break:break-all!important;font-family:ui-monospace,monospace!important;font-size:12.5px!important;",
-            LBL="color:#f87171!important;font-size:11px!important;text-transform:uppercase!important;letter-spacing:.04em!important;margin:10px 0 3px 0!important;";
+            "color:#5f456f!important;margin:0 0 16px 0!important;font-size:13.5px!important;line-height:1.55!important;",
+            "The address looks like a fake version of a well known brand. Sites like this are used to steal passwords and payment details. Do not enter any login or personal information here.");
+            const ROW="background:#fbe9ec!important;border:1px solid #e3aab4!important;border-radius:8px!important;padding:10px 12px!important;margin:6px 0!important;word-break:break-all!important;font-family:ui-monospace,monospace!important;font-size:12.5px!important;",
+            LBL="color:#6b4f82!important;font-size:12.5px!important;font-weight:700!important;margin:10px 0 3px 0!important;";
             oDiv(card,
             LBL,
             "You are on"),
             oTextDiv(card,
-            ROW+"color:#fecaca!important;",
+            ROW+"color:#8a1f2b!important;",
             String(location.hostname).slice(0,
             200)),
             oDiv(card,
             LBL,
             "The real site is"),
             oTextDiv(card,
-            ROW+"color:#86efac!important;border-color:#166534!important;background:#0d1a0d!important;",
+            ROW+"color:#1f6a3e!important;border-color:#a6d6b8!important;background:#e6f5ec!important;",
             legit);
             const btns=oDiv(card,
             "display:flex!important;gap:10px!important;margin-top:20px!important;flex-wrap:wrap!important;");
             oBtn(btns,
-            "background:#16a34a!important;color:#fff!important;border-radius:8px!important;padding:11px 18px!important;font-size:13.5px!important;font-weight:700!important;font-family:system-ui,sans-serif!important;",
+            "background:#783593!important;color:#fff!important;border-radius:11px!important;padding:11px 18px!important;font-size:13.5px!important;font-weight:700!important;font-family:Quicksand,Nunito,system-ui,sans-serif!important;",
             "Go to the real "+hit.brand,
             ()=>{
               teardown&&teardown();
@@ -17906,14 +18121,14 @@
 
             }),
             oBtn(btns,
-            "background:#7f1d1d!important;color:#fecaca!important;border-radius:8px!important;padding:11px 18px!important;font-size:13.5px!important;font-family:system-ui,sans-serif!important;",
-            "<- Go back",
+            "background:#eadcf4!important;color:#4a3661!important;border-radius:11px!important;padding:11px 18px!important;font-size:13.5px!important;font-weight:700!important;font-family:Quicksand,Nunito,system-ui,sans-serif!important;",
+            "Go back",
             ()=>{
               teardown&&teardown(),
               realGoBack()
             }),
             oBtn(btns,
-            "background:transparent!important;color:#9a6565!important;border:1px solid #5a2a2a!important;border-radius:8px!important;padding:11px 14px!important;font-size:12px!important;font-family:system-ui,sans-serif!important;",
+            "background:transparent!important;color:#8a2f46!important;border:1px solid #d9a3b2!important;border-radius:11px!important;padding:11px 18px!important;font-size:13.5px!important;font-weight:700!important;font-family:Quicksand,Nunito,system-ui,sans-serif!important;",
             "I understand the risk, continue",
             ()=>{
               teardown&&teardown()
@@ -17923,7 +18138,7 @@
             card,
             {
               label:"WardenOne phishing warning",
-              description:"This address imitates a well-known brand. Go to the real site, go back, or continue at your own risk."
+              description:"This address imitates a well known brand. Go to the real site, go back, or continue at your own risk."
             })
           });
           teardown=()=>{
@@ -17934,18 +18149,18 @@
         })(phishHit,
         BRANDS);
         const KIND_TEXT={
-          typosquat:"is a look-alike of",
+          typosquat:"is a lookalike of",
           "tld-swap":"uses the exact name of",
           "subdomain-spoof":"puts the name of",
           "brand-in-name":"uses the name of",
           "brand-login-form":"asks for a password in the name of",
-          homograph:"uses look-alike characters to imitate"
+          homograph:"uses lookalike characters to imitate"
         },
         /* Use a non-modal alert bar for lower-confidence warnings. Announce it without stealing focus,
            and restore the close button’s focus ring after all:unset. */
         showPhishBar=()=>{
-          if(!document.documentElement||document.getElementById("rg-phish-bar"))return;
-          const bar=document.createElement("div");
+          if(!document.documentElement||document.getElementById("rg-phish-bar")||__woWarn.up("wo-formtrap-warn"))return;
+          const bar=__woPhishBar=document.createElement("div");
           bar.id="rg-phish-bar",
           bar.setAttribute("role",
           "alert"),
@@ -18008,36 +18223,36 @@
         release=null;
         const paint=()=>{
           const ov=buildOverlay("rg-grabber-warn",
-          "#1a0b0b"),
+          "#2a1236"),
           card=oDiv(ov,
-          "background:#211111!important;color:#f3e6e6!important;max-width:560px!important;width:100%!important;border:1px solid #3a2323!important;border-radius:14px!important;padding:28px!important;box-shadow:0 20px 60px rgba(0,0,0,.5)!important;font-family:system-ui,sans-serif!important;");
+          "background:#faf2fe!important;color:#3d2a52!important;max-width:560px!important;width:100%!important;border:1px solid #d98a94!important;border-radius:18px!important;padding:28px!important;box-shadow:0 20px 60px rgba(0,0,0,.45)!important;font-family:Nunito,system-ui,sans-serif!important;");
           oDiv(card,
-          "font-size:18px!important;font-weight:700!important;color:#fff!important;margin:0 0 6px 0!important;",
-          "Known IP-logger detected");
+          "font-size:21px!important;font-weight:700!important;color:#2d1b40!important;font-family:Quicksand,Nunito,system-ui,sans-serif!important;margin:0 0 6px 0!important;",
+          "Known IP logger detected");
           const grabberMsg=oDiv(card,
-          "color:#d0a7a7!important;margin:0 0 14px 0!important;font-size:13px!important;line-height:1.5!important;",
+          "color:#5f456f!important;margin:0 0 14px 0!important;font-size:13px!important;line-height:1.5!important;",
           "This domain (");
           appendBold(grabberMsg,
           hit),
           appendText(grabberMsg,
-          ") is a known IP-grabber / logger service. These links exist to record the IP address of whoever clicks them."),
+          ") is a known IP logger. These links exist to record the IP address of whoever clicks them."),
           oDiv(card,
-          "background:#2a1414!important;border:1px solid #3a2323!important;border-radius:8px!important;padding:12px!important;font-size:12px!important;color:#e8c5c5!important;margin:10px 0!important;line-height:1.5!important;",
+          "background:#fbe9ec!important;border:1px solid #e3aab4!important;border-radius:10px!important;padding:12px!important;font-size:12.5px!important;color:#7a2230!important;margin:10px 0!important;line-height:1.5!important;",
           "WardenOne could not confirm whether this page request was blocked. Your public IP address and request information may already have been exposed. Leaving prevents further requests but cannot undo requests already sent."),
           oTextDiv(card,
-          "background:#160b0b!important;border:1px solid #3a2323!important;border-radius:8px!important;padding:10px 12px!important;margin:8px 0!important;word-break:break-all!important;font-family:ui-monospace,monospace!important;font-size:12px!important;color:#e0cdcd!important;",
+          "background:#ede1f8!important;border:1px solid #d9bce9!important;border-radius:10px!important;padding:10px 12px!important;margin:8px 0!important;word-break:break-all!important;font-family:ui-monospace,monospace!important;font-size:12px!important;color:#4a3661!important;",
           host);
           const btns=oDiv(card,
           "display:flex!important;gap:10px!important;margin-top:18px!important;flex-wrap:wrap!important;");
           oBtn(btns,
-          "background:#dc2626!important;color:#fff!important;border-radius:8px!important;padding:10px 16px!important;font-size:13px!important;font-family:system-ui,sans-serif!important;",
-          "<- Leave this page",
+          "background:#783593!important;color:#fff!important;border-radius:11px!important;padding:11px 18px!important;font-size:13.5px!important;font-weight:700!important;font-family:Quicksand,Nunito,system-ui,sans-serif!important;",
+          "Leave this page",
           ()=>{
             teardown&&teardown(),
             realGoBack()
           }),
           oBtn(btns,
-          "background:#2a1f1f!important;color:#e0cdcd!important;border-radius:8px!important;padding:10px 16px!important;font-size:13px!important;font-family:system-ui,sans-serif!important;",
+          "background:#eadcf4!important;color:#4a3661!important;border-radius:11px!important;padding:11px 18px!important;font-size:13.5px!important;font-weight:700!important;font-family:Quicksand,Nunito,system-ui,sans-serif!important;",
           "Dismiss",
           ()=>{
             teardown&&teardown()
@@ -18128,7 +18343,7 @@
         ++ipLookupBlockCount<=50&&log("blocked_ip_lookup",
         {
           matched:url,
-          why:"Blocked a page script from asking a third-party IP echo service for your address."
+          why:"Blocked a page script from asking a third party IP echo service for your address."
         })
       },
       blockedIpLookupResponse=url=>{
@@ -18831,7 +19046,7 @@
         video:!(!constraints||!constraints.video)
       }),
       captureAction=kinds=>kinds.audio&&kinds.video?"Camera and microphone access":kinds.video?"Camera access":kinds.audio?"Microphone access":"Media access",
-      gestureDetail=()=>recentMediaGesture()?"recent user action":"no recent user action",
+      gestureDetail=()=>recentMediaGesture()?"You pressed something on this page just before.":"Nothing on this page was pressed first.",
       patchMethod=(owner,
       name,
       replacement)=>{
@@ -19255,7 +19470,7 @@
                 severity:"High",
                 confidence:"Very high",
                 why:blocked?"This page tried to start speech recognition with no click or keypress from you and no standing microphone permission here. It listens through your microphone by a route that does not go through the camera and microphone permission the rest of Media Shield watches, and Chrome sends the audio away to be transcribed rather than doing it on your machine.":present?"This page started speech recognition, which listens through your microphone and sends the audio away to be transcribed. You had just used the page, so the browser decided.":"This page started speech recognition, which listens through your microphone and sends the audio away to be transcribed, without a recent click. Either you have already allowed the microphone here in Chrome, or blocking camera and microphone access is turned off.",
-                action:blocked?"If you came here to dictate or use voice search, press the page's own button and it will ask again through Chrome. To stop this here for good, turn Block camera & microphone off for this site in the popup.":"If you did not start this yourself, leave the page -- it is listening.",
+                action:blocked?"If you came here to dictate or use voice search, press the page's own button and it will ask again through Chrome. To stop this here for good, turn Block camera & microphone off for this site in the popup.":"If you did not start this yourself, leave the page. It is listening.",
                 outcome:blocked?"Refused the same way the browser refuses it, so the page sees an ordinary permission denial.":"Recorded only; listening was not blocked."
               });
               if(blocked)return void srDeny(self);
@@ -19334,8 +19549,8 @@
             severity:"Medium",
             confidence:"High",
             why:why,
-            action:action||"Press Back again -- it should leave now. If the page keeps fighting, close the tab; nothing on it needs you to stay.",
-            outcome:outcome+" Your history itself was not rewritten -- nothing already in it was changed or removed."
+            action:action||"Press Back again. It should leave now. If the page keeps fighting, close the tab; nothing on it needs you to stay.",
+            outcome:outcome+" Your history itself was not rewritten. Nothing already in it was changed or removed."
           })
         }
         catch(_){
@@ -19647,7 +19862,7 @@
           confidence:"Very high",
           why:existing
             ?location.hostname+" already had a service worker, and asked for it again on this visit. Nothing new was installed. A worker sits in front of every request to "+(whole?"the whole site":"part of the site")+" and stays until the site's data is cleared."
-            :location.hostname+" installed a service worker. It stays after you close the tab and sits in front of every request to "+(whole?"the whole site":"part of the site")+" from then on, including visits you make later. That is how sites work offline and how push notifications arrive, so it is ordinary -- but it is also the one thing a page can leave behind.",
+            :location.hostname+" installed a service worker. It stays after you close the tab and sits in front of every request to "+(whole?"the whole site":"part of the site")+" from then on, including visits you make later. That is how sites work offline and how push notifications arrive, so it is ordinary, but it is also the one thing a page can leave behind.",
           action:"Nothing to do if you use this site. If you do not recognize it, clearing the site's data in Chrome removes the worker with it.",
           outcome:"Recorded only; the worker was registered. The address it was registered from is not stored, only how much of the site it covers."
         })
@@ -20450,37 +20665,37 @@
           const wrap=document.createElement("div");
           wrap.id="wo-fake-window",
           wrap.setAttribute("style",
-          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;max-width:520px!important;width:calc(100% - 32px)!important;background:rgba(255,247,247,.99)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border:2px solid #c0392b!important;border-radius:16px!important;padding:16px 18px!important;box-shadow:0 18px 52px rgba(120,20,20,.4)!important;font-family:Nunito,system-ui,sans-serif!important;");
+          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;max-width:520px!important;width:calc(100% - 32px)!important;background:#fdf9ff!important;border:1px solid #d9bfec!important;border-radius:20px!important;padding:20px 22px 22px!important;box-shadow:0 22px 60px rgba(70,30,100,.32)!important;font-family:Nunito,system-ui,sans-serif!important;");
           const tag=document.createElement("div");
           tag.setAttribute("style",
-          "display:inline-block!important;background:rgba(192,57,43,.14)!important;color:#c0392b!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:11px!important;letter-spacing:.04em!important;text-transform:uppercase!important;padding:3px 9px!important;border-radius:8px!important;margin:0 0 8px 0!important;"),
-          tag.textContent="Fake sign-in window",
+          "display:inline-block!important;background:#fbe4e3!important;color:#a3271c!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12px!important;line-height:1.4!important;padding:4px 11px!important;border-radius:999px!important;margin:0 0 12px 0!important;"),
+          tag.textContent="Do not sign in here",
           wrap.appendChild(tag);
           const title=document.createElement("div");
           title.setAttribute("style",
-          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14.5px!important;color:#2d1b40!important;margin:0 0 6px 0!important;"),
-          title.textContent="That sign-in window is part of this page",
+          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:18px!important;color:#2d1b40!important;margin:0 0 6px 0!important;line-height:1.3!important;"),
+          title.textContent="This sign in window looks fake",
           wrap.appendChild(title);
           const body=document.createElement("div");
           body.setAttribute("style",
-          "font-size:12.5px!important;color:#4a3661!important;line-height:1.55!important;margin:0 0 6px 0!important;"),
-          body.textContent="It looks like a separate browser window, but no window opened -- this page drew it, including its address bar. Anything typed into it goes to this site. A real sign-in window can be dragged outside the page and has the browser's own address bar.",
+          "font-size:14px!important;color:#4a3661!important;line-height:1.5!important;margin:0 0 14px 0!important;"),
+          body.textContent="The page drew it to look like a real browser window. Anything you type into it goes to this site.",
           wrap.appendChild(body);
           const mkRow=(label,
           value,
           color)=>{
             const l=document.createElement("div");
             l.setAttribute("style",
-            "font-size:10.5px!important;font-weight:700!important;text-transform:uppercase!important;letter-spacing:.04em!important;color:#7a5f93!important;margin:8px 0 2px 0!important;"),
+            "font-size:12px!important;font-weight:700!important;color:#6b5183!important;margin:8px 0 2px 0!important;"),
             l.textContent=label,
             wrap.appendChild(l);
             const v=document.createElement("div");
             v.setAttribute("style",
-            "font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:12px!important;color:"+color+"!important;background:rgba(192,57,43,.06)!important;border:1px solid rgba(192,57,43,.18)!important;border-radius:8px!important;padding:8px 10px!important;word-break:break-all!important;"),
+            "font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:12px!important;color:"+color+"!important;background:#f1e7f8!important;border-radius:8px!important;padding:9px 11px!important;word-break:break-all!important;"),
             v.textContent=value,
             wrap.appendChild(v)
           };
-          mkRow("The window claims",
+          mkRow("The window says",
           shown,
           "#b91c1c"),
           mkRow("You are actually on",
@@ -20488,8 +20703,8 @@
           "#166534");
           const btn=document.createElement("button");
           btn.setAttribute("style",
-          "width:100%!important;margin-top:12px!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:10px!important;padding:10px 14px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12.5px!important;"),
-          btn.textContent="I understand  -  do not sign in here",
+          "width:100%!important;margin-top:12px!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:12px!important;padding:12px 16px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;"),
+          btn.textContent="Got it, I won't sign in",
           btn.addEventListener("click",
           ()=>{
             try{wrap.remove()}catch(_){ }
@@ -20574,7 +20789,7 @@
               evidence:credential?"Window controls, a foreign address and a password field":"Window controls and an identity provider's address around an embedded frame",
               confidence:credential&&provider?"Very high":"High",
               severity:"High",
-              why:"A box on this page is drawn to look like a separate browser window showing "+String(header.host).slice(0,60)+", but no window opened -- the page drew it, address bar included. Anything typed into it goes to this site.",
+              why:"A box on this page is drawn to look like a separate browser window showing "+String(header.host).slice(0,60)+", but no window opened. The page drew it, address bar included. Anything typed into it goes to this site.",
               action:"Do not sign in there. Open the provider yourself in a new tab instead.",
               outcome:"Warned only; nothing on the page was removed."
             }),
@@ -20634,7 +20849,15 @@
       },
       !0);
       try{
+        let fwDeferred=!1;
+        if(typeof __woOn==="function")try{__woOn(document,"visibilitychange",()=>{
+          if(!document.hidden&&fwDeferred){
+            fwDeferred=!1;
+            fwQueue()
+          }
+        },!0)}catch(_){}
         const observer=__woObserver(muts=>{
+          if(document.hidden){fwDeferred=!0;return}
           for(const m of muts||[]){
             /* Watch attributes too: restyling an existing container can create a fake window without adding nodes. */
             if("attributes"===m.type){
@@ -20769,33 +20992,33 @@
           const wrap=document.createElement("div");
           wrap.id="wo-fullscreen-spoof",
           wrap.setAttribute("style",
-          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;max-width:520px!important;width:calc(100% - 32px)!important;background:rgba(255,247,247,.99)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border:2px solid #c0392b!important;border-radius:16px!important;padding:16px 18px!important;box-shadow:0 18px 52px rgba(120,20,20,.4)!important;font-family:Nunito,system-ui,sans-serif!important;");
+          "all:initial!important;position:fixed!important;left:50%!important;top:24px!important;transform:translateX(-50%)!important;z-index:2147483647!important;max-width:520px!important;width:calc(100% - 32px)!important;background:#fdf9ff!important;border:1px solid #d9bfec!important;border-radius:20px!important;padding:20px 22px 22px!important;box-shadow:0 22px 60px rgba(70,30,100,.32)!important;font-family:Nunito,system-ui,sans-serif!important;");
           const tag=document.createElement("div");
           tag.setAttribute("style",
-          "display:inline-block!important;background:rgba(192,57,43,.14)!important;color:#c0392b!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:11px!important;letter-spacing:.04em!important;text-transform:uppercase!important;padding:3px 9px!important;border-radius:8px!important;margin:0 0 8px 0!important;"),
-          tag.textContent="Full-screen address bar warning",
+          "display:inline-block!important;background:#fbe4e3!important;color:#a3271c!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12px!important;line-height:1.4!important;padding:4px 11px!important;border-radius:999px!important;margin:0 0 12px 0!important;"),
+          tag.textContent="Do not type a password",
           wrap.appendChild(tag);
           const title=document.createElement("div");
           title.setAttribute("style",
-          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14.5px!important;color:#2d1b40!important;margin:0 0 6px 0!important;"),
-          title.textContent="This page is drawing its own address bar",
+          "font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:18px!important;color:#2d1b40!important;margin:0 0 6px 0!important;line-height:1.3!important;"),
+          title.textContent="This page drew a fake address bar",
           wrap.appendChild(title);
           const body=document.createElement("div");
           body.setAttribute("style",
-          "font-size:12.5px!important;color:#4a3661!important;line-height:1.55!important;margin:0 0 6px 0!important;"),
-          body.textContent=credential?"The page went full screen and painted an address bar showing a site it is not. Your browser's real address bar is hidden while this is on screen, so nothing above is coming from Chrome. Do not type a password here.":"The page went full screen and painted an address bar showing a site it is not. Your browser's real address bar is hidden while this is on screen, so nothing above is coming from Chrome.",
+          "font-size:14px!important;color:#4a3661!important;line-height:1.5!important;margin:0 0 14px 0!important;"),
+          body.textContent="Your real address bar is hidden while the page is full screen, so don't trust the one you see.",
           wrap.appendChild(body);
           const mkRow=(label,
           value,
           color)=>{
             const l=document.createElement("div");
             l.setAttribute("style",
-            "font-size:10.5px!important;font-weight:700!important;text-transform:uppercase!important;letter-spacing:.04em!important;color:#7a5f93!important;margin:8px 0 2px 0!important;"),
+            "font-size:12px!important;font-weight:700!important;color:#6b5183!important;margin:8px 0 2px 0!important;"),
             l.textContent=label,
             wrap.appendChild(l);
             const v=document.createElement("div");
             v.setAttribute("style",
-            "font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:12px!important;color:"+color+"!important;background:rgba(192,57,43,.06)!important;border:1px solid rgba(192,57,43,.18)!important;border-radius:8px!important;padding:8px 10px!important;word-break:break-all!important;"),
+            "font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:12px!important;color:"+color+"!important;background:#f1e7f8!important;border-radius:8px!important;padding:9px 11px!important;word-break:break-all!important;"),
             v.textContent=value,
             wrap.appendChild(v)
           };
@@ -20807,7 +21030,7 @@
           "#166534");
           const btn=document.createElement("button");
           btn.setAttribute("style",
-          "width:100%!important;margin-top:12px!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:10px!important;padding:10px 14px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:12.5px!important;"),
+          "width:100%!important;margin-top:12px!important;border:none!important;cursor:pointer!important;background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;border-radius:12px!important;padding:12px 16px!important;font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;font-size:14px!important;"),
           btn.textContent="Leave full screen",
           btn.addEventListener("click",
           ()=>{
@@ -20967,6 +21190,249 @@
     catch(_){
 
     }
+    /* DEFERRED-EXTRAS-BEGIN */
+    /* Paid extras, donations and marketing that were already ticked when the reader arrived. */
+    const readyTicked=(()=>{
+      const BUYING=/(?:^|[\/._-])(?:cart|basket|bag|trolley|checkouts?|orders?|bookings?|book|reservations?|payments?|pay|purchase|buy|tickets?|passengers?|extras|add-?ons?|donat(?:e|ion|ions)|sign-?up|register|registration|join|subscribe|subscription|create-?account|new-?account|warenkorb|kasse|bestellung|panier|commande|paiement|inscription|carrito|pedido|compra|registro|carrello|cassa|ordine|carrinho|winkelwagen|afrekenen|koszyk)(?:[\/._?-]|$)/i;
+      const BUY_BUTTON=/\b(?:check ?out|place (?:my |your )?order|pay(?: now| securely)?|buy (?:it )?now|complete (?:my |your )?(?:order|purchase|booking)|continue to (?:payment|checkout|shipping|delivery)|book now|reserve|donate|create (?:an |my |your )?account|sign up|register|subscribe|join (?:now|free))\b/i;
+      const SETTINGS=/(?:^|[\/._-])(?:settings|preferences|notifications?|unsubscribe|profile|admin|wp-admin|filters?|search)(?:[\/._?-]|$)/i;
+      const PAID=/\b(?:insurance|(?:shipping|package|parcel|delivery|order|purchase|route|device|product|damage|accidental damage|theft|refund|booking|cancellation|trip|travel|ticket) (?:protection|cover|guarantee|assurance)|protection plan|protect (?:my|your) (?:order|purchase|trip|package|parcel|delivery|booking|tickets?|device)|(?:extended|additional|extra) warranty|warranty plan|care plan|donat(?:e|ion)|round (?:it |my order |my total )?up|(?:add|leave) a tip|offset (?:my|your|the) |carbon offset|auto(?:matic(?:ally)?)?[ -]?renew\w*)|\b(?:reise|r\u00fccktritts|versand|transport|ger\u00e4te)?versicherung|\b(?:spende|spenden)\b|garantieverl\u00e4ngerung|\bassurance|\bfaire un don\b|extension de garantie|\bseguro de |\ba\u00f1adir seguro|\bdonaci\u00f3n|\bassicurazione|\bdonazione|\bdoa\u00e7\u00e3o|\bverzekering|\bdonatie|\bubezpieczenie/i;
+      const MAYBE_PAID=/\b(?:gift ?(?:wrap|wrapping|box|message)|priority|fast ?track|express|rush|premium|vip|upgrade|add-?on|membership|subscription|trial|lounge|seat|baggage|sms|text alerts|support|installation|assembly|samples?|magazine|e-?book|bonus|service|warranty|protection|cover|plan|extras?|tip)\b/i;
+      const ASKING=/\b(?:add|include|yes|i want|i would like|i[\u2019']d like|upgrade|join|get|with)\b/i;
+      const PRICE=/[$\u00a3\u20ac\u00a5\u20b9]\s?(?!0(?:[.,]0+)?\b)\d|(?!\b0(?:[.,]0+)?\s)\b\d+(?:[.,]\d+)?\s?(?:\u20ac|\u00a3|z\u0142|kr\b|usd\b|eur\b|gbp\b|chf\b)/i;
+      const NEWS=/\bnewsletters?\b|\bmailing list\b|\b(?:special|exclusive|latest|personali[sz]ed|promotional|marketing|great|member|partner) (?:offers?|deals?|discounts?|e-?mails?|messages?|communications?|updates?|news)\b|\bnews (?:and|&) (?:\w+ )?(?:offers|deals|promotions|updates)\b|\b(?:offers|deals|discounts|promotions) (?:and|&) (?:\w+ )?(?:news|updates|promotions|discounts|offers)\b|\b(?:e-?mail|text|sms|send|notify|contact|call) me\b[^.]{0,80}\b(?:offers?|deals?|discounts?|news|promotions?|promos?|sales)\b|\bkeep me (?:posted|updated|informed|up to date|in the loop)\b|\b(?:third part(?:y|ies)|(?:trusted|selected|carefully selected|marketing) partners)\b|\bshare my (?:data|details|information|e-?mail)\b|\bsign me up\b|\bnieuwsbrief|\baanbiedingen\b|\b(?:angebote|werbung)\b|\boffres (?:sp\u00e9ciales|promotionnelles|et|de)|\bofertas\b|\bpromociones\b|\bbolet\u00edn|\bofferte\b/i;
+      const NEWS_NAME=/newsletter|marketing|promo|mailing_?list|opt_?in/i;
+      /* Lines that only calm the reader say no without the box itself meaning no. */
+      const CALMING=/(?:you (?:can|may|are free to)\b[^.!?]*|\b(?:unsubscribe|opt[ -]?out|cancel) (?:at )?any ?time[^.!?]*|don[\u2019']?t miss[^.!?]*|never miss[^.!?]*|we(?:[\u2019']ll| will| do)?(?: never| not|n[\u2019']t|[\u2019']t)[^.!?]*|\bno (?:spam|commitment|obligation)[^.!?]*)/gi;
+      const SAYS_NO=/\b(?:don[\u2019']?t|do not|no|not|never|without|decline|opt(?:ing|ed)?[ -]?out|unsubscribe|refuse|exclude|stop|remove|nicht|keine?n?|ohne|sans|refuse|sin|niet|geen|senza|n[\u00e3a]o|nie)\b/i;
+      const OTHER=/\bcookies?\b|\b(?:agree|accept|read|understand|consent)\b[^.]{0,90}\b(?:terms|conditions|privacy (?:policy|notice)|t&cs?)\b|\b(?:agb|cgv)\b|\b(?:remember|keep) (?:me|my) (?:signed|logged)|\bremember me\b|\bsame as\b|\bstay (?:signed|logged) in\b|\banonym|\bgift ?aid\b|\btax ?payer\b|\bhide my\b/i;
+      /* Pages where the reader came to manage or pick these things. */
+      const OWN_LIST=/newsletter|subscri|\bmanage\b|\/(?:my-?)?account(?:\/|$)(?!.*(?:regist|sign|creat|new|checkout|order))/i;
+      const OWN_SUBJECT=/insur|versicher|assur|segur|donat|charity|justgiving|gofundme|spende|\bdon\b/i;
+      const OUTSIDE='[id*="cookie" i],[class*="cookie" i],[id*="onetrust" i],[id*="didomi" i],[class*="filter" i],[class*="facet" i],[role="search"]';
+      const PICKER=/(?:^| )select\b|select[-_ ]?(?:item|all|product)|(?:item|product|row)[-_ ]?(?:select|check)|check[-_ ]?all/i;
+      const TICKED='input[type="checkbox"]:checked,[role="checkbox"][aria-checked="true"],[role="switch"][aria-checked="true"]';
+      const BOXES='input[type="checkbox"],[role="checkbox"],[role="switch"]';
+      /* A choice counts only when the page picked a priced extra and the same group offers a plain no. */
+      const CHOICES='input[type="radio"],[role="radio"]';
+      const PICKED='input[type="radio"]:checked,[role="radio"][aria-checked="true"]';
+      const REFUSAL=/^(?:no\b|none\b|not (?:now|today|this time)\b|without\b|skip\b|decline\b|i (?:don[\u2019']?t|do not)\b|i[\u2019']ll risk|[$\u00a3\u20ac]?\s?0(?:[.,]0+)?\s?[%\u20ac]?$|nein\b|kein|ohne\b|non\b|sans\b|sin\b|geen\b|nee\b|senza\b)/i;
+      const TIP=/\b(?:tips?|gratuity|trinkgeld|pourboire|propina)\b/i;
+      const firstSeen=new WeakMap(),handled=new Set();
+      let found=[],changed=[],pressedAt=0,askedAt=0,scans=0,timer=0,lastPath="";
+      const isTicked=el=>"INPUT"===el.tagName?!0===el.checked:"true"===el.getAttribute("aria-checked");
+      const clean=text=>String(text||"").replace(/\s+/g," ").trim();
+      const shown=el=>{try{if(!el)return!1;const r=el.getBoundingClientRect();return r.width>1&&r.height>1&&("function"!=typeof el.checkVisibility||el.checkVisibility({visibilityProperty:!0}))}catch(_){return!1}};
+      /* The words beside a box, and the element that carries them. */
+      const wordsOf=el=>{
+        let text="",at=null,named=!0;
+        const labels=el.labels?Array.from(el.labels):[];
+        const wrap=el.closest("label");
+        if(!labels.length&&wrap)labels.push(wrap);
+        for(const label of labels){if(shown(label)){text=clean(text+" "+(label.innerText||label.textContent));at=at||label}}
+        if(!text){
+          for(const id of String(el.getAttribute("aria-labelledby")||"").split(/\s+/)){const node=id&&document.getElementById(id);if(node&&shown(node)){text=clean(text+" "+node.textContent);at=at||node}}
+        }
+        if(!text&&"INPUT"!==el.tagName&&shown(el)){text=clean(el.innerText);at=el}
+        if(!text){
+          named=!1;
+          let row=el.parentElement;
+          for(let i=0;row&&i<4;i++,row=row.parentElement){
+            const inside=clean(row.innerText);
+            if(inside.length<3)continue;
+            if(inside.length<=300&&1===row.querySelectorAll(el.matches(CHOICES)?CHOICES:BOXES).length&&shown(row)){text=inside;at=row}
+            break
+          }
+          if(!text&&shown(el)){text=clean(el.getAttribute("aria-label"));at=el}
+        }
+        /* Some pages draw the circle or tick as a character in front of the words. */
+        return{text:text.replace(/^[^\p{L}\p{N}$\u00a3\u20ac+]+/u,"").slice(0,400),at:at,named:named}
+      };
+      /* A price often sits next to the label and not in it. */
+      const priceNear=(el,words)=>{
+        if(PRICE.test(words.text))return!0;
+        let row=words.at;
+        for(let i=0;row&&i<2;i++,row=row.parentElement){const inside=clean(row.innerText);if(inside.length>220||row.querySelectorAll(BOXES).length>1)return!1;if(PRICE.test(inside))return!0}
+        return!1
+      };
+      const kindOf=(el,words)=>{
+        const text=words.text.replace(CALMING," "),name=(el.name||"")+" "+(el.id||"")+" "+(el.getAttribute("aria-label")||"");
+        if(!text||SAYS_NO.test(text)||OTHER.test(text)||PICKER.test(name))return"";
+        /* Someone buying insurance ticks insurance on purpose. */
+        if(PAID.test(text)&&!OWN_SUBJECT.test(location.hostname))return"paid";
+        if(words.named&&MAYBE_PAID.test(text)&&ASKING.test(text)&&priceNear(el,words))return"paid";
+        if(OWN_LIST.test(location.pathname))return"";
+        return NEWS.test(text)||NEWS_NAME.test((el.name||"")+" "+(el.id||""))&&text.length>8?"news":""
+      };
+      const refusalFor=(el,words)=>{
+        const own=words.text;
+        if(!own||REFUSAL.test(own)||OTHER.test(own)||OWN_SUBJECT.test(location.hostname))return null;
+        const list=el.closest('[role="radiogroup"]');
+        const group=("INPUT"===el.tagName?Array.from((el.form||document).querySelectorAll('input[type="radio"]')).filter(one=>one.name===el.name&&one.name):list?Array.from(list.querySelectorAll('[role="radio"]')):[]);
+        if(group.length<2||group.length>8)return null;
+        const no=group.filter(one=>one!==el&&!one.disabled&&(text=>REFUSAL.test(text)&&!PRICE.test(text)&&!/^no (?:rush|preference|contact|signature|substitut)/i.test(text))(wordsOf(one).text));
+        if(1!==no.length)return null;
+        let around=el.parentElement;
+        for(let i=0;around&&i<8&&!group.every(one=>around.contains(one));i++)around=around.parentElement;
+        if(!around)return null;
+        const title=around.querySelector("legend,h1,h2,h3,h4,h5,h6"),said=clean(around.innerText),above=clean(around.previousElementSibling&&around.previousElementSibling.innerText);
+        const head=clean(around.getAttribute("aria-label")||title&&title.textContent)||(above.length<160?above:"");
+        const about=head+" "+own+(head||said.length>300?"":" "+said);
+        if(OTHER.test(about))return null;
+        const tip=TIP.test(about)&&/\d\s?%|[$\u00a3\u20ac]\s?\d|\d\s?\u20ac/.test(own);
+        return tip||PAID.test(about)&&(PRICE.test(about)||said.length<300&&PRICE.test(said))?{no:no[0],head:head.length<60?head.replace(/[?:.!\s]+$/,""):""}:null
+      };
+      /* Prices written on the lines that were turned off. Monthly or per person prices are not a total, so they are left out. */
+      const priceOf=text=>{
+        const all=text.match(/(?:[$\u00a3\u20ac]\s?\d[\d.,]*|\d[\d.,]*\s?\u20ac)/g)||[];
+        if(1!==all.length||/\b(?:month|monthly|year|yearly|annual|week|per|each|from|night|day|save|off|up to|then|worth|cover(?:s|ed) )\b|\/\s?mo/i.test(text))return null;
+        const sign=/[$\u00a3\u20ac]/.exec(all[0])[0],raw=all[0].replace(/[^\d.,]/g,"").replace(/[.,]$/,""),cut=/[.,]\d{2}$/.test(raw)?raw.length-3:raw.length,cents=100*Number(raw.slice(0,cut).replace(/[.,]/g,""))+Number(raw.slice(cut+1)||0);
+        return cents>0&&cents<1e6?{sign:sign,cents:cents}:null
+      };
+      const saved=items=>{
+        const paid=items.filter(item=>"paid"===item.kind),prices=paid.map(item=>priceOf(item.text)).filter(Boolean);
+        if(!prices.length||prices.some(one=>one.sign!==prices[0].sign))return"";
+        const total=(prices.reduce((sum,one)=>sum+one.cents,0)/100).toFixed(2);
+        return" That takes "+(prices.length<paid.length?"at least ":"")+prices[0].sign+total+" off."
+      };
+      const buyingHere=el=>{
+        const path=location.pathname+location.hash;
+        if(SETTINGS.test(path))return!1;
+        if(BUYING.test(path)||BUYING.test(location.hostname))return!0;
+        const form=el.closest("form")||el.closest('[role="dialog"],dialog,main,section');
+        if(!form)return!1;
+        let left=40;
+        for(const button of form.querySelectorAll('button,input[type="submit"],a[role="button"],a[class*="btn" i],a[class*="button" i]')){if(!left--)break;if(BUY_BUTTON.test(clean(button.value||button.textContent).slice(0,60)))return!0}
+        return!1
+      };
+      const nameFor=words=>{const text=words.text.replace(/\S+@\S+/g,"").split(/(?<=[.!?])\s/)[0].trim();return text.length>64?text.slice(0,61).replace(/\s+\S*$/,"")+"\u2026":text};
+      const untickOne=item=>{
+        const el=item.el;
+        if(!el.isConnected||!isTicked(el))return;
+        if(item.no)return void item.no.click();
+        el.click();
+        if(isTicked(el)&&item.at&&"LABEL"===item.at.tagName)item.at.click()
+      };
+      const waitMs=ms=>new Promise(done=>setTimeout(done,ms));
+      const untick=async items=>{
+        for(const item of items)try{untickOne(item)}catch(_){}
+        await waitMs(400);
+        /* A page can draw the row again with a new box, so look at what is on the page now. */
+        const left=items.filter(item=>Array.from(document.querySelectorAll(item.no?PICKED:TICKED)).some(el=>el===item.el||(!item.no||el.name===item.el.name&&!item.el.isConnected)&&wordsOf(el).text===item.text));
+        return{done:items.filter(item=>!left.includes(item)),left:left}
+      };
+      const restore=()=>{for(const item of changed.splice(0))try{const el=item.el.isConnected?item.el:Array.from(document.querySelectorAll(item.no?CHOICES:BOXES)).find(box=>box.name===item.el.name&&wordsOf(box).text===item.text);if(el&&!isTicked(el))el.click()}catch(_){}};
+      const active=()=>!0===WO.enabled&&!(WO.allowlist&&WO.allowlist.length)&&!1!==WO.readyTickedExtras;
+      const look=()=>{
+        timer=0;
+        if(lastPath!==location.pathname){lastPath=location.pathname;scans=0}
+        if(!active()||document.hidden||scans>=80)return;
+        scans++;
+        const back=(()=>{try{return/^(?:reload|back_forward)$/.test(performance.getEntriesByType("navigation")[0].type)}catch(_){return!1}})();
+        /* Every box is remembered the first time it is seen, so one ticked later by hand is never touched. */
+        for(const el of Array.from(document.querySelectorAll(BOXES+","+CHOICES)).slice(0,400)){
+          const on=isTicked(el),before=firstSeen.get(el);
+          if(void 0===before)firstSeen.set(el,on&&Date.now()-askedAt>4e3?"site":"reader");
+          else if("reader"===before&&on&&!pressedAt)firstSeen.set(el,"site")
+        }
+        const items=[];
+        for(const el of Array.from(document.querySelectorAll(TICKED+","+PICKED)).slice(0,160)){
+          if("site"!==firstSeen.get(el)||el.disabled||el.required||"true"===el.getAttribute("aria-disabled")||el.closest(OUTSIDE))continue;
+          /* After Back or Reload the browser puts the reader's own ticks back. */
+          if(back&&"INPUT"===el.tagName&&!el.defaultChecked)continue;
+          const words=wordsOf(el);
+          if(!words.text||!words.at)continue;
+          const choice=el.matches(CHOICES)?refusalFor(el,words):null,kind=el.matches(CHOICES)?choice?"paid":"":kindOf(el,words),key=(choice?(el.name||choice.head)+":":"")+words.text;
+          if(!kind||!buyingHere(el)||handled.has(key))continue;
+          items.push({el:el,at:words.at,text:words.text,name:nameFor(choice&&choice.head&&words.text.length<30?{text:choice.head+": "+words.text}:words),kind:kind,no:choice?choice.no:null,key:key})
+        }
+        if(!items.length)return;
+        for(const item of items)handled.add(item.key);
+        /* A step seen before in this tab may hold the reader's own earlier choice, so only point at it. */
+        const again=OWN_SUBJECT.test(location.pathname)||(()=>{try{const from=new URL(document.referrer);if(from.origin===location.origin&&from.pathname===location.pathname)return!0}catch(_){}try{const here=navigation.currentEntry.index;return navigation.entries().some(one=>one.index!==here&&!one.sameDocument&&new URL(one.url).pathname===location.pathname)}catch(_){return!1}})();
+        if(!0===WO.untickReadyTicked&&!back&&!again){
+          untick(items).then(result=>{
+            if(result.done.length){changed=result.done;log("blocked_ready_ticked",{count:result.done.length})}
+            if(result.left.length){found=result.left;log("warned_ready_ticked",{count:result.left.length})}
+          });
+          return
+        }
+        found=items;
+        log("warned_ready_ticked",{count:items.length})
+      };
+      const later=ms=>{if(!timer&&active())timer=setTimeout(()=>__woIdle(look,400),ms)};
+      const list=items=>{const names=items.slice(0,3).map(item=>"\u201c"+item.name+"\u201d"),more=items.length-names.length;return more?names.join(", ")+" and "+more+" more":names.length>1?names.slice(0,-1).join(", ")+" and "+names[names.length-1]:names.join("")};
+      if(WO_TOP&&/^https?:$/.test(location.protocol)){
+        woOn(window,"pointerdown",e=>{if(e.isTrusted)pressedAt=Date.now()},!0);
+        woOn(window,"keydown",e=>{if(e.isTrusted&&/^(?: |Enter|Arrow\w+)$/.test(e.key))pressedAt=Date.now()},!0);
+        woOn(window,"click",e=>{
+          if(!e.isTrusted)return;
+          /* Pressing an Add insurance button is asking for it, so a ticked box that follows is the reader's own. */
+          const control=e.target&&e.target.closest&&e.target.closest('button,a,[role="button"]'),said=control?clean(control.textContent).slice(0,160):"";
+          if(said&&(PAID.test(said)||MAYBE_PAID.test(said)))askedAt=Date.now();
+          const near=e.target&&e.target.closest&&(e.target.closest("label")||e.target),any=BOXES+","+CHOICES,box=near&&(near.matches(any)?near:near.control||near.querySelector&&1===near.querySelectorAll(any).length&&near.querySelector(any));
+          if(box)firstSeen.set(box,"reader");
+          later(900)
+        },!0);
+        woObserve((muts,added,roots,structural)=>{if(structural)later(700)});
+        woOn(document,"wo-config-change",()=>later(300));
+        woOn(document,"visibilitychange",()=>{if(!document.hidden)later(300)});
+        __woAfterParse(()=>{later(250);setTimeout(()=>later(0),2500)})
+      }
+      return{
+        /* What the card says. The words on the page stay on the page and never reach the history. */
+        why:type=>"blocked_ready_ticked"===type?changed.length?"WardenOne turned off "+list(changed)+"."+saved(changed):"":found.length?(1===found.length?"This was already picked when you got here: ":"These were already picked when you got here: ")+list(found)+".":"",
+        buttons:type=>{
+          if("blocked_ready_ticked"===type)return changed.length?[["Put back",()=>{restore();return"Put back the way it was."}]]:[];
+          if("warned_ready_ticked"!==type||!found.length)return[];
+          const items=found;
+          return[
+            [items.some(item=>item.no)?1===items.length?"Turn it off":"Turn them off":1===items.length?"Untick it":"Untick them",()=>untick(items).then(result=>result.left.length?"The page kept "+(1===result.left.length?"one":"some")+" on. Turn "+(1===result.left.length?"it":"them")+" off by hand.":"Done."+saved(result.done)+" Check the total before you pay.")],
+            ["Show me",()=>{
+              const item=items.find(one=>one.at&&one.at.isConnected);
+              if(!item)return"That part of the page has gone.";
+              item.at.scrollIntoView({block:"center"});
+              for(const one of items)try{one.at.animate([{outline:"3px solid #9d54c9",outlineOffset:"4px"},{outline:"3px solid rgba(157,84,201,0)",outlineOffset:"4px"}],{duration:3500,easing:"ease-in"})}catch(_){}
+              return!0
+            }]
+          ]
+        }
+      }
+    })();
+    /* DEFERRED-EXTRAS-END */
+    /* DEFERRED-CODES-BEGIN */
+    /* A page that shows a sign in code and sends the reader to type it into a real account page. */
+    (()=>{
+      const ADDRESS=/(?:microsoft\.com\/(?:devicelogin|link\b)|aka\.ms\/devicelogin|login\.microsoft\.com\/device\b|login\.microsoftonline\.(?:com|us)\/[\w.-]+\/oauth2\/(?:v2\.0\/)?deviceauth|login\.live\.com\/oauth20_remoteconnect|google\.com\/device\b|google\.com\/o\/oauth2\/device|github\.com\/login\/device\b|gitlab\.com\/oauth\/device\b|salesforce\.com\/setup\/connect\b)/i;
+      const CODE=/(?:^|[^\w-])((?:[A-Z0-9]{4}-[A-Z0-9]{4}|[A-Z]{3}-[A-Z]{3}-[A-Z]{3}|(?=[A-Z]*\d)(?=\d*[A-Z])[A-Z0-9]{8,9}))(?![\w-])/;
+      const WORD=/\b(?:code|c[o\u00f3]digo|codice|kode?|c[o\u00f3]d)\b/i;
+      const OWNER=/(?:^|\.)(?:microsoft|microsoftonline|live|office|google|youtube|github|gitlab|salesforce|force)\.com$|(?:^|\.)(?:localhost|local|test|internal|lan|home)$|^(?:127|10|192\.168)\.|^\[/i;
+      let timer=0,looks=0,said=!1;
+      const active=()=>!0===WO.enabled&&!(WO.allowlist&&WO.allowlist.length)&&!1!==WO.signInCodeGuard;
+      const look=()=>{
+        timer=0;
+        const body=document.body;
+        if(said||!active()||document.hidden||!body||looks>=15)return;
+        looks++;
+        /* These pages are small. A long one is an article or an app, and reading it would cost time. */
+        if(document.getElementsByTagName("*").length>1500)return;
+        const all=body.textContent;
+        if(all.length>6e4||!WORD.test(all)||!ADDRESS.test(all)&&!Array.from(document.links).slice(0,200).some(link=>ADDRESS.test(link.href)))return;
+        const boxes=Array.from(document.querySelectorAll("input[readonly],input[disabled],output")).slice(0,20).map(el=>el.value||"").join(" ");
+        const seen=(body.innerText+" "+boxes).slice(0,6e3),match=CODE.exec(seen);
+        if(!match||Array.from(document.querySelectorAll("pre,textarea")).some(el=>(el.value||el.textContent).includes(match[1])))return;
+        said=!0;
+        log("warned_sign_in_code",{})
+      };
+      const later=ms=>{if(!timer&&!said&&active())timer=setTimeout(()=>__woIdle(look,500),ms)};
+      if(WO_TOP&&/^https?:$/.test(location.protocol)&&!OWNER.test(location.hostname)){
+        woObserve((muts,added,roots,structural)=>{if(structural)later(900)});
+        woOn(document,"wo-config-change",()=>later(300));
+        woOn(document,"visibilitychange",()=>{if(!document.hidden)later(200)});
+        __woAfterParse(()=>later(300))
+      }
+    })();
+    /* DEFERRED-CODES-END */
     /* DEFERRED-UI-BEGIN */
     if(WO.removeOverlays&&!trustedMediaHost&&!discordAppHost&&!/(^|\.)twitch\.tv$|(^|\.)mail\.google\.com$|(^|\.)reddit\.com$|(^|\.)(x\.com|twitter\.com)$|(^|\.)github\.com$/i.test(location.hostname)&&(!isGoogleSearchResults()||WO.blockSearchAiAnswers||WO.blockSponsoredSearchResults||WO.googleSearchResultCleanup)){
       /* Keep this binding mutable: start and observer teardown assign it. */
@@ -20998,54 +21464,74 @@
       restore)=>{
         if(!document.body)return;
         let chip=document.getElementById("rg-undo-chip");
+        const fadeIn=ms=>{
+          clearTimeout(chip.__t),
+          chip.__t=setTimeout(()=>{
+            chip.style.setProperty("opacity",
+            "0",
+            "important"),
+            chip.__t=setTimeout(()=>chip.remove(),
+            250)
+          },
+          ms)
+        },
+        hold=()=>{
+          clearTimeout(chip.__t),
+          chip.style.setProperty("opacity",
+          "1",
+          "important")
+        },
+        release=ms=>{
+          chip.matches(":hover")||chip.contains(document.activeElement)||fadeIn(ms)
+        };
         chip||(chip=document.createElement("div"),
         chip.id="rg-undo-chip",
         S(chip,
-        'all:initial!important;position:fixed!important;bottom:16px!important;left:16px!important;z-index:2147483640!important;background:linear-gradient(135deg,#faf2fe,#f4e9fb)!important;color:#3d2a52!important;border-radius:14px!important;padding:9px 11px 9px 14px!important;font-family:"Nunito",system-ui,sans-serif!important;font-size:12.5px!important;display:flex!important;align-items:center!important;gap:11px!important;box-shadow:0 8px 26px rgba(120,55,160,.26)!important;opacity:0!important;transition:opacity .25s!important;max-width:300px!important;'),
-        document.body.appendChild(chip),
+        'all:initial!important;position:fixed!important;bottom:16px!important;left:16px!important;z-index:2147483640!important;border-radius:999px!important;padding:5px 6px 5px 11px!important;font:600 12px/1.3 "Quicksand","Nunito",system-ui,sans-serif!important;display:flex!important;align-items:center!important;gap:7px!important;opacity:0!important;transition:opacity .2s!important;'+(__woBadgeThemeDark?'background:#25162f!important;border:1px solid #51325f!important;color:#fbf6fe!important;box-shadow:0 8px 28px rgba(0,0,0,.3)!important;':'background:#faf5fe!important;border:1px solid rgba(176,106,212,.34)!important;color:#4a3661!important;box-shadow:0 4px 16px rgba(157,84,201,.22)!important;')),
+        chip.addEventListener("mouseenter",
+        hold),
+        chip.addEventListener("focusin",
+        hold),
+        chip.addEventListener("mouseleave",
+        ()=>release(1500)),
+        chip.addEventListener("focusout",
+        ()=>release(1500)),
+        document.documentElement.appendChild(chip),
         requestAnimationFrame(()=>chip.style.setProperty("opacity",
         "1",
         "important")));
         const n=undoStack.length;
         clearNode(chip);
-        const txt=document.createElement("span");
-        S(txt,
-        "flex:1!important;color:#7a5f93!important;font-weight:600!important;"),
-        txt.textContent="Tidied "+n+(1===n?" overlay":" overlays"),
-        chip.appendChild(txt);
-        const undo=document.createElement("button");
-        S(undo,
-        'all:unset!important;cursor:pointer!important;color:#9d54c9!important;font-weight:700!important;padding:2px 6px!important;font-family:"Quicksand","Nunito",sans-serif!important;'),
-        undo.textContent="Undo",
-        undo.addEventListener("click",
-        ()=>{
-          for(;
-          undoStack.length;
-          )try{
-            undoStack.pop()()
-          }
-          catch{
-
-          }
-          chip.remove()
+        const mark=document.createElementNS("http://www.w3.org/2000/svg","svg");
+        mark.setAttribute("viewBox","0 0 24 26"),
+        mark.setAttribute("aria-hidden","true"),
+        S(mark,"width:15px!important;height:16px!important;flex:none!important;"),
+        [["M12 1.5 22 5v7.5c0 6-4.2 10-10 12-5.8-2-10-6-10-12V5z",__woBadgeThemeDark?"#b06fd6":"#9d54c9","none"],
+        ["M7.5 13l3.2 3.2 6-6.4","none","#fff"]].forEach(([d,fill,stroke])=>{
+          const p=document.createElementNS("http://www.w3.org/2000/svg","path");
+          p.setAttribute("d",d),
+          p.setAttribute("fill",fill),
+          p.setAttribute("stroke",stroke),
+          p.setAttribute("stroke-width","2.8"),
+          p.setAttribute("stroke-linecap","round"),
+          mark.appendChild(p)
         }),
-        chip.appendChild(undo);
-        const x=document.createElement("button");
-        S(x,
-        "all:unset!important;cursor:pointer!important;color:#b89aa2!important;font-size:15px!important;padding:0 2px!important;"),
-        x.textContent="x",
-        x.addEventListener("click",
+        chip.appendChild(mark);
+        const txt=document.createElement("span");
+        txt.textContent=1===n?"Overlay hidden":n+" overlays hidden",
+        chip.appendChild(txt);
+        const close=document.createElement("button");
+        close.type="button",
+        S(close,
+        "all:unset!important;outline:revert!important;cursor:pointer!important;box-sizing:border-box!important;width:26px!important;height:26px!important;line-height:24px!important;border-radius:999px!important;text-align:center!important;font-size:17px!important;color:"+(__woBadgeThemeDark?"#e1b0f3":"#6f2f8a")+"!important;"),
+        close.textContent="\u00d7",
+        close.setAttribute("aria-label",
+        "Close"),
+        close.addEventListener("click",
         ()=>chip.remove()),
-        chip.appendChild(x),
-        clearTimeout(chip.__t),
-        chip.__t=setTimeout(()=>{
-          chip&&(chip.style.setProperty("opacity",
-          "0",
-          "important"),
-          setTimeout(()=>chip.remove(),
-          300))
-        },
-        8e3)
+        chip.appendChild(close),
+        hold(),
+        release(3500)
       },
       mediaRectState={
         at:0,
@@ -21298,7 +21784,9 @@
           tooHuge=r.width>=innerWidth*.92&&r.height>=innerHeight*.92,
           isCentered=Math.abs((r.left+r.right)/2-innerWidth/2)<.18*innerWidth&&Math.abs((r.top+r.bottom)/2-innerHeight/2)<.35*innerHeight,
           adSignal=AD_SIGNAL.test(blob),
-          nuisanceText=NUISANCE.test(blob),
+          /* "Subscribe" is already bait; counted twice, it hid plain account notices. */
+          nuisanceText=NUISANCE.test(blob.replace(/\bsubscribe\b/gi,
+          " ")),
           baitSignal=BAIT_SIGNAL.test(blob),
           normalSize=r.width>=220&&r.height>=60,
           smallBait=baitSignal&&r.width>=48&&r.height>=48,
@@ -21910,7 +22398,7 @@
           const note=document.createElement("div");
           note.setAttribute("style",
           "all:initial!important;position:fixed!important;top:16px!important;left:50%!important;transform:translateX(-50%)!important;z-index:2147483647!important;background:#3d2a52!important;color:#fff!important;font-family:system-ui,sans-serif!important;font-size:13px!important;padding:10px 16px!important;border-radius:10px!important;box-shadow:0 6px 20px rgba(0,0,0,.4)!important;"),
-          note.textContent="WardenOne inspected "+report.length+" element(s)  -  see the browser Console (F12) and the activity log.",
+          note.textContent="WardenOne inspected "+report.length+" element(s). See the browser Console (F12) and the activity log.",
           document.documentElement.appendChild(note),
           setTimeout(()=>note.remove(),
           4e3)
@@ -21938,7 +22426,7 @@
           dwell:5900
         },
         blocked_meta_refresh:{
-          title:"Auto-redirect blocked",
+          title:"Auto redirect blocked",
           why:"A meta-refresh tried to bounce you to another site."
         },
         blocked_redirect_chain:{
@@ -21946,26 +22434,26 @@
           why:"This page is a relay used by fake-download / ad-spam sites."
         },
         detected_grabber_domain:{
-          title:"IP-logger detected",
+          title:"IP logger detected",
           why:"This is a known IP-grabber service."
         },
         blocked_grabber_fetch:{
-          title:"IP-grabber blocked",
+          title:"IP grabber blocked",
           why:"A hidden request to a known logger was stopped before sending.",
           dwell:6482
         },
         blocked_grabber_xhr:{
-          title:"IP-grabber blocked",
+          title:"IP grabber blocked",
           why:"A background request to a known logger was stopped.",
           dwell:5768
         },
         blocked_grabber_beacon:{
-          title:"IP-grabber blocked",
+          title:"IP grabber blocked",
           why:"A tracking beacon to a known logger was stopped.",
           dwell:5768
         },
         blocked_grabber_pixel:{
-          title:"IP-logging image blocked",
+          title:"IP logging image blocked",
           why:"An image request to a known logger was stopped before it loaded.",
           dwell:4300
         },
@@ -21977,7 +22465,7 @@
         },
         blocked_ip_lookup:{
           title:"IP lookup blocked",
-          why:"A page script tried to ask a third-party IP echo service for your address. WardenOne stopped the request."
+          why:"A page script tried to ask a third party IP echo service for your address. WardenOne stopped the request."
         },
         blocked_grabber_element:{
           title:"Grabber element removed",
@@ -22016,6 +22504,60 @@
           why:"A box drawn by this page to look like a browser prompt was removed. It never said what you would be confirming, because there was nothing to confirm - the click itself was the point, and the page can spend it on opening a popup or sending you elsewhere.",
           severity:"Medium",
           action:"Nothing to do. If part of the page stopped working, turn this off in WardenOne's settings."
+        },
+        blocked_app_link:{
+          title:"Risky app link stopped",
+          why:"This page tried to open a File Explorer search or a Windows app install. Scam pages use those links to show a stranger's files as if they were yours, or to get a program onto your computer.",
+          severity:"Medium",
+          action:"Nothing opened."
+        },
+        blocked_hidden_script:{
+          title:"Hidden script stopped",
+          why:"This page hid a script inside its styling, where nobody would see it, and tried to run it. A script like that can swap links or read what you type on this page.",
+          severity:"High",
+          action:"It did not run. If part of the page stops working, turn this off here from the badge."
+        },
+        blocked_countdown:{
+          title:"Fake countdown",
+          why:"This timer started again, so it isn't a real deadline.",
+          severity:"Low",
+          action:"There's no need to rush. Take your time and compare prices."
+        },
+        warned_free_trial:{
+          title:"This free trial will charge you",
+          why:"This looks free, but it turns into a paid plan.",
+          severity:"Low",
+          action:"Want me to save it, and remind you two days before so you can cancel?"
+        },
+        warned_new_shop:{
+          title:"New shop",
+          why:"This shop's address was registered recently.",
+          severity:"Medium",
+          action:"Look for reviews on other sites, and pay in a way that lets you get your money back."
+        },
+        warned_sign_in_code:{
+          title:"Sign in code warning",
+          why:"This page wants you to type its code into your account. That signs in whoever made the code.",
+          severity:"High",
+          action:"Only go on if you just asked for this code yourself."
+        },
+        warned_ready_ticked:{
+          title:"Ready ticked extras",
+          why:"This page picked an extra for you.",
+          severity:"Low",
+          action:"Keep what you want and turn off the rest before you go on."
+        },
+        blocked_ready_ticked:{
+          title:"Extras turned off for you",
+          why:"This page had picked an extra for you.",
+          severity:"Low",
+          action:"If you wanted one after all, press Put back."
+        },
+        warned_app_link:{
+          title:"Do not open this app",
+          why:"This page is asking your browser to open a File Explorer search or a Windows app install. Scam pages use those links to show a stranger's files as if they were yours, or to get a program onto your computer.",
+          severity:"High",
+          action:"If your browser asks to open it, choose Cancel."
         },
         detected_beacon:{
           title:"Data sent in the background",
@@ -22060,7 +22602,7 @@
           action:"Choose Block unless you specifically want alerts from this site."
         },
         warned_notification_scam:{
-          title:"Scam-shaped notification",
+          title:"Scam shaped notification",
           why:"A notification this page raised reads like a fake alert - the usual payload of a farmed notification permission.",
           severity:"High",
           action:"Do not click it. Remove this site's notification permission in Chrome's site settings."
@@ -22109,7 +22651,7 @@
           action:"If you did not expect this site to keep reaching your files, remove its file access in Chrome's site settings."
         },
         warned_fake_window:{
-          title:"Fake sign-in window",
+          title:"Fake sign in window",
           why:"A box on this page is drawn to look like a separate browser window, address bar and all. No window opened - the page drew it, so anything typed into it goes to this site.",
           severity:"High",
           action:"Do not sign in there. Open the provider yourself in a new tab instead."
@@ -22127,7 +22669,7 @@
         },
         blocked_screen_capture:{
           title:"Screen capture blocked",
-          why:'This site tried to capture/share your screen  -  a common move in fake "tech support" scams. Media Shield stopped it. Never share your screen with anyone you did not contact yourself.'
+          why:'This site tried to capture/share your screen, a common move in fake "tech support" scams. Media Shield stopped it. Never share your screen with anyone you did not contact yourself.'
         },
         blocked_geolocation:{
           title:"Location blocked",
@@ -22150,6 +22692,7 @@
         warned_media_capture:{
           title:"Camera or mic requested",
           why:"This site requested camera or microphone access.",
+          severity:"Notice",
           dwell:5868
         },
         warned_hidden_media_capture:{
@@ -22161,8 +22704,8 @@
           why:"This site requested screen capture access."
         },
         warned_hidden_screen_capture:{
-          title:"Unexpected screen-share request",
-          why:'This site asked to capture/share your screen without any click from you  -  a trick used by fake "tech support" / scam pages. Do not share your screen with anyone you did not contact yourself.'
+          title:"Unexpected screen share request",
+          why:'This site asked to capture/share your screen without any click from you, a trick used by fake "tech support" / scam pages. Do not share your screen with anyone you did not contact yourself.'
         },
         warned_shortener:{
           title:"Shortened link",
@@ -22186,7 +22729,7 @@
         },
         warned_phishing:{
           title:"Possible fake site",
-          why:"This domain looks like a well-known brand but is not its real address. If you were asked to log in, stop."
+          why:"This domain looks like a well known brand but is not its real address. If you were asked to log in, stop."
         },
         warned_payment_card_entry:{
           title:"Check this checkout",
@@ -22196,15 +22739,15 @@
         },
         warned_fake_update:{
           title:"Fake update scam",
-          why:"This page says your browser or Windows is out of date, but it isn't a real vendor site. Real updates never come from a web page  -  don't download or run anything it offers."
+          why:"This page says your browser or Windows is out of date, but it isn't a real vendor site. Real updates never come from a web page. Don't download or run anything it offers."
         },
         warned_keystroke_pressure:{
           title:"Heavy text-input monitoring",
-          why:"This page is monitoring text input heavily  -  it attached an unusually large number of keystroke/paste listeners. Not proof of theft, but unusual. Be careful what you type here."
+          why:"This page is monitoring text input heavily. It attached an unusually large number of keystroke/paste listeners. Not proof of theft, but unusual. Be careful what you type here."
         },
         warned_honeytoken_read:{
           title:"Suspicious script behavior detected",
-          why:"A script on this page read a decoy credential WardenOne planted in memory. Real site code has no reason to read a secret it didn't create  -  this is how credential-stealing scripts probe. Be cautious here."
+          why:"A script on this page read a decoy credential WardenOne planted in memory. Real site code has no reason to read a secret it didn't create. This is how credential stealing scripts probe. Be cautious here."
         },
         detected_manual_check:{
           title:"WardenOne check",
@@ -22228,16 +22771,19 @@
         tracker_blocked:{mode:"history",duration:"3000"},
         fingerprinting_prevented:{mode:"toast",duration:"5000"},
         ip_privacy:{mode:"toast",duration:"5000"},
+        shopping_tricks:{mode:"toast",duration:"15000"},
         protection_list_updated:{mode:"history",duration:"default"},
         extension_changed:{mode:"toast",duration:"10000"},
         protection_failure:{mode:"toast",duration:"default"},
         experimental_warning:{mode:"history",duration:"default"},
         manual_check:{mode:"toast",duration:"10000"},
+        subscription_reminder:{mode:"toast",duration:"default"},
         system_message:{mode:"history",duration:"default"}
       },
       notificationRuleId=type=>{
         const value=String(type||"").toLowerCase();
         if(Object.prototype.hasOwnProperty.call(NOTIFICATION_RULE_DEFAULTS,value))return value;
+        if(/ready_ticked|new_shop|countdown|free_trial/.test(value))return"shopping_tricks";
         if(/download/.test(value))return"suspicious_download";
         if(/extension|permission_change/.test(value))return"extension_changed";
         if(/engine_disabled|protection_failure|degraded|repair_failed|component_error/.test(value))return"protection_failure";
@@ -22247,8 +22793,8 @@
         if(/clipboard|clickfix|command_paste|paste_protection/.test(value))return"clickfix_clipboard";
         if(/password|credential|token|skimmer|payment|honeytoken|insecure_login|new_domain_login|login_thirdparty/.test(value))return"password_exposure";
         if(/safe_browsing_(link|form|paste)|dangerous_link|url_reputation|shortener/.test(value))return"dangerous_link";
-        if(/phish|malware|cryptominer|techsupport|fake_update|fake_window|fullscreen_spoof|notification_scam|abuseipdb|form_trap|xss|behavioral_risk|certificate|http_only/.test(value))return"dangerous_site";
-        if(/popup|redirect|meta_refresh|back_trap|confirm_bait|reload_loop|overlay_ad_frame|frame_top|gestureless_nav|app_install|notification_bait|autoplay_media|blocked_hidden_media/.test(value))return"suspicious_redirect";
+        if(/phish|malware|cryptominer|techsupport|fake_update|fake_window|fullscreen_spoof|notification_scam|abuseipdb|form_trap|xss|hidden_script|sign_in_code|behavioral_risk|certificate|http_only/.test(value))return"dangerous_site";
+        if(/popup|redirect|meta_refresh|back_trap|confirm_bait|reload_loop|overlay_ad_frame|frame_top|gestureless_nav|app_install|app_link|notification_bait|autoplay_media|blocked_hidden_media/.test(value))return"suspicious_redirect";
         if(/fingerprint/.test(value))return"fingerprinting_prevented";
         if(/grabber|ip_lookup|webrtc|geolocation|media_capture|screen_capture|speech_capture|device_|file_|service_worker/.test(value))return"ip_privacy";
         if(/tracker|ad_resource|beacon|cookie|social_widget|supercookie|storage_access|logger_api|idle_watch|keystroke/.test(value))return"tracker_blocked";
@@ -22317,7 +22863,22 @@
       QUIET_GOOGLE_TOAST_TYPES=new Set(["warned_logger_api",
       "detected_thirdparty_tracker"]),
       ACTIVE_BLOCK_TOAST_TYPES=new Set(["blocked_popup",
-      "blocked_gestureless_nav","blocked_meta_refresh","blocked_redirect_chain"]),
+      "blocked_gestureless_nav","blocked_meta_refresh","blocked_redirect_chain","blocked_app_link"]),
+      /* Blocks a reader may know better about: the address a card's "Open anyway" opens, or "" for no button. */
+      openAnywayTarget=(type,detail)=>{
+        if(!detail)return"";
+        if("blocked_app_link"===type)return!0===detail.open?"app":"";
+        if(!/^blocked_(?:popup|gestureless_nav|meta_refresh)$/.test(type)||!detail.url)return"";
+        try{
+          const raw=String(detail.url),
+          url=new URL(raw,location.href);
+          return raw.length<2048&&url.href.length<=2048&&/^https?:$/.test(url.protocol)&&!url.username&&!url.password?url.href:""
+        }
+        catch(_){
+          return""
+        }
+      },
+      /* Cards that describe boxes on this page write their own words and buttons. */
       QUIET_GOOGLE_PAGE_RE=/(^|\.)(google\.com|google\.co\.uk)$/i,
       QUIET_GOOGLE_SERVICE_RE=/(^|\.)(google\.com|google\.co\.uk|googleapis\.com|gstatic\.com|googleusercontent\.com|gvt1\.com|gvt2\.com|ggpht\.com|youtube\.com|ytimg\.com|googlevideo\.com)$/i,
       shouldQuietToast=(type,
@@ -22329,7 +22890,7 @@
           /* Passive warnings stay quiet across reloads; each confirmed popup or
              redirect block is a new action. Explicit mutes still apply below. */
           const memory=WO.toastMemory;
-          if(memory&&!ACTIVE_BLOCK_TOAST_TYPES.has(type)){
+          if(memory&&!ACTIVE_BLOCK_TOAST_TYPES.has(type)&&!/_(?:ready_ticked|free_trial)$/.test(type)){
             const host=String(location.hostname||"").replace(/^www./,"").toLowerCase(),
             seenAt=Number(memory[type+"|"+host]||0);
             if(seenAt&&Date.now()-seenAt<18e5)return!0
@@ -22369,6 +22930,7 @@
       catch(_){
 
       }
+      const ownCard=type=>/^(?:warned|blocked)_ready_ticked$/.test(type)&&"undefined"!=typeof readyTicked?readyTicked:null;
       const showToast=(type,
       detail)=>{
         /* Manual checks are requested replies, so bypass notification mutes and unsolicited-toast deduplication. */
@@ -22385,7 +22947,8 @@
         matched=detail&&detail.matched||"";
         /* What the card will actually SAY has to be decided before we can ask whether we have
         already said it. */
-        const detailWhy=detail&&detail.why?String(detail.why):info.why,
+        const own=ownCard(type),
+        detailWhy=own&&own.why(type)||(detail&&detail.why?String(detail.why):info.why),
         severity=detail&&detail.severity?String(detail.severity):info.severity||(/^blocked_/.test(type)?"Blocked":/^warned_/.test(type)?"Warning":"Notice"),
         action=detail&&detail.action?String(detail.action):info.action||(/^blocked_/.test(type)?"WardenOne stopped it. No action is needed unless you expected this.":/^warned_/.test(type)?"Check the address and only continue if you trust this site.":"Review this page before sharing sensitive information.");
         /* Deduplicate toasts by wording, not matched host. Different targets can produce identical advice.
@@ -22396,8 +22959,8 @@
         if(!asked&&toastSeen.has(key))return;
         /* Action blocks can recur after 30 seconds; passive warnings stay once per page. */
         toastSeen.add(key);
-        if(ACTIVE_BLOCK_TOAST_TYPES.has(type))setTimeout(()=>toastSeen.delete(key),3e4);
-        if(OWNED_TOAST_TYPES.has(type))__woEmit({type:"warning_toast",detail:{id:type}});
+        /* A link the reader pressed may be pressed again at once, so its card can come back sooner. */
+        if(ACTIVE_BLOCK_TOAST_TYPES.has(type))setTimeout(()=>toastSeen.delete(key),openAnywayTarget(type,detail)&&("click"===detail.kind||"link"===detail.how)?6e3:3e4);
         const immediate=asked||OWNED_TOAST_TYPES.has(type)||ACTIVE_BLOCK_TOAST_TYPES.has(type)||
         ["dangerous_site","dangerous_link","password_exposure","clickfix_clipboard","suspicious_download","protection_failure"].includes(notificationRuleId(type)),
         gap=immediate?0:lastToastAt?Math.max(0,Math.min(450,lastToastAt+150-now)):0,
@@ -22408,6 +22971,34 @@
           if(generation===toastGeneration)renderToast(type,detail,info,detailWhy,severity,action,matched)
         },gap);
         renderToast(type,detail,info,detailWhy,severity,action,matched)
+      },
+      /* Ask the bridge for its own copy only when the page removes or hides a security notice. */
+      guardToast=(card,wrap,type,isClosing)=>{
+        let done=!1,
+        misses=0;
+        const check=()=>{
+          if(done)return;
+          if(isClosing()||!WO.enabled||!WO.showToasts){
+            done=!0;
+            watcher.disconnect();
+            return
+          }
+          if(card.isConnected){
+            if(document.hidden||__woBridge.warningVisible(card))return void(misses=0);
+            /* A slow page can still be sliding the card in, so one bad look is not enough. */
+            if(++misses<2)return void look(900)
+          }
+          done=!0;
+          watcher.disconnect();
+          __woEmit({type:"warning_toast",detail:{id:type}})
+        },
+        /* Judge only a painted page: the slide in needs a frame, and an unpainted tab shows nobody anything. */
+        look=ms=>setTimeout(()=>requestAnimationFrame(check),ms),
+        watcher=__woObserver(()=>{card.isConnected?look(900):check()});
+        for(const node of[card,wrap])watcher.observe(node,{childList:node===wrap,attributes:!0,attributeFilter:["style","class","hidden"]});
+        wrap.parentNode&&watcher.observe(wrap.parentNode,{childList:!0});
+        woOn(document,"visibilitychange",()=>look(800),{once:!0});
+        [800,2500,6000].forEach(look)
       },
       renderToast=(type,detail,info,detailWhy,severity,action,matched)=>{
         if("detected_manual_check"!==type){
@@ -22424,7 +23015,7 @@
         const preference=notificationPreference(type),
         card=document.createElement("div");
         S(card,
-        'all:initial!important;box-sizing:border-box!important;display:flex!important;gap:11px!important;align-items:flex-start!important;background:linear-gradient(135deg,#faf2fe,#f4e9fb)!important;border-left:4px solid #9d54c9!important;border-radius:14px!important;padding:13px 15px!important;box-shadow:0 8px 28px rgba(120,55,160,.26)!important;color:#3d2a52!important;font-family:"Nunito",-apple-system,"Segoe UI",system-ui,sans-serif!important;opacity:0!important;transform:translateX(120%)!important;transition:transform .34s cubic-bezier(.34,1.56,.64,1),opacity .25s!important;');
+        'all:initial!important;box-sizing:border-box!important;display:flex!important;gap:11px!important;align-items:flex-start!important;background:#faf2fe!important;border:1px solid #cfa9e2!important;border-radius:14px!important;padding:13px 15px!important;box-shadow:0 8px 28px rgba(120,55,160,.26)!important;color:#3d2a52!important;font-family:"Nunito",-apple-system,"Segoe UI",system-ui,sans-serif!important;opacity:0!important;transform:translateX(120%)!important;transition:transform .34s cubic-bezier(.34,1.56,.64,1),opacity .25s!important;');
         const body=oDiv(card,
         "flex:1!important;min-width:0!important;");
         oDiv(body,
@@ -22433,7 +23024,7 @@
         oDiv(body,
         "font-size:12px!important;color:#7a5f93!important;line-height:1.45!important;",
         detailWhy),
-        oTextDiv(body,
+        ownCard(type)||"warned_free_trial"===type||oTextDiv(body,
         "font-size:11px!important;color:#5f456f!important;line-height:1.35!important;margin-top:5px!important;font-weight:700!important;",
         "Severity: "+severity),
         oDiv(body,
@@ -22443,6 +23034,65 @@
         "font-family:ui-monospace,monospace!important;font-size:11px!important;color:#7a5f93!important;margin-top:6px!important;word-break:break-all!important;background:#ede1f8!important;border-radius:7px!important;padding:5px 8px!important;",
         String(matched).slice(0,
         80));
+        const openTarget=openAnywayTarget(type,detail),
+        ownButtons=ownCard(type)?ownCard(type).buttons(type):"warned_free_trial"===type&&detail&&!0===detail.save?[["Save and remind me","save"],["No thanks","no"]].map(([label,answer])=>[label,()=>new Promise(said=>__woBackgroundRequest(__woSignedRequest({kind:"free-trial",answer:answer}),res=>said(res&&res.said||"That didn't save. You can add it from WardenOne's popup.")))]):[];
+        if(ownButtons.length)try{
+          const shownAt=Date.now(),
+          row=oDiv(body,"display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin-top:9px!important;"),
+          face="all:initial!important;box-sizing:border-box!important;display:inline-block!important;cursor:pointer!important;padding:6px 12px!important;border-radius:9px!important;border:1px solid #cfa9e2!important;color:#5d3f78!important;font-family:\"Nunito\",system-ui,sans-serif!important;font-size:12px!important;font-weight:700!important;line-height:1.3!important;background:";
+          for(const[label,press]of ownButtons){
+            const button=document.createElement("button");
+            button.type="button";
+            button.textContent=label;
+            S(button,face+"#fff8ff!important;");
+            ["mouseenter","focus"].forEach(name=>button.addEventListener(name,()=>S(button,face+"#ede1f8!important;")));
+            ["mouseleave","blur"].forEach(name=>button.addEventListener(name,()=>S(button,face+"#fff8ff!important;")));
+            button.addEventListener("click",ev=>{
+              if(!ev.isTrusted||Date.now()-shownAt<400)return;
+              ev.preventDefault();
+              ev.stopPropagation();
+              Promise.resolve(press()).then(said=>{
+                if("string"!=typeof said)return;
+                row.textContent="";
+                oTextDiv(row,"font-size:12px!important;font-weight:700!important;color:#3d2a52!important;",said);
+                setTimeout(()=>{try{dismiss()}catch(_){}},4e3)
+              }).catch(()=>{})
+            },!0);
+            row.appendChild(button)
+          }
+        }
+        catch(_){
+
+        }
+        if(openTarget)try{
+          const shownAt=Date.now(),
+          openFace="all:initial!important;box-sizing:border-box!important;display:inline-block!important;cursor:pointer!important;margin-top:9px!important;padding:6px 12px!important;border-radius:9px!important;border:1px solid #cfa9e2!important;color:#5d3f78!important;font-family:\"Nunito\",system-ui,sans-serif!important;font-size:12px!important;font-weight:700!important;line-height:1.3!important;background:",
+          open=document.createElement("button");
+          open.type="button",
+          open.textContent="Open anyway",
+          S(open,openFace+"#fff8ff!important;"),
+          ["mouseenter","focus"].forEach(name=>open.addEventListener(name,()=>{try{S(open,openFace+"#ede1f8!important;")}catch(_){}})),
+          ["mouseleave","blur"].forEach(name=>open.addEventListener(name,()=>{try{S(open,openFace+"#fff8ff!important;")}catch(_){}})),
+          open.addEventListener("click",
+          ev=>{
+            /* The short wait stops a card that appears under a moving click from being pressed by it. */
+            if(!ev.isTrusted||Date.now()-shownAt<400)return;
+            try{
+              ev.preventDefault(),
+              ev.stopPropagation(),
+              "app"===openTarget?log("allowed_app_link",{action:"open"}):__woBackgroundRequest(__woSignedRequest({kind:"open-anyway",url:openTarget})),
+              dismiss()
+            }
+            catch(_){
+
+            }
+          },
+          !0),
+          body.appendChild(open)
+        }
+        catch(_){
+
+        }
         /* Mute durations start at one hour because recent-notice suppression already lasts thirty minutes.
            "Always" describes the hide duration; the worker scopes it to this site, and it stays reversible in the popup. */
 
@@ -22504,13 +23154,15 @@
         dwellMs=Math.min(3e4,
         Math.max(3300,
         "number"==typeof info.dwell?info.dwell:readMs<7e3?readMs:readMs-(readMs<8e3?1e3:500))),
-        configuredDuration=Number(preference.duration),
+        /* This one asks a question, so it waits longer for the answer. */
+        configuredDuration=Number(preference.duration)*("warned_free_trial"===type?2:1),
         persistent="persistent"===preference.mode||"persistent"===preference.duration,
         activeDwellMs=persistent?0:configuredDuration||dwellMs,
         progress=oDiv(card,
         "position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:3px!important;background:linear-gradient(90deg,#c48ae6,#9d54c9)!important;border-radius:0 0 14px 14px!important;transform-origin:left center!important;pointer-events:none!important;opacity:.85!important;");
         persistent&&(progress.style.setProperty("display","none","important"),card.setAttribute("data-wardenone-persistent","true"));
         let remainingMs=activeDwellMs,
+        closing=!1,
         countingFrom=0,
         dwellTimer=0,
         progressTick=0;
@@ -22551,7 +23203,9 @@
           }
 
         },
-        dismiss=()=>{
+        dismiss=event=>{
+          if(event&&!1===event.isTrusted)return;
+          closing=!0,
           stopProgress(),
           dwellTimer&&clearTimeout(dwellTimer),
           dwellTimer=0,
@@ -22618,6 +23272,7 @@
           "important"),
           resumeDwell()
         });
+        OWNED_TOAST_TYPES.has(type)&&guardToast(card,wrap,type,()=>closing),
         wrap.children.length>6;
         ){
           const removable=Array.from(wrap.children).find(item=>"true"!==item.getAttribute("data-wardenone-persistent"));
@@ -22722,26 +23377,39 @@
          frames even with an idle main thread. Keep the resting badge unblurred;
          its hidden panel may retain blur when opened. */
       buildBadgeShadow=root=>{
+        /* The tick becomes "!" through CSS when the badge reports damage. */
+        const badgeMark=()=>{
+          const make=(tag,attrs)=>{
+            const node=document.createElementNS("http://www.w3.org/2000/svg",tag);
+            for(const key in attrs)node.setAttribute(key,attrs[key]);
+            return node
+          },
+          line={fill:"none",stroke:"#fff","stroke-linecap":"round","stroke-linejoin":"round"},
+          svg=make("svg",{class:"mark",viewBox:"0 0 24 26","aria-hidden":"true"});
+          svg.appendChild(make("path",{d:"M12 1.5 22 5v7.5c0 6-4.2 10-10 12-5.8-2-10-6-10-12V5z",fill:"currentColor"}));
+          svg.appendChild(make("path",Object.assign({class:"tick",d:"M7.5 13l3.2 3.2 6-6.4","stroke-width":"2.8"},line)));
+          svg.appendChild(make("path",Object.assign({class:"bang",d:"M12 7.5v6.5M12 18v.1","stroke-width":"3"},line)));
+          return svg
+        };
         if(!root)return;
         clearNode(root);
-        const css=':host{all:initial}@keyframes rg-pop{0%{transform:scale(1)}30%{transform:scale(1.14)}60%{transform:scale(.97)}100%{transform:scale(1)}}@keyframes rg-ring{0%{box-shadow:0 4px 16px rgba(157,84,201,.22),0 0 0 0 rgba(216,104,162,.45)}70%{box-shadow:0 4px 16px rgba(157,84,201,.22),0 0 0 12px rgba(216,104,162,0)}100%{box-shadow:0 4px 16px rgba(157,84,201,.22),0 0 0 0 rgba(216,104,162,0)}}.b.inert{pointer-events:none}.b.away{visibility:hidden;opacity:0;pointer-events:none}.b.away+.panel{display:none}.b{position:fixed;bottom:calc(16px + var(--rg-lift,0px));right:calc(16px + var(--rg-gutter,0px));pointer-events:auto;z-index:2147483646;font:600 12px/1.3 "Quicksand","Nunito",ui-sans-serif,system-ui,sans-serif;background:rgba(250,245,254,.62);border:1px solid rgba(176,106,212,.16);color:#8b73a4;border-radius:999px;padding:7px 13px 7px 11px;cursor:pointer;user-select:none;box-shadow:0 4px 18px rgba(130,70,170,.12);transition:opacity .6s ease,transform .15s;display:flex;align-items:center;gap:7px;opacity:.28}.b:hover{opacity:1;background:rgba(250,245,254,.82);transform:translateY(-1px);box-shadow:0 6px 22px rgba(130,70,170,.24)}.b.show{opacity:.92;background:rgba(250,245,254,.7)}.b.hot{opacity:1;color:#8b3fb0;background:rgba(245,228,251,.78)}.b.pop{animation:rg-pop .45s cubic-bezier(.34,1.56,.64,1),rg-ring .6s ease-out}.b.damaged{opacity:1;color:#a8502f;background:rgba(251,233,224,.85)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#b06fd6,#e07aae);vertical-align:middle;flex:none}.b.hot .dot{box-shadow:0 0 8px rgba(176,111,214,.7)}.b.damaged .dot{background:linear-gradient(135deg,#e0894a,#d6604a)}.panel{position:fixed;bottom:calc(52px + var(--rg-lift,0px));right:calc(16px + var(--rg-gutter,0px));pointer-events:auto;z-index:2147483646;display:none;background:rgba(250,242,254,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#5a4670;border-radius:16px;padding:14px 16px;min-width:230px;font:12.5px/1.5 "Nunito",ui-sans-serif,sans-serif;box-shadow:0 12px 34px rgba(120,55,160,.24)}.panel.open{display:block}.panel h3{margin:0 0 10px;font:700 13px "Quicksand","Nunito",sans-serif;color:#3d2a52;display:flex;align-items:center;gap:7px}.panel .r{display:flex;justify-content:space-between;gap:16px;padding:3px 0;color:#7a5f93}.panel .r b{color:#8b3fb0;font-weight:700}.empty{color:#a98fc0}.panel .warn{color:#a8502f;font-weight:600;margin-top:8px;line-height:1.4}';
+        const css=':host{all:initial}@keyframes rg-pop{0%{transform:scale(1)}30%{transform:scale(1.14)}60%{transform:scale(.97)}100%{transform:scale(1)}}@keyframes rg-ring{0%{box-shadow:0 4px 16px rgba(157,84,201,.22),0 0 0 0 rgba(216,104,162,.45)}70%{box-shadow:0 4px 16px rgba(157,84,201,.22),0 0 0 12px rgba(216,104,162,0)}100%{box-shadow:0 4px 16px rgba(157,84,201,.22),0 0 0 0 rgba(216,104,162,0)}}:host-context(:fullscreen) .b,:host-context(:fullscreen) .panel{visibility:hidden;pointer-events:none}.b.inert{pointer-events:none}.b.away{visibility:hidden;opacity:0;pointer-events:none}.b.away+.panel{display:none}.b{position:fixed;bottom:calc(16px + var(--rg-lift,0px));right:calc(16px + var(--rg-gutter,0px));pointer-events:auto;z-index:2147483646;font:600 12px/1.3 "Quicksand","Nunito",ui-sans-serif,system-ui,sans-serif;background:rgba(250,245,254,.62);border:1px solid rgba(176,106,212,.16);color:#8b73a4;border-radius:999px;padding:7px 13px 7px 11px;cursor:pointer;user-select:none;box-shadow:0 4px 18px rgba(130,70,170,.12);transition:opacity .6s ease,transform .15s;display:flex;align-items:center;gap:7px;opacity:.28}.b:hover{opacity:1;background:rgba(250,245,254,.82);transform:translateY(-1px);box-shadow:0 6px 22px rgba(130,70,170,.24)}.b.show{opacity:.92;background:rgba(250,245,254,.7)}.b.hot{opacity:1;color:#8b3fb0;background:rgba(245,228,251,.78)}.b.pop{animation:rg-pop .45s cubic-bezier(.34,1.56,.64,1),rg-ring .6s ease-out}.b.damaged{opacity:1;color:#a8502f;background:rgba(251,233,224,.85)}.mark{display:block;width:13px;height:14px;flex:none;color:#8b3fb0}.b.damaged .mark{color:#b5562f}.mark .bang,.b.damaged .mark .tick{display:none}.b.damaged .mark .bang{display:inline}.panel{position:fixed;bottom:calc(52px + var(--rg-lift,0px));right:calc(16px + var(--rg-gutter,0px));pointer-events:auto;z-index:2147483646;display:none;background:rgba(250,242,254,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#5a4670;border-radius:16px;padding:14px 16px;min-width:230px;font:12.5px/1.5 "Nunito",ui-sans-serif,sans-serif;box-shadow:0 12px 34px rgba(120,55,160,.24)}.panel.open{display:block}.panel h3{margin:0 0 10px;font:700 13px "Quicksand","Nunito",sans-serif;color:#3d2a52;display:flex;align-items:center;gap:7px}.panel .r{display:flex;justify-content:space-between;gap:16px;padding:3px 0;color:#7a5f93}.panel .r b{color:#8b3fb0;font-weight:700}.empty{color:#a98fc0}.panel .warn{color:#a8502f;font-weight:600;margin-top:8px;line-height:1.4}';
         /* Constructed sheets keep shadow UI styled when page CSP rejects inline style elements. */
-        const darkCss='.b.dark{color:#dcc9e5;background:rgba(37,22,47,.72);border-color:#51325f;box-shadow:0 8px 28px rgba(0,0,0,.3)}.b.dark:hover,.b.dark.show{background:rgba(48,32,58,.9)}.b.dark.hot{color:#e1b0f3;background:#352040}.b.dark.damaged{color:#ffd08a;background:#3b2b1b}.b.dark+.panel{background:#25162f;color:#dcc9e5}.b.dark+.panel h3{color:#fbf6fe}.b.dark+.panel .r,.b.dark+.panel .rule-id{color:#dcc9e5}.b.dark+.panel .r b{color:#e1b0f3}.b.dark+.panel .warn{color:#ffd08a}';
+        const darkCss='.b.dark{color:#dcc9e5;background:rgba(37,22,47,.72);border-color:#51325f;box-shadow:0 8px 28px rgba(0,0,0,.3)}.b.dark:hover,.b.dark.show{background:rgba(48,32,58,.9)}.b.dark.hot{color:#e1b0f3;background:#352040}.b.dark.damaged{color:#ffd08a;background:#3b2b1b}.b.dark .mark{color:#b06fd6}.b.dark.damaged .mark{color:#c8743a}.b.dark+.panel{background:#25162f;color:#dcc9e5}.b.dark+.panel h3{color:#fbf6fe}.b.dark+.panel .r,.b.dark+.panel .rule-id{color:#dcc9e5}.b.dark+.panel .r b{color:#e1b0f3}.b.dark+.panel .warn{color:#ffd08a}';
         const sheet=new CSSStyleSheet();
-        sheet.replaceSync(css+".panel{max-width:min(420px,calc(100vw - 32px));max-height:60vh;overflow:auto}.panel .rule-name{min-width:0;flex:1}.panel .rule-id{display:block;font:11px/1.4 ui-monospace,monospace;overflow-wrap:anywhere;color:#72568e;margin-top:3px}"+darkCss+".b.pending-theme,.b.pending-theme:hover,.b.pending-theme.show{background:rgba(100,70,115,.14);border-color:rgba(169,128,187,.45);color:#a980bb;box-shadow:none}"),
+        sheet.replaceSync(css+".panel{max-width:min(420px,calc(100vw - 32px));max-height:60vh;overflow:auto}.panel .rule-name{min-width:0;flex:1}.panel .rule-id{display:block;font:11px/1.4 ui-monospace,monospace;overflow-wrap:anywhere;color:#72568e;margin-top:3px}"+darkCss+".b.pending-theme .mark{color:#a980bb}.b.pending-theme,.b.pending-theme:hover,.b.pending-theme.show{background:rgba(100,70,115,.14);border-color:rgba(169,128,187,.45);color:#a980bb;box-shadow:none}"),
         root.adoptedStyleSheets=[sheet];
         const badge=document.createElement("div"),
-        dot=document.createElement("span"),
+        mark=badgeMark(),
         label=document.createElement("span"),
         panel=document.createElement("div"),
         title=document.createElement("h3"),
         list=document.createElement("div");
         badge.className="b show"+(__woBadgeThemeDark?" dark":"")+(__woBadgeThemeReady?"":" pending-theme"),
         badge.id="rg-b",
-        dot.className="dot",
         label.id="rg-n",
         label.textContent="Guard active",
-        badge.appendChild(dot),
+        badge.appendChild(mark),
         badge.appendChild(label),
         panel.className="panel",
         panel.id="rg-p",
@@ -22760,6 +23428,8 @@
         if(null!==badgeScrollbarWidth)return badgeScrollbarWidth;
         badgeScrollbarWidth=0;
         try{
+          const direct=Math.max(0,(window.innerWidth||0)-((document.documentElement&&document.documentElement.clientWidth)||0));
+          if(direct>0&&direct<=40){badgeScrollbarWidth=direct;return badgeScrollbarWidth}
           const parent=document.body||document.documentElement;
           if(parent){
             const probe=document.createElement("div");
@@ -22792,7 +23462,8 @@
           if(!home)return 0;
           let top=0;
           const nodes=document.querySelectorAll('button,[role="button"],a[href]');
-          for(let i=0;i<nodes.length&&i<400;i++){
+          /* A long timeline puts hundreds of buttons ahead of this column in the document, so count from the end. */
+          for(let i=nodes.length-1,left=4000;i>=0&&left>0;i--,left--){
             const el=nodes[i],b=el.getBoundingClientRect();
             if(b.width<40||b.width>96||b.height<40||b.height>96)continue;
             if(b.right<home.left-16||b.left>home.right+96)continue;
@@ -22817,6 +23488,9 @@
       BADGE_TWITCH_CHAT_SELECTOR='[class~="chat-shell"],[class~="stream-chat"],[class~="video-chat"],[data-test-selector="chat-room-component-layout"]',
       BADGE_TWITCH_CHAT_REACH=120,
       badgeTwitchHost=/(^|\.)twitch\.tv$/i.test(location.hostname||""),
+      badgeYouTubeHost=/(^|\.)youtube\.com$/i.test(location.hostname||""),
+      /* A thumbnail's hover preview is a short lived player that follows the pointer, so the badge ignores it. */
+      badgeHoverPreview=el=>!!(badgeYouTubeHost&&el&&el.closest&&el.closest('ytd-video-preview,#video-preview,#inline-preview-player')),
       /* Measure the badge's home corner, not its lifted position, to avoid oscillation. visibility preserves its layout box
          while hidden. */
       badgeHomeRect=()=>{
@@ -22906,7 +23580,12 @@
           [rect.left+1,
           rect.top+1],
           [rect.right-1,
-          rect.bottom-1]];
+          rect.bottom-1],
+          /* A round button narrower than half the badge fits between the points above. */
+          [rect.left+rect.width/4,
+          rect.top+rect.height/2],
+          [rect.right-rect.width/4,
+          rect.top+rect.height/2]];
           for(let i=0;i<probes.length;i++){
             const stack=document.elementsFromPoint(probes[i][0],
             probes[i][1])||[];
@@ -22914,6 +23593,7 @@
               const el=stack[k];
               if(!el||el===badgeHost||badgeHost.contains&&badgeHost.contains(el))continue;
               if(el===document.documentElement||el===document.body)break;
+              if(badgeHoverPreview(el))continue;
               if(el.closest){
                 const player=el.closest(PLAYER_SHELL_SELECTOR);
                 if(player)return{
@@ -22961,6 +23641,7 @@
           right=r.right+padX,
           nodes=document.querySelectorAll('input[type="range"],[role="slider"],'+PLAYER_SHELL_SELECTOR);
           for(let i=0;i<nodes.length&&i<40;i++){
+            if(badgeHoverPreview(nodes[i]))continue;
             const b=nodes[i].getBoundingClientRect();
             if(!b||b.width<=0||b.height<=0)continue;
             if(!(b.left<right&&b.right>left&&b.top<bottom&&b.bottom>top))continue;
@@ -23110,6 +23791,8 @@
               inert=!1;
               break
             }
+            /* Beside a player but not over it, with nowhere clearer to go: home blocks nothing, so stay usable. */
+            inert&&!under.kind&&(inert=!1)
           }
           /* Hover never lowers a lifted badge beneath an arriving pointer. Forced resize, fullscreen or playback checks can
              return it home. */
@@ -23202,7 +23885,7 @@
             bEl.setAttribute("aria-label","WardenOne protection activity"),
             bEl.setAttribute("aria-haspopup","dialog");
             const togglePanel=event=>{
-              if(!event||event.isTrusted!==!0)return;
+              if(!event||event.isTrusted!==!0||badgeInFullscreen())return;
               __woBackgroundRequest(__woSignedRequest({kind:"badge-rule-menu"}),result=>{
                 if(result&&result.ok===!0)badgeMenuOpen=result.open===!0;
                 else pEl.classList.toggle("open")
@@ -23260,6 +23943,7 @@
               blocked_hidden_media:"Hidden media",
               blocked_suspicious_webrtc:"WebRTC blocks",
               blocked_overlay:"Pop-ups & overlays",
+              blocked_google_prompt:"Google sign in popup",
               blocked_config_spoof:"Blocked tamper attempts"
             };
             if(renderBadge=()=>{
@@ -23311,7 +23995,9 @@
               /* Observe chat-column size to detect Twitch collapse/expand without reacting to message churn. Release
                  detached columns and discover late mounts on route/load follow-ups. */
               const twitchChats=new Set();
-              let twitchChatT=0;
+              let twitchChatT=0,
+              playerT=0,
+              watchedPlayer=null;
               const twitchChatCleanup={disconnect(){
                 clearTimeout(twitchChatT),
                 twitchChatT=0
@@ -23335,11 +24021,35 @@
 
                 }
               },
+              /* Theater mode and the miniplayer resize YouTube's player without resizing the window. */
+              playerCleanup={disconnect(){
+                clearTimeout(playerT),
+                playerT=0
+              }},
+              playerRo=badgeYouTubeHost&&"function"==typeof ResizeObserver?__woHold(new ResizeObserver(()=>{
+                clearTimeout(playerT),
+                playerT=setTimeout(()=>updateBadgeYield(!0),250)
+              })):null,
+              watchPlayer=()=>{
+                if(!playerRo)return;
+                const node=document.getElementById("movie_player");
+                node===watchedPlayer||(playerRo.disconnect(),watchedPlayer=node,node&&playerRo.observe(node))
+              },
               recheckBadge=()=>{
+                watchPlayer(),
                 watchTwitchChat(),
                 updateBadgeYield(!0)
               };
-              if(discordAppHost||badgeTwitchHost){
+              const recoverBadge=()=>{
+                badgeButton&&!badgeButton.classList.contains("away")&&(badgeLift>0||badgeButton.classList.contains("inert"))&&updateBadgeYield(!0)
+              },
+              /* The page is still resizing when fullscreen ends, so the first answer can be about the old layout. */
+              onFullscreen=()=>{
+                updateBadgeYield(!0),
+                badgeInFullscreen()||(setTimeout(recheckBadge,400),setTimeout(recheckBadge,1500))
+              };
+              playerRo&&__woHold(playerCleanup);
+              if(discordAppHost||badgeTwitchHost||badgeXHost||badgeYouTubeHost){
                 /* Recheck after SPA routes and a rendering delay; Twitch chat can mount without a playback event.
                    Every app host needs the delayed pass, not just Twitch: the route event fires while the old
                    layout is still mounted, so the forced check measures the page being left. An unforced check
@@ -23384,19 +24094,30 @@
               ()=>updateBadgeYield(!0)),
               woOn(document,
               "fullscreenchange",
-              ()=>updateBadgeYield(!0)),
+              onFullscreen),
               woOn(document,
               "webkitfullscreenchange",
-              ()=>updateBadgeYield(!0)),
+              onFullscreen),
               /* Avoid pointermove hit tests: elementsFromPoint forces layout during slider drags. Recheck on page and
                  playback changes instead. */
               woOn(document,
               "play",
-              ()=>updateBadgeYield(!0),
+              e=>{
+                badgeHoverPreview(e.target)||updateBadgeYield(!0)
+              },
               {
                 capture:!0,
                 passive:!0
               }),
+              /* A moved or inert badge gets no hover to correct it, so look again once whatever displaced it may
+                 have gone. These fire once per scroll or stop, and do nothing while the badge is home. */
+              ["scrollend","pause","ended","emptied"].forEach(type=>woOn(document,
+              type,
+              recoverBadge,
+              {
+                capture:!0,
+                passive:!0
+              })),
               /* Recheck on badge pointerenter to catch player bars mounted after the scheduled layout checks. */
               badgeButton&&woOn(badgeButton,
               "pointerenter",
@@ -23574,7 +24295,7 @@
       version:__WO_RUNTIME_VERSION
     }),
     window.__wardenOneReadyVersion=__WO_RUNTIME_VERSION
-  };
+  });
   const __woStartWhenConfigured=()=>{
     __woConfigStore.__configReady&&__woStartRuntime()
   };

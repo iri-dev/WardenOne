@@ -57,7 +57,7 @@
     const error = (rec && rec.error) || '';
     const retryUrl = safeHttpUrl(rec && rec.url);
 
-    text('title', kind === 'blocked_http_only' ? 'Secure Connection Required' : 'Connection Not Trusted');
+    text('title', kind === 'blocked_http_only' ? 'Secure connection required' : 'Connection not trusted');
     // What is painted is the display form the worker built: host and path, no query.
     text('site', rec ? (rec.shown || '') : 'This warning has expired');
     text('reason', rec

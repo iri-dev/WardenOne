@@ -146,6 +146,8 @@ async function run() {
     }
     if (!loaded) throw new Error('the attack fixture never loaded');
 
+    /* Chrome drops a press on a page that has not painted yet. */
+    await evaluate(page, 'new Promise((done)=>{setTimeout(done,3000);requestAnimationFrame(()=>requestAnimationFrame(done))})');
     await evaluate(page, 'startFrame()');
     /* A real click, so the popup is one a person opened and no popup guard has a reason to close it. */
     for (const type of ['mousePressed', 'mouseReleased']) {

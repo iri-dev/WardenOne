@@ -64,6 +64,7 @@ const ICON_PATHS = {
   flask: ['M9.2 3.2h5.6', 'M10.2 3.4v6L5 18a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5.2-8.6v-6', 'M7.6 15.4h8.8'],
   settings: ['circle:12,12,3.1', 'M12 2.4v2M12 19.6v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.4 12h2M19.6 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'],
   search: ['circle:11,11,6.6', 'M15.8 15.8L20 20'],
+  tick: ['M7 4.5h10a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 17V7A2.5 2.5 0 0 1 7 4.5', 'M8.6 12.3l2.4 2.4 4.6-5'],
   bell: ['M18 9.6a6 6 0 1 0-12 0c0 5.4-2 6.6-2 6.6h16s-2-1.2-2-6.6', 'M10.4 19.6a2 2 0 0 0 3.2 0'],
 };
 
@@ -165,7 +166,7 @@ function dayLabel(ts) {
   if (sameDay(d, now)) return 'Today';
   const y = new Date(now.getTime() - 86400000);
   if (sameDay(d, y)) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  return d.toLocaleDateString(/^en\b/.test(navigator.language) ? navigator.language : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 /* ---- grouping ------------------------------------------------------------ */
@@ -588,7 +589,7 @@ function previewToast(value, position, title) {
   const ms = durationMs(value);
   card.appendChild(el('div', 'tt', title || 'Tracker blocked'));
   card.appendChild(el('div', 'tw', 'This is what a WardenOne notice looks like, for exactly as long as you have set.'));
-  card.appendChild(el('div', 'tm', ms ? 'Severity: Medium' : 'Severity: Medium — this one waits for you'));
+  card.appendChild(el('div', 'tm', ms ? 'Severity: Medium' : 'Severity: Medium. This one waits for you'));
 
   const count = el('div', 'trycount', '');
   card.appendChild(count);

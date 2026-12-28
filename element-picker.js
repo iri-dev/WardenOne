@@ -317,7 +317,7 @@
     '.box.zap{border-color:#df6ca9;background:rgba(223,108,169,.15);}',
     /* Use the shared toast appearance for this on-page confirmation. */
     '.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;pointer-events:auto;',
-    'background:linear-gradient(135deg,#faf2fe,#f4e9fb);border-left:4px solid #9d54c9;',
+    'background:#faf2fe;border:1px solid #cfa9e2;',
     'border-radius:14px;padding:13px 15px;box-shadow:0 8px 28px rgba(120,55,160,.26);',
     'color:#3d2a52;font:13px/1.45 "Nunito",-apple-system,"Segoe UI",system-ui,sans-serif;',
     'max-width:min(520px,92vw);}',
@@ -557,7 +557,7 @@
       const n = matchCount(rule);
       if (n > 1) {
         wrap.appendChild(el('div', 'n warn',
-          'This rule matches ' + n + ' things on this page — that may be more than you meant.'));
+          'This rule matches ' + n + ' things on this page. That may be more than you meant.'));
       }
       if (isFragile(rule)) {
         wrap.appendChild(el('div', 'n warn', lastWasListItem
@@ -567,7 +567,7 @@
     }
     /* The tool is still live. Saying so is the whole difference between this and
        a confirmation you have to dismiss before carrying on. */
-    wrap.appendChild(el('div', 'n', 'Still zapping — click anything else to hide it too, then press Done.'));
+    wrap.appendChild(el('div', 'n', 'Still zapping. Click anything else to hide it too, then press Done.'));
     wrap.appendChild(keyHints());
     const row = el('div', 'row');
     const done = el('button', 'keep', 'Done');

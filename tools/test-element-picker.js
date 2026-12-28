@@ -385,14 +385,14 @@ const looksGenerated = loadLooksGenerated();
     /if \(moveRaf\) \{ try \{ cancelAnimationFrame\(moveRaf\); \} catch \(_\) \{\} moveRaf = 0; \}/.test(PICKER));
 
   /* The panel appears on somebody else's page, exactly as a toast does, so it
-     wears the toast's clothes: pale lavender card, plum rail down the left,
+     wears the toast's clothes: pale lavender card, thin plum border,
      Quicksand for the line that matters. It was a dark panel with an uppercase
      two-part eyebrow and a green status dot -- the language of the extension's
      OWN pages, which is the wrong register here, and the dot was reporting
      nothing at all. */
   check('the panel is the engine toast card, not a dark box',
-    /background:linear-gradient\(135deg,#faf2fe,#f4e9fb\)/.test(PICKER)
-      && /border-left:4px solid #9d54c9/.test(PICKER));
+    /background:#faf2fe/.test(PICKER)
+      && /border:1px solid #cfa9e2/.test(PICKER));
   check('and uses the toast type colors',
     /color:#3d2a52/.test(PICKER) && /color:#7a5f93/.test(PICKER));
   check('the forced status dot is gone', !/\.dot\{/.test(PICKER) && !/#49c879/.test(PICKER));

@@ -358,7 +358,7 @@ const settle = (ms) => new Promise((r) => setTimeout(r, ms || 40));
   {
     const issues = await health(null, {}, ['grabber', 'miner']);
     check('pending feed recovery is a visible top-level danger issue', issues.some((issue) => issue.severity === 'danger'
-      && issue.topLevel && /IP-logger and cryptominer/.test(issue.text) && /automatic recovery is pending/.test(issue.text)));
+      && issue.topLevel && /IP logger and cryptominer/.test(issue.text) && /automatic recovery is pending/.test(issue.text)));
   }
 
   /* ---- 7. every applier the orchestrator runs signals a swallowed failure --------- */

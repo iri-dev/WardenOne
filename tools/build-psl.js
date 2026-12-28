@@ -73,10 +73,10 @@ function render(version, rules, icannRules) {
     '   printed additions and removals before committing. */',
     "const WARDENONE_PSL_VERSION = '" + version + "';",
     'const WARDENONE_PSL_PRIVATE_RULES = [',
-    ...rules.map((r) => "  '" + r + "',"),
+    ...rules.map((r) => "'" + r + "',"),
     "].join('\\n');",
     'const WARDENONE_PSL_ICANN_RULES = [',
-    ...icannRules.map((r) => "  '" + r + "',"),
+    ...icannRules.map((r) => "'" + r + "',"),
     "].join('\\n');",
     '',
   ].join('\n');
@@ -118,11 +118,11 @@ function readShipped() {
   const body = text.slice(text.indexOf('const WARDENONE_PSL_PRIVATE_RULES = [') , text.indexOf("].join('\\n');"));
   const rules = [];
   for (const line of body.split('\n')) {
-    const m = line.match(/^  '([^']+)',$/);
+    const m = line.match(/^'([^']+)',$/);
     if (m) rules.push(m[1]);
   }
   const icannBody = text.slice(text.indexOf('const WARDENONE_PSL_ICANN_RULES = ['));
-  const icannRules = Array.from(icannBody.matchAll(/^  '([^']+)',$/gm), (m) => m[1]);
+  const icannRules = Array.from(icannBody.matchAll(/^'([^']+)',$/gm), (m) => m[1]);
   return { text, version, rules, icannRules };
 }
 

@@ -155,6 +155,38 @@ ok(order(api.queryContainers({ getElementsByTagName: (t) => (t === '*' ? tree : 
 ok(order(api.queryContainers({ querySelectorAll: (s) => (s === '*' ? tree : []) })) === '1,2,4', 'so is a shadow root, which has no getElementsByTagName');
 ok(!/querySelectorAll\(CONTAINER_SELECTOR\)/.test(between('function containerMatches(root)', 'function isContainerMatch(el)')), 'containerMatches no longer runs the selector itself');
 
+/* A scan forces layout. Until the page has painted it runs just after the frame, then inside it as before. */
+const pace = vm.createContext({ Date });
+vm.runInContext(`
+  let settled = true, scanQueued = false, active = true, needsTimedScan = true, lastScanAt = 0, scanDeferred = null, firstScanAt = 0;
+  let observer = null, domVersion = 0, everActed = false, relevanceChecks = 0, painted = false;
+  const SCAN_MIN_GAP_MS = 250, OBSERVER_LIFETIME_MS = 1, handledSurfaces = new Map(), ran = [], frames = [], timers = [];
+  const woAbort = { signal: { aborted: false } };
+  const performance = { getEntriesByName: () => (painted ? [{}] : []) };
+  const requestAnimationFrame = (fn) => frames.push(fn);
+  const woTimeout = (fn, ms) => timers.push({ fn, ms });
+  const scan = () => { scanQueued = false; firstScanAt = firstScanAt || 1; ran.push('scan'); };
+  const document = { documentElement: {} };
+  let wake = null;
+  const woObserver = (fn) => { wake = fn; return { observe() {}, disconnect() {} }; };
+  const refreshHandledSurfaces = () => {};
+  const mutationsMayAffectConsent = () => { relevanceChecks++; return true; };
+` + between('  let paintSeen = false;', '  // Wake the full scanner only for nodes')
+  + between('  function startObserver()', '  function start()'), pace);
+const inPace = (code) => vm.runInContext(code, pace);
+inPace('startObserver(); wake([{}])');
+ok(inPace('relevanceChecks === 0 && domVersion === 1'), 'page changes before the first scan are counted, not judged');
+inPace('queueScan(); frames.shift()()');
+ok(inPace('ran.length === 0 && scanQueued'), 'the first scan stays out of the painting frame');
+inPace('timers.filter((t) => t.ms === 0).pop().fn()');
+ok(inPace('ran.length === 1 && !scanQueued'), 'and runs right after it');
+inPace('lastScanAt = 0; wake([{}])');
+ok(inPace('relevanceChecks === 1 && frames.length === 1'), 'a banner added after the first scan still wakes the scanner');
+inPace('painted = true; scanQueued = false; frames.length = 0; queueScan(); frames.shift()()');
+ok(inPace('ran.length === 2'), 'once the page has painted a scan runs inside the frame as before');
+inPace('firstScanAt = 0; needsTimedScan = false; lastScanAt = 0; wake([{}])');
+ok(inPace('relevanceChecks === 2'), 'with no timed scan on its way, changes are judged even before the first one');
+
 /* The stem list is derived from REJECT_RE: if a phrase is added there, a stem must cover it here. */
 const alternatives = /const REJECT_RE = \/\\b\((.*)\)\\b\/i;/.exec(reject)[1];
 ok(alternatives.split('|').length > 20, 'REJECT_RE alternatives found');

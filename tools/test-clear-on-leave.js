@@ -182,7 +182,7 @@ async function main() {
     check('the popup can turn it on',
       /data-key="clearCookiesOnLeave"/.test(POPUP_HTML) && /'clearCookiesOnLeave'/.test(POPUP_JS));
     check('the row says sign-ins are left alone',
-      /Sign-ins are left alone/i.test(POPUP_HTML),
+      /Sign ins are left alone/i.test(POPUP_HTML),
       'the first question anyone asks is whether this logs them out');
     check('Activity Center names it', /cleaned_site_cookies: '/.test(HISTORY));
     check('it never clears a whole domain',

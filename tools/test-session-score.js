@@ -112,6 +112,41 @@ check('one weak cookie is no longer excused for being only one',
   oneWeak.grade !== 'A' && oneWeak.grade !== 'B',
   'got ' + oneWeak.grade + ' (' + oneWeak.score + ') -- it used to earn a B');
 
+/* ---- the headline warns only when the sign in can leave ----
+   iri, 2026-12-25: YouTube said "Medium Risk" because its own scripts read its own cookies. */
+check('YouTube gets no warning headline, and no green tick either', youtubeShaped.verdict.tone === 'note', JSON.stringify(youtubeShaped.verdict));
+check('a credential in the URL is a danger headline', highUrl.verdict.tone === 'danger' && /address/.test(highUrl.verdict.title));
+check('a likely credential in the URL still warns', computeScore({ onHttps: true, findings: [f('URL query string', 'medium')] }, goodCookies).verdict.tone === 'warning');
+check('a session over plain HTTP is a danger headline', httpWeak.verdict.tone === 'danger');
+check('plain HTTP without a session still warns', computeScore({ onHttps: false, findings: [] }, null).verdict.tone === 'warning');
+
+/* ---- a bad site is never given a good or shrugging answer ---- */
+const onSite = (site, data, ck) => computeScore(Object.assign({ onHttps: true, findings: [] }, data), Object.assign({}, ck || goodCookies, { site })).verdict;
+const listed = { level: 'malicious', label: 'On a malware and scam blocklist' };
+const lookalike = { level: 'warn', label: 'Looks like PayPal, but is not PayPal' };
+for (const [what, data, ck] of [['perfect storage', {}, goodCookies], ['readable storage', { findings: [f('localStorage', 'high')] }, weakCookies],
+  ['nothing stored', {}, { total: 0, sessionLike: 0, sameSite: 0, weak: [] }], ['a leaking address', { findings: [f('URL query string', 'high')] }, goodCookies], ['plain HTTP', { onHttps: false }, goodCookies]]) {
+  const bad = onSite(listed, data, ck);
+  check('a listed site is told not to sign in: ' + what, bad.tone === 'danger' && bad.title === 'Do not sign in here' && /blocklist/.test(bad.line), JSON.stringify(bad));
+  check('a look-alike never gets a calm headline: ' + what, /warning|danger/.test(onSite(lookalike, data, ck).tone));
+}
+check('a look-alike names the brand it copies', /PayPal/.test(onSite(lookalike).line));
+check('no headline claims what most sites do', !/most sites|common/i.test(POPUP_JS.slice(start, end)));
+check('a good result says it is about storage only', /not about whether to trust the site/.test(onSite(null).line) && onSite(null).tone === 'ok');
+check('unread cookies are not called stored well', computeScore({ onHttps: true, findings: [] }, null).verdict.tone === 'none');
+check('weak storage guesses alone do not claim a readable sign in', google.verdict.tone === 'ok', JSON.stringify(google.verdict));
+check('a hidden cookie that only lacks Secure is not called readable', computeScore({ onHttps: true, findings: [] },
+  { total: 1, sessionLike: 1, sameSite: 1, weak: [weakCookie(true, false)] }).verdict.title === 'Your sign in is missing a protection');
+
+/* ---- where a password typed here would go ---- */
+const helper = (name) => { const s = POPUP_JS.indexOf('function ' + name + '('); return POPUP_JS.slice(s, POPUP_JS.indexOf('\n}\n', s) + 3); };
+const destinations = new Function('registrableDomain', helper('passwordDestinations') + '\nreturn passwordDestinations;')((h) => h.split('.').slice(-2).join('.'));
+const goes = (origins) => computeScore(Object.assign({ onHttps: true, findings: [] }, destinations('https://shop.example.com/login', origins)), goodCookies).verdict;
+check('a form on the same company is fine', goes(['https://login.example.com']).tone === 'ok' && goes([]).tone === 'ok' && goes(null).tone === 'ok');
+check('a form that posts elsewhere names the other site', goes(['https://collect.evil.test']).tone === 'warning' && /collect\.evil\.test/.test(goes(['https://collect.evil.test']).line));
+check('a form that posts over plain HTTP is a danger', goes(['http://shop.example.com']).tone === 'danger');
+check('the address is read from the tab, not from the page report', /Object\.assign\(data, \{ onHttps: \/\^https:\/i\.test\(tab\.url\) \}/.test(POPUP_JS));
+
 /* ---- a C must not be dressed as an emergency ----
    The grade was right about YouTube and the panel around it was not: a red
    Cookie-security row, a red seven-item heading, and a bare 'Medium Risk' with
@@ -136,9 +171,9 @@ check('the alarming heading wording is gone',
   !POPUP_JS.includes('Session cookies missing protection')
     && POPUP_JS.includes('Flags these session cookies do not set'));
 check('proportion is offered on the grades that deserve it',
-  POPUP_COPY.includes('not a sign that anything is wrong with this site'));
+  POPUP_COPY.includes('does not mean your account is in danger, and it does not prove the site is safe'));
 check('and withheld at D and F, where worry is the right response',
-  POPUP_JS.includes('if (!/^[DF]$/.test(sc.grade)) {'),
+  POPUP_JS.includes('if (!siteFinding && !/^[DF]$/.test(sc.grade)) {'),
   'reassurance on a site with a token in the URL would be the harmful direction');
 check('no fact was removed to achieve any of that',
   POPUP_JS.includes('not HttpOnly') && POPUP_JS.includes('not Secure')
@@ -160,7 +195,7 @@ check('the HTTP cap is reported, not silent', httpSession.capped === true);
 const anon = computeScore({ onHttps: true, findings: [] }, { total: 4, secure: 4, httpOnly: 0, sameSite: 4, sessionLike: 0, weak: [] });
 check('a logged-out page is not given a scary letter', /A|B/.test(anon.grade), 'got ' + anon.grade);
 check('a logged-out page says so rather than claiming safety', anon.hasSession === false
-  && /no sign-in/i.test(anon.risk), anon.risk);
+  && /no sign in/i.test(anon.verdict.title), anon.verdict.title);
 
 /* ---- weak cookies are punished ---- */
 const weak = computeScore({ onHttps: true, findings: [] }, weakCookies);
@@ -187,6 +222,19 @@ check('a token-named key still counts without a token-shaped value', /namedLikeT
  * These two handlers delete a user's session and rewrite their cookies, so the
  * guards around them matter more than the happy path does. */
 const BG = lf(fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8'));
+/* ---- what the worker says about the site ---- */
+const siteFn = BG.slice(BG.indexOf('async function loginSiteFinding('), BG.indexOf('\n}\n', BG.indexOf('async function loginSiteFinding(')) + 3);
+const finding = (over) => new Function('isLocalTrustHost', 'locallyBlockedReputationHost', 'urlReputationConfig', 'localPhishingUrlVerdict', 'searchResultVerdictForHost', 'searchResultAges', 'LEARNED',
+  siteFn + '\nreturn loginSiteFinding;')((h) => h === '192.168.1.1', async () => '', async () => ({ cfg: {} }), async () => over.hit || null, (h, ctx) => over.host ? { ...over.host, allow: ctx.allowlist.length } : null, async () => ({}), {});
+(async () => {
+  assert.deepStrictEqual(await finding({ hit: { provider: 'OpenPhish' } })(new URL('https://a.test/x')), { level: 'malicious', label: 'Reported by OpenPhish' });
+  assert.strictEqual((await finding({ host: lookalike })(new URL('https://a.test/x'))).allow, 0, 'allowlisting a site does not hide what is known about it');
+  assert.strictEqual(await finding({})(new URL('https://a.test/x')), null);
+  assert.strictEqual(await finding({ host: lookalike })(new URL('http://192.168.1.1/')), null, 'a home router is not a suspect');
+})().catch((e) => { console.error(e); process.exit(1); });
+check('the cookie audit carries the site finding', /const site = await loginSiteFinding\(u\)\.catch\(\(\) => null\)/.test(BG) && /weak: weak\.slice\(0, 8\), site \}/.test(BG));
+check('a forgery cookie is not counted as a sign in', /&& !\/\[cx\]srf\/i\.test\(c\.name\)/.test(BG));
+
 const clearFn = BG.slice(BG.indexOf("msg.kind === 'clear-exposed-tokens'"), BG.indexOf("msg.kind === 'harden-site-cookies'"));
 const hardenFn = BG.slice(BG.indexOf("msg.kind === 'harden-site-cookies'"), BG.indexOf("msg.kind === 'cookie-audit'"));
 

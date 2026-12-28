@@ -180,7 +180,7 @@ function render() {
     if (registrable(domain) === base) note.textContent = 'this site';
     else if (row.sources.size) note.textContent = 'blocked by ' + [...row.sources].join(', ');
     else if (row.requests) note.textContent = row.requests + ' request' + (row.requests === 1 ? '' : 's');
-    else note.textContent = MANUAL.has(domain) ? 'added by you — not seen this visit' : 'no requests seen this visit';
+    else note.textContent = MANUAL.has(domain) ? 'added by you, not seen this visit' : 'no requests seen this visit';
     name.appendChild(note);
     /* The temporary allowance (PI-02). Every cell decision is a stored rule; this one
        is a session rule, gone when the browser closes, so an experiment cannot become
@@ -247,7 +247,7 @@ function render() {
   $('empty').hidden = domains.length > 0;
   $('count').textContent = domains.length + ' domain' + (domains.length === 1 ? '' : 's')
     + (decided ? ', ' + decided + ' decision' + (decided === 1 ? '' : 's') + ' of yours' : ', none of your rules yet')
-    + (omitted ? ' — ' + omitted + ' of them stored but not in effect (over the decision limit)' : '');
+    + (omitted ? ', ' + omitted + ' of them stored but not in effect (over the decision limit)' : '');
   /* A temporary allowance is undone by the same button, so it alone keeps it enabled. */
   $('reset-site').disabled = decided === 0 && ONCE.size === 0;
 }

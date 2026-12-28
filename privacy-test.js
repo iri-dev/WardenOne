@@ -22,8 +22,8 @@ function el(tag, cls, text) {
 }
 
 const MARK = {
-  protected: '✅', minimal: '🟢', partial: '🟡',
-  design: 'ℹ️', exposed: '🔴', untested: '—',
+  protected: '✓', minimal: '✓', partial: '!',
+  design: 'i', exposed: '✕', untested: '?',
 };
 const WORD = {
   protected: 'Protected', minimal: 'Minimal exposure', partial: 'Partly protected',
@@ -110,7 +110,7 @@ function buildChecks(data) {
   }), { 'with WardenOne': JSON.stringify(s.screenInfo), 'without': JSON.stringify(b.screenInfo) });
 
   add('Detailed platform (UA client hints)', compare(s.uaHighEntropy, b.uaHighEntropy, fp, {
-    absent: 'This browser does not offer high-entropy client hints to either run.',
+    absent: 'This browser does not offer high entropy client hints to either run.',
   }), { 'with WardenOne': JSON.stringify(s.uaHighEntropy), 'without': JSON.stringify(b.uaHighEntropy) });
 
   add('Text-to-speech voices', compare(s.voices, b.voices, fp, {
@@ -122,7 +122,7 @@ function buildChecks(data) {
   });
 
   add('Media codec capabilities', compare(s.mediaCapabilities, b.mediaCapabilities, fp, {
-    differs: 'The smoothness and power-efficiency answers were flattened. Whether the codec is supported is passed through untouched, because faking that is what stops video playing.',
+    differs: 'The smoothness and power efficiency answers were flattened. Whether the codec is supported is passed through untouched, because faking that is what stops video playing.',
   }), { 'with WardenOne': JSON.stringify(s.mediaCapabilities), 'without': JSON.stringify(b.mediaCapabilities) });
 
   /* ---- surfaces where being readable at all is the finding ---------------- */
@@ -131,22 +131,22 @@ function buildChecks(data) {
   add('Local network addresses (WebRTC)', (function () {
     if (shieldErrors.webrtcLocalIps || bareErrors.webrtcLocalIps) return { verdict: 'untested', why: 'The WebRTC probe failed: ' + String(shieldErrors.webrtcLocalIps || bareErrors.webrtcLocalIps) };
     if (!s.webrtcLocalIps || !b.webrtcLocalIps) return { verdict: 'untested', why: 'The WebRTC probe did not finish in both runs.' };
-    if (b.webrtcLocalIps.available === false) return { verdict: 'design', why: 'This browser does not offer WebRTC local-address access to either run.' };
+    if (b.webrtcLocalIps.available === false) return { verdict: 'design', why: 'This browser does not offer WebRTC local address access to either run.' };
     if (s.webrtcLocalIps.available === false) return { verdict: 'protected', why: 'The browser offered WebRTC, but the page with WardenOne could not reach it.' };
     if (!localIps.length && bareIps.length) {
       return { verdict: 'protected', why: 'The page was given no local addresses, while the same probe without WardenOne found ' + bareIps.length + '.' };
     }
     if (!localIps.length) return { verdict: 'minimal', why: 'No local address reached the page. Nothing without WardenOne either, so this browser was not offering them here.' };
     if (set.enabled === false || set.allowlisted) return { verdict: 'design', why: 'The page read ' + localIps.length + ' local address(es). WardenOne is off or paused on this site.' };
-    if (!set.blockWebRTCLeak) return { verdict: 'design', why: 'The page read ' + localIps.length + ' local address(es). Native WebRTC hardening is inactive because its IP lookup blocking dependency is off.' };
-    if (set.blockSuspiciousWebRTC !== true) return { verdict: 'design', why: 'The page read ' + localIps.length + ' local address(es). Native WebRTC hardening is off; IP lookup blocking leaves native WebRTC available for calls.' };
+    if (!set.blockWebRTCLeak) return { verdict: 'design', why: 'The page read ' + localIps.length + ' local address(es). Native WebRTC hardening is inactive because Block IP address lookups is off.' };
+    if (set.blockSuspiciousWebRTC !== true) return { verdict: 'design', why: 'The page read ' + localIps.length + ' local address(es). Native WebRTC hardening is off; Block IP address lookups leaves native WebRTC available for calls.' };
     return { verdict: 'exposed', why: 'The page read ' + localIps.length + ' local address(es) with native WebRTC hardening selected.' };
   })(), { 'addresses the page saw': localIps.length, 'without WardenOne': bareIps.length });
 
   add('Battery level', (function () {
     if (!b.battery || b.battery.available === false) return { verdict: 'design', why: 'This browser does not expose the battery API to a page.' };
     if (!same(s.battery, b.battery)) return { verdict: 'protected', why: 'The battery reading the page received is not this machine’s.' };
-    return { verdict: 'minimal', why: 'The page can read the battery level. On its own that is weak and short-lived, but it joins up with everything else on this list.' };
+    return { verdict: 'minimal', why: 'The page can read the battery level. On its own that is weak and short lived, but it joins up with everything else on this list.' };
   })(), { 'with WardenOne': JSON.stringify(s.battery), 'without': JSON.stringify(b.battery) });
 
   add('Connection type', (function () {
@@ -160,7 +160,7 @@ function buildChecks(data) {
     if (!s.fonts || !b.fonts) return { verdict: 'untested', why: 'The font probe did not finish in both runs.' };
     if (b.fonts.available === false) return { verdict: 'design', why: 'This browser does not offer the local font API to a page.' };
     if (s.fonts.available === false) return { verdict: 'protected', why: 'The browser offered the local font API, but the page with WardenOne could not reach it.' };
-    return { verdict: 'design', why: 'The local font API exists here, but it cannot be used without a permission prompt. This test does not raise one — a test that makes the browser ask for something is a test nobody runs twice.' };
+    return { verdict: 'design', why: 'The local font API exists here, but it cannot be used without a permission prompt. This test does not raise one.' };
   })(), { 'queryLocalFonts reachable': String(!!(s.fonts && s.fonts.available)) });
 
   add('Game controllers', (function () {
@@ -200,7 +200,7 @@ function buildChecks(data) {
   add('Tracking parameters added by the site (pushState)', (function () {
     const r = s.historyParams;
     if (!r) return { verdict: 'untested', why: 'This page did not allow a history probe.' };
-    if (!r.ownParamKept) return { verdict: 'exposed', why: 'The page’s own parameter was removed, which would break a single-page app.' };
+    if (!r.ownParamKept) return { verdict: 'exposed', why: 'The page’s own parameter was removed, which would break a single page app.' };
     if (r.utmGone) return { verdict: 'protected', why: 'A tracking parameter written straight into the address bar was removed, and the page’s own parameter was kept.' };
     if (!set.stripTrackingParams) return { verdict: 'design', why: 'Parameter stripping is switched off.' };
     return { verdict: 'exposed', why: 'A tracking parameter written into the address bar survived.' };
@@ -214,7 +214,7 @@ function buildChecks(data) {
     why: 'What a third party receives can only be measured by a third party. WardenOne has no server to ask, and reporting a result from what this page can see would be describing something else entirely.' },
   { 'referrer visible to this page': String(!!(s.page && s.page.referrerPresent)) });
 
-  add('Third-party trackers and cookies', { verdict: 'untested',
+  add('Third party trackers and cookies', { verdict: 'untested',
     why: 'Answering this means making a real request to a real tracker. A privacy test that quietly contacts a tracking company to find out whether it is blocked has done the thing it was checking for, so this page does not.' }, null);
 
   return rows;
@@ -271,11 +271,11 @@ function render(rows, data) {
   }
 
   const s = score(rows);
-  document.getElementById('score').textContent = s ? s.percent + '%' : '—';
+  document.getElementById('score').textContent = s ? s.percent + '%' : 'No score';
   const exposed = rows.filter((r) => r.verdict === 'exposed');
   document.getElementById('score-note').textContent = s
     ? (s.good + (s.half ? ' and a half' : '') + ' of ' + s.total + ' measurable checks came back protected'
-      + (exposed.length ? ' — ' + exposed.length + ' came back exposed.' : '.'))
+      + (exposed.length ? '. ' + exposed.length + ' came back exposed.' : '.'))
     : 'Nothing measurable came back.';
 
   /* Verify & Repair is the other half of this: the self-test finds a problem from the
@@ -296,7 +296,7 @@ function render(rows, data) {
   if (data && data.settings && data.settings.allowlisted) {
     const box = el('div', 'pt-fail');
     box.appendChild(el('h3', null, 'This site is on your allowlist'));
-    box.appendChild(el('p', 'pt-note', 'WardenOne is deliberately standing down here, so most of the readings above are the browser’s real ones. That is the allowlist working, not a fault — test a site you have not allowlisted to see the shields.'));
+    box.appendChild(el('p', 'pt-note', 'WardenOne is deliberately standing down here, so most of the readings above are the browser’s real ones. That is the allowlist working, not a fault. Test a site you have not allowlisted to see the shields.'));
     offer.appendChild(box);
   }
 }

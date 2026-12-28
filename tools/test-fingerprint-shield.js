@@ -174,6 +174,8 @@ const painted = (g, w = 40, h = 10) => {
   const max = realm({ seed: 5 });
   const maxRecord = vm.runInContext('__noise(null)', max);
   check('with no level the engine keeps the stronger level', maxRecord.level === 'max');
+  check('the stronger level normalizes cores and memory to a single uniform bucket (4)',
+    max.navigator.hardwareConcurrency === 4 && max.navigator.deviceMemory === 4);
   const glMax = vm.runInContext('(() => { const p = new Uint8Array(32 * 32 * 4); new WebGLRenderingContext().readPixels(0, 0, 32, 32, 6408, 5121, p); return p; })()', max);
   check('the stronger level noises WebGL read-back by one step at most', glMax.some((v, i) => v !== glv(i)) && glMax.every((v, i) => Math.abs(v - glv(i)) <= 1));
   /* A blank iframe's readPixels gets an array the parent made, so the check must work across realms. */
@@ -268,7 +270,7 @@ const painted = (g, w = 40, h = 10) => {
   check('the off file only announces the undo', fs.readFileSync(path.join(ROOT, 'fingerprint-early-off.js'), 'utf8')
     .includes("document.dispatchEvent(new Event('wo-fingerprint-early-off'));"));
   /* The engine side: armed at page start, settled by an early event or the settings, never undone by a page. */
-  const early = SRC.slice(SRC.indexOf('let __woFpProvisional=null;'), SRC.indexOf('const __woStartRuntime=()=>{'));
+  const early = SRC.slice(SRC.indexOf('let __woFpProvisional=null;'), SRC.indexOf('const __woStartRuntime=(()=>{'));
   check('the engine arms the standard level at page start, except on hosted apps', /wardenOneHostedAppHost\(location\.hostname\)\)\)\{\s*const ctl=\{live:!0\};\s*__woRealmRecord=__woFingerprintNoise\(__woInheritedRealm\(\),"standard",ctl\);/.test(early));
   check('an early event counts only before page code could have run', /__woFpEarly=\(\)=>"loading"===document\.readyState&&!__woAuth\.pageCouldHaveRun\(document\)/.test(early)
     && /"wo-fingerprint-early-off",\(\)=>\{\s*__woFpProvisional&&__woFpEarly\(\)&&\(__woFpUndo\(\),__woRealmSettled\(\)\)/.test(early)

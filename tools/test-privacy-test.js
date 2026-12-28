@@ -229,7 +229,7 @@ for (const blockWebRTCLeak of [false, true]) {
     'it can only be measured by a third party, and inventing a result is the dishonesty '
     + 'this whole page exists to argue against');
   check('third-party trackers are never graded either',
-    verdictOf(rows, 'Third-party trackers and cookies') === 'untested',
+    verdictOf(rows, 'Third party trackers and cookies') === 'untested',
     'finding out whether a tracker is blocked by contacting one does the thing it checks');
   check('IP lookup endpoint blocking is not inferred from local ICE readings',
     verdictOf(rows, 'IP lookup services') === 'untested');

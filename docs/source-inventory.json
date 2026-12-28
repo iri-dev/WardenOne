@@ -3,12 +3,12 @@
   "note": "Generated from runtime constants, embedded build provenance and docs/source-licensing.json. Edit policy metadata, not this file. Counts include optional configured feeds; license and permission counts can overlap.",
   "checkedAt": "2026-11-05",
   "summary": {
-    "runtimeFeeds": 48,
-    "publishers": 30,
-    "publishedLicenseCoveredFeeds": 42,
+    "runtimeFeeds": 50,
+    "publishers": 32,
+    "publishedLicenseCoveredFeeds": 44,
     "writtenPermissionFeeds": 11,
-    "resolvedFeeds": 46,
-    "unresolvedFeeds": 2,
+    "resolvedFeeds": 49,
+    "unresolvedFeeds": 1,
     "buildOnlyInputs": 8,
     "redistributedArtifacts": 37
   },
@@ -759,6 +759,53 @@
       "checkedAt": "2026-10-19"
     },
     {
+      "url": "https://phish.co.za/latest/phishing-domains-ACTIVE.txt",
+      "purposes": [
+        "Malware and phishing domains"
+      ],
+      "toggles": [
+        "blockMalwareSites"
+      ],
+      "kind": "fetched",
+      "policyId": "database",
+      "name": "Phishing.Database",
+      "publisher": "Mitchell Krog, Nissar Chababy and Phishing.Database contributors",
+      "home": "https://github.com/Phishing-Database/Phishing.Database",
+      "license": {
+        "type": "published-license",
+        "id": "MIT",
+        "url": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/LICENSE"
+      },
+      "permission": {
+        "status": "not-required",
+        "scope": "Published terms cover direct runtime download and local processing; no separate email grant is needed."
+      },
+      "attribution": "Copyright (c) 2018–2026 Mitchell Krog, Nissar Chababy and Phishing.Database Contributors.",
+      "compliance": {
+        "status": "implemented",
+        "conditions": [
+          "Keep copyright and permission notices with redistributed material."
+        ],
+        "implementation": [
+          "Attribution, source and terms links in CREDITS.md and the packaged THIRD_PARTY_NOTICES.html.",
+          "Local parsing changes format, normalization, deduplication and rule caps; raw runtime feeds are not shipped."
+        ],
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html"
+        ],
+        "issueIds": []
+      },
+      "evidence": [
+        {
+          "url": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/LICENSE",
+          "documentSha256": "088f8d3f8adc618f113e07266b477e0065703c770bf2fd92e1258353099e1f61",
+          "finding": "Published basis for the exact list; file-specific declarations take precedence over repository defaults."
+        }
+      ],
+      "checkedAt": "2026-12-25"
+    },
+    {
       "url": "https://phishing.army/download/phishing-army-domains.txt",
       "purposes": [
         "Malware and phishing domains"
@@ -785,21 +832,23 @@
       },
       "attribution": "Phishing Army — https://phishing.army/. Feed domains are extracted, normalized and formatted by Phishing Army; WardenOne imports them for local blocking.",
       "compliance": {
-        "status": "clarification-required",
+        "status": "implemented",
         "conditions": [
-          "Written permission covers Phishing Army’s aggregation/formatting contribution, including GitHub and Chrome Web Store distribution; visible linked credit requested. Upstream rights remain separate."
+          "Phishing Army’s permission covers its aggregation and formatting work for GitHub and Chrome Web Store distribution. Phishing Army requested visible linked credit.",
+          "urlscan.io approved local blocking in the free extension using domains from the Phishing Army feed. Contact urlscan.io if usage exceeds the free tier or WardenOne becomes commercial.",
+          "PhishStats approved local blocking through Phishing Army in the free extension on GitHub and the Chrome Web Store and asked for linked credit. Contact PhishStats if WardenOne becomes paid or needs to query PhishStats directly."
         ],
         "implementation": [
           "Attribution, source and terms links in CREDITS.md and the packaged THIRD_PARTY_NOTICES.html.",
+          "The README credits Phishing Army and PhishStats with links to both projects.",
           "Local parsing changes format, normalization, deduplication and rule caps; raw runtime feeds are not shipped."
         ],
         "noticeFiles": [
+          "README.md",
           "CREDITS.md",
           "THIRD_PARTY_NOTICES.html"
         ],
-        "issueIds": [
-          "PA-1"
-        ]
+        "issueIds": []
       },
       "evidence": [
         {
@@ -814,6 +863,18 @@
         {
           "reference": "owner-review-decision-2026-11-05",
           "finding": "Owner accepted the existing OpenPhish grant for current local use, including aggregate-derived domains; OP-1 closed without further publisher outreach. The direct feed continues to use the requested GitHub repository."
+        },
+        {
+          "reference": "permission-phishstats-2026-12-08",
+          "finding": "Written approval for the Phishing Army integration in the free extension, with linked PhishStats credit. Original retained privately."
+        },
+        {
+          "reference": "permission-urlscan-2026-12-11",
+          "finding": "Written approval for the Phishing Army integration described to urlscan.io. Original retained privately."
+        },
+        {
+          "reference": "owner-confirmation-phishing-army-2026-12-11",
+          "finding": "The owner confirmed that the remaining Phishing Army upstream uses were already covered."
         }
       ],
       "upstream": [
@@ -856,14 +917,14 @@
         {
           "name": "urlscan.io",
           "url": "https://urlscan.io/terms/",
-          "license": "Scope clarification pending",
-          "note": ""
+          "license": "Written permission for WardenOne through Phishing Army",
+          "note": "permission-urlscan-2026-12-11. Scope covers the Phishing Army feed used in the free extension for local blocking."
         },
         {
           "name": "PhishStats",
-          "url": "https://www.phishstats.info/terms",
-          "license": "Raw-feed restriction; derived-domain scope pending",
-          "note": ""
+          "url": "https://phishstats.info/",
+          "license": "Written permission for WardenOne through Phishing Army with linked credit",
+          "note": "permission-phishstats-2026-12-08. Scope covers domains supplied through Phishing Army for use in the free extension."
         },
         {
           "name": "AntiPhish.org",
@@ -872,7 +933,7 @@
           "note": "WardenOne does not query the upstream API."
         }
       ],
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-11"
     },
     {
       "url": "https://phishunt.io/feed.txt",
@@ -1593,6 +1654,58 @@
       "checkedAt": "2026-11-05"
     },
     {
+      "url": "https://raw.githubusercontent.com/fmhy/FMHYFilterlist/main/filterlist-basic-domains.txt",
+      "purposes": [
+        "Malware and phishing domains"
+      ],
+      "toggles": [
+        "blockMalwareSites"
+      ],
+      "kind": "fetched",
+      "policyId": "fmhy",
+      "name": "FMHY unsafe sites, Basic",
+      "publisher": "FMHY Filterlist contributors",
+      "home": "https://github.com/fmhy/FMHYFilterlist",
+      "license": {
+        "type": "published-license",
+        "id": "GPL-3.0",
+        "url": "https://github.com/fmhy/FMHYFilterlist/blob/main/LICENSE"
+      },
+      "permission": {
+        "status": "not-required",
+        "scope": "The repository publishes the list under GPL-3.0. Direct download and local processing follow those terms; no personal permission reply is inferred or required."
+      },
+      "attribution": "FMHY Filterlist contributors.",
+      "compliance": {
+        "status": "implemented",
+        "conditions": [
+          "GPL-3.0 terms govern the published list; retain notices and provide corresponding source when conveying covered derivatives."
+        ],
+        "implementation": [
+          "Direct runtime download; the list is not bundled or mirrored.",
+          "Reviewed real sites the list names are left out by feed-exceptions.js, with the evidence in docs/security-feed-exceptions.md.",
+          "Source, author, license and local-processing notices in CREDITS.md and the packaged THIRD_PARTY_NOTICES.html."
+        ],
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html"
+        ],
+        "issueIds": []
+      },
+      "evidence": [
+        {
+          "url": "https://raw.githubusercontent.com/fmhy/FMHYFilterlist/main/LICENSE",
+          "documentSha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "finding": "GPL version 3 text in the repository. Checked December 26, 2026."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/fmhy/FMHYFilterlist/main/filterlist-basic-domains.txt",
+          "finding": "The README recommends the Basic edition for inclusion in other blocklists. 282 domains on December 26, 2026."
+        }
+      ],
+      "checkedAt": "2026-12-26"
+    },
+    {
       "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/light.txt",
       "purposes": [
         "Network-level ad filtering"
@@ -1861,53 +1974,6 @@
         {
           "url": "https://raw.githubusercontent.com/MetaMask/eth-phishing-detect/main/LICENSE",
           "documentSha256": "ae38934d7e645663d0d762cb624f9c553a3bb341af5e04fb5c26f2f344beef87",
-          "finding": "Published basis for the exact list; file-specific declarations take precedence over repository defaults."
-        }
-      ],
-      "checkedAt": "2026-10-19"
-    },
-    {
-      "url": "https://raw.githubusercontent.com/mitchellkrogza/Phishing.Database/master/phishing-domains-ACTIVE.txt",
-      "purposes": [
-        "Malware and phishing domains"
-      ],
-      "toggles": [
-        "blockMalwareSites"
-      ],
-      "kind": "fetched",
-      "policyId": "database",
-      "name": "Phishing.Database",
-      "publisher": "Mitchell Krog, Nissar Chababy and Phishing.Database contributors",
-      "home": "https://github.com/mitchellkrogza/Phishing.Database",
-      "license": {
-        "type": "published-license",
-        "id": "MIT",
-        "url": "https://raw.githubusercontent.com/mitchellkrogza/Phishing.Database/master/LICENSE"
-      },
-      "permission": {
-        "status": "not-required",
-        "scope": "Published terms cover direct runtime download and local processing; no separate email grant is needed."
-      },
-      "attribution": "Copyright (c) 2018–2025 Mitchell Krog, Nissar Chababy and Phishing.Database Contributors.",
-      "compliance": {
-        "status": "implemented",
-        "conditions": [
-          "Keep copyright and permission notices with redistributed material."
-        ],
-        "implementation": [
-          "Attribution, source and terms links in CREDITS.md and the packaged THIRD_PARTY_NOTICES.html.",
-          "Local parsing changes format, normalization, deduplication and rule caps; raw runtime feeds are not shipped."
-        ],
-        "noticeFiles": [
-          "CREDITS.md",
-          "THIRD_PARTY_NOTICES.html"
-        ],
-        "issueIds": []
-      },
-      "evidence": [
-        {
-          "url": "https://raw.githubusercontent.com/mitchellkrogza/Phishing.Database/master/LICENSE",
-          "documentSha256": "15b88ef6f0adab34f352be63895135d56f1e1b39832eb2f1944c701961c36491",
           "finding": "Published basis for the exact list; file-specific declarations take precedence over repository defaults."
         }
       ],
@@ -2226,6 +2292,58 @@
         }
       ],
       "checkedAt": "2026-10-25"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/scamsniffer/scam-database/main/blacklist/domains.json",
+      "purposes": [
+        "Web3 wallet drainers and social scams"
+      ],
+      "toggles": [
+        "blockMalwareSites"
+      ],
+      "kind": "fetched",
+      "policyId": "scamsniffer",
+      "name": "ScamSniffer crypto phishing domains",
+      "publisher": "Scam Sniffer",
+      "home": "https://github.com/scamsniffer/scam-database",
+      "license": {
+        "type": "published-license",
+        "id": "GPL-3.0",
+        "url": "https://github.com/scamsniffer/scam-database/blob/main/LICENSE"
+      },
+      "permission": {
+        "status": "not-required",
+        "scope": "The repository publishes the list under GPL-3.0. Direct download and local processing follow those terms; no personal permission reply is inferred or required."
+      },
+      "attribution": "Scam Sniffer, scam-database.",
+      "compliance": {
+        "status": "implemented",
+        "conditions": [
+          "GPL-3.0 terms govern the published list; retain notices and provide corresponding source when conveying covered derivatives."
+        ],
+        "implementation": [
+          "Direct runtime download; the list is not bundled or mirrored.",
+          "Reviewed real sites the list names are left out by feed-exceptions.js, with the evidence in docs/security-feed-exceptions.md.",
+          "Source, author, license and local-processing notices in CREDITS.md and the packaged THIRD_PARTY_NOTICES.html."
+        ],
+        "noticeFiles": [
+          "CREDITS.md",
+          "THIRD_PARTY_NOTICES.html"
+        ],
+        "issueIds": []
+      },
+      "evidence": [
+        {
+          "url": "https://raw.githubusercontent.com/scamsniffer/scam-database/main/LICENSE",
+          "documentSha256": "c53a65c2fd561c87eaabf1072ef5dcab8653042bc15308465f52413585eb6271",
+          "finding": "GPL version 3 text in the repository. Checked December 26, 2026."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/scamsniffer/scam-database/main/blacklist/domains.json",
+          "finding": "JSON array of hostnames, updated daily and published with a seven day delay. 367,541 entries at 9.4 MB on December 26, 2026."
+        }
+      ],
+      "checkedAt": "2026-12-26"
     },
     {
       "url": "https://raw.githubusercontent.com/sjhgvr/oisd/main/domainswild2_big.txt",
@@ -3334,7 +3452,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "b475cba5d09d6f3b00be4b1267d20f3afc6cee53b2d7de9daacb8b9a0fabf03f"
+      "sha256": "5ff457fe86ca4847282900b30eb98dd94382efaf514f51cb009d4b922955fc84"
     },
     {
       "file": "rules/rules-ubo-filters-204.json",
@@ -3553,7 +3671,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "ebb05f55e9c730b142f960e2fb5efb827a7b601b71a37be6f283296f5f9eb3b8"
+      "sha256": "1b43cdde23944ace62289dfedf254a7332b36622d5df98fdcbec9703b5c43096"
     },
     {
       "file": "domain-utils.js",
@@ -3576,7 +3694,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "5c8a3928d19a94eff48eea4bf777736e0ef020d17f16aee10f7263b6914f749d"
+      "sha256": "3f3c2430e1adb5e7591f016a64f839e679711bff1b54c9a6bdc8618df7ec6d29"
     },
     {
       "file": "domain-utils-isolated.js",
@@ -3599,7 +3717,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "5c8a3928d19a94eff48eea4bf777736e0ef020d17f16aee10f7263b6914f749d"
+      "sha256": "3f3c2430e1adb5e7591f016a64f839e679711bff1b54c9a6bdc8618df7ec6d29"
     },
     {
       "file": "spotify-silent-1s.mp4",
@@ -3641,7 +3759,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "3939ac3a6a033fd50b3372262b2f09ae2a536eb121830137c5db5e2f8ea4cfc9"
+      "sha256": "458572f122b403bf3119558230f063a6e9ab2b1ef86fc58b8e761f9a901678ad"
     },
     {
       "file": "rules/rules-download-landings.json",
@@ -3662,7 +3780,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "c91a116976c165dbae62ba526d7045a9a1ae0a97e69b7b318a88331dd5abdb57"
+      "sha256": "74ffad5fd7e539f6d9c33f8b6f10168651dc69848270be458feef537ea8d239f"
     },
     {
       "file": "rules/rules-trackers.json",
@@ -3683,7 +3801,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "226274cd1dd12985553bc7f2435cd35c41a929bee0062cbf79877b49b3c1c60b"
+      "sha256": "3d6a53f53c890b34cb9b8c3184766347c0bb74c53a1c157dfd101911ccc21334"
     },
     {
       "file": "grabber-extra.json",
@@ -3809,7 +3927,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "ca1ef0614991f5589b19bb17eacb46cc0a8c0ecdae0ab9eaa572fc735c96ddd2"
+      "sha256": "063b24b90f8c03ac3f0fddfb5964a1c122e8ea902214cf9a756045f10d405df0"
     },
     {
       "file": "rules/rules-grabber-compat.json",
@@ -3831,7 +3949,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "387a0761153fa60ffd95cb285dc5fdeef43ec79cd5e5da02a34a4e42aab0ff56"
+      "sha256": "196573e106980ccf7ca5c7f431fc2df80bd848bf673ae32ae9a20e0930590903"
     },
     {
       "file": "rules/rules-grabber-malware-navigation.json",
@@ -3853,7 +3971,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "31bd7d5e456da3d3fc8d431cc4ac9af038c276127154abc309406a7a10bef2f2"
+      "sha256": "d0fc50c222fe77ee7c4dbc9f5da5de2724b41619ba148740a8cb4cb472512d60"
     },
     {
       "file": "rules/rules-grabber-navigation.json",
@@ -3875,7 +3993,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "2a35528d4dee3411bde86fc04c1b6dcde865844f6e1d6a6a151eb892b7801ed2"
+      "sha256": "ce10ebfba7215206dff1a368f008527ebc851da337ed4502e1a65d79de7a7953"
     },
     {
       "file": "rules/rules-grabber-resources.json",
@@ -3897,7 +4015,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "fa4c46ccbba325e2bd642fd8bd995545976ca9f7273880d22b1119ee8a64f61c"
+      "sha256": "990f05bbef9f75062292ced38deb3d21ade9ce76a4fb0bf179bae9536a2dbf58"
     },
     {
       "file": "rules/rules-spotify-media.json",
@@ -4030,7 +4148,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "582728e1e76bc91208e0d7b58fccd233eb575fba03be65725587e43092c2121d"
+      "sha256": "8edf52c301b72aca80e16e81b82494820bc24c6d26caf787a65044dbb2e0b4f0"
     },
     {
       "file": "tracker-catalog.json",
@@ -4054,7 +4172,7 @@
         "issueIds": []
       },
       "kind": "redistributed",
-      "sha256": "568530d4d3f664f20376ba304fc5dacab1bb5d3a85f97e806dd3806388f7747e"
+      "sha256": "203318609a48e9ac598c6941916fbceab113581d6d82f4f1788c8cec8dc48650"
     }
   ],
   "externalServices": [
@@ -4160,7 +4278,8 @@
       "name": "Twitch",
       "endpoints": [
         "https://gql.twitch.tv/gql",
-        "Twitch-authorized HLS/CDN URLs returned by the player"
+        "https://usher.ttvnw.net/",
+        "Twitch-authorized HLS/CDN URLs returned by the player or by Twitch's own playlists"
       ],
       "terms": "https://www.twitch.tv/p/en/legal/terms-of-service/",
       "use": "Transient player/ad handling and optional rewind on Twitch pages, not a third-party blocklist.",

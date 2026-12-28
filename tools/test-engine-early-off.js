@@ -43,7 +43,14 @@ ok(r.allFrames === (engineEntry.all_frames === true) && r.world === engineEntry.
   'it runs in the frames, world and moment the engine itself does');
 ok(JSON.stringify(r.excludeMatches) === JSON.stringify(EXCLUDES), 'never where the engine does not run');
 ok(r.persistAcrossSessions === true, 'it survives a browser restart');
-ok(/const ids = \[[^\]]*ENGINE_OFF_SCRIPT_ID\]/.test(BG), 'the reconcile knows its id, so a stale one is removed');
+const styleOff = (cfg) => JSON.parse(JSON.stringify(ctx.plan(cfg, EXCLUDES))).find((e) => e.id === 'wo-hidden-style-early-off') || null;
+ok(styleOff({}) === null && styleOff({ enabled: false }) === null, 'the hidden script switch adds nothing while it is on, or while everything is off');
+r = styleOff({ xssBehaviorGuard: false });
+ok(r && r.matches[0] === '<all_urls>' && r.js[0] === 'hidden-style-early-off.js' && r.world === 'MAIN' && r.runAt === 'document_start', 'switched off everywhere, every page hears it first');
+r = styleOff({ siteOverrides: { 'shop.example': { xssBehaviorGuard: false } } });
+ok(r && JSON.stringify(r.matches) === '["*://*.shop.example/*"]', 'switched off on one site, only that site');
+ok(/const ids = \[[^\]]*HIDDEN_STYLE_OFF_SCRIPT_ID\]/.test(BG) && fs.readFileSync(path.join(ROOT, 'hidden-style-early-off.js'), 'utf8').includes("new Event('wo-hidden-style-early-off')"), 'and it is cleaned up and announced the same way');
+ok(/const ids = \[[^\]]*ENGINE_OFF_SCRIPT_ID[,\]]/.test(BG), 'the reconcile knows its id, so a stale one is removed');
 ok(fs.readFileSync(path.join(ROOT, 'engine-early-off.js'), 'utf8').includes("document.dispatchEvent(new Event('wo-engine-early-off'));"),
   'the file only announces');
 

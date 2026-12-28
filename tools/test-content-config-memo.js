@@ -73,7 +73,7 @@ const LIFTED = [
   grabFn(BG, 'contentConfigFieldAllowed'), grabFn(BG, 'sanitizeContentConfig'), grabFn(BG, 'sanitizeLearnedForContent'),
   grabFn(BG, 'sanitizeSearchJunkForContent'), grabFn(BG, 'emptySupplementalLists'), grabFn(BG, 'supplementalListCap'),
   grabFn(BG, 'normalizeSupplementalListDomain'), grabFn(BG, 'sanitizeSupplementalBucket'), grabFn(BG, 'sanitizeSupplementalLists'),
-  grabFn(BG, 'readHiddenElements'), grabFn(BG, 'hiddenSelectorsForHost'), grabFn(BG, 'hiddenEntriesForHost'),
+  grabFn(BG, 'heldHiddenElements'), grabFn(BG, 'readHiddenElements'), grabFn(BG, 'hiddenSelectorsForHost'), grabFn(BG, 'hiddenEntriesForHost'),
   /* The fix's own pieces; on the pre-fix source the stand-ins are the old behavior. */
   orElse('invalidateContentConfigMemo', 'function invalidateContentConfigMemo() {}'),
   orElse('contentConfigNeeds', 'function contentConfigNeeds() { return null; }'),

@@ -101,4 +101,67 @@ check('a page still loading waits for its content once', () => {
   assert.deepStrictEqual(r.listeners, ['DOMContentLoaded']);
 });
 
+/* A copied Google page: its name, logo and wording sit outside the form, on any address. */
+const source = lines.join('\n');
+const copyStart = source.indexOf('      GOOGLE_PAGE_TITLE=');
+const copyEnd = source.indexOf('      isOverlay=el=>{', copyStart);
+assert(copyStart > 0 && copyEnd > copyStart, 'the Google copy check has moved');
+const copyCode = 'const ' + source.slice(copyStart, copyEnd).trim().replace(/,$/, ';');
+const el = (tag, text, o = {}) => ({
+  tagName: tag, textContent: text, childElementCount: 0, o,
+  closest: () => (o.pressable ? {} : null),
+  getAttribute: (n) => (n === 'class' ? o.cls || '' : o.fill || ''),
+  getBoundingClientRect: () => (o.hidden ? { width: 0, height: 0 } : { width: 90, height: 30 }),
+  querySelectorAll: () => (o.fills || []).map((fill) => ({ getAttribute: () => fill })),
+});
+const LOGO = ['#4285F4', '#34A853', '#FBBC05', '#EA4335'];
+function copied({ host = 'files-8841.com', title = '', text = [], logo = null, svg = null, controls = [] }) {
+  const sandbox = {
+    here: host, WO: {}, BRAND_LOGIN: { google: ['google.com', 'youtube.com'] },
+    sibling: (a, b) => a === b || a.endsWith('.' + b) || b.endsWith('.' + a),
+    getComputedStyle: () => ({ visibility: 'visible', opacity: '1', cursor: 'auto' }),
+    document: { title, querySelectorAll: (sel) => (sel === 'svg' ? (svg ? [svg] : [])
+      : /^h1,h2/.test(sel) ? text : /^iframe/.test(sel) ? controls : (logo ? [logo] : [])) },
+  };
+  vm.createContext(sandbox);
+  domainScript.runInContext(sandbox);
+  idnScript.runInContext(sandbox);
+  return vm.runInContext('(()=>{' + copyCode + 'return googleCopyClaim()})()', sandbox);
+}
+const USE = el('P', 'Use your Google Account');
+const G = el('svg', '', { fills: LOGO });
+check('two of Google\'s own signs around a password box make it a copy', () => {
+  assert(copied({ title: 'Sign in - Google Accounts', text: [USE] }), 'title and wording');
+  assert(copied({ title: 'Sign in - Google Accounts', logo: el('DIV', 'Google') }), 'title and logo');
+  assert(copied({ title: 'Voicemail', text: [USE], svg: G }), 'wording and an unlabeled logo');
+  assert(copied({ title: 'Anmelden – Google Konten', svg: G }), 'another language');
+  assert(copied({ text: [el('H1', 'Sign in to Google')] }), 'a heading that says so outright');
+  assert(copied({ text: [el('P', 'to continue to Google Drive')], svg: G }), 'shared file bait');
+});
+check('one sign alone is a coincidence', () => {
+  assert(!copied({ title: 'Google Account' }));
+  assert(!copied({ text: [USE] }));
+  assert(!copied({ svg: G }));
+  assert(!copied({ title: 'How to delete a Google Account', svg: null, text: [el('H1', 'How to delete a Google Account')] }));
+  assert(!copied({ svg: G, text: [el('P', 'Sign in with your school Google account')] }));
+});
+check('a site that offers Google as a button is left alone', () => {
+  assert(!copied({ text: [el('SPAN', 'Use your Google Account', { pressable: true })], svg: el('svg', '', { fills: LOGO, pressable: true }) }));
+  assert(!copied({ text: [USE], svg: G, controls: [el('BUTTON', 'Continue with Google')] }));
+});
+check('hidden signs and other colors do not count', () => {
+  assert(!copied({ text: [USE], svg: el('svg', '', { fills: LOGO, hidden: true }) }));
+  assert(!copied({ text: [USE], svg: el('svg', '', { fills: LOGO.slice(0, 3) }) }));
+});
+check('Google\'s own addresses, in any country, are never a copy', () => {
+  for (const host of ['accounts.google.com', 'google.com', 'youtube.com', 'accounts.google.co.uk', 'google.ca', 'localhost']) {
+    assert(!copied({ host, title: 'Sign in - Google Accounts', text: [USE], svg: G }), host);
+  }
+  assert(copied({ host: 'accounts.google.com.session-8841.com', title: 'Sign in - Google Accounts', text: [USE] }), 'a longer address is not Google');
+});
+check('one suspicious page gets one warning', () => {
+  assert(/!\(WO\.blockHighConfidencePhishing&&WO\.__pageRisk&&WO\.__pageRisk\.phishing&&"high"===WO\.__pageRisk\.confidence\)/.test(source), 'no card on top of the full block');
+  assert(source.includes('__woPhishBar&&__woPhishBar.remove()') && source.includes('||__woWarn.up("wo-formtrap-warn"))return;'), 'the bar and the card never stand together');
+});
+
 console.log(`\n${pass} sign in form checks passed.`);

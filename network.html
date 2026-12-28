@@ -97,15 +97,12 @@
   .brand-mark {
     width: 48px;
     height: 48px;
-    border-radius: 16px;
     display: grid;
     place-items: center;
-    background: linear-gradient(150deg, rgba(176, 111, 214, .98), rgba(224, 122, 174, .96));
-    box-shadow: 0 16px 36px rgba(55, 21, 78, .24);
   }
-  .brand-mark img { width: 34px; height: 34px; display: block; }
+  .brand-mark img { width: 44px; height: 44px; display: block; }
   .brand-name { display: block; font: 900 21px/1.05 var(--display); letter-spacing: -.01em; }
-  .brand-sub { display: block; margin-top: 3px; font: 900 10px/1 var(--display); text-transform: uppercase; letter-spacing: .13em; opacity: .82; }
+  .brand-sub { display: block; margin-top: 3px; font: 700 12px/1 var(--display); opacity: .82; }
   .top-links {
     position: relative;
     z-index: 1;
@@ -161,14 +158,6 @@
     font: 800 13px/1 var(--body);
     white-space: nowrap;
   }
-  .dev-credit::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #49c879;
-    box-shadow: 0 0 0 4px rgba(73, 200, 121, .16);
-  }
   .dev-credit strong { color: #fff; font-weight: 900; }
 
   .hero {
@@ -198,24 +187,6 @@
     grid-template-columns: minmax(0, 1.08fr) minmax(300px, .72fr);
     gap: 42px;
     align-items: center;
-  }
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    margin-bottom: 20px;
-    color: rgba(255, 255, 255, .9);
-    font: 900 11px/1 var(--display);
-    letter-spacing: .12em;
-    text-transform: uppercase;
-  }
-  .eyebrow::before {
-    content: "";
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #49c879;
-    box-shadow: 0 0 0 6px rgba(73, 200, 121, .12);
   }
   h1 { font: 900 clamp(44px, 5vw, 68px)/1.02 var(--display); letter-spacing: -.03em; max-width: 760px; }
   .lead {
@@ -281,9 +252,7 @@
   }
   .section-kicker {
     color: var(--plum);
-    font: 900 11px/1 var(--display);
-    letter-spacing: .12em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
   }
   h2 { margin-top: 9px; color: var(--ink); font: 900 clamp(28px, 3.2vw, 40px)/1.05 var(--display); letter-spacing: -.02em; }
   .section-head p { color: var(--ink-soft); }
@@ -302,14 +271,6 @@
     background:
       radial-gradient(120% 160% at 100% 0%, rgba(223, 108, 169, .22), transparent 54%),
       linear-gradient(135deg, rgba(83, 50, 112, .98), rgba(128, 64, 155, .94) 58%, rgba(195, 85, 151, .9));
-  }
-  .panel-kicker {
-    display: block;
-    color: rgba(255, 255, 255, .78);
-    font: 900 10px/1 var(--display);
-    letter-spacing: .11em;
-    text-transform: uppercase;
-    margin-bottom: 8px;
   }
   .panel-top h3 { font: 900 21px/1.1 var(--display); color: #fff; }
   .panel-body { padding: 22px 24px; color: var(--ink-soft); }
@@ -341,9 +302,7 @@
   td { text-align: left; padding: 15px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   th {
     color: var(--plum);
-    font: 900 10.5px/1 var(--display);
-    letter-spacing: .12em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
   }
   td b { color: var(--ink); font-weight: 900; }
   tr:last-child td { border-bottom: 0; }
@@ -464,7 +423,7 @@
           <a href="#setup">Setup</a>
           <a href="#verify">Verify</a>
         </nav>
-        <div class="dev-credit">Developer <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
+        <div class="dev-credit">Made by <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
       </div>
     </div>
   </header>
@@ -473,9 +432,8 @@
     <section class="hero">
       <div class="wrap hero-inner">
         <div>
-          <div class="eyebrow">Router-level safety guide</div>
-          <h1>Make protection harder to bypass.</h1>
-          <p class="lead"><strong>WardenOne protects the browser.</strong> DNS filtering protects the network underneath it, blocking risky domains before pages, apps, consoles, or phones can connect.</p>
+          <h1>Protect every device on your network</h1>
+          <p class="lead">WardenOne only protects this browser. A DNS filter covers everything else on your network too, like phones, consoles and apps. It takes about five minutes to set up.</p>
           <div class="hero-actions">
             <a class="btn primary" href="#providers">Pick a DNS filter</a>
             <a class="btn" href="#setup">Set it up</a>
@@ -483,8 +441,8 @@
           </div>
         </div>
         <aside class="hero-card" aria-label="Why DNS protection matters">
-          <h2>Why this layer matters</h2>
-          <p>A browser extension can be disabled, bypassed, or missed by another app. DNS filtering sits earlier in the chain.</p>
+          <h2>Why add it</h2>
+          <p>An extension can be switched off, and other apps never see it.</p>
           <div class="hero-list">
             <span>Covers every device on your Wi-Fi</span>
             <span>Blocks before a site can load</span>
@@ -498,10 +456,9 @@
       <div class="wrap">
         <div class="section-head">
           <div>
-            <div class="section-kicker">Defense in depth</div>
-            <h2>DNS is the safety floor.</h2>
+            <h2>What each layer does</h2>
           </div>
-          <p>Keep WardenOne for page-level protection, redirects, downloads, cookies, and session checks. Add DNS filtering so obvious adult, malware, phishing, and scam domains are stopped before a browser decision even happens.</p>
+          <p>Keep WardenOne for page level protection, redirects, downloads, cookies, and session checks. Add DNS filtering so obvious adult, malware, phishing, and scam domains are stopped before a browser decision even happens.</p>
         </div>
         <div class="grid-3">
           <article class="panel mini">
@@ -517,7 +474,7 @@
           <article class="panel mini">
             <span class="num">3</span>
             <h3>Family safety</h3>
-            <p>For a child or shared home network, router-level DNS is the layer that users cannot casually click past.</p>
+            <p>For a child or shared home network, router level DNS is the layer that users cannot casually click past.</p>
           </article>
         </div>
       </div>
@@ -528,13 +485,12 @@
         <div class="section-head">
           <div>
             <div class="section-kicker">Step 1</div>
-            <h2>Pick a DNS filter.</h2>
+            <h2>Pick a DNS filter</h2>
           </div>
           <p>Use a provider that matches what you want to block. CleanBrowsing is easiest. NextDNS gives the most control.</p>
         </div>
         <div class="panel">
           <div class="panel-top">
-            <span class="panel-kicker">Recommended providers</span>
             <h3>Choose one pair of DNS addresses</h3>
           </div>
           <div class="panel-body">
@@ -558,14 +514,13 @@
         <div class="section-head">
           <div>
             <div class="section-kicker">Step 2</div>
-            <h2>Apply it where it matters.</h2>
+            <h2>Set it up</h2>
           </div>
           <p>Router setup is strongest because every device that joins the Wi-Fi gets the same filtering automatically.</p>
         </div>
         <div class="grid-2">
           <article class="panel">
             <div class="panel-top">
-              <span class="panel-kicker">Best option</span>
               <h3>Set DNS on your router</h3>
             </div>
             <div class="panel-body">
@@ -580,7 +535,6 @@
           </article>
           <article class="panel">
             <div class="panel-top">
-              <span class="panel-kicker">Per-device fallback</span>
               <h3>Use this if router access is blocked</h3>
             </div>
             <div class="panel-body">
@@ -590,7 +544,7 @@
                 <li><span><b>iPhone / Android:</b> use the DNS provider profile or app.</span></li>
                 <li><span><b>Chrome:</b> turn off Secure DNS, or set it to the same provider.</span></li>
               </ol>
-              <p class="note">Per-device setup is useful for laptops and phones, but router setup is still the cleanest home-network option.</p>
+              <p class="note">Per device setup is useful for laptops and phones, but router setup is still the cleanest home network option.</p>
             </div>
           </article>
         </div>
@@ -602,13 +556,12 @@
         <div class="section-head">
           <div>
             <div class="section-kicker">Step 3</div>
-            <h2>Verify your protection.</h2>
+            <h2>Check that it works</h2>
           </div>
           <p>This makes harmless test requests to see whether known adult and malware test domains are being filtered from this browser.</p>
         </div>
         <div class="panel">
           <div class="panel-top">
-            <span class="panel-kicker">Local check</span>
             <h3>DNS filtering test</h3>
           </div>
           <div class="panel-body">

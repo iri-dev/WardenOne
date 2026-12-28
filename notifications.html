@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Notification Center — WardenOne</title>
+<title>Notification Center | WardenOne</title>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="guide-shell.css">
 <script src="theme.js"></script>
@@ -21,7 +21,7 @@
         <a href="#preferences" data-notification-view="prefs">Preferences</a>
         <a href="history.html">Activity</a>
       </nav>
-      <div class="guide-credit">Developer <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
+      <div class="guide-credit">Made by <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
     </div>
   </div>
 </header>
@@ -30,28 +30,21 @@
   <section class="guide-hero">
     <div class="guide-wrap guide-hero-inner">
       <div>
-        <div class="guide-eyebrow">Local notification center</div>
-        <h1>Every notice, under your control.</h1>
-        <p class="guide-lead"><strong>See what WardenOne told you and decide what should interrupt next time.</strong> Notices use the same reading-time fade they had before the center unless you choose a different duration.</p>
+        <h1>Your notices</h1>
+        <p class="guide-lead">Read back anything WardenOne told you, and choose what should pop up next time. Notices fade after enough time to read them, unless you pick a different time.</p>
         <div class="guide-hero-actions">
           <a class="guide-btn primary" href="#notifications">Review recent notices</a>
           <a class="guide-btn" href="history.html">Activity center</a>
-          <a class="guide-btn" href="https://github.com/iri-dev/WardenOne" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 19c-4 1.2-4-2-5.5-2.5M15 22v-3.8c0-1 .1-1.4-.5-2 2.8-.3 5.8-1.4 5.8-6.3 0-1.4-.5-2.6-1.3-3.5.1-.3.6-1.7-.1-3.5 0 0-1.1-.4-3.6 1.3a12.4 12.4 0 00-6.6 0C6.2 2.5 5.1 2.9 5.1 2.9c-.7 1.8-.2 3.2-.1 3.5a5 5 0 00-1.3 3.5c0 4.9 3 6 5.8 6.3-.4.4-.6.9-.6 1.8V22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>GitHub page</a>
-        </div>
-        <div class="guide-pills" aria-label="Notification storage details">
-          <span>Stored on this device</span>
-          <span>Silent unless you ask</span>
-          <span>You choose what interrupts</span>
         </div>
       </div>
       <aside class="guide-summary" aria-label="Notification summary">
-        <div class="summary-label">At a glance</div>
+        <div class="summary-label">Notices so far</div>
         <div class="metric-grid">
           <div class="metric"><div class="n" id="stat-unread">0</div><div class="l">Unread</div></div>
           <div class="metric"><div class="n" id="stat-today">0</div><div class="l">Today</div></div>
           <div class="metric"><div class="n" id="stat-total">0</div><div class="l">Stored</div></div>
         </div>
-        <p class="summary-copy">History stays available after a toast fades, so a short-lived notice is never lost.</p>
+        <p class="summary-copy">A notice stays here after it fades, so you never miss one.</p>
       </aside>
     </div>
   </section>
@@ -59,8 +52,8 @@
   <section class="guide-section" id="notifications">
     <div class="guide-wrap">
       <div class="guide-section-head">
-        <div><div class="guide-kicker">Notification ledger</div><h2>Review recent notices.</h2></div>
-        <p>Filter the local record by protection area, mark it read, or clear it without changing your Activity history.</p>
+        <div><h2>Recent notices</h2></div>
+        <p>Clearing these does not change your Activity history.</p>
       </div>
 
       <div class="tabs" role="tablist">
@@ -159,8 +152,8 @@
 
 <footer class="guide-footer">
   <div class="guide-wrap guide-footer-inner">
-    <span><strong>Local by design.</strong> Notification history is stored only on this device.</span>
-    <span>Nothing here is uploaded or shared.</span>
+    <span><strong>Kept on this device.</strong> Your notification history never leaves it.</span>
+    <span>You can change how long I keep it in Preferences.</span>
   </div>
 </footer>
 <script src="notification-schema.js"></script>

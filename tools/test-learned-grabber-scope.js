@@ -110,7 +110,7 @@ check('and that list still feeds grabberDomains in the engine',
   /learnedGrabberDomains\.filter\(\(host\) => pageSuffixes\.has\(host\)\),/.test(BRIDGE)
     && /grabberDomains:masterOn&&\(cfg\.warnGrabberDomains\|\|cfg\.blockGrabberResources\)/.test(MIN));
 check('the warning the bug produced is still the one at stake',
-  /Known IP-logger detected/.test(MIN));
+  /Known IP logger detected/.test(MIN));
 
 if (failed) {
   console.error('learned grabber scope: ' + failed + ' failed');

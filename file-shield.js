@@ -43,8 +43,8 @@ const HIDDEN_CHARS = /[‪-‮⁦-⁩​-‏]/;
 const SIGNATURES = [
   [0, [0x4D, 0x5A], 'Windows program (PE/DOS executable)', 'executable', 'exe'],
   [0, [0x7F, 0x45, 0x4C, 0x46], 'Linux program (ELF)', 'executable', 'elf'],
-  [0, [0xCF, 0xFA, 0xED, 0xFE], 'macOS program (Mach-O 64-bit)', 'executable', 'macho'],
-  [0, [0xCE, 0xFA, 0xED, 0xFE], 'macOS program (Mach-O 32-bit)', 'executable', 'macho'],
+  [0, [0xCF, 0xFA, 0xED, 0xFE], 'macOS program (Mach O 64-bit)', 'executable', 'macho'],
+  [0, [0xCE, 0xFA, 0xED, 0xFE], 'macOS program (Mach O 32-bit)', 'executable', 'macho'],
   [0, [0xCA, 0xFE, 0xBA, 0xBE], 'macOS universal binary or Java class', 'executable', 'macho'],
   [0, [0x4C, 0x00, 0x00, 0x00, 0x01, 0x14, 0x02, 0x00], 'Windows shortcut (.lnk)', 'shortcut', 'lnk'],
   [0, [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1], 'Microsoft compound file (old Office, .msi)', 'ole', 'ole'],
@@ -315,7 +315,7 @@ async function readZip(file, tail, findings, shouldContinue = () => true) {
   if (encrypted) {
     findings.push({
       level: 'caution',
-      title: encrypted + ' of ' + files.length + ' entries are password-protected',
+      title: encrypted + ' of ' + files.length + ' entries are password protected',
       detail: 'Nothing can read them without the password, including scanners. That is sometimes privacy and'
         + ' sometimes how malware is delivered past a mail filter.',
     });
@@ -780,7 +780,7 @@ async function readOle(file, findings) {
     findings.push({
       level: 'caution',
       title: 'This document carries macros',
-      detail: 'It contains a VBA project. In an old-format Office document that code can run when the file is'
+      detail: 'It contains a VBA project. In an old format Office document that code can run when the file is'
         + ' opened, if macros are enabled. A document that genuinely needs them is rare.',
     });
   }
@@ -877,7 +877,7 @@ async function analyze(file, onStage, shouldContinue = () => true) {
   if (MACRO_DOC_EXT.test(name)) {
     findings.push({
       level: 'caution',
-      title: 'A macro-enabled document format',
+      title: 'A macro enabled document format',
       detail: 'The extension .' + ext + ' exists specifically to carry code alongside the document.',
     });
   }
@@ -922,7 +922,7 @@ async function analyze(file, onStage, shouldContinue = () => true) {
       findings.push({
         level: 'caution',
         title: 'There is an archive attached to the end of this file',
-        detail: 'It opens as what it claims (' + format.label + '), but a ZIP end-marker sits at the tail. Appending an'
+        detail: 'It opens as what it claims (' + format.label + '), but a ZIP end marker sits at the tail. Appending an'
           + ' archive to an image is a known way to move files past a filter that only checks the first few bytes.',
       });
     }
@@ -1103,13 +1103,13 @@ function render(report) {
   if (report.known && !report.known.hit) {
     const item = el('div', 'fs-finding is-info');
     const diagnosticOnly = report.known.signatureCount === 0;
-    item.appendChild(el('div', 'fs-finding-title', diagnosticOnly ? 'No malware-signature coverage loaded' : 'No local SHA-256 match'));
+    item.appendChild(el('div', 'fs-finding-title', diagnosticOnly ? 'No malware signature coverage loaded' : 'No local SHA-256 match'));
     item.appendChild(el('div', 'fs-finding-detail',
       diagnosticOnly
         ? 'The bundled list contains only the EICAR test signature, and the malware hash feed has not been downloaded yet'
           + ' (it arrives with the daily list update while Download Guard is on). This check does not establish whether a file is safe.'
         : 'Checked offline against ' + (report.known.signatureCount || 0).toLocaleString()
-          + ' known-malware hashes kept on this device. Most malware is new or repacked, so a non-match does not establish safety.'));
+          + ' known malware hashes kept on this device. Most malware is new or repacked, so a non match does not establish safety.'));
     list.appendChild(item);
   }
 
@@ -1218,12 +1218,12 @@ $('vt-run').addEventListener('click', () => {
     }
     if (res.noKey) {
       out.textContent = 'No VirusTotal key is set. Add one in the popup under API keys, then try again. Without a'
-        + ' key this step cannot run — and everything else on this page already ran without one.';
+        + ' key this step cannot run. Everything else on this page already ran without one.';
       return;
     }
     if (res.notFound) {
       out.textContent = 'VirusTotal has never seen this file. That is normal for anything personal, freshly built,'
-        + ' or rare — and it is also true of brand new malware. It is not a clean result; it is no result.';
+        + ' or rare. It is also true of brand new malware, so do not read it as a clean result.';
       return;
     }
     const s = res.stats || {};
@@ -1261,7 +1261,7 @@ async function scan(files) {
 
   for (let i = 0; i < list.length; i++) {
     if (run !== SCAN_RUN) return;
-    const prefix = list.length > 1 ? '(' + (i + 1) + ' of ' + list.length + ') ' + list[i].name + ' — ' : '';
+    const prefix = list.length > 1 ? '(' + (i + 1) + ' of ' + list.length + ') ' + list[i].name + ': ' : '';
     try {
       const report = await analyze(list[i], (stage) => {
         if (run === SCAN_RUN) $('progress').textContent = prefix + stage;

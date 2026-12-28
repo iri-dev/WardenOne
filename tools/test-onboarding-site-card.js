@@ -19,13 +19,13 @@ const explore = html.match(/<section class="scene" data-scene="explore"[\s\S]*?<
 assert(!welcome.includes('data-site-card-layout'), 'the first page does not ask about an unseen card');
 assert(/data-site-card-layout="A"[^>]*>[\s\S]*?<strong>One line<\/strong>/.test(explore));
 assert(/data-site-card-layout="B"[^>]*>[\s\S]*?<strong>Counts<\/strong>/.test(explore));
-assert.equal((explore.match(/class="site-layout-preview/g) || []).length, 2, 'both choices show previews');
+assert.equal((explore.match(/class="site-layout-preview/g) || []).length, 4, 'both choices of both layouts show previews');
 assert(explore.includes('Example numbers.'), 'sample activity is marked as illustrative');
 assert(onboarding.includes('storageSet({ [SITE_CARD_LAYOUT_KEY]: layout })'), 'choice is saved');
-assert(onboarding.includes('wardenone_onboarding_done_at\', SITE_CARD_LAYOUT_KEY]'), 'saved choice is read on return');
+assert(onboarding.includes('wardenone_onboarding_done_at\', SITE_CARD_LAYOUT_KEY, POPUP_LAYOUT_KEY]'), 'saved choice is read on return');
 
 const start = onboarding.indexOf('function paintSiteCardLayout(value) {');
-const end = onboarding.indexOf('\n  }\n\n  // ---- apply recommended', start);
+const end = onboarding.indexOf('\n  }\n\n  const POPUP_LAYOUT_KEY', start);
 assert(start >= 0 && end > start, 'layout painter is available');
 const buttons = ['A', 'B'].map((layout) => ({
   dataset: { siteCardLayout: layout },

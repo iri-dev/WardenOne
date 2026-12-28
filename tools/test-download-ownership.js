@@ -234,7 +234,7 @@ async function testStrandedRecovery() {
   }
 
   {
-    const s = loadStores({ items: [pausedItem(15)], storage: { wardenone_config: { enabled: true, downloadReputation: false, forcedDownloadProtection: false } } });
+    const s = loadStores({ items: [pausedItem(15)], storage: { wardenone_config: { enabled: true, downloadReputation: false, forcedDownloadProtection: false, fakeDownloadSites: false, fakeDocuments: false, remoteControlApps: false } } });
     const n = await s.api.recoverStrandedPausedDownloads();
     check('nothing is recovered while both download guards are off', n === 0 && s.scans.length === 0);
   }

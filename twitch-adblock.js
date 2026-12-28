@@ -4,16 +4,15 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/* Twitch ad blocker. Clean-stream strategy informed by MIT-licensed TwitchAdSolutions,
-   scamorza/TwitchAdBlock and GosuDRM/TTV-AB; Turbo/allow-ads cosmetics adapted from GPLv3 uAssets.
-   If no clean alternate exists, fail open to native playback. */
+/* Twitch ad blocker. When an ad starts, the same video goes on from a second, signed out session or from the
+   channel's own live recording. If neither has it, the picture waits until the ad is over.
+   Strategy informed by MIT-licensed TwitchAdSolutions, scamorza/TwitchAdBlock and GosuDRM/TTV-AB, and by
+   Purple AdBlock (Apache 2.0); Turbo/allow-ads cosmetics adapted from GPLv3 uAssets. */
 (function wardenOneTwitchAdblock() {
   'use strict';
 
   const VERSION = '1.0.4';
-  // Hook-status chatter is opt-in: it printed into every twitch.tv page console
-  // on every load. Ad-time logging stays on, since that is what makes a missed
-  // ad diagnosable after the fact.
+  // Off in every release: it would print into the console of a site that is not ours.
   const WO_TWITCH_DEBUG = false;
   const TWITCH_HOST_RE = /(^|\.)twitch\.tv$/i;
   const GQL_URL_RE = /^https:\/\/gql\.twitch\.tv\/gql(?:[?#]|$)/i;
@@ -23,10 +22,6 @@
   // /ads/format for standard video, /ads for outstream and pause ads.
   const AD_SERVICE_URL_RE =
     /^https:\/\/(?:edge\.ads\.twitch\.tv\/(?:ads|2018-01-01\/(?:3p\/)?ads)(?:[/?#]|$)|vaes\.amazon-adsystem\.com(?:[/?#]|$))/i;
-  const VIDEO_AD_SERVICE_URL_RE =
-    /^https:\/\/(?:edge\.ads\.twitch\.tv\/(?:ads\/format|2018-01-01\/(?:3p\/)?ads)(?:[/?#]|$)|vaes\.amazon-adsystem\.com(?:[/?#]|$))/i;
-  const TOKEN_HASH = 'ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9';
-  const DEFAULT_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
   const MESSAGE_FLAG = '__woTwitchAdblock';
   const STREAM_DISPLAY_AD_IDENTITY_RE = /(?:stream-display-ad|vertical-video-ad|sda-(?:wrapper|container|transform|frame|iframe)|outstream-ad|companion-ad|ad-banner-(?:default|top)|video-ad-(?:label|countdown)|ad-countdown-timer|tw-ad-(?:label|countdown)|player-twitch-ad-header)/i;
   const STREAM_DISPLAY_AD_SIGNAL_SELECTOR = [
@@ -127,9 +122,10 @@
     try { clearTimeout(id); } catch (_) {}
   };
 
-  /* Off until verified settings arrive. The hooks install at once but only observe; a request
-     they would rewrite waits for the settings, up to CONFIG_HOLD_MS, then goes out untouched. */
+  /* Until verified settings arrive the blocker is as it was on the last visit. Without one it is off: the hooks
+     only observe, and a request they would rewrite waits up to CONFIG_HOLD_MS, then goes out untouched. */
   let enabled = false;
+  let assumedOn = false;
   const CONFIG_HOLD_MS = 2500;
   let configHoldUntil = Date.now() + CONFIG_HOLD_MS;
   let configWaiters = [];
@@ -291,46 +287,18 @@
   /* AUTH-END */
   const configReceiver = __woAuth.configReceiver();
   let trustedConfig = null;
-  let revision = 0;
   const workers = new Set();
-  const blockingWorkers = new Set();
   const workerAdStates = new Map();
-  const workerInterventionScopes = new Map();
-  const recentStreamInterventions = new Map();
+  let lastBreakAt = 0;
+  let recordingWorks = true;
   const independentAdVideos = new Map();
   let primaryLiveVideo = null;
   const mediaSourceHandleKeys = new WeakMap();
   let mediaSourceHandleSerial = 0;
   let independentAdObserver = null;
   let independentAdPruneTimer = 0;
-  /* Recovery is intervention-scoped. One failure gets a short retry window;
-     repeated failures on the same channel back off so a brief recovery cannot
-     immediately send the player into the same failing handoff again. */
-  const PLAYBACK_FAIL_OPEN_MS = 8 * 1000;
-  const PLAYBACK_FAIL_OPEN_MAX_MS = 60 * 1000;
-  const PLAYBACK_FAILURE_WINDOW_MS = 5 * 60 * 1000;
-  const PLAYBACK_FAIL_OPEN_SETTLE_MS = 1200;
-  const PLAYBACK_INTERVENTION_ERROR_WINDOW_MS = 15 * 1000;
-  const PLAYBACK_STALL_FAIL_OPEN_DELAY_MS = 4 * 1000;
-  const PLAYBACK_FAIL_OPEN_STORAGE_KEY = '__woTwitchFailOpenUntil';
-  let playbackFailOpenUntil = loadPlaybackFailOpenUntil();
-  let playbackFailOpenCanResumeEarly = playbackFailOpenUntil === 0;
-  const playbackFailures = new Map();
-  let playbackFailOpenTimer = 0;
-  let playbackFailOpenResumeTimer = 0;
-  let playbackFailOpenResumeVideo = null;
-  let playbackFailOpenResumeSource = '';
-  let playbackFailOpenResumeTime = 0;
-  let playbackStallFailOpenTimer = 0;
-  let playbackStallFailOpenVideo = null;
-  let playbackStallFailOpenSource = '';
-  let playbackStallFailOpenTime = 0;
-
   const nativeFetch = window.fetch;
   const NativeWorker = window.Worker;
-  const NativeXMLHttpRequest = typeof XMLHttpRequest === 'function' ? XMLHttpRequest : null;
-  const nativeXhrOpen = NativeXMLHttpRequest && NativeXMLHttpRequest.prototype &&
-    NativeXMLHttpRequest.prototype.open;
 
   function pageActuallyHidden() {
     try {
@@ -376,7 +344,7 @@
         const currentSource = video ? videoMediaSource(video) : '';
         const shouldResume = visibilityWasPlaying && visibilityPath === (location.pathname || '') &&
           visibilitySource && currentSource === visibilitySource && video && video.isConnected && video.paused === true &&
-          !video.ended && !video.error;
+          !video.ended && !video.error && !waitingForVideo();
         visibilityWasPlaying = false;
         visibilityPath = '';
         visibilitySource = '';
@@ -391,36 +359,6 @@
   for (const eventName of ['visibilitychange', 'webkitvisibilitychange']) {
     woOn(document, eventName, twitchVisibilityChanged);
   }
-
-  function createEphemeralDeviceId() {
-    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    const bytes = new Uint8Array(32);
-    try {
-      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
-        window.crypto.getRandomValues(bytes);
-        return Array.from(bytes, (value) => alphabet[value % alphabet.length]).join('');
-      }
-    } catch (_) {}
-    let value = '';
-    for (let index = 0; index < 32; index++) value += alphabet[Math.floor(Math.random() * alphabet.length)];
-    return value;
-  }
-
-  const ANONYMOUS_BACKUP_TYPES = ['mobile_feed', 'autoplay', 'frontpage'];
-
-  const clientState = {
-    clientId: DEFAULT_CLIENT_ID,
-    // Anonymous/pre-roll sessions do not always expose a page GQL request before
-    // the first ad. Twitch expects a device id on alternate token requests, so use
-    // a page-scoped fallback until the real player header is observed.
-    deviceId: createEphemeralDeviceId(),
-    clientVersion: '',
-    clientSession: '',
-    clientIntegrity: '',
-    authorization: '',
-    tokenHash: TOKEN_HASH,
-    tokenTemplate: null
-  };
 
   const adCss = document.createElement('style');
   adCss.id = 'wo-twitch-adblock-css';
@@ -717,6 +655,8 @@
           }
           for (const node of record.addedNodes) {
             guardIndependentAdsForNode(node);
+            if (node instanceof Element && (node.matches(STOPPED_PLAYER_SELECTOR) ||
+                node.querySelector(STOPPED_PLAYER_SELECTOR))) planReload();
             if (subtreeTouchesStreamDisplayAdShell(node)) streamDisplayShellChanged = true;
           }
           for (const node of record.removedNodes || []) {
@@ -767,272 +707,112 @@
     woOn(document, eventName, (event) => guardIndependentAdVideo(event.target), true);
   }
 
-  function streamInterceptionEnabled() {
-    return enabled && Date.now() >= playbackFailOpenUntil;
-  }
-
-  function loadPlaybackFailOpenUntil() {
+  function sendWorkerConfig(worker) {
     try {
-      const stored = Number(sessionStorage.getItem(PLAYBACK_FAIL_OPEN_STORAGE_KEY) || 0);
-      if (Number.isFinite(stored) && stored > Date.now()) {
-        // Page storage is forgeable from Twitch's MAIN world. Clamp it so a stale
-        // or hostile value cannot silently disable interception for the session.
-        return Math.min(stored, Date.now() + PLAYBACK_FAIL_OPEN_MAX_MS);
-      }
-      sessionStorage.removeItem(PLAYBACK_FAIL_OPEN_STORAGE_KEY);
-    } catch (_) {}
-    return 0;
-  }
-
-  function persistPlaybackFailOpenUntil() {
-    try {
-      if (playbackFailOpenUntil > Date.now()) {
-        sessionStorage.setItem(PLAYBACK_FAIL_OPEN_STORAGE_KEY, String(playbackFailOpenUntil));
-      } else {
-        sessionStorage.removeItem(PLAYBACK_FAIL_OPEN_STORAGE_KEY);
-      }
+      worker.postMessage({ [MESSAGE_FLAG]: VERSION, type: 'config', enabled: enabled, recording: recordingWorks });
     } catch (_) {}
   }
 
   function broadcastStreamConfig() {
     /* A worker's first config message is the verified answer, so none goes out before it. */
-    if (!trustedConfig) return;
-    const workerEnabled = streamInterceptionEnabled();
-    for (const worker of workers) {
-      try {
-        worker.postMessage({ [MESSAGE_FLAG]: VERSION, type: 'config', enabled: workerEnabled,
-          recovery: enabled && !workerEnabled });
-      } catch (_) {}
-    }
+    if (trustedConfig) workers.forEach(sendWorkerConfig);
   }
 
-  function clearPlaybackFailOpenResumeTimer() {
-    if (playbackFailOpenResumeTimer) woClearTimeout(playbackFailOpenResumeTimer);
-    playbackFailOpenResumeTimer = 0;
-    playbackFailOpenResumeVideo = null;
-    playbackFailOpenResumeSource = '';
-    playbackFailOpenResumeTime = 0;
-  }
-
-  function clearPlaybackStallFailOpenTimer() {
-    if (playbackStallFailOpenTimer) woClearTimeout(playbackStallFailOpenTimer);
-    playbackStallFailOpenTimer = 0;
-    playbackStallFailOpenVideo = null;
-    playbackStallFailOpenSource = '';
-    playbackStallFailOpenTime = 0;
-  }
-
-  function streamInterventionKey(channel, source) {
-    return String(channel || '') + '\n' + String(source || '');
-  }
-
-  function rememberStreamIntervention(scope) {
-    if (!scope || !liveMediaSource(scope.source)) return;
-    const key = streamInterventionKey(scope.channel, scope.source);
-    recentStreamInterventions.delete(key);
-    recentStreamInterventions.set(key, {
-      channel: scope.channel,
-      source: scope.source,
-      at: scope.at
-    });
-    while (recentStreamInterventions.size > 8) {
-      recentStreamInterventions.delete(recentStreamInterventions.keys().next().value);
-    }
-  }
-
-  function bindWorkerInterventionScope(scope, video, source, now) {
-    if (!scope || !(video instanceof HTMLVideoElement) ||
-        !liveMediaSource(source)) return false;
-    if (scope.source && (scope.video !== video || scope.source !== source)) return false;
-    const currentChannel = pageChannelName();
-    if (!scope.channel || !currentChannel || scope.channel !== currentChannel) return false;
-    scope.video = video;
-    scope.source = source;
-    scope.at = now;
-    rememberStreamIntervention(scope);
-    return true;
-  }
-
-  function streamInterventionLinked(video, source, now) {
-    const currentChannel = pageChannelName();
-    for (const worker of blockingWorkers) {
-      const scope = workerInterventionScopes.get(worker);
-      if (!scope || !scope.channel || !currentChannel || scope.channel !== currentChannel) continue;
-      if (scope.video === video && scope.source === source) return true;
-      if (!scope.source && bindWorkerInterventionScope(scope, video, source, now)) return true;
-    }
-    const key = streamInterventionKey(currentChannel, source);
-    const recent = recentStreamInterventions.get(key);
-    if (!recent || now - Number(recent.at || 0) >
-        PLAYBACK_INTERVENTION_ERROR_WINDOW_MS) {
-      if (recent) recentStreamInterventions.delete(key);
-      return false;
-    }
-    return true;
-  }
-
-  function clearStreamInterventionProvenance() {
-    clearPlaybackStallFailOpenTimer();
-    blockingWorkers.clear();
-    workerAdStates.clear();
-    workerInterventionScopes.clear();
-    recentStreamInterventions.clear();
-  }
-
-  function resumeStreamInterception() {
-    if (playbackFailOpenTimer) woClearTimeout(playbackFailOpenTimer);
-    playbackFailOpenTimer = 0;
-    clearPlaybackFailOpenResumeTimer();
-    clearPlaybackStallFailOpenTimer();
-    playbackFailOpenUntil = 0;
-    persistPlaybackFailOpenUntil();
-    try { document.documentElement.removeAttribute('data-wo-twitch-fail-open'); } catch (_) {}
+  /* A picture the browser cannot decode during a break is most likely the recording's, so this page does without
+     the recording from then on. */
+  woOn(document, 'error', (event) => {
+    const video = event.target;
+    if (!(video instanceof HTMLVideoElement) || !video.error || video.error.code !== 3 || !recordingWorks) return;
+    if (!workerAdStates.size && Date.now() - lastBreakAt > 60 * 1000) return;
+    recordingWorks = false;
     broadcastStreamConfig();
+  }, true);
+
+  /* ---- What the viewer is told while the picture has to wait ---- */
+
+  const WAITING_NOTE_AFTER_MS = 1500;
+  let waitingNote = null;
+  let waitingNoteTimer = 0;
+
+  const waitingForVideo = () => Array.from(workerAdStates.values()).some((held) => held.state === 'waiting');
+
+  function hideWaitingNote() {
+    woClearTimeout(waitingNoteTimer);
+    waitingNoteTimer = 0;
+    unmountStyle(waitingNote);
+    waitingNote = null;
   }
 
-  function finishPlaybackFailOpen() {
-    playbackFailOpenTimer = 0;
-    const remaining = playbackFailOpenUntil - Date.now();
-    if (remaining > 0) {
-      playbackFailOpenTimer = woTimeout(finishPlaybackFailOpen, remaining);
-      return;
-    }
-    resumeStreamInterception();
+  function showWaitingNote() {
+    waitingNoteTimer = 0;
+    const video = primaryPlayerVideo();
+    const home = (video && video.closest('.video-player__container')) || document.querySelector('.video-player__container');
+    if (!home) return;
+    const note = document.createElement('div');
+    const look = {
+      position: 'absolute', top: '16px', left: '50%', transform: 'translateX(-50%)', 'z-index': '10',
+      'box-sizing': 'border-box', width: 'max-content', 'max-width': 'calc(100% - 32px)', padding: '8px 14px',
+      'border-radius': '6px', background: 'rgba(14, 14, 16, 0.86)', color: '#efeff1', 'font-size': '14px',
+      'line-height': '1.4', 'text-align': 'center', 'pointer-events': 'none'
+    };
+    for (const name of Object.keys(look)) note.style.setProperty(name, look[name]);
+    note.setAttribute('role', 'status');
+    home.appendChild(note);
+    waitingNote = note;
+    writeWaitingNote();
   }
 
-  function beginPlaybackFailOpen(reason) {
-    const now = Date.now();
-    if (!enabled || playbackFailOpenUntil > now) return false;
-    const channel = pageChannelName();
-    const previous = playbackFailures.get(channel);
-    const count = previous && now - previous.at < PLAYBACK_FAILURE_WINDOW_MS
-      ? Math.min(3, previous.count + 1) : 1;
-    playbackFailures.delete(channel);
-    playbackFailures.set(channel, { count: count, at: now });
-    while (playbackFailures.size > 8) playbackFailures.delete(playbackFailures.keys().next().value);
-    const duration = count === 1 ? PLAYBACK_FAIL_OPEN_MS : count === 2 ? 30000 : PLAYBACK_FAIL_OPEN_MAX_MS;
-    playbackFailOpenCanResumeEarly = count === 1;
-    playbackFailOpenUntil = now + duration;
-    persistPlaybackFailOpenUntil();
-    if (playbackFailOpenTimer) woClearTimeout(playbackFailOpenTimer);
-    clearPlaybackFailOpenResumeTimer();
-    clearStreamInterventionProvenance();
-    playbackFailOpenTimer = woTimeout(finishPlaybackFailOpen, duration);
-    try { document.documentElement.setAttribute('data-wo-twitch-fail-open', reason || 'media'); } catch (_) {}
-    try { document.documentElement.removeAttribute('data-wo-twitch-adblock'); } catch (_) {}
-    broadcastStreamConfig();
-    return true;
+  function writeWaitingNote() {
+    const soon = Array.from(workerAdStates.values()).some((held) => held.state === 'waiting' && held.soon);
+    const text = 'WardenOne is keeping an ad off your screen. The stream carries on ' +
+      (soon ? 'in a few seconds.' : 'as soon as the ad is over.');
+    if (waitingNote && waitingNote.textContent !== text) waitingNote.textContent = text;
   }
 
-  function armPlaybackStallFailOpen(video) {
-    if (!enabled || !(video instanceof HTMLVideoElement) || !video.isConnected || video.paused || video.ended) return;
-    if (independentAdVideos.has(video) || video.getAttribute('data-wo-twitch-independent-ad') === 'true') return;
-    const source = videoMediaSource(video);
-    if (!liveMediaSource(source) || primaryPlayerVideo() !== video) return;
-    const now = Date.now();
-    if (!streamInterventionLinked(video, source, now)) return;
-    if (playbackFailOpenUntil > now) return;
-    if (playbackStallFailOpenTimer && playbackStallFailOpenVideo === video &&
-        playbackStallFailOpenSource === source) return;
-    clearPlaybackStallFailOpenTimer();
-    playbackStallFailOpenVideo = video;
-    playbackStallFailOpenSource = source;
-    playbackStallFailOpenTime = Number(video.currentTime || 0);
-    playbackStallFailOpenTimer = woTimeout(() => {
-      const expectedVideo = playbackStallFailOpenVideo;
-      const expectedSource = playbackStallFailOpenSource;
-      const expectedTime = playbackStallFailOpenTime;
-      playbackStallFailOpenTimer = 0;
-      playbackStallFailOpenVideo = null;
-      playbackStallFailOpenSource = '';
-      playbackStallFailOpenTime = 0;
-      if (!enabled || expectedVideo !== video || !video.isConnected || video.paused || video.ended || video.error ||
-          primaryPlayerVideo() !== video || videoMediaSource(video) !== expectedSource ||
-          Number(video.currentTime || 0) > expectedTime + 0.25) return;
-      const current = Date.now();
-      if (!streamInterventionLinked(video, expectedSource, current)) return;
-      beginPlaybackFailOpen('stall');
-    }, PLAYBACK_STALL_FAIL_OPEN_DELAY_MS);
+  woHold({ disconnect: hideWaitingNote });
+
+  /* ---- Getting a player that gave up going again ---- */
+
+  /* After a longer connection problem Twitch shows an error number and a button that reloads the player. Pressing
+     it is all that is needed, so do that for the viewer, more and more seldom while it does not help. */
+  const STOPPED_PLAYER_SELECTOR = '[data-a-target="player-overlay-content-gate"]';
+  const STOPPED_PLAYER_RE = /#[123]000\b/;
+  const RELOAD_WAITS_MS = [1500, 5000, 15000, 60000];
+  const RELOADS_FORGOTTEN_MS = 5 * 60 * 1000;
+  let reloadTimer = 0;
+  let reloads = 0;
+  let reloadedAt = 0;
+
+  function stoppedPlayerButton() {
+    const gate = document.querySelector(STOPPED_PLAYER_SELECTOR);
+    const buttons = gate && STOPPED_PLAYER_RE.test(gate.textContent || '') ? gate.querySelectorAll('button') : [];
+    return buttons.length === 1 ? buttons[0] : null;
   }
 
-  function primaryPlaybackVideoFailed(event) {
-    const video = event && event.target;
-    if (video === playbackFailOpenResumeVideo) clearPlaybackFailOpenResumeTimer();
-    if (!enabled || !(video instanceof HTMLVideoElement) || !video.isConnected) return;
-    if (independentAdVideos.has(video) || video.getAttribute('data-wo-twitch-independent-ad') === 'true') return;
-    const errorCode = Number(video.error && video.error.code || 0);
-    if (errorCode !== 2 && errorCode !== 3) return;
-    const source = videoMediaSource(video);
-    if (!liveMediaSource(source) || primaryPlayerVideo() !== video) return;
-
-    // Do not blame arbitrary CDN/offline/player failures on the blocker. Turning
-    // interception off for unrelated errors exposes prerolls and midrolls while
-    // doing nothing to repair the underlying network failure.
-    const now = Date.now();
-    if (!streamInterventionLinked(video, source, now)) return;
-    // A second error cancels an optimistic early-resume check without extending
-    // the original bounded deadline.
-    if (playbackFailOpenUntil > now) return;
-
-    // Let Twitch's existing player recovery retry its untouched stream. This is
-    // deliberately worker-scoped and temporary: user configuration is never
-    // changed, no page reload is initiated, and the current setting is restored.
-    beginPlaybackFailOpen(errorCode === 2 ? 'network' : 'decode');
+  function planReload() {
+    if (reloadTimer || !enabled || !stoppedPlayerButton()) return;
+    if (Date.now() - reloadedAt > RELOADS_FORGOTTEN_MS) reloads = 0;
+    reloadTimer = woTimeout(reloadStoppedPlayer, RELOAD_WAITS_MS[Math.min(reloads, RELOAD_WAITS_MS.length - 1)]);
   }
 
-  function primaryPlaybackVideoRecovered(event) {
-    const video = event && event.target;
-    if (video === playbackStallFailOpenVideo) clearPlaybackStallFailOpenTimer();
-    if (!(video instanceof HTMLVideoElement) || !video.isConnected) return;
-    const source = videoMediaSource(video);
-    if (!liveMediaSource(source) || primaryPlayerVideo() !== video) return;
-    if (video.error || video.paused === true || Number(video.readyState || 0) < 2) return;
-    if (!enabled || !playbackFailOpenCanResumeEarly ||
-        playbackFailOpenUntil <= Date.now() || playbackFailOpenResumeTimer) return;
-    // Give Twitch's untouched MediaSource a brief stable-playback window, then
-    // resume blocking instead of leaving the rest of an ad pod unfiltered.
-    playbackFailOpenResumeVideo = video;
-    playbackFailOpenResumeSource = videoMediaSource(video);
-    playbackFailOpenResumeTime = Number(video.currentTime || 0);
-    playbackFailOpenResumeTimer = woTimeout(() => {
-      playbackFailOpenResumeTimer = 0;
-      const expectedVideo = playbackFailOpenResumeVideo;
-      const expectedSource = playbackFailOpenResumeSource;
-      const expectedTime = playbackFailOpenResumeTime;
-      playbackFailOpenResumeVideo = null;
-      playbackFailOpenResumeSource = '';
-      playbackFailOpenResumeTime = 0;
-      if (!enabled || playbackFailOpenUntil <= Date.now() || expectedVideo !== video ||
-          !video.isConnected || videoMediaSource(video) !== expectedSource || primaryPlayerVideo() !== video ||
-          video.error || video.paused === true || Number(video.readyState || 0) < 2 ||
-          Number(video.currentTime || 0) <= expectedTime + 0.25) return;
-      resumeStreamInterception();
-    }, PLAYBACK_FAIL_OPEN_SETTLE_MS);
+  function reloadStoppedPlayer() {
+    reloadTimer = 0;
+    const button = enabled ? stoppedPlayerButton() : null;
+    /* Without a connection there is nothing to load; the browser says when it is back. */
+    if (!button || navigator.onLine === false) return;
+    reloads++;
+    reloadedAt = Date.now();
+    button.click();
+    woTimeout(planReload, 3000);
   }
 
-  function primaryPlaybackVideoUnstable(event) {
-    const video = event && event.target;
-    if (video === playbackFailOpenResumeVideo) clearPlaybackFailOpenResumeTimer();
-    if (event && (event.type === 'waiting' || event.type === 'stalled')) {
-      armPlaybackStallFailOpen(video);
-    } else if (video === playbackStallFailOpenVideo) {
-      clearPlaybackStallFailOpenTimer();
-    }
-  }
-
-  woOn(document, 'error', primaryPlaybackVideoFailed, true);
-  woOn(document, 'playing', primaryPlaybackVideoRecovered, true);
-  for (const eventName of ['waiting', 'stalled', 'pause', 'emptied']) {
-    woOn(document, eventName, primaryPlaybackVideoUnstable, true);
-  }
-  if (playbackFailOpenUntil > Date.now()) {
-    try { document.documentElement.setAttribute('data-wo-twitch-fail-open', 'recovery'); } catch (_) {}
-    playbackFailOpenTimer = woTimeout(finishPlaybackFailOpen, playbackFailOpenUntil - Date.now());
-  }
+  woOn(window, 'online', planReload);
 
   /* Cache the last setting under WardenOne’s key because Twitch reads Low Latency before config arrives.
      Use it only for an unset native preference; first visits retain native behavior until config arrives. */
   const STEADY_PLAYBACK_MEMORY_KEY = '__woTwitchSteadyPlayback';
+  /* The same for the ad blocker itself: just after a browser start settings can take more than ten seconds. */
+  const BLOCKING_MEMORY_KEY = '__woTwitchAdBlock';
   let nativeStorageGetItem = null;
   let nativeStorageSetItem = null;
   try {
@@ -1040,26 +820,28 @@
     nativeStorageSetItem = window.Storage && window.Storage.prototype.setItem;
   } catch (_) {}
 
-  function rememberedSteadyPlayback() {
+  function remembered(key) {
     try {
-      const value = nativeStorageGetItem.call(window.localStorage, STEADY_PLAYBACK_MEMORY_KEY);
+      const value = nativeStorageGetItem.call(window.localStorage, key);
       return value === '1' ? true : value === '0' ? false : null;
     } catch (_) {
       return null;
     }
   }
 
-  function rememberSteadyPlayback(value) {
+  function remember(key, value) {
     const next = value ? '1' : '0';
     try {
-      if (nativeStorageGetItem.call(window.localStorage, STEADY_PLAYBACK_MEMORY_KEY) !== next) {
-        nativeStorageSetItem.call(window.localStorage, STEADY_PLAYBACK_MEMORY_KEY, next);
+      if (nativeStorageGetItem.call(window.localStorage, key) !== next) {
+        nativeStorageSetItem.call(window.localStorage, key, next);
       }
     } catch (_) {}
   }
 
+  assumedOn = remembered(BLOCKING_MEMORY_KEY) === true;
+
   function configPending() {
-    return !trustedConfig && !woDisposed && Date.now() < configHoldUntil;
+    return !trustedConfig && !assumedOn && !woDisposed && Date.now() < configHoldUntil;
   }
 
   function releaseConfigHold() {
@@ -1084,24 +866,23 @@
 
   function updateEnabled() {
     const config = trustedConfig;
-    enabled = !!config && config.enabled !== false && config.twitchAdBlock !== false;
+    enabled = config ? config.enabled !== false && config.twitchAdBlock !== false : assumedOn;
     /* Remembered only together with the ad blocker, so a start-up read cannot answer for a
        viewer who switched Twitch blocking off. */
     if (config && config.__configReady === true) {
       steadyPlayback = enabled && config.twitchSteadyPlayback !== false;
-      rememberSteadyPlayback(steadyPlayback);
+      remember(STEADY_PLAYBACK_MEMORY_KEY, steadyPlayback);
+      remember(BLOCKING_MEMORY_KEY, enabled);
     } else {
-      steadyPlayback = rememberedSteadyPlayback() === true;
+      steadyPlayback = remembered(STEADY_PLAYBACK_MEMORY_KEY) === true;
     }
     adCss.disabled = !enabled;
-    setIndependentAdGuardEnabled(enabled && !!config);
-    setTwitchVisibilityGuardEnabled(enabled && !!config);
-    if (!enabled) {
-      clearStreamInterventionProvenance();
-      try { document.documentElement.removeAttribute('data-wo-twitch-adblock'); } catch (_) {}
-    }
-    syncAdManagerDecline();
+    setIndependentAdGuardEnabled(enabled);
+    setTwitchVisibilityGuardEnabled(enabled);
+    if (!enabled) workerAdStates.clear();
+    showAdState();
     broadcastStreamConfig();
+    planReload();
   }
 
   woOn(document, 'wo-key', (event) => configReceiver.acceptKey(event.detail, document), true);
@@ -1121,25 +902,6 @@
     }
   }
 
-  function copyHeaders(input, init) {
-    const out = new Headers();
-    try {
-      if (typeof Request !== 'undefined' && input instanceof Request) {
-        input.headers.forEach((value, key) => out.set(key, value));
-      }
-    } catch (_) {}
-    try {
-      if (init && init.headers) new Headers(init.headers).forEach((value, key) => out.set(key, value));
-    } catch (_) {}
-    return out;
-  }
-
-  function setState(key, value) {
-    if (typeof value !== 'string' || !value || clientState[key] === value) return false;
-    clientState[key] = value;
-    return true;
-  }
-
   function tokenOperation(entry) {
     if (!entry || typeof entry !== 'object') return false;
     const vars = entry.variables;
@@ -1148,293 +910,100 @@
       (/PlaybackAccessToken/i.test(String(entry.operationName || '')) || !entry.operationName));
   }
 
-  function captureTokenTemplate(parsed) {
-    const list = Array.isArray(parsed) ? parsed : [parsed];
-    const token = list.find(tokenOperation);
-    if (!token) return false;
-    // A persisted-query hash cannot be paired with PlaybackAccessToken_Template: Twitch returns
-    // HTTP 200 with an operation-name error. Adopt only matching operations; otherwise use
-    // the built-in PlaybackAccessToken request.
-    if (!/^PlaybackAccessToken$/i.test(String(token.operationName || 'PlaybackAccessToken'))) return false;
-    try {
-      const next = JSON.parse(JSON.stringify(token));
-      const hash = next && next.extensions && next.extensions.persistedQuery && next.extensions.persistedQuery.sha256Hash;
-      if (typeof hash === 'string' && hash) clientState.tokenHash = hash;
-      clientState.tokenTemplate = next;
-      broadcastState();
-      return true;
-    } catch (_) {
-      return false;
+  /* ---- Questions about ads, answered here in Twitch's own words for "none" ---- */
+
+  const LOCAL_QUESTION_RE = /"(?:FetchAdsService_FetchAds|VideoAdRequestDecline)"|picture-by-picture/i;
+
+  function localAnswer(entry) {
+    switch (entry && entry.operationName) {
+      case 'FetchAdsService_FetchAds':
+        return { data: { fetchAds: { ads: null, error: null } } };
+      case 'VideoAdRequestDecline':
+        return { data: { adContext: {
+          id: '0', radToken: null, declineState: { reason: 'reason_ratelimit', shouldDecline: true }
+        } } };
     }
+    /* The small second window Twitch opens beside an ad gets no stream of its own. */
+    return tokenOperation(entry) && /picture-by-picture/i.test(String(entry.variables.playerType || ''))
+      ? { data: { streamPlaybackAccessToken: null, videoPlaybackAccessToken: null } } : null;
   }
 
-  function deniedPlaybackTokenEntry() {
-    return { data: { streamPlaybackAccessToken: null, videoPlaybackAccessToken: null } };
-  }
-
-  function playbackTokenPlan(body) {
-    if (typeof body !== 'string' || !body || body.length > 1024 * 1024 ||
-        body.indexOf('PlaybackAccessToken') < 0) return null;
+  /* Which questions in a request can be answered here, and what is left of the request without them. */
+  function localAnswers(body) {
+    if (typeof body !== 'string' || body.length > 1024 * 1024 || !LOCAL_QUESTION_RE.test(body)) return null;
     try {
       const parsed = JSON.parse(body);
       const entries = Array.isArray(parsed) ? parsed : [parsed];
-      if (!entries.length || !entries.some(tokenOperation)) return null;
-      captureTokenTemplate(parsed);
-      const pipMask = entries.map((entry) => tokenOperation(entry) &&
-        /picture-by-picture/i.test(String(entry.variables && entry.variables.playerType || '')));
-      const forwarded = [];
-      for (let index = 0; index < entries.length; index++) {
-        if (pipMask[index]) continue;
-        const entry = entries[index];
-        forwarded.push(entry);
-      }
-      const hasPip = pipMask.some(Boolean);
-      return {
-        batch: Array.isArray(parsed),
-        pipMask: pipMask,
-        hasPip: hasPip,
-        allPip: hasPip && forwarded.length === 0,
-        body: forwarded.length ? JSON.stringify(Array.isArray(parsed) ? forwarded : forwarded[0]) : '',
-        changed: hasPip
-      };
+      const answers = entries.map(localAnswer);
+      if (!answers.some(Boolean)) return null;
+      const rest = entries.filter((entry, index) => !answers[index]);
+      return { batch: Array.isArray(parsed), answers: answers, rest: rest.length ? JSON.stringify(rest) : '' };
     } catch (_) {
       return null;
     }
   }
 
-  function deniedPlaybackTokenResponse(plan) {
-    const payload = plan.batch ? plan.pipMask.map(() => deniedPlaybackTokenEntry()) : deniedPlaybackTokenEntry();
-    return new Response(JSON.stringify(payload), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' }
+  function jsonResponse(value, like) {
+    const headers = new Headers(like ? like.headers : undefined);
+    headers.set('Content-Type', 'application/json');
+    return new Response(JSON.stringify(value), {
+      status: like ? like.status : 200, statusText: like ? like.statusText : '', headers: headers
     });
   }
 
-  async function spliceDeniedPlaybackTokens(response, plan) {
-    if (!plan || !plan.hasPip || plan.allPip || !response || !response.ok) return null;
+  async function withLocalAnswers(pending, plan) {
+    const response = await pending;
+    if (!response || !response.ok) return response;
     try {
-      const parsed = JSON.parse(await response.clone().text());
-      const forwarded = Array.isArray(parsed) ? parsed : [parsed];
-      const expected = plan.pipMask.filter((blocked) => !blocked).length;
-      if (forwarded.length !== expected) return null;
-      const rebuilt = [];
-      let cursor = 0;
-      for (const blocked of plan.pipMask) {
-        rebuilt.push(blocked ? deniedPlaybackTokenEntry() : forwarded[cursor++]);
-      }
-      const headers = new Headers(response.headers);
-      headers.set('Content-Type', 'application/json');
-      return new Response(JSON.stringify(plan.batch ? rebuilt : rebuilt[0]), {
-        status: response.status,
-        statusText: response.statusText,
-        headers: headers
-      });
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function fetchAdsRequestInfo(body) {
-    if (typeof body !== 'string' || !body || body.length > 1024 * 1024) return null;
-    try {
-      const parsed = JSON.parse(body);
-      const list = Array.isArray(parsed) ? parsed : [parsed];
-      if (!list.length) return null;
-      const mask = list.map((entry) => !!entry && typeof entry === 'object' &&
-        entry.operationName === 'FetchAdsService_FetchAds');
-      if (!mask.some(Boolean)) return null;
-      return { batch: Array.isArray(parsed), mask: mask, all: mask.every(Boolean) };
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function videoAdDeclineRequestInfo(body) {
-    if (typeof body !== 'string' || !body || body.length > 1024 * 1024) return null;
-    try {
-      const parsed = JSON.parse(body);
-      const list = Array.isArray(parsed) ? parsed : [parsed];
-      if (!list.length) return null;
-      const mask = list.map((entry) => !!entry && typeof entry === 'object' &&
-        entry.operationName === 'VideoAdRequestDecline');
-      if (!mask.some(Boolean)) return null;
-      return { batch: Array.isArray(parsed), mask: mask, all: mask.every(Boolean) };
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function fetchAdsNoFillEntry() {
-    return { data: { fetchAds: { ads: null, error: null } } };
-  }
-
-  function fetchAdsNoFillResponse(info) {
-    const payload = info.batch ? info.mask.map(() => fetchAdsNoFillEntry()) : fetchAdsNoFillEntry();
-    return new Response(JSON.stringify(payload), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  }
-
-  function videoAdDeclineEntry() {
-    return {
-      data: {
-        adContext: {
-          id: '0',
-          radToken: null,
-          declineState: { reason: 'reason_ratelimit', shouldDecline: true }
-        }
-      }
-    };
-  }
-
-  function videoAdDeclineResponse(info) {
-    const payload = info.batch ? info.mask.map(() => videoAdDeclineEntry()) : videoAdDeclineEntry();
-    return new Response(JSON.stringify(payload), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  }
-
-  async function redactFetchAdsResponse(response, info) {
-    if (!response || !response.ok || !info || info.all) return response;
-    try {
-      const payload = JSON.parse(await response.clone().text());
-      if (!info.batch || !Array.isArray(payload) || payload.length !== info.mask.length) return response;
-      for (let index = 0; index < info.mask.length; index++) {
-        if (info.mask[index]) payload[index] = fetchAdsNoFillEntry();
-      }
-      const headers = new Headers(response.headers);
-      headers.set('Content-Type', 'application/json');
-      return new Response(JSON.stringify(payload), {
-        status: response.status,
-        statusText: response.statusText,
-        headers: headers
-      });
+      const given = JSON.parse(await response.clone().text());
+      if (!Array.isArray(given) || given.length !== plan.answers.filter((answer) => !answer).length) return response;
+      return jsonResponse(plan.answers.map((answer) => answer || given.shift()), response);
     } catch (_) {
       return response;
     }
   }
 
-  async function redactVideoAdDeclineResponse(response, info) {
-    if (!response || !response.ok || !info || info.all) return response;
+  /* ---- A stream token in the viewer's own name ---- */
+
+  const TOKEN_QUERY = 'query($login: String!, $playerType: String!, $platform: String!) { ' +
+    'streamPlaybackAccessToken(channelName: $login, params: {platform: $platform, playerBackend: "mediaplayer", ' +
+    'playerType: $playerType}) { value signature } }';
+  const OWN_SPARES = ['site@android', 'picture-by-picture@web', 'autoplay@android'];
+  const OWN_HEADERS = ['Authorization', 'Client-ID', 'Client-Integrity', 'Client-Session-Id', 'Client-Version', 'X-Device-Id'];
+
+  /* The headers Twitch's own page sends with a signed in viewer's questions. They are never stored, never handed to
+     the player's worker, and only ever go back to gql.twitch.tv. */
+  let ownHeaders = null;
+
+  function noteLogin(input, init) {
     try {
-      const payload = JSON.parse(await response.clone().text());
-      if (!info.batch || !Array.isArray(payload) || payload.length !== info.mask.length) return response;
-      for (let index = 0; index < info.mask.length; index++) {
-        if (info.mask[index]) payload[index] = videoAdDeclineEntry();
-      }
-      const headers = new Headers(response.headers);
-      headers.set('Content-Type', 'application/json');
-      return new Response(JSON.stringify(payload), {
-        status: response.status,
-        statusText: response.statusText,
-        headers: headers
-      });
-    } catch (_) {
-      return response;
-    }
-  }
-
-  function settleGqlFetch(pending, adInfo) {
-    if (!adInfo) return pending;
-    if (adInfo.all) {
-      try { return Promise.resolve(fetchAdsNoFillResponse(adInfo)); } catch (_) { return pending; }
-    }
-    return Promise.resolve(pending).then((response) => redactFetchAdsResponse(response, adInfo));
-  }
-
-  function settleVideoAdDecline(pending, declineInfo) {
-    if (!declineInfo) return pending;
-    if (declineInfo.all) {
-      try { return Promise.resolve(videoAdDeclineResponse(declineInfo)); } catch (_) { return pending; }
-    }
-    return Promise.resolve(pending).then((response) => redactVideoAdDeclineResponse(response, declineInfo));
-  }
-
-  // Twitch's own player must know a break is coming to render its ad countdown,
-  // and it asks the ad service over GQL -- traffic the page hook already sees.
-  // That lands earlier than the playlist admits anything, and the residual leak is
-  // precisely the segments fetched before the playlist confesses.
-  function validChannelName(value) {
-    const channel = String(value || '').trim().toLowerCase();
-    return /^[a-z0-9_]{1,25}$/i.test(channel) ? channel : '';
-  }
-
-  function announceAdImminent(channelHint) {
-    lastAdImminentAt = Date.now();
-    const channel = validChannelName(channelHint) || pageChannelName();
-    lastAdImminentChannel = channel;
-    for (const worker of workers) {
-      try { worker.postMessage({ [MESSAGE_FLAG]: VERSION, type: 'ad-imminent', channel: channel }); } catch (_) {}
-    }
-  }
-
-  function noteAdServiceBody(body) {
-    try {
-      if (typeof body !== 'string' || !body) return;
-      const names = new Set();
-      let channel = '';
-      try {
-        const parsed = JSON.parse(body);
-        const entries = Array.isArray(parsed) ? parsed : [parsed];
-        for (const entry of entries) {
-          if (!entry || typeof entry !== 'object') continue;
-          const name = String(entry.operationName || '');
-          if (name) names.add(name);
-          if (name !== 'FetchAdsService_FetchAds' && !/^Ads?_|^AdRequest|^AdContext/.test(name)) continue;
-          const variables = entry.variables || {};
-          const input = variables.input && typeof variables.input === 'object' ? variables.input : {};
-          const inputChannel = input.channel && typeof input.channel === 'object' ? input.channel : {};
-          channel = channel || validChannelName(variables.channelLogin || variables.login ||
-            variables.channel || variables.channelName || input.channelLogin || input.login ||
-            inputChannel.login || input.channelName);
-        }
-      } catch (_) {}
-      const re = /"operationName"\s*:\s*"([A-Za-z0-9_]+)"/g;
-      let m;
-      while ((m = re.exec(body))) names.add(m[1]);
-      // Anchored, not substring: 'Broadcaster', 'GlobalBadges' and 'IsAdult' all
-      // contain "ad" and fire constantly. These four are the player actually
-      // transacting with the ad service.
-      const interesting = Array.from(names).filter((n) =>
-        n === 'FetchAdsService_FetchAds' || n === 'VideoAdRequestDecline' ||
-        /^Ads?_|^AdRequest|^AdContext/.test(n));
-      if (!interesting.length) return;
-      // A pre-roll on a channel switch fires this while the player is still
-      // rebuilding its worker, so a live broadcast alone reaches nobody. Record it
-      // and replay on handshake, exactly as the master is replayed.
-      announceAdImminent(channel);
+      const headers = new Headers(init && init.headers || (input instanceof Request ? input.headers : undefined));
+      if (!/^OAuth \S/.test(headers.get('Authorization') || '')) return;
+      const own = Object.assign({}, ownHeaders);
+      for (const name of OWN_HEADERS) if (headers.get(name)) own[name] = headers.get(name);
+      ownHeaders = own;
     } catch (_) {}
   }
 
-  function captureClientState(input, init) {
-    let changed = false;
-    const headers = copyHeaders(input, init);
-    changed = setState('clientId', headers.get('Client-ID') || '') || changed;
-    changed = setState('deviceId', headers.get('X-Device-Id') || headers.get('Device-ID') || '') || changed;
-    changed = setState('clientVersion', headers.get('Client-Version') || '') || changed;
-    changed = setState('clientSession', headers.get('Client-Session-Id') || '') || changed;
-    changed = setState('clientIntegrity', headers.get('Client-Integrity') || '') || changed;
-    changed = setState('authorization', headers.get('Authorization') || '') || changed;
-    if (changed) broadcastState();
-  }
-
-  function publicClientState() {
-    return {
-      tokenHash: clientState.tokenHash,
-      tokenTemplate: clientState.tokenTemplate
-    };
-  }
-
-  function broadcastState() {
-    revision++;
-    const state = publicClientState();
-    for (const worker of workers) {
-      try {
-        worker.postMessage({ [MESSAGE_FLAG]: VERSION, type: 'client-state', revision: revision, state: state });
-      } catch (_) {}
-    }
+  async function answerTokenQuestion(worker, message) {
+    const answer = { [MESSAGE_FLAG]: VERSION, type: 'token', id: message.id, signedIn: !!ownHeaders, token: null };
+    const login = String(message.login || '');
+    const kind = message.playerType + '@' + message.platform;
+    try {
+      if (enabled && ownHeaders && /^[a-z0-9_]{1,25}$/.test(login) && OWN_SPARES.includes(kind)) {
+        const response = await nativeFetch.call(window, 'https://gql.twitch.tv/gql', {
+          method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(4500),
+          headers: Object.assign({ 'Content-Type': 'application/json' }, ownHeaders),
+          body: JSON.stringify({
+            query: TOKEN_QUERY, variables: { login: login, playerType: message.playerType, platform: message.platform }
+          })
+        });
+        const data = (await response.json()).data;
+        const token = data && data.streamPlaybackAccessToken;
+        if (token) answer.token = { value: String(token.value), signature: String(token.signature) };
+      }
+    } catch (_) {}
+    try { worker.postMessage(answer); } catch (_) {}
   }
 
   function pageChannelName() {
@@ -1456,8 +1025,6 @@
 
   let lastMaster = null;
   const masterSnapshots = new Map();
-  let lastAdImminentAt = 0;
-  let lastAdImminentChannel = '';
 
   function broadcastMaster(url, text) {
     if (!text) return;
@@ -1500,13 +1067,6 @@
     return null;
   }
 
-  function currentAdWarningSnapshot() {
-    if (!lastAdImminentAt || Date.now() - lastAdImminentAt >= 12000) return null;
-    const currentChannel = pageChannelName();
-    if (lastAdImminentChannel && currentChannel && lastAdImminentChannel !== currentChannel) return null;
-    return { at: lastAdImminentAt, channel: lastAdImminentChannel || currentChannel || '' };
-  }
-
   // Blocking the request strands Twitch's ad lifecycle. A local 204 follows
   // its no-fill path without parsing an ad body; leave XHR native because a
   // partial synthetic XHR can break the player.
@@ -1514,41 +1074,7 @@
     return new Response(null, { status: 204, statusText: 'No Content' });
   }
 
-  function forwardPageGql(context, input, init, body, requestBody) {
-    noteAdServiceBody(body);
-    const tokenPlan = playbackTokenPlan(body);
-    if (tokenPlan && tokenPlan.allPip) {
-      try { return Promise.resolve(deniedPlaybackTokenResponse(tokenPlan)); } catch (_) {}
-    }
-    const forwardedBody = tokenPlan && tokenPlan.changed ? tokenPlan.body : body;
-    const adInfo = fetchAdsRequestInfo(forwardedBody);
-    const declineInfo = videoAdDeclineRequestInfo(forwardedBody);
-    let pending = null;
-    if (adInfo && adInfo.all) {
-      pending = settleGqlFetch(null, adInfo);
-    } else if (declineInfo && declineInfo.all) {
-      pending = settleVideoAdDecline(null, declineInfo);
-    } else {
-      let forwardedInput = input;
-      let forwardedInit = init;
-      if (tokenPlan && tokenPlan.changed) {
-        if (requestBody) {
-          forwardedInput = new Request(input, Object.assign({}, init || {}, { body: forwardedBody }));
-        } else {
-          forwardedInit = Object.assign({}, init || {}, { body: forwardedBody });
-        }
-      }
-      pending = nativeFetch.call(context, forwardedInput, forwardedInit);
-      pending = settleVideoAdDecline(settleGqlFetch(pending, adInfo), declineInfo);
-    }
-    if (!tokenPlan || !tokenPlan.hasPip) return pending;
-    return Promise.resolve(pending).then(async (response) => {
-      const rebuilt = await spliceDeniedPlaybackTokens(response, tokenPlan);
-      return rebuilt || response;
-    });
-  }
-
-  // Clean backups can lack the prefetch hints Low Latency needs to avoid stalls.
+  // In Low Latency the player holds two or three seconds of video, and every small hiccup stops the picture.
   // Answer false only for an unset preference; preserve the viewer’s explicit Twitch choice.
   // Never write Twitch’s key, so disabling this restores its default on the next player load.
   const LOW_LATENCY_KEY = 'lowLatencyModeEnabled';
@@ -1575,70 +1101,49 @@
     } catch (_) {}
   }
 
-  /* The GQL bodies forwardPageGql answers or rewrites instead of forwarding byte for byte. */
-  function gqlBodyRewritten(body) {
-    const tokenPlan = playbackTokenPlan(body);
-    return !!(tokenPlan && tokenPlan.changed) || !!fetchAdsRequestInfo(body) ||
-      !!videoAdDeclineRequestInfo(body);
-  }
-
   function installFetchHook() {
     if (typeof nativeFetch !== 'function' || nativeFetch.__woTwitchCurrent === VERSION) return;
     function fetchAfterConfig(context, args) {
       return afterConfig().then(() => twitchFetch.apply(context, args));
     }
-    function unconfiguredPageGql(context, args, body, hold) {
-      /* Classify even when not holding: it also keeps the token template a later backup needs. */
-      if (gqlBodyRewritten(body) && hold) return fetchAfterConfig(context, args);
-      noteAdServiceBody(body);
-      return nativeFetch.apply(context, args);
+    function fetchMaster(context, args, url) {
+      const pending = nativeFetch.apply(context, args);
+      return Promise.resolve(pending).then(async (response) => {
+        try {
+          if (response && response.ok) broadcastMaster(response.url || url, await response.clone().text());
+        } catch (_) {}
+        return response;
+      });
+    }
+    function fetchGql(context, args, body) {
+      const plan = localAnswers(body);
+      if (plan && configPending()) return fetchAfterConfig(context, args);
+      if (!plan || !enabled) return nativeFetch.apply(context, args);
+      if (!plan.rest) return Promise.resolve(jsonResponse(plan.batch ? plan.answers : plan.answers[0]));
+      const init = Object.assign({}, args[1] || {}, { body: plan.rest });
+      const asked = args[1] && typeof args[1].body === 'string';
+      const pending = nativeFetch.apply(context, asked ? [args[0], init] : [new Request(args[0], init)]);
+      return withLocalAnswers(pending, plan);
     }
     function twitchFetch(input, init) {
-      if (woDisposed) return nativeFetch.apply(this, arguments);
+      const args = arguments;
+      const context = this;
+      if (woDisposed || (trustedConfig && !enabled)) return nativeFetch.apply(context, args);
       const url = requestUrl(input);
-      const unconfigured = !trustedConfig;
-      const awaitingConfig = configPending();
-      if (awaitingConfig && AD_SERVICE_URL_RE.test(url)) return fetchAfterConfig(this, arguments);
-      if (enabled && AD_SERVICE_URL_RE.test(url)) {
-        if (VIDEO_AD_SERVICE_URL_RE.test(url)) announceAdImminent();
-        try { return Promise.resolve(emptyAdResponse()); } catch (_) {}
+      if (AD_SERVICE_URL_RE.test(url)) {
+        if (configPending()) return fetchAfterConfig(context, args);
+        return enabled ? Promise.resolve(emptyAdResponse()) : nativeFetch.apply(context, args);
       }
-      // Mirror the page-fetched master into later workers so their media maps can resolve alternate streams.
       // Passive and byte-preserving, so it also runs before settings arrive.
-      if ((enabled || unconfigured) && MASTER_URL_RE.test(url)) {
-        const pending = nativeFetch.apply(this, arguments);
-        try {
-          return Promise.resolve(pending).then(async (response) => {
-            try {
-              if (response && response.ok) {
-                const text = await response.clone().text();
-                broadcastMaster(response.url || url, text);
-              }
-            } catch (_) {}
-            return response;
-          });
-        } catch (_) {}
-        return pending;
+      if (MASTER_URL_RE.test(url)) return fetchMaster(context, args, url);
+      if (!GQL_URL_RE.test(url)) return nativeFetch.apply(context, args);
+      noteLogin(input, init);
+      if (init && typeof init.body === 'string') return fetchGql(context, args, init.body);
+      if (typeof Request !== 'undefined' && input instanceof Request &&
+          String(init && init.method || input.method || '').toUpperCase() === 'POST') {
+        return input.clone().text().then((body) => fetchGql(context, args, body), () => nativeFetch.apply(context, args));
       }
-      // Token/header capture is passive and byte-preserving, so keep it alive
-      // during the short media recovery window. Otherwise the replacement worker
-      // resumes with stale identity state and every clean-token attempt can fail.
-      if (!(enabled || unconfigured) || !GQL_URL_RE.test(url)) return nativeFetch.apply(this, arguments);
-      captureClientState(input, init);
-      if (init && typeof init.body === 'string') {
-        if (unconfigured) return unconfiguredPageGql(this, arguments, init.body, awaitingConfig);
-        return forwardPageGql(this, input, init, init.body, false);
-      } else if (typeof Request !== 'undefined' && input instanceof Request &&
-                 String(init && init.method || input.method || '').toUpperCase() === 'POST') {
-        const context = this;
-        const args = arguments;
-        const originalInit = init;
-        return input.clone().text().then((body) => {
-          if (unconfigured) return unconfiguredPageGql(context, args, body, awaitingConfig);
-          return forwardPageGql(context, input, originalInit, body, true);
-        }, () => nativeFetch.call(context, input, originalInit));
-      }
-      return nativeFetch.call(this, input, init);
+      return nativeFetch.apply(context, args);
     }
     try {
       Object.defineProperty(twitchFetch, '__woTwitchCurrent', { value: VERSION });
@@ -1648,222 +1153,6 @@
     } catch (_) {}
     window.fetch = twitchFetch;
     woRestore.push(() => { if (window.fetch === twitchFetch) window.fetch = nativeFetch; });
-  }
-
-  function installXhrHook() {
-    if (typeof nativeXhrOpen !== 'function' || nativeXhrOpen.__woTwitchCurrent === VERSION) return;
-    function twitchXhrOpen(method, url) {
-      const target = String(url || '');
-      if (!woDisposed && (enabled || !trustedConfig) && AD_SERVICE_URL_RE.test(target)) {
-        if (VIDEO_AD_SERVICE_URL_RE.test(target)) announceAdImminent();
-      }
-      return nativeXhrOpen.apply(this, arguments);
-    }
-    try {
-      Object.defineProperty(twitchXhrOpen, '__woTwitchCurrent', { value: VERSION });
-      twitchXhrOpen.toString = Function.prototype.toString.bind(nativeXhrOpen);
-      const proto = NativeXMLHttpRequest.prototype;
-      proto.open = twitchXhrOpen;
-      woRestore.push(() => { if (proto.open === twitchXhrOpen) proto.open = nativeXhrOpen; });
-    } catch (_) {}
-  }
-
-  const adManagerState = {
-    attempts: 0,
-    timer: 0,
-    manager: null,
-    declinedByWarden: false,
-    nativeReset: null,
-    resetWrapper: null
-  };
-
-  function twitchWebpackRequires() {
-    const runtimes = [];
-    try {
-      const keys = Object.keys(window).filter((name) => /^webpackChunk/i.test(name));
-      for (const key of keys) {
-        try {
-          const queue = window[key];
-          if (!queue || typeof queue.push !== 'function') continue;
-          let requireFn = null;
-          const entry = [[Symbol('wardenone-twitch')], {}, (runtimeRequire) => { requireFn = runtimeRequire; }];
-          queue.push(entry);
-          if (!requireFn) {
-            const index = queue.indexOf(entry);
-            if (index !== -1) queue.splice(index, 1);
-          } else if (!runtimes.includes(requireFn)) {
-            runtimes.push(requireFn);
-          }
-        } catch (_) {}
-      }
-    } catch (_) {}
-    return runtimes;
-  }
-
-  /* Requiring a module before its dependencies' chunks load caches an empty copy that blanks Twitch's home page,
-     so the manager is required only after Twitch ran it or once every synchronous dependency has a factory. */
-  const adManagerFactoryWatch = { ran: new Set(), wrappers: new WeakMap(), missing: '' };
-  function nativeTwitchFactory(factories, id) {
-    const factory = factories && factories[id];
-    return adManagerFactoryWatch.wrappers.get(factory) || factory;
-  }
-
-  function watchAdManagerFactory(requireFn, id) {
-    const factories = requireFn && requireFn.m;
-    const current = factories && factories[id];
-    if (typeof current !== 'function' || adManagerFactoryWatch.wrappers.has(current)) return;
-    const native = current;
-    function twitchAdManagerFactory() {
-      const result = native.apply(this, arguments);
-      adManagerFactoryWatch.ran.add(id);
-      return result;
-    }
-    try {
-      twitchAdManagerFactory.toString = Function.prototype.toString.bind(native);
-      adManagerFactoryWatch.wrappers.set(twitchAdManagerFactory, native);
-      factories[id] = twitchAdManagerFactory;
-      woRestore.push(() => { if (factories[id] === twitchAdManagerFactory) factories[id] = native; });
-    } catch (_) {}
-  }
-
-  function adManagerDependenciesLoaded(requireFn, id) {
-    const factories = requireFn && requireFn.m || {};
-    const waiting = adManagerFactoryWatch.missing;
-    if (waiting && typeof factories[waiting] !== 'function') return false;
-    adManagerFactoryWatch.missing = '';
-    const seen = new Set();
-    const queue = [String(id)];
-    while (queue.length) {
-      const next = queue.pop();
-      if (seen.has(next)) continue;
-      seen.add(next);
-      if (seen.size > 6000) return false;
-      const factory = nativeTwitchFactory(factories, next);
-      if (typeof factory !== 'function') { adManagerFactoryWatch.missing = next; return false; }
-      let source = '';
-      try { source = Function.prototype.toString.call(factory); } catch (_) { return false; }
-      const params = /^[^(]*\(\s*[\w$]*\s*,\s*[\w$]*\s*,\s*([\w$]+)/.exec(source);
-      if (!params) continue;
-      const call = new RegExp('(?:^|[^\\w$.])' + params[1].replace(/\$/g, '\\$') + '\\((\\d+)\\)', 'g');
-      let found;
-      while ((found = call.exec(source))) queue.push(found[1]);
-    }
-    return true;
-  }
-
-  function findTwitchAdManager(requireFns) {
-    for (const requireFn of requireFns || []) {
-      const factories = requireFn && requireFn.m || {};
-      for (const id of Object.keys(factories)) {
-        let source = '';
-        try { source = Function.prototype.toString.call(nativeTwitchFactory(factories, id)); } catch (_) { continue; }
-        if (source.indexOf('startProcessingRequests') < 0 || source.indexOf('declineReason') < 0) continue;
-        watchAdManagerFactory(requireFn, id);
-        if (!adManagerFactoryWatch.ran.has(id) && !adManagerDependenciesLoaded(requireFn, id)) continue;
-        let exports = null;
-        try { exports = requireFn(id); } catch (_) { continue; }
-        if (!exports) continue;
-        for (const name of Object.keys(exports)) {
-          let candidate = null;
-          try { candidate = exports[name]; } catch (_) { continue; }
-          if (typeof candidate === 'function' && typeof candidate.startProcessingRequests === 'function' &&
-              typeof candidate.decline === 'function') return candidate;
-        }
-      }
-    }
-    return null;
-  }
-
-  function restoreAdManagerResetGuard() {
-    const manager = adManagerState.manager;
-    const wrapper = adManagerState.resetWrapper;
-    const nativeReset = adManagerState.nativeReset;
-    if (manager && wrapper && nativeReset) {
-      try {
-        if (manager.reset === wrapper) manager.reset = nativeReset;
-      } catch (_) {}
-    }
-    adManagerState.nativeReset = null;
-    adManagerState.resetWrapper = null;
-  }
-
-  function applyAdManagerDecline(manager) {
-    if (!enabled || !manager || manager.declineReason) return false;
-    try {
-      manager.decline('player_size', { sendEvent: false });
-      const owned = String(manager.declineReason || '') === 'player_size';
-      if (adManagerState.manager === manager) adManagerState.declinedByWarden = owned;
-      return owned;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function installAdManagerResetGuard(manager) {
-    if (!manager || typeof manager.reset !== 'function') return;
-    if (adManagerState.manager === manager && adManagerState.resetWrapper &&
-        manager.reset === adManagerState.resetWrapper) return;
-    if (adManagerState.manager && adManagerState.manager !== manager) restoreAdManagerResetGuard();
-    const nativeReset = manager.reset;
-    function twitchAdManagerReset() {
-      const result = nativeReset.apply(this, arguments);
-      if (!woDisposed && enabled && adManagerState.manager === manager) {
-        adManagerState.declinedByWarden = false;
-        applyAdManagerDecline(manager);
-      }
-      return result;
-    }
-    try {
-      Object.defineProperty(twitchAdManagerReset, '__woTwitchCurrent', { value: VERSION });
-      Object.defineProperty(twitchAdManagerReset, 'name', { value: nativeReset.name || 'reset' });
-      Object.defineProperty(twitchAdManagerReset, 'length', { value: nativeReset.length });
-      twitchAdManagerReset.toString = Function.prototype.toString.bind(nativeReset);
-      manager.reset = twitchAdManagerReset;
-      adManagerState.nativeReset = nativeReset;
-      adManagerState.resetWrapper = twitchAdManagerReset;
-    } catch (_) {}
-  }
-
-  function releaseAdManagerDecline() {
-    if (adManagerState.timer) clearTimeout(adManagerState.timer);
-    adManagerState.timer = 0;
-    adManagerState.attempts = 0;
-    if (adManagerState.declinedByWarden && adManagerState.manager) {
-      try {
-        if (String(adManagerState.manager.declineReason || '') === 'player_size') {
-          adManagerState.manager.declineReason = null;
-        }
-      } catch (_) {}
-    }
-    restoreAdManagerResetGuard();
-    adManagerState.declinedByWarden = false;
-  }
-
-  woHold({ disconnect: releaseAdManagerDecline });
-
-  function syncAdManagerDecline() {
-    if (!enabled) {
-      releaseAdManagerDecline();
-      return;
-    }
-    if (adManagerState.declinedByWarden || adManagerState.timer) return;
-    const attempt = () => {
-      adManagerState.timer = 0;
-      if (!enabled || adManagerState.declinedByWarden) return;
-      adManagerState.attempts++;
-      try {
-        const manager = findTwitchAdManager(twitchWebpackRequires());
-        if (manager) {
-          if (adManagerState.manager && adManagerState.manager !== manager) restoreAdManagerResetGuard();
-          adManagerState.manager = manager;
-          installAdManagerResetGuard(manager);
-          if (!manager.declineReason) applyAdManagerDecline(manager);
-          if (manager.declineReason) return;
-        }
-      } catch (_) {}
-      if (adManagerState.attempts < 240) adManagerState.timer = woTimeout(attempt, 500);
-    };
-    attempt();
   }
 
   // Hide native ad chrome only while a clean-stream swap is active.
@@ -1929,78 +1218,6 @@
     } catch (_) {}
   }
 
-  async function proxyWorkerGql(worker, message) {
-    const id = String(message.id || '');
-    const fail = (error) => {
-      try {
-        worker.postMessage({ [MESSAGE_FLAG]: VERSION, type: 'gql-response', id: id, error: String(error || 'GQL request failed') });
-      } catch (_) {}
-    };
-    const body = message.body;
-    const variables = body && body.variables;
-    const playerType = String(variables && variables.playerType || '');
-    if (!id || !tokenOperation(body) || !variables ||
-        !/^[a-z0-9_]{1,25}$/i.test(String(variables.login || '')) ||
-        !['mobile_feed', 'popout', 'autoplay', 'frontpage', 'site', 'mobile_web', 'embed'].includes(playerType)) {
-      fail('Rejected invalid GQL proxy request');
-      return;
-    }
-    let timer = 0;
-    let controller = null;
-    try {
-      controller = typeof AbortController === 'function' ? new AbortController() : null;
-      if (controller) timer = woTimeout(() => controller.abort(), 3500);
-      const headers = {
-        'Client-ID': clientState.clientId || DEFAULT_CLIENT_ID,
-        'Content-Type': 'application/json'
-      };
-      /* A signed-in viewer in a break gets the same stitched pod on every token minted with their
-         login or device id, so these backups ask as a new anonymous viewer each time. Popout
-         keeps the identity for mature-gated and subscriber-only streams. */
-      if (ANONYMOUS_BACKUP_TYPES.includes(playerType)) {
-        headers['X-Device-Id'] = createEphemeralDeviceId();
-      } else {
-        if (clientState.deviceId) headers['X-Device-Id'] = clientState.deviceId;
-        if (clientState.clientVersion) headers['Client-Version'] = clientState.clientVersion;
-        if (clientState.clientSession) headers['Client-Session-Id'] = clientState.clientSession;
-        if (clientState.clientIntegrity) headers['Client-Integrity'] = clientState.clientIntegrity;
-        if (clientState.authorization) headers.Authorization = clientState.authorization;
-      }
-      // NOTE: credentials must be 'omit', not 'include'. gql.twitch.tv now returns
-      // Access-Control-Allow-Origin: * , which the browser refuses to combine with
-      // credentialed requests ("Failed to fetch"). Auth rides on the Authorization
-      // header (captured from the page), so cookies are unnecessary anyway.
-      const request = (requestHeaders) => nativeFetch.call(window, 'https://gql.twitch.tv/gql', {
-        method: 'POST',
-        headers: requestHeaders,
-        body: JSON.stringify(body),
-        credentials: 'omit',
-        signal: controller ? controller.signal : undefined
-      });
-      let response = await request(headers);
-      if ((response.status === 401 || response.status === 403) && (headers.Authorization || headers['Client-Integrity'])) {
-        delete headers.Authorization;
-        delete headers['Client-Integrity'];
-        clientState.authorization = '';
-        clientState.clientIntegrity = '';
-        response = await request(headers);
-      }
-      const responseBody = await response.text();
-      const responseHeaders = [];
-      response.headers.forEach((value, key) => responseHeaders.push([key, value]));
-      worker.postMessage({
-        [MESSAGE_FLAG]: VERSION,
-        type: 'gql-response',
-        id: id,
-        response: { status: response.status, statusText: response.statusText, headers: responseHeaders, body: responseBody }
-      });
-    } catch (error) {
-      fail(error && error.message || error);
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-  }
-
   function workerOriginIsTwitch(rawUrl) {
     try {
       const url = new URL(String(rawUrl), location.href);
@@ -2024,139 +1241,133 @@
     }
   }
 
-  function applyWorkerAdState(worker, state, channelHint) {
-    const blocking = state === 'blocked-clean' && streamInterceptionEnabled();
-    if (blocking) {
-      const now = Date.now();
-      const channel = validChannelName(channelHint) || pageChannelName();
-      const scope = { channel: channel, video: null, source: '', at: now };
-      blockingWorkers.add(worker);
-      workerAdStates.set(worker, state);
-      workerInterventionScopes.set(worker, scope);
-      const currentChannel = pageChannelName();
-      if (channel && currentChannel && channel === currentChannel) {
-        const video = primaryPlayerVideo();
-        const source = video && videoMediaSource(video);
-        if (video && liveMediaSource(source)) {
-          bindWorkerInterventionScope(scope, video, source, now);
-        }
-      }
-      installAdChromeCss();
-    } else {
-      blockingWorkers.delete(worker);
-      workerAdStates.delete(worker);
-      workerInterventionScopes.delete(worker);
-    }
-    const stillBlocking = blockingWorkers.size > 0;
+  function applyWorkerAdState(worker, message) {
+    if (enabled && (message.state === 'blocked-clean' || message.state === 'waiting')) {
+      workerAdStates.set(worker, { state: message.state, soon: message.soon === true });
+    } else workerAdStates.delete(worker);
+    lastBreakAt = Date.now();
+    showAdState();
+  }
+
+  function showAdState() {
     try {
-      if (stillBlocking) {
-        const visibleState = workerAdStates.values().next().value || 'blocked-clean';
-        document.documentElement.setAttribute('data-wo-twitch-adblock', visibleState);
-      } else {
-        document.documentElement.removeAttribute('data-wo-twitch-adblock');
-      }
+      if (workerAdStates.size) {
+        installAdChromeCss();
+        document.documentElement.setAttribute('data-wo-twitch-adblock', 'blocked-clean');
+      } else document.documentElement.removeAttribute('data-wo-twitch-adblock');
     } catch (_) {}
+    if (!waitingForVideo()) hideWaitingNote();
+    else if (waitingNote) writeWaitingNote();
+    else if (!waitingNoteTimer && !woDisposed) waitingNoteTimer = woTimeout(showWaitingNote, WAITING_NOTE_AFTER_MS);
   }
 
-  function releaseWorkerAdState(worker) {
-    const wasBlocking = blockingWorkers.has(worker);
-    blockingWorkers.delete(worker);
-    workerAdStates.delete(worker);
-    workerInterventionScopes.delete(worker);
-    if (!wasBlocking) return;
-    if (blockingWorkers.size === 0) {
-      try { document.documentElement.removeAttribute('data-wo-twitch-adblock'); } catch (_) {}
-    } else {
-      try {
-        const visibleState = workerAdStates.values().next().value || 'blocked-clean';
-        document.documentElement.setAttribute('data-wo-twitch-adblock', visibleState);
-      } catch (_) {}
-    }
-  }
-
-  function twitchWorkerRuntime(originalSource, initialState, runtimeVersion, initiallyEnabled,
-      initialMaster, initialAdWarning, settingsHoldMs) {
+  function twitchWorkerRuntime(runtimeVersion, initiallyEnabled, initialMaster, settingsHoldMs, recordingAtStart, tokenQuery, debug) {
     'use strict';
 
     const FLAG = '__woTwitchAdblock';
-    // Twitch's current manifests use both the longer twitch-stitched-ad class
-    // and shorter stitched identifiers. Match the signifier as a token so a
-    // marker-only spelling change cannot turn the entire ad pod into clean media.
-    const AD_MARKER_RE = /\bstitched\b|#EXT-X-CUE-OUT|CLASS="twitch-maf-ad"|CLASS="twitch-trigger"/i;
-    const STRONG_AD_METADATA_RE = /(?:X-TV-TWITCH-AD-(?:RADS-TOKEN|ROLL-TYPE|POD-|ADVERTISER|CREATIVE|LINE-ITEM|ORDER-ID)|X-TTV-MAF-AD-[A-Z0-9-]+)/i;
-    // Twitch's own player has to know a break is coming in order to render its
-    // countdown, and it asks over GQL -- which the page already sees. That is
-    // earlier than the playlist admits anything, and the front-of-break leak is
-    // exactly the segments fetched before the playlist confesses. Treat the ad
-    // service call as the warning it is.
-    const AD_IMMINENT_MS = 12000;
-    let genericAdImminentUntil = 0;
-    const adImminentByChannel = new Map();
-    const AD_URI_RE = /\/(?:adsquared|_404|processing)\/|\/stitched-ad(?:[-_.\/]|$)/i;
-    function knownAdMediaUri(uri) {
-      return AD_URI_RE.test(String(uri || '').split(/[?#]/, 1)[0]);
-    }
-    const LOW_LATENCY_TAG_RE = /^#EXT-X-(?:SERVER-CONTROL|PART-INF|PART|PRELOAD-HINT|RENDITION-REPORT|SKIP|TWITCH-PREFETCH)\b/i;
+    const CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko';
     const GQL_RE = /^https:\/\/gql\.twitch\.tv\/gql(?:[?#]|$)/i;
-    const MEDIA_TTL = 5 * 60 * 1000;
-    /* Expire idle candidates, not a healthy session currently feeding the player.
-       Reacquiring a token on the playback path every two minutes causes a cold
-       handoff even when the existing route is still advancing. */
-    const BACKUP_TTL = 2 * 60 * 1000;
-    const BACKUP_STALE_MS = 8 * 1000;
-    // A warning-time playlist refresh can finish just before the native ad poll.
-    // Keep that already-validated body only long enough to bridge the two requests;
-    // older media is polled and validated again before it can be served.
-    const BACKUP_PRIME_MS = 2 * 1000;
-    const BACKUP_SEARCH_TIMEOUT_MS = 2400;
-    const NEGATIVE_TTL = 30 * 1000;
-    /* Every retry asks as fresh anonymous viewers, an independent draw against Twitch's
-       pre-roll, so the first comes after one playlist refresh rather than mid-ad. */
-    const AD_RETRY_DELAYS_MS = [2000, 6000, 24000, NEGATIVE_TTL];
-    const MEDIA_MAX = 128;
-    const BACKUP_MAX = 12;
-    const BACKUP_WAIT_MS = 900;
-    const BACKUP_WARM_TTL_MS = 6 * 1000;
-    const BACKUP_WARM_MAX = 16;
-    const BACKUP_WARM_HISTORY_MAX = 128;
-    const NATIVE_BRIDGE_MAX_MS = 6 * 1000;
-    // Give cold pre-rolls a longer playlist budget before playback starts. Mid-rolls keep the shorter limit to avoid
-    // freezing active video.
-    const PREROLL_BACKUP_WAIT_MS = 2500;
-    // Clean alternate media legs on distant Twitch regions can take 700-900ms
-    // while cold. A 650ms abort discarded a valid popout/mobile stream before
-    // the 2.5s pre-roll budget could use it. This remains below that outer budget
-    // and does not delay mid-roll fallback, whose own wait stays bounded at 900ms.
-    const BACKUP_POLL_TIMEOUT_MS = 1500;
-    // If a backup poll has not advanced, briefly re-poll before answering, like LL-HLS blocking reload.
-    // This avoids draining a thin buffer when the poll just precedes segment publication.
-    const BACKUP_HOLD_MS = 1500;
-    const BACKUP_HOLD_STEP_MS = 250;
-    const COMPLETE_MEDIA_RETRY_MS = 650;
-    const NATIVE_RELEASE_POLLS = 3;
-    const AD_QUARANTINE_MAX_MS = 120 * 1000;
-    const TOKEN_HASH = 'ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9';
-    const TOKEN_QUERY = 'query PlaybackAccessToken($login: String!, $isLive: Boolean!, $vodID: ID!, $isVod: Boolean!, $playerType: String!, $platform: String!) {' +
-      ' streamPlaybackAccessToken(channelName: $login, params: {platform: $platform, playerBackend: "mediaplayer", playerType: $playerType}) @include(if: $isLive) { value signature }' +
-      ' videoPlaybackAccessToken(id: $vodID, params: {platform: $platform, playerBackend: "mediaplayer", playerType: $playerType}) @include(if: $isVod) { value signature }' +
-      ' }';
-    const EMPTY_STATE = {
-      tokenHash: TOKEN_HASH,
-      tokenTemplate: null
-    };
+    const AD_URI_RE = /\/(?:adsquared|_404|processing)\/|\/stitched-ad(?:[-_.\/]|$)/i;
+    const AD_RANGE_RE = /CLASS="twitch-(?:stitched-ad|ad-quartile|maf-ad)"/i;
+    const AD_ID_RE = /\d{6,}/;
+    const PART_RE = /[?&]wo-part=(\d+)$/;
 
-    // A replacement player worker can be created while the page-level recovery
-    // circuit is active. Start that worker in pass-through mode immediately;
-    // waiting for its asynchronous ready/config handshake leaves a race where its
-    // first playlist request can repeat the transform that just failed.
+    /* Twitch finishes its recording in pieces of about ten seconds and lists each when it is complete, on some
+       channels two seconds after that. From one piece to the next the time is even to a third of a second, and looking
+       for it and loading it take up to another second. */
+    const RECORDED_SECONDS = 11;
+    const PIECE_SPARE_SECONDS = 1.6;
+    /* The player itself uses 1.03 to catch up with a live stream. */
+    const CATCH_UP = 1.05;
+    const LISTED_ENTRIES = 15;
+    const LISTED_SECONDS = 32;
+    const KEPT_ENTRIES = 40;
+    const KEPT_PARTS = 10;
+    const KEPT_PIECES = 3;
+    const KEPT_SESSIONS = 6;
+    const LIST_HOLD_MS = 2000;
+    const OPENING_HOLD_MS = 7000;
+    const OPENING_WAIT_MS = 4500;
+    const OPENING_SPARE_MS = 2500;
+    const LIST_FAILURE_MS = 45 * 1000;
+    const SETTLED_MS = 900;
+    const AWAY_MS = 6000;
+    const HOLD_BACK_MS = 20 * 1000;
+    const JUMP_AGAIN_MS = 30 * 1000;
+    const FAR_SECONDS = 15;
+    const SLIPPED_SECONDS = 3.5;
+    const OLD_SECONDS = 6;
+    const FILL_STEP_MS = 400;
+    const ASLEEP_MS = 5000;
+    const SPARE_POLL_MS = 1000;
+    const SPARE_STUCK_MS = 6500;
+    const SPARE_SLOW_MS = 900;
+    const SPARE_LOST_MS = 60 * 1000;
+    const BETTER_SPARES = 3;
+    const BETTER_SPARE_MS = 3000;
+    const RECORDING_AFTER_MS = 1200;
+    const RECORDING_RETRY_MS = 60 * 1000;
+    const UNREACHED_MS = 1000;
+    const RECORDING_WORKS_MS = 25 * 1000;
+    const RECORDING_STALE_MS = 2500;
+    const PIECE_POLL_MS = 400;
+    const STUCK_MS = 18 * 1000;
+    const HOLD_LIMIT_MS = 240 * 1000;
+    const QUIET_MS = 20 * 1000;
+    const CATCH_UP_AFTER_MS = 2000;
+    const PACE_MS = 8000;
+    const USUAL_SECONDS = 5;
+    const PLAYER_GONE_MS = 15 * 1000;
+    const PATIENCE_MS = 800;
+    const PATIENCE_LIMIT_MS = 1500;
+    const SECOND_LINE_MS = 10 * 1000;
+    const SECOND_LINE_RETRY_MS = 60 * 1000;
+    const ENTRY_ANSWER_MS = 4000;
+    const ENTRY_SILENCE_MS = 1000;
+    const SLOW_SILENCE_MS = 8000;
+    /* Milliseconds for a second of the best quality: a connection that needs less has room for any, or for that one. */
+    const ROOMY_MS = 600;
+    const ROOM_ENOUGH_MS = 800;
+    const ENTRY_RETRIES_MS = [300, 500, 1300, 2800];
+    const SAME_MOMENT = 0.06;
+    const WATCH_MS = 2000;
+    const PLENTY_SECONDS = 12;
+
+    /* What a spare session is asked for as. Asked too often, Twitch puts its ads into every signed out one, so they
+       are opened sparingly, and the kinds marked "own" go out with the viewer's own login. One that turns out to
+       have an ad goes to the back. */
+    const spareKinds = [
+      { type: 'mobile_feed', platform: 'android' }, { type: 'site', platform: 'android', own: true },
+      { type: 'picture-by-picture', platform: 'web', own: true }, { type: 'popout', platform: 'web' },
+      { type: 'autoplay', platform: 'android', own: true }, { type: 'site', platform: 'android' },
+      { type: 'embed', platform: 'web' }, { type: 'autoplay', platform: 'android' }, { type: 'frontpage', platform: 'web' }
+    ];
+
     let active = initiallyEnabled !== false;
-    let nativeRecovery = false;
-    /* settingsHoldMs is null once the page has verified settings. Until its first config message
-       this worker stays inactive, maps the master passively and holds what it would rewrite for
-       at most settingsHoldMs. */
+    let recordingAllowed = recordingAtStart !== false;
+    /* settingsHoldMs is null once the page has verified settings. Until its first config message this
+       worker stays inactive and holds what it would rewrite for at most settingsHoldMs. */
     let configured = settingsHoldMs == null;
     let configWaiters = !configured && Number(settingsHoldMs) > 0 ? [] : null;
     const configHoldTimer = configWaiters ? setTimeout(releaseConfigHold, Number(settingsHoldMs)) : 0;
+    const realFetch = self.fetch.bind(self);
+    const sessions = [];
+    const tracks = new Map();
+    const players = new Map();
+    const recordings = new Map();
+    const headers = new Map();
+    const parts = new Map();
+    const pieceSources = new Map();
+    const listed = new Map();
+    /* The last address asked for that was in none of those lists: while the ad blocker is off, the player's last entry. */
+    let unlisted = '';
+    const tokenWaiters = new Map();
+    let tokensAsked = 0;
+    let signedIn = true;
+    let shown = 'clear';
+    /* The video formats this browser's player asks for. A copy in any other might not play. */
+    let formats = 'h264';
+
     function releaseConfigHold() {
       const waiters = configWaiters || [];
       configWaiters = null;
@@ -2165,63 +1376,6 @@
         try { resolve(); } catch (_) {}
       }
     }
-    let client = Object.assign({}, EMPTY_STATE, initialState || {});
-    const realFetch = self.fetch.bind(self);
-    const media = new Map();
-    const backups = new Map();
-    const pendingBackups = new Map();
-    const pendingBackupPolls = new Map();
-    const pendingGql = new Map();
-    const backupControllers = new Set();
-    const warmedBackupResources = new Map();
-    const warmedBackupHistory = new Map();
-    const sequenceStates = new Map();
-    /* Which session each playlist entry came from, per playlist the player polls, and which
-       entries the player has actually downloaded. See markSplices. */
-    const spliceTracks = new Map();
-    const spliceSegments = new Map();
-    const servedSources = new WeakMap();
-    let backupEpoch = 0;
-    let activeChannel = '';
-    let activeMediaProfile = null;
-    let activeMediaCandidateKey = '';
-    let activeMediaCandidateTail = null;
-    let activeMediaCandidateSequence = null;
-    let activeMediaCandidatePolls = 0;
-    let activeMasterGeneration = 0;
-    let activeMasterUrl = '';
-    let activeMasterText = '';
-
-    function invalidateBackupWork(clearSequences) {
-      backupEpoch++;
-      for (const controller of Array.from(backupControllers)) {
-        try { controller.abort(); } catch (_) {}
-      }
-      backupControllers.clear();
-      for (const pending of pendingGql.values()) {
-        try { clearTimeout(pending.timer); } catch (_) {}
-        try { pending.reject(new Error('backup session changed')); } catch (_) {}
-      }
-      pendingGql.clear();
-      backups.clear();
-      pendingBackups.clear();
-      pendingBackupPolls.clear();
-      clearWarmedBackupResources();
-      warmedBackupHistory.clear();
-      if (clearSequences) {
-        sequenceStates.clear();
-        /* Recovery keeps these: it continues the timeline the player already has, and its
-           hand-back to Twitch's own session is exactly the switch that must be marked. */
-        spliceTracks.clear();
-        spliceSegments.clear();
-      }
-    }
-
-    function interventionCurrent(info, epoch) {
-      if (!active || epoch !== backupEpoch) return false;
-      return !info || !info.masterGeneration ||
-        Number(info.masterGeneration) === Number(activeMasterGeneration);
-    }
 
     function post(type, extra) {
       try {
@@ -2229,48 +1383,38 @@
       } catch (_) {}
     }
 
-    function wlog(m) { post('log', { m: m }); }
+    function wlog(m) { if (debug) post('log', { m: m }); }
 
-    function workerChannelName(value) {
-      const channel = String(value || '').trim().toLowerCase();
-      return /^[a-z0-9_]{1,25}$/i.test(channel) ? channel : '';
+    /* Tells the page that a break is being covered, that the picture has to wait for clean video, or neither. */
+    const STATES = ['clear', 'blocked-clean', 'waiting', 'waiting soon'];
+
+    function setAdState(target, state) {
+      target.state = state;
+      tellState();
     }
 
-    function adWarningActive(channel) {
-      const now = Date.now();
-      if (genericAdImminentUntil > now) return true;
-      const wanted = workerChannelName(channel);
-      return !!wanted && Number(adImminentByChannel.get(wanted) || 0) > now;
+    /* A player that was given another channel leaves its old session behind, and that one no longer counts. */
+    function tellState() {
+      let now = 0;
+      for (const target of sessions) {
+        const watched = !players.size || Array.from(players.values()).some((player) => player.channel === target.channel);
+        if (watched && Date.now() - target.polledAt < PLAYER_GONE_MS) now = Math.max(now, STATES.indexOf(target.state));
+      }
+      if (shown === STATES[now]) return;
+      shown = STATES[now];
+      post('ad-state', { state: shown.split(' ')[0], soon: now === 3 });
     }
 
-    function armAdWarning(channel, notifyPage) {
-      const wanted = workerChannelName(channel);
-      const until = Date.now() + AD_IMMINENT_MS;
-      if (wanted) adImminentByChannel.set(wanted, until);
-      else genericAdImminentUntil = until;
-      if (notifyPage) post('ad-imminent', { channel: wanted });
-      try {
-        const profile = fallbackVariant(activeChannel);
-        if (profile && adWarningActive(profile.channel)) {
-          const pending = primeBackupForAd(profile);
-          if (pending && typeof pending.catch === 'function') pending.catch(() => {});
-        }
-      } catch (_) {}
-    }
+    const waiting = (target) => target.state.startsWith('waiting');
 
-    // Ad state was only ever reported while blocking, never cleared, so the page
-    // attribute stayed pinned to the last blocked value for the rest of the
-    // session. Anything keyed off it (such as hiding Twitch's own ad chrome) would
-    // therefore stay applied long after the break ended. Report transitions only,
-    // including the return to clean playback.
-    let lastAdStateSent = '';
-    let lastAdStateChannel = '';
-    function setAdState(state, channel) {
-      const currentChannel = workerChannelName(channel);
-      if (state === lastAdStateSent && currentChannel === lastAdStateChannel) return;
-      lastAdStateSent = state;
-      lastAdStateChannel = currentChannel;
-      post('ad-state', { state: state, channel: currentChannel });
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    /* Keeps a map from growing for as long as the page is open. */
+    function trim(map, size) {
+      for (const key of map.keys()) {
+        if (map.size <= size) break;
+        map.delete(key);
+      }
     }
 
     function urlOf(input) {
@@ -2281,144 +1425,45 @@
       }
     }
 
+    function parsedUrl(url) {
+      try { return new URL(String(url || '')); } catch (_) { return null; }
+    }
+
     function canonical(url) {
-      try {
-        const value = new URL(url);
-        value.search = '';
-        value.hash = '';
-        return value.href;
-      } catch (_) {
-        return String(url || '').split('?')[0];
-      }
+      const value = parsedUrl(url);
+      return value ? value.origin + value.pathname : String(url || '').split(/[?#]/)[0];
     }
 
-    function playlistUrl(url) {
-      try {
-        const value = new URL(String(url || ''));
-        return /\.m3u8$/i.test(value.pathname);
-      } catch (_) {
-        return /\.m3u8(?:[?#]|$)/i.test(String(url || ''));
-      }
-    }
-
+    /* A live list. Videos and clips have theirs elsewhere, and usher hands out the masters. */
     function twitchMediaUrl(url) {
-      try {
-        const value = new URL(String(url || ''));
-        return /(^|\.)ttvnw\.net$/i.test(value.hostname) && /\.m3u8$/i.test(value.pathname);
-      } catch (_) {
-        return false;
-      }
+      const value = parsedUrl(url);
+      return !!value && /(^|\.)ttvnw\.net$/i.test(value.hostname) && !/^usher\./i.test(value.hostname) &&
+        /\.m3u8$/i.test(value.pathname);
     }
 
     function masterPlaylistUrl(url) {
-      try {
-        const value = new URL(String(url || ''));
-        return /(^|\.)ttvnw\.net$/i.test(value.hostname) &&
-          /\/api\/(?:v2\/)?channel\/hls\/[^/]+\.m3u8$/i.test(value.pathname);
-      } catch (_) {
-        return false;
-      }
+      const value = parsedUrl(url);
+      return !!value && /(^|\.)ttvnw\.net$/i.test(value.hostname) &&
+        /\/api\/(?:v2\/)?channel\/hls\/[^/]+\.m3u8$/i.test(value.pathname);
     }
 
-    function withoutLowLatencyQuery(url) {
-      try {
-        const value = new URL(String(url || ''));
-        let changed = false;
-        for (const key of Array.from(value.searchParams.keys())) {
-          if (!/^_hls_(?:msn|part|skip)$/i.test(key)) continue;
-          value.searchParams.delete(key);
-          changed = true;
-        }
-        return changed ? value.href : String(url || '');
-      } catch (_) {
-        return String(url || '');
-      }
+    function channelName(value) {
+      const channel = String(value || '').trim().toLowerCase();
+      return /^[a-z0-9_]{1,25}$/.test(channel) ? channel : '';
     }
 
-    function nativeMediaInput(input, url, info) {
-      /* An alternate playlist, or a native one with translated numbering, cannot
-         satisfy a blocking request in the player's synthetic sequence namespace. */
-      const state = sequenceStateFor(info);
-      if (!state || (!state.backupActive && !state.seqOffset)) return input;
-      const ordinaryUrl = withoutLowLatencyQuery(url);
-      if (!ordinaryUrl || ordinaryUrl === url) return input;
-      if (typeof input === 'string') return ordinaryUrl;
-      try {
-        if (typeof Request !== 'undefined' && input instanceof Request) {
-          // Playlist requests are GETs. Constructing from the original Request
-          // preserves its headers, credentials and linked abort signal while only
-          // removing blocking LL-HLS cursor parameters during an intervention.
-          return new Request(ordinaryUrl, input);
-        }
-      } catch (_) {}
-      return input;
+    function channelFromMaster(url) {
+      const match = /\/hls\/([^./?]+)\.m3u8/i.exec(String(url || ''));
+      return match ? channelName(match[1]) : '';
     }
 
-    function clearNativeIntervention(info) {
-      const state = sequenceStateFor(info);
-      if (state) state.backupActive = false;
+    function absoluteUrl(raw, base) {
+      try { return new URL(String(raw || '').trim(), base).href; } catch (_) { return String(raw || '').trim(); }
     }
 
-    async function fetchNativeMedia(input, init, url, info) {
-      const forwarded = nativeMediaInput(input, url, info);
-      const changed = urlOf(forwarded) !== url;
-      try {
-        const response = await realFetch(forwarded, init);
-        if (!changed || (response && response.ok)) return { response: response, changed: changed };
-      } catch (error) {
-        if (!changed) throw error;
-      }
-      clearNativeIntervention(info);
-      setAdState('clear', info && info.channel || '');
-      return { response: await realFetch(input, init), changed: false, retriedExact: true };
-    }
-
-    async function retryCompleteMediaPlaylist(input, init, url) {
-      const ordinaryUrl = withoutLowLatencyQuery(url);
-      if (!ordinaryUrl || ordinaryUrl === url || typeof AbortController !== 'function') return null;
-      const controller = new AbortController();
-      const linkedSignals = [];
-      const relayAbort = () => {
-        try { controller.abort(); } catch (_) {}
-      };
-      try {
-        if (init && init.signal) linkedSignals.push(init.signal);
-        if (typeof Request !== 'undefined' && input instanceof Request && input.signal &&
-            !linkedSignals.includes(input.signal)) linkedSignals.push(input.signal);
-      } catch (_) {}
-      for (const signal of linkedSignals) {
-        try {
-          if (signal.aborted) relayAbort();
-          else signal.addEventListener('abort', relayAbort, { once: true });
-        } catch (_) {}
-      }
-      let timer = 0;
-      try {
-        timer = setTimeout(relayAbort, COMPLETE_MEDIA_RETRY_MS);
-        let retryInput = ordinaryUrl;
-        try {
-          if (typeof Request !== 'undefined' && input instanceof Request) {
-            retryInput = new Request(ordinaryUrl, input);
-          }
-        } catch (_) {
-          retryInput = ordinaryUrl;
-        }
-        const retryInit = Object.assign({}, init || {}, { signal: controller.signal });
-        const response = await realFetch(retryInput, retryInit);
-        if (!response || !response.ok) return null;
-        const text = await response.clone().text();
-        if (!mediaPlaylistEnvelope(text)) return null;
-        const evidence = playlistEvidence(text);
-        if (evidence.fullPlayable < 1) return null;
-        return { response: response, text: text, evidence: evidence };
-      } catch (_) {
-        return null;
-      } finally {
-        if (timer) clearTimeout(timer);
-        for (const signal of linkedSignals) {
-          try { signal.removeEventListener('abort', relayAbort); } catch (_) {}
-        }
-      }
+    function attribute(line, name) {
+      const match = new RegExp('[:,]' + name + '=(?:"([^"]*)"|([^,]*))').exec(line);
+      return match ? (match[1] !== undefined ? match[1] : match[2]) : '';
     }
 
     function requestSignals(input, init) {
@@ -2431,3028 +1476,2407 @@
       return signals;
     }
 
-    function mediaRequestAborted(input, init) {
-      try {
-        if (init && init.signal && init.signal.aborted) return true;
-        return typeof Request !== 'undefined' && input instanceof Request &&
-          input.signal && input.signal.aborted;
-      } catch (_) {
-        return false;
-      }
+    function requestAborted(input, init) {
+      return requestSignals(input, init).some((signal) => signal.aborted);
     }
 
-    function prune(map, max, ttl) {
-      const now = Date.now();
-      for (const [key, value] of map) {
-        if (value && value.ts && now - value.ts > ttl) map.delete(key);
-      }
-      while (map.size > max) {
-        const first = map.keys().next().value;
-        if (first === undefined) break;
-        map.delete(first);
-      }
+    function namedResponse(like, body, headerValues) {
+      const response = new Response(body, {
+        status: like.status || 200, statusText: like.statusText || 'OK', headers: headerValues
+      });
+      try {
+        Object.defineProperty(response, 'url', { value: like.url || '', configurable: true });
+        Object.defineProperty(response, 'redirected', { value: !!like.redirected, configurable: true });
+        Object.defineProperty(response, 'type', { value: like.type || 'basic', configurable: true });
+      } catch (_) {}
+      return response;
     }
 
     function responseWithText(response, text, contentType) {
       try {
-        const headers = new Headers(response.headers);
-        headers.delete('content-length');
-        if (contentType) headers.set('content-type', contentType);
-        const replacement = new Response(text, {
-          status: response.status || 200,
-          statusText: response.statusText || 'OK',
-          headers: headers
-        });
-        try {
-          Object.defineProperty(replacement, 'url', { value: response.url || '', configurable: true });
-          Object.defineProperty(replacement, 'redirected', { value: !!response.redirected, configurable: true });
-          Object.defineProperty(replacement, 'type', { value: response.type || 'basic', configurable: true });
-        } catch (_) {}
-        return replacement;
+        const values = new Headers(response.headers || {});
+        values.delete('content-length');
+        values.set('content-type', contentType);
+        return namedResponse(response, text, values);
       } catch (_) {
-        try {
-          return new Response(text, {
-            status: 200,
-            headers: { 'content-type': contentType || 'application/vnd.apple.mpegurl' }
+        return response;
+      }
+    }
+
+    function playlistResponse(response, url, text, original) {
+      if (response && text === original) return response;
+      return responseWithText(response && response.ok ? response : { url: url }, text, 'application/vnd.apple.mpegurl');
+    }
+
+    /* One request that is given up after ms, or as soon as any of the signals says so. */
+    async function tryFetch(input, init, ms, read, signals) {
+      const controller = new AbortController();
+      const stop = () => controller.abort();
+      if (signals.some((signal) => signal.aborted)) stop();
+      for (const signal of signals) signal.addEventListener('abort', stop, { once: true });
+      const timer = setTimeout(stop, ms);
+      try {
+        const response = await realFetch(input, Object.assign({}, init || {}, { signal: controller.signal }));
+        return read ? await read(response) : response;
+      } finally {
+        clearTimeout(timer);
+        if (read) for (const signal of signals) signal.removeEventListener('abort', stop);
+      }
+    }
+
+    /* Everything from one host travels over one connection, and every few minutes such a connection stops for up to
+       five seconds while others are fine. Browsers keep requests that may carry cookies on a connection of their own.
+       The extension has a network rule that takes any cookie off such a request and lets it read the answer. The rule
+       knows it by this mark, which never leaves the browser. */
+    const SECOND_LINE = '#wo-second-line';
+    const VIDEO_HOST_RE = /(?:^|\.)(?:ttvnw|cloudfront)\.net$/i;
+    const lines = new Map();
+
+    /* What is known of a host's second connection: not to be used before, and to be asked first until. */
+    function lineTo(url) {
+      const value = parsedUrl(url);
+      if (!value || !VIDEO_HOST_RE.test(value.hostname)) return null;
+      if (!lines.has(value.hostname)) lines.set(value.hostname, { from: 0, first: 0 });
+      trim(lines, 20);
+      return lines.get(value.hostname);
+    }
+
+    /* When an answer takes unusually long the same is asked a second time, and the first answer counts. */
+    let usualAnswerMs = 200;
+    let heard = null;
+    const nextAnswer = () => {
+      if (!heard) {
+        heard = {};
+        heard.promise = new Promise((resolve) => { heard.resolve = resolve; });
+      }
+      return heard.promise;
+    };
+
+    function boundedFetch(input, init, ms, read) {
+      const signals = requestSignals(input, init);
+      const url = urlOf(input);
+      const line = lineTo(url);
+      const second = line && Date.now() >= line.from ? url + SECOND_LINE : '';
+      return new Promise((resolve, reject) => {
+        const tries = [];
+        const began = Date.now();
+        let failed = 0;
+        let refused = false;
+        let settled = false;
+        const another = (address) => {
+          const own = new AbortController();
+          tries.push(own);
+          const at = Date.now();
+          const how = address ? { credentials: 'include', cache: 'no-store', headers: init && init.headers || {} } : init;
+          tryFetch(address || input, how, ms, read, signals.concat(own.signal)).then((answer) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            usualAnswerMs += (Math.min(2000, Date.now() - at) - usualAnswerMs) / 12;
+            for (const other of tries) if (other !== own) other.abort();
+            if (heard) heard.resolve();
+            heard = null;
+            if (own !== tries[0]) {
+              if (line) line.first = address ? Date.now() + SECOND_LINE_MS : 0;
+              if (refused && !address) line.from = Date.now() + SECOND_LINE_RETRY_MS;
+              wlog('  slow answer: ' + (address ? 'the second connection' : 'a second try') + ' needed ' + (Date.now() - at) +
+                ' ms, asked after ' + (at - began));
+            }
+            resolve(answer);
+          }, (error) => {
+            if (settled) return;
+            failed++;
+            const over = Date.now() - began > ms / 2 || signals.some((signal) => signal.aborted);
+            if (address) refused = true;
+            if (!over && tries.length < (second ? 3 : 2)) {
+              clearTimeout(timer);
+              another(refused ? '' : second);
+            } else if (failed === tries.length) {
+              settled = true;
+              clearTimeout(timer);
+              reject(error);
+            }
           });
-        } catch (_) {
-          // Response construction is part of the optional intervention. If a
-          // browser/polyfill rejects both construction paths, preserve the valid
-          // native response instead of turning playback into a rejected fetch.
-          return response;
-        }
-      }
+        };
+        const first = line && Date.now() < line.first ? second : '';
+        const timer = setTimeout(() => { if (!settled && tries.length < 2) another(first ? '' : second); },
+          Math.max(PATIENCE_MS, Math.min(PATIENCE_LIMIT_MS, usualAnswerMs * 4)));
+        another(first);
+      });
     }
 
-    function parseAttributes(line) {
-      const output = {};
-      const source = String(line || '').replace(/^[^:]*:/, '');
-      for (const match of source.matchAll(/(?:^|,)([A-Z0-9-]+)=("(?:[^"\\]|\\.)*"|[^,]*)/gi)) {
-        let value = match[2] || '';
-        if (value[0] === '"' && value[value.length - 1] === '"') value = value.slice(1, -1);
-        output[match[1].toUpperCase()] = value;
-      }
-      return output;
+    async function fetchBytes(url, ms, headerValues) {
+      return boundedFetch(url, { headers: headerValues || {}, credentials: 'omit', cache: 'no-store' }, ms, async (response) => {
+        if (!response.ok) throw new Error('http ' + response.status);
+        return { response: response, bytes: new Uint8Array(await response.arrayBuffer()) };
+      });
     }
 
-    function codecSignature(codecs) {
-      return String(codecs || '')
-        .split(',')
-        .map((codec) => codec.trim().toLowerCase())
-        .filter(Boolean)
-        .sort()
-        .join(',');
+    async function fetchText(url, ms) {
+      return new TextDecoder().decode((await fetchBytes(url, ms)).bytes);
     }
 
-    function resolutionArea(resolution) {
-      const match = /^(\d+)x(\d+)$/i.exec(String(resolution || ''));
-      return match ? Number(match[1]) * Number(match[2]) : 0;
+    /* Asked as a signed out visitor. No cookie, login or device identity of the viewer goes with it. */
+    async function askTwitch(query, variables) {
+      return boundedFetch('https://gql.twitch.tv/gql', {
+        method: 'POST', credentials: 'omit',
+        headers: { 'Client-ID': CLIENT_ID, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: query, variables: variables })
+      }, 6000, async (response) => {
+        const answer = await response.json();
+        return answer && answer.data || null;
+      });
     }
 
-    function parseMaster(text, baseUrl) {
-      const lines = String(text || '').replace(/\r/g, '').split('\n');
+    const NOT_SIGNED_IN = 'not signed in';
+
+    /* The viewer's login never comes in here. The page asks Twitch and passes on the stream's token alone. */
+    function askThroughPage(channel, kind) {
+      return new Promise((resolve, reject) => {
+        const id = ++tokensAsked;
+        const timer = setTimeout(() => answered({}), 5000);
+        const answered = (message) => {
+          clearTimeout(timer);
+          tokenWaiters.delete(id);
+          if (message.signedIn === false) {
+            signedIn = false;
+            reject(new Error(NOT_SIGNED_IN));
+          } else resolve(message.token || null);
+        };
+        tokenWaiters.set(id, answered);
+        post('token', { id: id, login: channel, playerType: kind.type, platform: kind.platform });
+      });
+    }
+
+    function usherUrl(path, token, platform) {
+      const url = new URL('https://usher.ttvnw.net' + path + '.m3u8');
+      const query = {
+        allow_source: 'true', allow_audio_only: 'true', platform: platform, player_backend: 'mediaplayer',
+        playlist_include_framerate: 'true', supported_codecs: formats,
+        p: String(Math.floor(Math.random() * 1e7)), sig: token.signature, token: token.value
+      };
+      for (const name of Object.keys(query)) url.searchParams.set(name, query[name]);
+      return url.href;
+    }
+
+    /* ---- Playlists ---- */
+
+    function readMaster(text, base) {
+      const lines = String(text || '').split('\n');
       const variants = [];
       for (let index = 0; index < lines.length - 1; index++) {
-        if (!lines[index].startsWith('#EXT-X-STREAM-INF:')) continue;
-        const attributes = parseAttributes(lines[index]);
-        const rawUrl = String(lines[index + 1] || '').trim();
-        if (!rawUrl || rawUrl[0] === '#') continue;
-        let absolute = rawUrl;
-        try { absolute = new URL(rawUrl, baseUrl).href; } catch (_) {}
+        const line = lines[index].trim();
+        if (!line.startsWith('#EXT-X-STREAM-INF:')) continue;
+        const next = lines[index + 1].trim();
+        if (!next || next[0] === '#') continue;
+        const size = /^(\d+)x(\d+)$/.exec(attribute(line, 'RESOLUTION')) || [];
         variants.push({
-          url: absolute,
-          resolution: attributes.RESOLUTION || '',
-          fps: Number(attributes['FRAME-RATE'] || 0),
-          codecs: attributes.CODECS || '',
-          video: attributes.VIDEO || '',
-          audio: attributes.AUDIO || '',
-          subtitles: attributes.SUBTITLES || '',
-          videoRange: String(attributes['VIDEO-RANGE'] || 'SDR').toUpperCase(),
-          bandwidth: Number(attributes['AVERAGE-BANDWIDTH'] || attributes.BANDWIDTH || 0)
+          url: absoluteUrl(next, base),
+          name: attribute(line, 'VIDEO') || attribute(line, 'IVS-NAME'),
+          area: Number(size[1] || 0) * Number(size[2] || 0),
+          height: Number(size[2] || 0),
+          fps: Math.round(Number(attribute(line, 'FRAME-RATE') || 0)),
+          codecs: attribute(line, 'CODECS'),
+          bandwidth: Number(attribute(line, 'BANDWIDTH') || 0)
         });
       }
       return variants;
     }
 
-    function rankVariants(variants, wanted) {
-      if (!variants || !variants.length) return null;
-      const wantedCodecs = codecSignature(wanted && wanted.codecs);
-      const wantedResolution = String(wanted && wanted.resolution || '');
-      const wantedFps = Number(wanted && wanted.fps || 0);
-      if (!wantedCodecs || !wantedResolution) return null;
-      const pool = variants.filter((variant) =>
-        codecSignature(variant.codecs) === wantedCodecs &&
-        String(variant.resolution || '') === wantedResolution &&
-        Number(variant.fps || 0) === wantedFps &&
-        String(variant.video || '') === String(wanted && wanted.video || '') &&
-        String(variant.audio || '') === String(wanted && wanted.audio || '') &&
-        String(variant.subtitles || '') === String(wanted && wanted.subtitles || '') &&
-        String(variant.videoRange || 'SDR').toUpperCase() ===
-          String(wanted && wanted.videoRange || 'SDR').toUpperCase());
-      if (!pool.length) return null;
-      return pool.slice().sort((left, right) => {
-        return Math.abs(Number(left.bandwidth || 0) - Number(wanted && wanted.bandwidth || 0)) -
-          Math.abs(Number(right.bandwidth || 0) - Number(wanted && wanted.bandwidth || 0));
-      });
+    function videoCodec(variant) {
+      const match = /(avc|hvc|hev|av0|vp0?9)/i.exec(String(variant.codecs || ''));
+      return match ? match[1].toLowerCase().replace('hev', 'hvc') : '';
     }
 
-    function chooseVariant(variants, wanted) {
-      const ranked = rankVariants(variants, wanted);
-      return ranked && ranked[0] || null;
+    /* The same quality in another master, or else the nearest one that is no larger. */
+    function sameRendition(variants, wanted) {
+      const codec = videoCodec(wanted);
+      const alike = variants.filter((variant) => videoCodec(variant) === codec);
+      const exact = alike.find((variant) => variant.area === wanted.area && variant.fps === wanted.fps) ||
+        alike.find((variant) => variant.name && variant.name === wanted.name && variant.area === wanted.area);
+      if (exact) return { variant: exact, exact: true };
+      if (!wanted.area) return null;
+      const nearest = variants.filter((variant) => variant.area && variant.area <= wanted.area)
+        .sort((left, right) => right.area - left.area || (videoCodec(right) === codec) - (videoCodec(left) === codec) ||
+          right.fps - left.fps)[0];
+      return nearest ? { variant: nearest, exact: false } : null;
     }
 
-    function absoluteUrl(rawUrl, baseUrl) {
-      const value = String(rawUrl || '').trim();
-      if (!value || /^(?:data|blob):/i.test(value)) return value;
-      try { return new URL(value, baseUrl).href; } catch (_) { return value; }
-    }
-
-    function absolutizeMediaPlaylist(text, baseUrl) {
-      const lines = String(text || '').replace(/\r/g, '').split('\n');
-      return lines.map((line) => {
-        if (!line) return line;
-        if (line[0] !== '#') return absoluteUrl(line, baseUrl);
-        if (/^#EXT-X-TWITCH-PREFETCH:/i.test(line)) {
-          const raw = line.replace(/^#EXT-X-TWITCH-PREFETCH:/i, '').trim();
-          return '#EXT-X-TWITCH-PREFETCH:' + absoluteUrl(raw, baseUrl);
-        }
-        return line.replace(/\bURI="([^"]+)"/gi, (match, uri) => 'URI="' + absoluteUrl(uri, baseUrl) + '"');
-      }).join('\n');
-    }
-
-    function taggedUri(line) {
-      const match = /\bURI="([^"]+)"/i.exec(String(line || ''));
-      return match ? match[1] : '';
-    }
-
-    function extinfDuration(line) {
-      const match = /^#EXTINF:([0-9.]+)/i.exec(String(line || ''));
-      return match ? Number(match[1]) || 0 : 0;
-    }
-
-    function cueDuration(line) {
-      const source = String(line || '');
-      const named = /(?:DURATION=)?([0-9]+(?:\.[0-9]+)?)/i.exec(source.replace(/^#EXT-X-CUE-OUT:?/i, ''));
-      return named ? Number(named[1]) || 0 : 0;
-    }
-
-    function nextMediaUri(lines, startIndex) {
-      for (let index = startIndex; index < lines.length; index++) {
-        const line = String(lines[index] || '').trim();
+    /* Twitch counts the broadcast itself in EXT-X-TWITCH-LIVE-SEQUENCE. The count goes on underneath an ad and
+       is the same in every session and quality, so a number says exactly which seconds an entry holds. */
+    function readPlaylist(text, base) {
+      const list = { sequence: 0, elapsed: 0, counted: false, head: [], entries: [], hints: [], ads: 0, ended: false };
+      const ranges = [];
+      let number = null;
+      let source = '';
+      let map = '';
+      let pdt = 0;
+      let split = false;
+      let extinf = null;
+      let tags = [];
+      let body = false;
+      for (const raw of String(text || '').split('\n')) {
+        const line = raw.trim();
         if (!line) continue;
-        if (line[0] !== '#') return { index: index, uri: line };
-        if (/^#EXTINF:|^#EXT-X-PART:/i.test(line)) break;
+        if (line[0] !== '#') {
+          if (!extinf) continue;
+          const url = absoluteUrl(line, base);
+          const title = extinf.title;
+          const signs = (title && title !== 'live' ? 1 : 0) + (source && source !== 'live' ? 1 : 0) +
+            (pdt && ranges.some((range) => pdt > range.from - 250 && pdt < range.to - 250) ? 1 : 0);
+          const ad = signs > 1 || AD_ID_RE.test(title) || AD_ID_RE.test(source) || AD_URI_RE.test(canonical(url));
+          list.entries.push({
+            number: ad ? null : number, url: url, dur: extinf.dur, map: map, pdt: pdt, split: split, tags: tags, ad: ad
+          });
+          if (ad) {
+            list.ads++;
+            number = null;
+          } else if (number !== null) number++;
+          if (pdt) pdt += extinf.dur * 1000;
+          extinf = null;
+          split = false;
+          tags = [];
+          continue;
+        }
+        if (line.startsWith('#EXT-X-DATERANGE:')) {
+          const kind = attribute(line, 'CLASS');
+          if (kind === 'twitch-stitched-ad') {
+            const from = Date.parse(attribute(line, 'START-DATE'));
+            const seconds = Number(attribute(line, 'DURATION') || 0);
+            ranges.push({ from: from, to: from + seconds * 1000 });
+          } else if (kind === 'twitch-stream-source') {
+            source = attribute(line, 'X-TV-TWITCH-STREAM-SOURCE');
+            if (source !== 'live') continue;
+          }
+          if (!AD_RANGE_RE.test(line)) (body ? tags : list.head).push(line);
+          continue;
+        }
+        const colon = line.indexOf(':');
+        const tag = colon < 0 ? line : line.slice(0, colon);
+        const value = colon < 0 ? '' : line.slice(colon + 1);
+        if (/^#EXT(?:INF|-X-(?:DISCONTINUITY|MAP|PROGRAM-DATE-TIME))$/.test(tag)) body = true;
+        switch (tag) {
+          case '#EXT-X-MEDIA-SEQUENCE': list.sequence = Number(value) || 0; break;
+          case '#EXT-X-TWITCH-LIVE-SEQUENCE': number = Number(value); list.counted = true; break;
+          case '#EXT-X-TWITCH-ELAPSED-SECS': list.elapsed = Number(value) || 0; break;
+          case '#EXT-X-TWITCH-TOTAL-SECS': break;
+          case '#EXT-X-START': break;
+          case '#EXT-X-DISCONTINUITY': split = true; break;
+          case '#EXT-X-MAP': map = absoluteUrl(attribute(line, 'URI'), base); break;
+          case '#EXT-X-PROGRAM-DATE-TIME': pdt = Date.parse(value) || 0; break;
+          case '#EXT-X-TWITCH-PREFETCH': list.hints.push(absoluteUrl(value, base)); break;
+          case '#EXT-X-ENDLIST': list.ended = true; break;
+          case '#EXTINF': {
+            const comma = value.indexOf(',');
+            extinf = { dur: parseFloat(value) || 0, title: comma < 0 ? '' : value.slice(comma + 1).trim() };
+            break;
+          }
+          default: (body ? tags : list.head).push(line);
+        }
+      }
+      return list;
+    }
+
+    /* ---- Cutting a recorded piece back into the live entries it was made of ---- */
+
+    const TICKS = 90000;
+    const WRAP_SECONDS = 8589934592 / TICKS;
+
+    /* Seconds from one frame to another. The clock of a transport stream starts over every 26 hours or so. */
+    function secondsBetween(from, to, map) {
+      const gap = to - from;
+      if (map) return gap;
+      return gap > WRAP_SECONDS / 2 ? gap - WRAP_SECONDS : gap < -WRAP_SECONDS / 2 ? gap + WRAP_SECONDS : gap;
+    }
+
+    function pesTicks(bytes, at) {
+      return (bytes[at] & 0x0e) * 536870912 + bytes[at + 1] * 4194304 + (bytes[at + 2] & 0xfe) * 16384 +
+        bytes[at + 3] * 128 + (bytes[at + 4] >> 1);
+    }
+
+    /* One transport packet: which stream it belongs to and, when a frame starts in it, that frame's time. */
+    function readPacket(bytes, at, out) {
+      out.pid = ((bytes[at + 1] & 0x1f) << 8) | bytes[at + 2];
+      out.ticks = -1;
+      out.stream = 0;
+      const field = (bytes[at + 3] >> 4) & 3;
+      if (!(bytes[at + 1] & 0x40) || !(field & 1)) return out;
+      let p = at + 4;
+      if (field & 2) p += 1 + bytes[p];
+      if (p + 14 > at + 188 || bytes[p] || bytes[p + 1] || bytes[p + 2] !== 1) return out;
+      out.stream = bytes[p + 3];
+      if (bytes[p + 7] & 0x80) out.ticks = pesTicks(bytes, p + 9);
+      return out;
+    }
+
+    const isVideo = (stream) => stream >= 0xe0 && stream <= 0xef;
+    const isSound = (stream) => stream >= 0xc0 && stream <= 0xdf;
+
+    /* When the first frame is shown, in seconds, or null. */
+    function transportTime(bytes) {
+      const packet = {};
+      let sound = null;
+      for (let at = 0; at + 188 <= bytes.length; at += 188) {
+        if (bytes[at] !== 0x47) return null;
+        readPacket(bytes, at, packet);
+        if (packet.ticks < 0) continue;
+        if (isVideo(packet.stream)) return packet.ticks / TICKS;
+        if (sound === null && isSound(packet.stream)) sound = packet.ticks / TICKS;
+      }
+      return sound;
+    }
+
+    /* Every live entry opens with a fresh program table, so each table marks a cut. In the recording sound can
+       sit seconds away from its picture, so it goes to the entry its own time belongs to. */
+    function cutTransport(bytes, partial) {
+      const cuts = [];
+      const packet = {};
+      let video = false;
+      for (let at = 0; at + 188 <= bytes.length; at += 188) {
+        if (bytes[at] !== 0x47) return null;
+        readPacket(bytes, at, packet);
+        if (packet.pid === 0) cuts.push({ at: at, ticks: null, video: false });
+        else if (packet.ticks >= 0 && cuts.length) {
+          const cut = cuts[cuts.length - 1];
+          if (isVideo(packet.stream)) {
+            if (!cut.video) cut.ticks = packet.ticks;
+            cut.video = video = true;
+          } else if (cut.ticks === null && isSound(packet.stream)) cut.ticks = packet.ticks;
+        }
+      }
+      const usable = (cut) => cut.ticks !== null && (!video || cut.video);
+      while (partial && cuts.length && !usable(cuts[cuts.length - 1])) cuts.pop();
+      if (!cuts.length || cuts[0].at !== 0 || !cuts.every(usable)) return null;
+      const runs = cuts.map(() => []);
+      const size = cuts.map(() => 0);
+      const owner = new Map();
+      const sound = new Set();
+      let table = -1;
+      let open = null;
+      for (let at = 0; at + 188 <= bytes.length; at += 188) {
+        readPacket(bytes, at, packet);
+        if (packet.pid === 0 && table + 1 < cuts.length) table++;
+        let part = table;
+        if (packet.ticks >= 0 && !isVideo(packet.stream)) {
+          part = 0;
+          while (part + 1 < cuts.length &&
+              secondsBetween(cuts[part + 1].ticks / TICKS, packet.ticks / TICKS, '') > -0.0001) part++;
+          owner.set(packet.pid, part);
+          if (isSound(packet.stream)) sound.add(packet.pid);
+        } else if (packet.stream) owner.set(packet.pid, table);
+        else if (owner.has(packet.pid)) part = owner.get(packet.pid);
+        if (open && open.part === part && open.to === at) open.to = at + 188;
+        else runs[part].push(open = { part: part, from: at, to: at + 188 });
+        size[part] += 188;
+      }
+      const found = cuts.map((cut, index) => ({
+        time: cut.ticks / TICKS, build: () => joined(bytes, runs[index], size[index])
+      }));
+      /* While a piece is still arriving, an entry is whole once every sound track has moved past it. */
+      found.ready = partial ? Math.min(cuts.length - 1, ...Array.from(sound, (pid) => owner.get(pid))) : cuts.length;
+      return found;
+    }
+
+    function joined(bytes, runs, size) {
+      if (runs.length === 1) return bytes.subarray(runs[0].from, runs[0].to);
+      const out = new Uint8Array(size);
+      let at = 0;
+      for (const run of runs) {
+        out.set(bytes.subarray(run.from, run.to), at);
+        at += run.to - run.from;
+      }
+      return out;
+    }
+
+    function boxes(bytes, from, to) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const found = [];
+      let at = from;
+      while (at + 8 <= to) {
+        let size = view.getUint32(at);
+        const type = String.fromCharCode(bytes[at + 4], bytes[at + 5], bytes[at + 6], bytes[at + 7]);
+        let header = 8;
+        if (size === 1 && at + 16 <= to) { size = Number(view.getBigUint64(at + 8)); header = 16; }
+        if (size < header) break;
+        found.push({ type: type, at: at, body: at + header, end: at + size, whole: at + size <= to });
+        at += size;
+      }
+      return found;
+    }
+
+    /* Which track carries the picture, and how many ticks it has to a second. */
+    function readInit(bytes) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const moov = boxes(bytes, 0, bytes.length).find((box) => box.type === 'moov');
+      if (!moov) return null;
+      let fallback = null;
+      for (const trak of boxes(bytes, moov.body, moov.end).filter((box) => box.type === 'trak')) {
+        const inner = boxes(bytes, trak.body, trak.end);
+        const header = inner.find((box) => box.type === 'tkhd');
+        const media = inner.find((box) => box.type === 'mdia');
+        if (!header || !media) continue;
+        const id = view.getUint32(header.body + (bytes[header.body] === 1 ? 20 : 12));
+        let scale = 0;
+        let kind = '';
+        for (const box of boxes(bytes, media.body, media.end)) {
+          if (box.type === 'mdhd') scale = view.getUint32(box.body + (bytes[box.body] === 1 ? 20 : 12));
+          if (box.type === 'hdlr') kind = String.fromCharCode(...bytes.subarray(box.body + 8, box.body + 12));
+        }
+        if (kind === 'vide') return { id: id, scale: scale, video: true };
+        if (!fallback) fallback = { id: id, scale: scale, video: false };
+      }
+      return fallback;
+    }
+
+    function readFragment(bytes, moof, track) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      for (const traf of boxes(bytes, moof.body, moof.end).filter((box) => box.type === 'traf')) {
+        const inner = boxes(bytes, traf.body, traf.end);
+        const header = inner.find((box) => box.type === 'tfhd');
+        if (!header || view.getUint32(header.body + 4) !== track.id) continue;
+        const flags = view.getUint32(header.body) & 0xffffff;
+        let preset = null;
+        if (flags & 0x20) {
+          preset = view.getUint32(header.body + 8 + (flags & 1 ? 8 : 0) + (flags & 2 ? 4 : 0) +
+            (flags & 8 ? 4 : 0) + (flags & 0x10 ? 4 : 0));
+        }
+        const time = inner.find((box) => box.type === 'tfdt');
+        const run = inner.find((box) => box.type === 'trun');
+        if (!time || !run) return null;
+        const stamp = bytes[time.body] === 1 ? Number(view.getBigUint64(time.body + 4)) : view.getUint32(time.body + 4);
+        const how = view.getUint32(run.body) & 0xffffff;
+        let at = run.body + 8 + (how & 1 ? 4 : 0);
+        let sample = preset;
+        if (how & 4) sample = view.getUint32(at);
+        else if (how & 0x400) sample = view.getUint32(at + (how & 0x100 ? 4 : 0) + (how & 0x200 ? 4 : 0));
+        return { stamp: stamp, key: sample === null || !(sample & 0x10000) };
       }
       return null;
     }
 
-    function timedAdRanges(lines) {
-      const ranges = [];
-      for (const line of lines) {
-        if (!/^#EXT-X-DATERANGE:/i.test(line) ||
-            (!AD_MARKER_RE.test(line) && !STRONG_AD_METADATA_RE.test(line) && !/\bSCTE35-OUT=/i.test(line))) continue;
-        const attrs = parseAttributes(line);
-        const start = Date.parse(String(attrs['START-DATE'] || ''));
-        if (!Number.isFinite(start)) continue;
-        let end = Date.parse(String(attrs['END-DATE'] || ''));
-        if (!Number.isFinite(end)) {
-          const duration = Number(attrs.DURATION || attrs['PLANNED-DURATION'] || 0);
-          if (duration > 0) end = start + duration * 1000;
-        }
-        if (Number.isFinite(end) && end > start) ranges.push({ start: start, end: end });
-      }
-      return ranges;
-    }
-
-    function advertisedAdDuration(lines, ranges) {
-      let duration = 0;
-      for (const range of ranges) duration = Math.max(duration, (range.end - range.start) / 1000);
-      for (const line of lines) {
-        if (/^#EXT-X-CUE-OUT/i.test(line)) {
-          duration = Math.max(duration, cueDuration(line));
-          continue;
-        }
-        if (!/^#EXT-X-DATERANGE:/i.test(line) ||
-            (!AD_MARKER_RE.test(line) && !STRONG_AD_METADATA_RE.test(line) && !/\bSCTE35-OUT=/i.test(line))) continue;
-        const attrs = parseAttributes(line);
-        duration = Math.max(duration, Number(attrs.DURATION || attrs['PLANNED-DURATION'] || 0) || 0);
-      }
-      return duration;
-    }
-
-    function overlapsTimedAd(ranges, start, durationSeconds) {
-      if (!Number.isFinite(start) || !(durationSeconds > 0)) return false;
-      const end = start + durationSeconds * 1000;
-      return ranges.some((range) => start < range.end && end > range.start);
-    }
-
-    function playlistEvidence(text) {
-      const source = String(text || '');
-      const lines = source.replace(/\r/g, '').split('\n');
-      // Twitch also emits the compact DATERANGE spelling CLASS="stitched" (and
-      // occasionally ID="stitched") with blank EXTINF titles and generic media
-      // paths. Treat the exact attribute value as strong evidence; the explicit
-      // `live` title check below still protects stale markers on live segments.
-      const exactStitchedRange = lines.some((line) => {
-        if (!/^#EXT-X-DATERANGE:/i.test(line)) return false;
-        try {
-          const attrs = parseAttributes(line);
-          return /^stitched$/i.test(String(attrs.CLASS || '')) || /^stitched$/i.test(String(attrs.ID || ''));
-        } catch (_) {
-          return false;
-        }
-      });
-      const authoritativeAdMetadata = STRONG_AD_METADATA_RE.test(source);
-      const strongMetadata = authoritativeAdMetadata || /stitched-ad/i.test(source) || exactStitchedRange;
-      const ranges = timedAdRanges(lines);
-      const hasMarker = AD_MARKER_RE.test(source) || strongMetadata || ranges.length > 0;
-      const explicitPreroll = /X-(?:TV-TWITCH|TTV-MAF)-AD-ROLL-TYPE\s*=\s*"?PREROLL"?/i.test(source);
-      const hasLiveTitle = lines.some((line) => /^#EXTINF:.*?,\s*live\s*$/i.test(line));
-      const sequenceLine = lines.find((line) => /^#EXT-X-MEDIA-SEQUENCE:/i.test(line));
-      const targetLine = lines.find((line) => /^#EXT-X-TARGETDURATION:/i.test(line));
-      const mediaSequence = Number(String(sequenceLine || '').replace(/^#EXT-X-MEDIA-SEQUENCE:/i, ''));
-      const targetDuration = Number(String(targetLine || '').replace(/^#EXT-X-TARGETDURATION:/i, '')) || 2;
-      const advertisedDuration = advertisedAdDuration(lines, ranges);
-      const fullAds = new Set();
-      const inlineAds = new Set();
-      let playable = 0;
-      let fullPlayable = 0;
-      let explicitLive = 0;
-      let confirmed = 0;
-      let cueActive = false;
-      let cueRemaining = 0;
-      let authoritativeRemaining = authoritativeAdMetadata
-        ? Math.max(advertisedDuration, targetDuration)
-        : 0;
-      let programTime = NaN;
-      /* Prefetch hints carry no date of their own. Each one follows the listed edge by about one
-         segment, so it is placed on the clock from the last listed duration -- kept apart from
-         programTime, whose end is the listed edge (edgeWall below). */
-      let lastDuration = 0;
-      let prefetchTime = NaN;
-
-      for (let index = 0; index < lines.length; index++) {
-        const line = String(lines[index] || '');
-        if (/^#EXT-X-PROGRAM-DATE-TIME:/i.test(line)) {
-          programTime = Date.parse(line.replace(/^#EXT-X-PROGRAM-DATE-TIME:/i, '').trim());
-          continue;
-        }
-        if (/^#EXT-X-CUE-IN/i.test(line)) {
-          cueActive = false;
-          cueRemaining = 0;
-          continue;
-        }
-        if (/^#EXT-X-CUE-OUT/i.test(line)) {
-          cueActive = true;
-          cueRemaining = cueDuration(line);
-          continue;
-        }
-        if (/^#EXTINF:/i.test(line) && index + 1 < lines.length) {
-          const mediaUri = nextMediaUri(lines, index + 1);
-          if (!mediaUri) continue;
-          const uri = mediaUri.uri;
-          playable++;
-          fullPlayable++;
-          const duration = extinfDuration(line);
-          const comma = line.indexOf(',');
-          const title = comma >= 0 ? line.slice(comma + 1).trim().toLowerCase() : '';
-          const isLiveTitle = title === 'live';
-          if (isLiveTitle) explicitLive++;
-          const explicitlyNonLive = !!title && !isLiveTitle;
-          const authoritativeScoped = authoritativeRemaining > 0 &&
-            (!Number.isFinite(programTime) || !ranges.length);
-          const markerScoped = hasMarker && !isLiveTitle &&
-            (explicitlyNonLive || hasLiveTitle || (strongMetadata && !hasLiveTitle));
-          if (knownAdMediaUri(uri) || cueActive || markerScoped || authoritativeScoped ||
-              overlapsTimedAd(ranges, programTime, duration)) {
-            fullAds.add(index);
-            confirmed++;
-          }
-          if (cueActive && cueRemaining > 0) {
-            cueRemaining -= duration;
-            if (cueRemaining <= 0.001) {
-              cueActive = false;
-              cueRemaining = 0;
-            }
-          }
-          if (authoritativeRemaining > 0 && duration > 0) {
-            authoritativeRemaining = Math.max(0, authoritativeRemaining - duration);
-          }
-          if (Number.isFinite(programTime) && duration > 0) programTime += duration * 1000;
-          if (duration > 0) lastDuration = duration;
-          prefetchTime = programTime;
-          continue;
-        }
-        if (/^#EXT-X-PART:/i.test(line)) {
-          playable++;
-          const uri = taggedUri(line);
-          const partDuration = Number(parseAttributes(line).DURATION || 0);
-          const authoritativeScoped = authoritativeRemaining > 0 &&
-            (!Number.isFinite(programTime) || !ranges.length);
-          if (knownAdMediaUri(uri) || cueActive || (hasMarker && strongMetadata && !hasLiveTitle) ||
-              authoritativeScoped || overlapsTimedAd(ranges, programTime, partDuration)) {
-            inlineAds.add(index);
-            confirmed++;
-          }
-          if (authoritativeRemaining > 0 && partDuration > 0) {
-            authoritativeRemaining = Math.max(0, authoritativeRemaining - partDuration);
-          }
-          if (Number.isFinite(programTime) && partDuration > 0) programTime += partDuration * 1000;
-          continue;
-        }
-        if (/^#EXT-X-PRELOAD-HINT:/i.test(line)) {
-          const uri = taggedUri(line);
-          const authoritativeScoped = authoritativeRemaining > 0 &&
-            (!Number.isFinite(programTime) || !ranges.length);
-          if (knownAdMediaUri(uri) || cueActive || (hasMarker && strongMetadata && !hasLiveTitle) ||
-              authoritativeScoped) {
-            playable++;
-            confirmed++;
-            inlineAds.add(index);
-          }
-          continue;
-        }
-        if (/^#EXT-X-TWITCH-PREFETCH:/i.test(line)) {
-          const uri = line.replace(/^#EXT-X-TWITCH-PREFETCH:/i, '').trim();
-          const authoritativeScoped = authoritativeRemaining > 0 &&
-            (!Number.isFinite(programTime) || !ranges.length);
-          /* Twitch announces a pod with a timed range that starts on the first prefetch hint, one
-             refresh before any listed entry is an ad (measured live 2026-10-18: twitch-maf-ad
-             START-DATE at the listed edge, the ad listed on the next refresh). A Low Latency player
-             downloads hints as they appear, so a range over a hint is the break. */
-          const hintDuration = lastDuration > 0 ? lastDuration : targetDuration;
-          if (knownAdMediaUri(uri) || cueActive || (hasMarker && strongMetadata && !hasLiveTitle) ||
-              authoritativeScoped || overlapsTimedAd(ranges, prefetchTime, hintDuration)) {
-            playable++;
-            confirmed++;
-            inlineAds.add(index);
-            authoritativeRemaining = Math.max(0, authoritativeRemaining - targetDuration);
-          }
-          if (Number.isFinite(prefetchTime)) prefetchTime += hintDuration * 1000;
-        }
-      }
-      return {
-        lines: lines,
-        hasMarker: hasMarker,
-        strongMetadata: strongMetadata,
-        explicitPreroll: explicitPreroll,
-        playable: playable,
-        fullPlayable: fullPlayable,
-        explicitLive: explicitLive,
-        confirmed: confirmed,
-        mediaSequence: Number.isFinite(mediaSequence) ? mediaSequence : NaN,
-        targetDuration: targetDuration,
-        // Wall clock of the end of the playlist, walked forward from the last
-        // PROGRAM-DATE-TIME. NaN when the manifest carries no date at all, which
-        // is a refusal upstream rather than a zero.
-        edgeWall: Number.isFinite(programTime) ? programTime : NaN,
-        advertisedDuration: advertisedDuration,
-        fullAds: fullAds,
-        inlineAds: inlineAds
-      };
-    }
-
-    const SEQUENCE_TAG = '#EXT-X-MEDIA-SEQUENCE:';
-    const SEQUENCE_STEP_TOLERANCE = 6;
-
-    function sequenceStateFor(info) {
-      const channel = workerChannelName(info && info.channel) || channelFromMaster(info && info.master);
-      if (!channel) return null;
-      const key = channel + '|' + Number(info && info.masterGeneration || activeMasterGeneration || 0);
-      let state = sequenceStates.get(key);
-      if (!state) {
-        state = {
-          seqOffset: 0,
-          seqBackupOffset: 0,
-          seqHeads: Object.create(null),
-          seqSnapshots: Object.create(null),
-          nativeOffsets: Object.create(null),
-          nativeObserved: Object.create(null),
-          seqServedHead: null,
-          seqInBreak: false,
-          seqSource: null,
-          seqServedPdt: undefined,
-          seqServedNumber: undefined,
-          backupProgress: Object.create(null),
-          backupActive: false,
-          adActive: false,
-          lastConfirmedAdAt: 0,
-          adUntilSequence: 0,
-          adSequenceUrl: '',
-          cleanNativePolls: 0,
-          cleanCandidateUrl: '',
-          cleanCandidateSequence: null,
-          cleanCandidatePdt: null,
-          nativeBridges: Object.create(null),
-          adEpisodeId: 0,
-          bridgeEpisodeId: 0
-        };
-        sequenceStates.set(key, state);
-        while (sequenceStates.size > 8) sequenceStates.delete(sequenceStates.keys().next().value);
-      }
-      return state;
-    }
-
-    function sequenceRead(text) {
-      const source = String(text || '');
-      const at = source.indexOf(SEQUENCE_TAG);
-      if (at < 0) return null;
-      const end = source.indexOf('\n', at);
-      const value = parseInt(source.substring(at + SEQUENCE_TAG.length, end < 0 ? source.length : end), 10);
-      return Number.isFinite(value) ? value : null;
-    }
-
-    function sequenceWrite(text, value) {
-      const source = String(text || '');
-      const at = source.indexOf(SEQUENCE_TAG);
-      if (at < 0 || !Number.isFinite(value) || value < 0) return null;
-      let end = source.indexOf('\n', at);
-      if (end < 0) end = source.length;
-      if (end > 0 && source.charAt(end - 1) === '\r') end--;
-      return source.substring(0, at) + SEQUENCE_TAG + Math.round(value) + source.substring(end);
-    }
-
-    function sequenceSegments(text) {
-      const segments = [];
-      let pdt = null;
-      let live = null;
-      let duration = null;
-      for (const line of String(text || '').replace(/\r/g, '').split('\n')) {
-        if (line.indexOf('#EXT-X-PROGRAM-DATE-TIME:') === 0) {
-          pdt = Date.parse(line.slice(25));
-        } else if (line.indexOf('#EXT-X-TWITCH-LIVE-SEQUENCE:') === 0) {
-          const raw = line.slice('#EXT-X-TWITCH-LIVE-SEQUENCE:'.length).trim();
-          const value = /^\d+$/.test(raw) ? Number(raw) : NaN;
-          live = Number.isSafeInteger(value) && value >= 0 ? value : null;
-        } else if (line === '#EXT-X-DISCONTINUITY') {
-          /* An ad discontinuity ends the broadcast sequence run. A subsequent
-             explicit live tag is required before numbering stream content again. */
-          live = null;
-        } else if (line.indexOf('#EXTINF:') === 0) {
-          duration = parseFloat(line.slice(8)) || 0;
-        } else if (line && line.charAt(0) !== '#' && duration !== null) {
-          segments.push({ pdt: Number.isFinite(pdt) ? pdt : null, duration: duration, live: live });
-          if (Number.isFinite(pdt) && duration > 0) pdt += duration * 1000;
-          if (live !== null) live++;
-          duration = null;
-        }
-      }
-      return segments;
-    }
-
-    function sequenceSkippedSegments(text) {
-      let found = false;
-      let value = 0;
-      for (const rawLine of String(text || '').replace(/\r/g, '').split('\n')) {
-        const line = String(rawLine || '').trim();
-        if (line.toUpperCase().indexOf('#EXT-X-SKIP:') !== 0) continue;
-        if (found) return null;
-        found = true;
-        const attributes = line.replace(/^[^:]*:/, '');
-        const occurrences = attributes.match(/(?:^|,)SKIPPED-SEGMENTS=/gi);
-        if (!occurrences || occurrences.length !== 1) return null;
-        const skipped = Number(parseAttributes(line)['SKIPPED-SEGMENTS']);
-        if (!Number.isSafeInteger(skipped) || skipped < 0) return null;
-        value = skipped;
-      }
-      return found ? value : 0;
-    }
-
-    function sequenceTail(text) {
-      const sequence = sequenceRead(text);
-      const segments = sequenceSegments(text);
-      const last = segments[segments.length - 1];
-      if (sequence === null || !last || !Number.isFinite(last.pdt)) return null;
-      /* EXT-X-SKIP replaces earlier segment entries but not their logical media
-         sequence numbers. Count them for timeline math while preserving the
-         original delta playlist bytes and MEDIA-SEQUENCE value. */
-      const skipped = sequenceSkippedSegments(text);
-      if (skipped === null) return null;
-      const count = skipped + segments.length;
-      return {
-        number: sequence + count - 1,
-        pdt: last.pdt,
-        sequence: sequence,
-        count: count,
-        duration: last.duration || 2,
-        live: last.live
-      };
-    }
-
-    function sequenceNumberAt(text, pdt) {
-      const sequence = sequenceRead(text);
-      const segments = sequenceSegments(text);
-      if (sequence === null || segments.length < 2 || !Number.isFinite(segments[0].pdt) ||
-          !Number.isFinite(segments[segments.length - 1].pdt) || !Number.isFinite(pdt)) return null;
-      const skipped = sequenceSkippedSegments(text);
-      if (skipped === null) return null;
-      const firstNumber = sequence + skipped;
-      const first = segments[0].pdt;
-      const last = segments[segments.length - 1].pdt;
-      if (!(last > first)) return null;
-      if (pdt >= first && pdt <= last) {
-        let at = first;
-        for (let index = 0; index < segments.length - 1; index++) {
-          const nextPdt = segments[index + 1].pdt;
-          const duration = nextPdt !== null && nextPdt !== undefined
-            ? nextPdt - at
-            : (segments[index].duration || 0) * 1000;
-          if (!(duration > 0)) continue;
-          if (pdt <= at + duration) return firstNumber + index + (pdt - at) / duration;
-          at += duration;
-        }
-        return firstNumber + segments.length - 1;
-      }
-      const step = (last - first) / (segments.length - 1);
-      if (!(step > 0)) return null;
-      const slack = last - first;
-      if (pdt < first - slack || pdt > last + slack) return null;
-      return firstNumber + (pdt - first) / step;
-    }
-
-    function sequenceServe(state, url, text, sequence, field) {
-      if (!state || sequence === null) return text;
-      const renditionKey = canonical(url);
-      const last = state.seqHeads[renditionKey];
-      const floor = Math.max(0, last === null || last === undefined ? 0 : last);
-      const head = sequence + Number(state[field] || 0);
-      if (head < floor) return null;
-      state.seqHeads[renditionKey] = head;
-      state.seqServedHead = head;
-      /* Whether this rendition last saw numbering that is not Twitch's own, as a reset must not undo it. */
-      if (!state.seqForeign) state.seqForeign = Object.create(null);
-      state.seqForeign[renditionKey] = field !== 'seqOffset' || head !== sequence;
-      if (head === sequence) return text;
-      return sequenceWrite(text, head) || text;
-    }
-
-    function sequenceApplyNative(state, url, text) {
-      const served = sequenceServe(state, url, text, sequenceRead(text), 'seqOffset');
-      if (served === null) return null;
-      sequenceRecordServed(state, url, text, served);
-      if (state && sequenceRead(text) !== null) state.nativeOffsets[canonical(url)] = state.seqOffset;
-      return served;
-    }
-
-    function sequenceLiveOffset(state, text) {
-      if (!state || !Number.isFinite(state.seqLiveOffset)) return false;
-      const head = sequenceRead(text);
-      const skipped = sequenceSkippedSegments(text);
-      if (head === null || skipped === null) return null;
-      let proposed = null;
-      const segments = sequenceSegments(text);
-      for (let index = 0; index < segments.length; index++) {
-        const live = segments[index].live;
-        if (!Number.isSafeInteger(live)) continue;
-        const offset = live + state.seqLiveOffset - head - skipped - index;
-        if (proposed !== null && proposed !== offset) return null;
-        proposed = offset;
-      }
-      return proposed;
-    }
-
-    function sequenceProposedOffset(state, text) {
-      /* Twitch's broadcast position is shared by the two sessions. Their wall
-         clocks are not: matching PDT can skip or repeat real content even when
-         the resulting MEDIA-SEQUENCE looks monotonic. Keep legacy PDT alignment
-         only when no broadcast anchor has been observed for this player. */
-      const liveOffset = sequenceLiveOffset(state, text);
-      if (liveOffset !== false) return liveOffset;
-      if (!state || state.seqServedPdt === undefined || state.seqServedNumber === undefined) return false;
-      const here = sequenceNumberAt(text, state.seqServedPdt);
-      if (here === null) return null;
-      return Math.round(state.seqServedNumber - here);
-    }
-
-    function sequenceNativeOffset(state, url, text) {
-      const liveOffset = sequenceLiveOffset(state, text);
-      if (Number.isFinite(liveOffset)) return liveOffset;
-      const known = state && state.nativeOffsets[canonical(url)];
-      const proposed = sequenceProposedOffset(state, text);
-      if (proposed !== null && proposed !== false) return proposed;
-      /* The native session keeps advancing while its alternate is being served.
-         Preserve its last proven mapping across a missing PDT or a network gap
-         longer than the sliding window; neither resets the player's timeline. */
-      return Number.isFinite(known) ? known : proposed;
-    }
-
-    function sequenceRecordServed(state, url, sourceText, servedText) {
-      if (!state) return;
-      const tail = sequenceTail(sourceText);
-      if (tail && state.seqServedHead !== null && state.seqServedHead !== undefined) {
-        state.seqServedPdt = tail.pdt;
-        state.seqServedNumber = state.seqServedHead + tail.count - 1;
-        state.seqServedLive = tail.live;
-        if (Number.isSafeInteger(tail.live) && !Number.isFinite(state.seqLiveOffset)) {
-          state.seqLiveOffset = state.seqServedNumber - tail.live;
-        }
-      }
-      state.seqSnapshots[canonical(url)] = servedText;
-    }
-
-    function sequenceObserveNative(state, url, text) {
-      if (!state) return { key: canonical(url), stale: false, tail: null };
-      const key = canonical(url);
-      const tail = sequenceTail(text);
-      if (!tail) return { key: key, stale: false, tail: null };
-      const previous = state.nativeObserved[key];
-      const stale = !!previous && (tail.pdt < previous.pdt ||
-        (tail.pdt === previous.pdt && tail.number < previous.number));
-      if (!stale && (!previous || tail.pdt > previous.pdt || tail.number > previous.number)) {
-        state.nativeObserved[key] = { pdt: tail.pdt, number: tail.number };
-      }
-      return { key: key, stale: stale, tail: tail };
-    }
-
-    function sequenceObservationCurrent(state, observation) {
-      if (!state || !observation || !observation.tail) return true;
-      const latest = state.nativeObserved[observation.key];
-      return !!latest && latest.pdt === observation.tail.pdt && latest.number === observation.tail.number;
-    }
-
-    /* A late, older native response keeps its own content, but not Twitch's raw numbering once
-       this player's numbering for that playlist has moved: after an ad pod the native session runs
-       ahead of the broadcast (9 entries in a measured 30 s pod), and the raw numbers would tell the
-       player its timeline jumped. Translate by the mapping last served for that playlist. */
-    async function sequenceStaleResponse(state, observation, response) {
-      const offset = state && observation ? Number(state.nativeOffsets[observation.key]) : NaN;
-      if (!Number.isFinite(offset) || !offset || !response || !response.ok) return response;
-      try {
-        const text = await response.clone().text();
-        const head = sequenceRead(text);
-        if (head === null || head + offset < 0) return response;
-        const translated = sequenceWrite(text, head + offset);
-        return translated ? responseWithText(response, translated, 'application/vnd.apple.mpegurl') : response;
-      } catch (_) {
-        return response;
-      }
-    }
-
-    /* Returns the playlist to serve. Twitch's raw numbering can sit far below what a rendition was already
-       given (52238 -> 553, measured 2026-11-19), and a player holding higher numbers waits for them forever,
-       so numbering only moves forward: the broadcast mapping when it reaches the floor, else the floor. */
-    function sequenceResetToNative(state, url, text) {
-      if (!state) return text;
-      const key = canonical(url);
-      const floor = state.seqForeign && state.seqForeign[key] ? state.seqHeads[key] : undefined;
-      const broadcast = sequenceLiveOffset(state, text);
-      state.seqOffset = 0;
-      state.seqBackupOffset = 0;
-      state.seqHeads = Object.create(null);
-      state.seqSnapshots = Object.create(null);
-      state.nativeOffsets = Object.create(null);
-      state.seqServedHead = null;
-      state.seqServedPdt = undefined;
-      state.seqServedNumber = undefined;
-      state.seqServedLive = undefined;
-      state.seqLiveOffset = undefined;
-      state.seqInBreak = false;
-      state.seqSource = null;
-      state.backupActive = false;
-      const sequence = sequenceRead(text);
-      if (sequence === null) return text;
-      let offset = 0;
-      if (Number.isFinite(floor) && sequence < floor) {
-        offset = Number.isFinite(broadcast) && sequence + broadcast >= floor ? broadcast : floor - sequence;
-      }
-      const served = offset ? sequenceWrite(text, sequence + offset) : text;
-      if (!served) offset = 0;
-      state.seqOffset = offset;
-      state.seqForeign = Object.create(null);
-      state.seqForeign[key] = offset !== 0;
-      state.seqHeads[key] = sequence + offset;
-      state.seqServedHead = sequence + offset;
-      sequenceRecordServed(state, url, text, served || text);
-      return served || text;
-    }
-
-    function nativeBridgeKey(info) {
-      if (!info) return '';
-      return playbackProfileKey(info);
-    }
-
-    function recentNativeBridge(state, info) {
-      const key = nativeBridgeKey(info);
-      const snapshot = key && state && state.nativeBridges && state.nativeBridges[key];
-      if (!snapshot || Date.now() - Number(snapshot.at || 0) > NATIVE_BRIDGE_MAX_MS) return null;
-      return snapshot;
-    }
-
-    function rememberCleanNative(state, info, url, text, evidence) {
-      if (!state || !evidence || evidence.confirmed > 0 || evidence.hasMarker ||
-          evidence.strongMetadata || evidence.fullPlayable < 1 || state.adActive) return;
-      const key = nativeBridgeKey(info);
-      if (!key) return;
-      state.nativeBridges[key] = { text: text, url: url, at: Date.now() };
-      const keys = Object.keys(state.nativeBridges);
-      if (keys.length > 8) {
-        keys.sort((left, right) => Number(state.nativeBridges[left].at || 0) -
-          Number(state.nativeBridges[right].at || 0));
-        delete state.nativeBridges[keys[0]];
-      }
-      confirmActiveMediaProfile(info, text);
-    }
-
-    function oneShotNativeBridge(state, info, currentUrl) {
-      const snapshot = recentNativeBridge(state, info);
-      if (!snapshot) return '';
-      let cleanEvidence = null;
-      try { cleanEvidence = playlistEvidence(snapshot.text); } catch (_) {}
-      if (!cleanEvidence || cleanEvidence.confirmed > 0 || cleanEvidence.hasMarker ||
-          cleanEvidence.strongMetadata || cleanEvidence.fullPlayable < 1) return '';
-      if (!state.adEpisodeId || state.bridgeEpisodeId === state.adEpisodeId) return '';
-      /* The snapshot is the raw native body. Hand it over under the numbering this player was
-         given for it, or not at all: raw numbers after an earlier pod read as a timeline jump. */
-      const bridge = canonical(snapshot.url) === canonical(currentUrl)
-        ? snapshot.text
-        : absolutizeMediaPlaylist(snapshot.text, snapshot.url);
-      const offset = Number(state.nativeOffsets[canonical(snapshot.url)] || 0);
-      let served = bridge;
-      if (offset) {
-        const head = sequenceRead(bridge);
-        if (head === null || head + offset < 0) return '';
-        served = sequenceWrite(bridge, head + offset);
-        if (!served) return '';
-      }
-      state.bridgeEpisodeId = state.adEpisodeId;
-      return served;
-    }
-
-    function sequenceNativeBreak(state, url, text) {
-      if (!state) return text;
-      const previousOffset = state.seqOffset;
-      const previousSource = state.seqSource;
-      const previousBreak = state.seqInBreak;
-      if (state.seqInBreak && state.seqSource !== 'native') {
-        const proposed = sequenceNativeOffset(state, url, text);
-        if (proposed === null || proposed === false) return null;
-        state.seqOffset = proposed;
-      }
-      state.seqInBreak = true;
-      state.seqSource = 'native';
-      const served = sequenceApplyNative(state, url, text);
-      if (served === null) {
-        state.seqOffset = previousOffset;
-        state.seqSource = previousSource;
-        state.seqInBreak = previousBreak;
-      }
-      return served;
-    }
-
-    function sequenceOutsideBreak(state, url, text, release) {
-      if (!state) return text;
-      if (state.seqInBreak && release) {
-        const previous = state.seqOffset;
-        const previousSource = state.seqSource;
-        let proposed = previous;
-        if (state.seqSource !== 'native') {
-          proposed = sequenceNativeOffset(state, url, text);
-          if (proposed === null || proposed === false) return null;
-        }
-        const head = sequenceRead(text);
-        const tail = sequenceTail(text);
-        if (head === null) return null;
-        if (!Number.isFinite(sequenceLiveOffset(state, text)) &&
-            tail && state.seqServedNumber !== undefined && state.seqServedPdt !== undefined) {
-          const expected = (tail.pdt - state.seqServedPdt) / ((tail.duration || 2) * 1000);
-          const actual = head + proposed + tail.count - 1 - state.seqServedNumber;
-          if (Math.abs(actual - expected) > SEQUENCE_STEP_TOLERANCE) return null;
-        }
-        state.seqOffset = proposed;
-        state.seqInBreak = false;
-        state.seqSource = 'native';
-        const served = sequenceApplyNative(state, url, text);
-        if (served === null) {
-          /* The source goes back too: left as native, the next rendition's release skipped the offset
-             recomputation and reused the pre-pod mapping, 15 numbers high (measured 2026-11-19). */
-          state.seqOffset = previous;
-          state.seqInBreak = true;
-          state.seqSource = previousSource;
+    /* A live entry is one keyframe's worth of fragments, together with the event boxes written ahead of it. */
+    function cutFragments(bytes, track, partial) {
+      const cuts = [];
+      let from = 0;
+      for (const box of boxes(bytes, 0, bytes.length)) {
+        if (!box.whole) {
+          if (partial) break;
           return null;
         }
-        return served;
+        if (box.type === 'moof') {
+          const fragment = readFragment(bytes, box, track);
+          if (fragment && (fragment.key || !cuts.length)) cuts.push({ at: from, time: fragment.stamp / track.scale });
+        }
+        if (box.type === 'mdat') from = box.end;
       }
-      return sequenceApplyNative(state, url, text);
+      if (!cuts.length || cuts[0].at !== 0) return null;
+      const found = cuts.map((cut, index) => ({
+        time: cut.time,
+        build: () => bytes.subarray(cut.at, index + 1 < cuts.length ? cuts[index + 1].at : bytes.length)
+      }));
+      found.ready = partial ? cuts.length - 1 : cuts.length;
+      return found;
     }
 
-    function sequenceInsideBreak(state, url, nativeText, cleanText, source, profileKey) {
-      if (!state) return cleanText;
-      const backup = sequenceTail(cleanText);
-      if (!backup) return null;
-      const firstTimeline = state.seqServedHead === null || state.seqServedHead === undefined;
-      /* Track edge progress per exact profile outside candidate caches. Reacquiring the same frozen edge must not reset the
-         stale bound; fail open until it advances. */
-      const now = Date.now();
-      const progressKey = String(profileKey || source || '?');
-      const progress = state.backupProgress[progressKey];
-      const previousProgressPdt = Number(progress && progress.pdt);
-      const hasPreviousProgress = Number.isFinite(previousProgressPdt);
-      const liveProgress = Number.isSafeInteger(backup.live) && Number.isSafeInteger(progress && progress.live);
-      const backupAdvanced = liveProgress ? backup.live > progress.live :
-        !hasPreviousProgress || backup.pdt > previousProgressPdt;
-      if (liveProgress ? backup.live < progress.live : hasPreviousProgress && backup.pdt < previousProgressPdt) return null;
-      if (hasPreviousProgress && !backupAdvanced &&
-          now - Number(progress && progress.at || 0) >= BACKUP_STALE_MS) return null;
-      const sourceName = 'backup:' + String(source || '?');
-      const previousOffset = state.seqBackupOffset;
-      const previousSource = state.seqSource;
-      const previousBreak = state.seqInBreak;
-      const broadcastProgress = Number.isSafeInteger(backup.live) && Number.isSafeInteger(state.seqServedLive);
-      if (!state.seqInBreak && (broadcastProgress ? backup.live <= state.seqServedLive :
-          state.seqServedPdt !== undefined && backup.pdt <= state.seqServedPdt)) {
+    function fragmentTime(bytes, track) {
+      for (const box of boxes(bytes, 0, bytes.length)) {
+        const fragment = box.type === 'moof' && box.whole ? readFragment(bytes, box, track) : null;
+        if (fragment) return fragment.stamp / track.scale;
+      }
+      return null;
+    }
+
+    /* The header an entry needs before it can be decoded, fetched once. */
+    function headerAt(url) {
+      let held = headers.get(url);
+      if (!held) {
+        held = fetchBytes(url, 5000).then((got) => {
+          const track = readInit(got.bytes);
+          if (!track) throw new Error('unreadable header');
+          return { bytes: got.bytes, track: track };
+        });
+        held.catch(() => headers.delete(url));
+        headers.set(url, held);
+        trim(headers, 12);
+      }
+      return held;
+    }
+
+    async function sameHeader(left, right) {
+      if (left === right) return true;
+      if (!left || !right) return false;
+      try {
+        const [a, b] = await Promise.all([headerAt(left), headerAt(right)]);
+        return a.bytes.length === b.bytes.length && a.bytes.every((value, index) => value === b.bytes[index]);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    /* When an entry's first frame is shown, read from its opening bytes. */
+    async function openingTime(url, map) {
+      const [got, header] = await Promise.all([
+        fetchBytes(url, 4000, { Range: 'bytes=0-65535' }), map ? headerAt(map) : null
+      ]);
+      return header ? fragmentTime(got.bytes, header.track) : transportTime(got.bytes);
+    }
+
+    /* ---- The channel's live recording ---- */
+
+    const RECORDING_QUERY = 'query($login: String!) { user(login: $login) { stream { archiveVideo { id } } ' +
+      'videos(first: 1, type: ARCHIVE, sort: TIME) { edges { node { id status playbackAccessToken(params: ' +
+      '{platform: "web", playerBackend: "mediaplayer", playerType: "site"}) { value signature } } } } } }';
+
+    function openRecording(channel) {
+      const held = recordings.get(channel);
+      if (held && (held.found !== false || Date.now() - held.at < RECORDING_RETRY_MS)) return held.promise;
+      const entry = { at: Date.now(), found: undefined, promise: null };
+      entry.promise = findRecording(channel).then((recording) => {
+        entry.found = !!recording;
+        wlog('recording ' + (recording ? 'found, ' + recording.variants.length + ' qualities' : 'not available'));
+        return recording;
+      }, (error) => {
+        entry.found = false;
+        if (!answered(error)) entry.at -= RECORDING_RETRY_MS - UNREACHED_MS;
+        wlog('recording lookup failed: ' + (error && error.message || error));
         return null;
-      }
-      if (state.seqInBreak && state.seqSource !== sourceName) {
-        const proposed = sequenceProposedOffset(state, cleanText);
-        if (proposed === null || proposed === false) return null;
-        state.seqBackupOffset = proposed;
-        state.seqSource = sourceName;
-      }
-      if (!state.seqInBreak) {
-        state.seqInBreak = true;
-        state.seqSource = sourceName;
-        if (state.seqServedHead === null || state.seqServedHead === undefined) {
-          state.seqBackupOffset = 0;
-        } else {
-          const proposed = sequenceProposedOffset(state, cleanText);
-          if (proposed === null || proposed === false) {
-            state.seqInBreak = previousBreak;
-            state.seqSource = previousSource;
-            return null;
-          }
-          state.seqBackupOffset = proposed;
-        }
-      }
-      const served = sequenceServe(state, url, cleanText, backup.sequence, 'seqBackupOffset');
-      if (served === null) {
-        state.seqBackupOffset = previousOffset;
-        state.seqSource = previousSource;
-        state.seqInBreak = previousBreak;
-        return null;
-      }
-      sequenceRecordServed(state, url, cleanText, served);
-      const nativeOffset = sequenceProposedOffset(state, nativeText);
-      if (nativeOffset !== null && nativeOffset !== false) {
-        state.nativeOffsets[canonical(url)] = nativeOffset;
-      } else if (firstTimeline && sequenceRead(nativeText) !== null) {
-        /* A preroll may have no PDT at all. Before any playlist has been served,
-           establish a fixed numbering baseline for that native session. Never
-           invent a new baseline for a player that already has buffered media. */
-        state.nativeOffsets[canonical(url)] = state.seqServedHead - sequenceRead(nativeText);
-      }
-      if (backupAdvanced) {
-        state.backupProgress[progressKey] = { pdt: backup.pdt, live: backup.live, at: now };
-        const progressKeys = Object.keys(state.backupProgress);
-        if (progressKeys.length > 8) {
-          progressKeys.sort((left, right) => Number(state.backupProgress[left].at || 0) -
-            Number(state.backupProgress[right].at || 0));
-          delete state.backupProgress[progressKeys[0]];
-        }
-      }
-      return served;
+      });
+      recordings.set(channel, entry);
+      trim(recordings, 4);
+      return entry.promise;
     }
 
-    function beginAdQuarantine(info, evidence, url) {
-      const state = sequenceStateFor(info);
-      if (!state) return;
+    async function findRecording(channel) {
+      const data = await askTwitch(RECORDING_QUERY, { login: channel });
+      const user = data && data.user;
+      const video = user && user.videos && user.videos.edges[0] && user.videos.edges[0].node;
+      const live = user && user.stream && user.stream.archiveVideo;
+      const token = video && video.playbackAccessToken;
+      if (!live || !token || video.status !== 'RECORDING' || String(live.id) !== String(video.id)) return null;
+      const master = usherUrl('/vod/v2/' + encodeURIComponent(video.id), token, 'web');
+      const variants = readMaster(await fetchText(master, 6000), master);
+      return variants.length ? { variants: variants, sources: new Map() } : null;
+    }
+
+    /* Some viewers are sent recordings with ads in them. */
+    const ADS_RECORDED = 'ads in the recording';
+
+    function sourceFor(recording, track) {
+      const match = sameRendition(recording.variants, track.variant);
+      if (!match) return null;
+      const key = match.variant.url + (match.exact ? '' : '#lower');
+      let source = recording.sources.get(key);
+      if (!source) {
+        const best = Math.max(...recording.variants.map((variant) => variant.bandwidth));
+        source = {
+          variant: match.variant, exact: match.exact, pieces: [], length: 0, at: 0, readAt: 0, tie: null, loaded: new Map(),
+          best: match.variant.bandwidth ? best / match.variant.bandwidth : 1
+        };
+        recording.sources.set(key, source);
+      }
+      return source;
+    }
+
+    function readRecording(text, source, last) {
+      if (AD_RANGE_RE.test(text)) throw new Error(ADS_RECORDED);
+      const pieces = [];
+      let start = last ? last.start + last.dur : 0;
+      let map = last ? last.map : '';
+      let dur = 0;
+      let split = false;
+      for (const raw of text.split('\n')) {
+        const line = raw.trim();
+        if (line.startsWith('#EXTINF:')) dur = parseFloat(line.slice(8)) || 0;
+        else if (line.startsWith('#EXT-X-MAP:')) map = absoluteUrl(attribute(line, 'URI'), source.variant.url);
+        else if (line === '#EXT-X-DISCONTINUITY') split = true;
+        else if (line && line[0] !== '#') {
+          pieces.push({ name: line, url: absoluteUrl(line, source.variant.url), dur: dur, start: start, map: map, split: split });
+          start += dur;
+          split = false;
+        }
+      }
+      return pieces;
+    }
+
+    /* The list only ever grows and is hundreds of kilobytes after a day, so later reads ask for its end alone. */
+    async function refreshRecording(source) {
+      const watched = Date.now() - source.readAt < 2000;
+      source.at = Date.now();
+      if (source.pieces.length) {
+        const from = Math.max(0, source.length - 400);
+        const got = await fetchBytes(source.variant.url, 4000, { Range: 'bytes=' + from + '-' });
+        source.readAt = Date.now();
+        const text = new TextDecoder().decode(got.bytes);
+        const last = source.pieces[source.pieces.length - 1];
+        const at = text.lastIndexOf('\n' + last.name + '\n');
+        if (at >= 0) {
+          const added = readRecording(text.slice(at + last.name.length + 2), source, last);
+          if (!added.length) return false;
+          if (watched) added[added.length - 1].seenAt = Date.now();
+          source.pieces = source.pieces.concat(added).slice(-KEPT_ENTRIES);
+          source.length = got.response.status === 206 ? from + got.bytes.length : got.bytes.length;
+          return true;
+        }
+      }
+      const got = await fetchBytes(source.variant.url, 6000);
+      source.readAt = Date.now();
+      source.length = got.bytes.length;
+      source.tie = null;
+      source.pieces = readRecording(new TextDecoder().decode(got.bytes), source, null).slice(-KEPT_ENTRIES);
+      return source.pieces.length > 0;
+    }
+
+    /* Looks for a new piece from the moment it can be complete, more often the less video is left. */
+    async function awaitPiece(source, hand, due) {
+      const pace = Math.max(PIECE_POLL_MS, Math.min(1500, hand * 150));
+      const wait = Math.max(due, source.at + pace - Date.now());
+      if (wait > 0) await pause(Math.min(wait, 1000));
+      if (wait > 1000) return;
+      /* The far away storage some channels use takes most of a second to answer, so do not wait for one check
+         to come back before sending the next. */
+      const check = refreshRecording(source);
+      check.catch(() => {});
+      await Promise.race([check, pause(PIECE_POLL_MS)]);
+    }
+
+    /* How many seconds into the recording a moment of the broadcast lies. */
+    async function placeOf(source, moment) {
+      const newest = source.pieces[source.pieces.length - 1];
+      if (!source.tie) source.tie = { start: newest.start, time: await openingTime(newest.url, newest.map) };
+      if (source.tie.time === null) throw new Error('recorded piece without a time');
+      return source.tie.start + secondsBetween(source.tie.time, moment, newest.map);
+    }
+
+    /* The recorded piece with that place in it, or null while it is still being finished. */
+    function pieceAt(source, place) {
+      const pieces = source.pieces;
+      const newest = pieces[pieces.length - 1];
+      if (place > newest.start + newest.dur - SAME_MOMENT) return null;
+      let index = pieces.length - 1;
+      while (index > 0 && pieces[index].start > place + SAME_MOMENT) index--;
+      return pieces[index];
+    }
+
+    /* Downloads one piece and hands over each live entry in it as soon as all of it has arrived. */
+    async function loadPiece(piece, controller, onPart) {
+      const header = piece.map ? await headerAt(piece.map) : null;
+      let began = 0;
+      let handed = 0;
+      let left = piece.dur;
+      const hand = (bytes, done) => {
+        const cut = header ? cutFragments(bytes, header.track, !done) : cutTransport(bytes, !done);
+        if (!cut && done) throw new Error('piece does not divide');
+        for (; cut && handed < cut.ready; handed++) {
+          const next = cut[handed + 1];
+          const dur = next ? secondsBetween(cut[handed].time, next.time, piece.map) : left;
+          if (!(dur > 0.2 && dur < 20)) throw new Error('piece divides unevenly');
+          left -= dur;
+          const own = cut[handed].build();
+          onPart({
+            index: handed, time: cut[handed].time, dur: dur, offset: piece.dur - left - dur,
+            bytes: own, ms: (Date.now() - began) * own.length / bytes.length
+          });
+        }
+      };
+      const init = { credentials: 'omit', cache: 'no-store', signal: controller.signal };
+      const response = await boundedFetch(piece.url, init, 5000);
+      if (!response.ok || !response.body) throw new Error('piece http ' + response.status);
+      began = Date.now();
+      const reader = unbroken(response, piece.url, init).body.getReader();
+      let bytes = new Uint8Array(Number(response.headers.get('content-length')) || 1 << 20);
+      let length = 0;
+      let looked = 0;
+      for (;;) {
+        const next = await reader.read();
+        if (next.done) break;
+        if (length + next.value.length > bytes.length) {
+          const wider = new Uint8Array(Math.max(bytes.length * 2, length + next.value.length));
+          wider.set(bytes.subarray(0, length));
+          bytes = wider;
+        }
+        bytes.set(next.value, length);
+        length += next.value.length;
+        if (length - looked > bytes.length / 12) {
+          looked = length;
+          hand(bytes.subarray(0, length), false);
+        }
+      }
+      hand(bytes.subarray(0, length), true);
+    }
+
+    /* Each piece is downloaded once; whoever needs it shares the same download. */
+    function cutPiece(source, piece, onPart) {
+      let held = source.loaded.get(piece.url);
+      if (!held) {
+        held = { parts: [], listeners: new Set(), stop: new AbortController(), asked: false, done: null };
+        held.done = loadPiece(piece, held.stop, (part) => {
+          held.parts.push(part);
+          for (const listener of held.listeners) listener(part);
+        });
+        held.done.catch(() => { if (source.loaded.get(piece.url) === held) source.loaded.delete(piece.url); });
+        source.loaded.set(piece.url, held);
+        trim(source.loaded, KEPT_PIECES);
+        pieceSources.set(piece.url, { source: source, piece: piece });
+        trim(pieceSources, 30);
+      }
+      if (onPart) {
+        held.parts.forEach(onPart);
+        held.listeners.add(onPart);
+        const stop = () => held.listeners.delete(onPart);
+        held.done.then(stop, stop);
+      }
+      return held.done.then(() => held.parts);
+    }
+
+    /* Recorded pieces nobody waits for any more would only take the line away from live video. */
+    function dropPieces(target) {
+      const recording = recordings.get(target.channel);
+      if (!recording || !recording.found) return;
+      recording.promise.then((found) => {
+        const held = found ? Array.from(found.sources.values()).flatMap((source) => Array.from(source.loaded.values())) : [];
+        for (const one of held) if (!one.asked) one.stop.abort();
+      });
+    }
+
+    /* ---- The session: what the player has been given, and what is known of the broadcast ---- */
+
+    function openSession(channel, text, base) {
+      const asked = parsedUrl(base);
+      const named = asked && asked.searchParams.get('supported_codecs');
+      if (named && /^[a-z0-9,]+$/i.test(named)) formats = named;
+      const held = sessions.find((other) => other.text === text);
+      if (held) return held;
+      const variants = readMaster(text, base);
+      return variants.length ? addSession(channel, text, variants) : null;
+    }
+
+    function addSession(channel, text, variants) {
+      const target = {
+        channel: channel, text: text, variants: variants, tracks: [], track: null, head: [],
+        /* An entry's number here is Twitch's own broadcast number plus shift, which is null until the two are
+           matched up when a session opens on an ad. The player sees the number plus offset. */
+        shift: 0, offset: 0, delta: 0, top: null, from: null, first: 0, newest: null, asked: null,
+        clock: new Map(), aliases: new Map(), waiters: new Set(),
+        engaged: false, restarting: true, reopened: false, run: 0, heldAt: 0, polledAt: 0, answeredAt: 0, farSince: 0,
+        quietAt: 0, dryAt: 0,
+        slipped: false, usual: 0, late: 0, state: 'clear', stuckAt: 0, hidden: false,
+        spares: [], lead: null, nextSpareAt: 0, refusals: 0, better: 0, wanted: null, wantedAt: 0, lookedAt: 0, adsSince: 0,
+        filling: false, reading: false, recordedAt: 0, aligning: false, passing: false, over: false, cut: false, cutAt: null,
+        /* The number under which the player takes its next entry, null when it starts anew. */
+        comes: null,
+        told: '', jumpedAt: 0, past: 0,
+        /* Seconds of video the player took since it last stopped, and downloads that are on their way to it. */
+        taken: 0, open: 0
+      };
+      sessions.push(target);
+      for (const variant of variants) addTrack(target, variant, canonical(variant.url));
+      while (sessions.length > KEPT_SESSIONS) {
+        closeSession(sessions.filter((other) => other !== target).sort((left, right) => left.polledAt - right.polledAt)[0]);
+      }
+      return target;
+    }
+
+    function closeSession(target) {
+      sessions.splice(sessions.indexOf(target), 1);
+      for (const [key, track] of tracks) if (track.session === target) tracks.delete(key);
+      letGo(target);
+      wake(target);
+    }
+
+    function addTrack(target, variant, key) {
+      const track = {
+        session: target, variant: variant, items: new Map(), list: null, text: '', map: '', top: null,
+        failures: 0, failingSince: 0, readAt: 0, asked: 0
+      };
+      target.tracks.push(track);
+      tracks.set(key, track);
+      return track;
+    }
+
+    /* A playlist whose master this worker never saw still gets a session of its own. */
+    function trackFor(url) {
+      const key = canonical(url);
+      if (!tracks.has(key)) {
+        addSession('', url, [{ url: url, name: '', area: 0, height: 0, fps: 0, codecs: '', bandwidth: 0 }]);
+      }
+      return tracks.get(key);
+    }
+
+    function wake(target) {
+      const waiters = Array.from(target.waiters);
+      target.waiters.clear();
+      for (const resolve of waiters) resolve();
+    }
+
+    function changed(target, ms) {
+      return new Promise((resolve) => {
+        const done = () => {
+          clearTimeout(timer);
+          target.waiters.delete(done);
+          resolve();
+        };
+        const timer = setTimeout(done, ms);
+        target.waiters.add(done);
+      });
+    }
+
+    /* The player drops everything it has when it is loaded, paused or given another quality, and then starts
+       from the last two entries of the next list it is shown. */
+    function startOver(target) {
+      target.restarting = true;
+      target.reopened = false;
+      target.heldAt = target.dryAt = target.usual = target.farSince = target.stuckAt = 0;
+      target.slipped = target.over = false;
+      target.cutAt = null;
+    }
+
+    /* The entry the player takes next, which after a jump is the one with the mark. Null before its first. */
+    function due(target) {
+      if (target.cutAt !== null && (target.asked === null || target.asked < target.cutAt)) return target.cutAt;
+      return target.asked === null ? null : target.asked + 1;
+    }
+
+    /* Seconds of video the player still has to show: what it last said itself, or else what it was given. */
+    function inHand(target) {
       const now = Date.now();
-      const target = Math.max(1, Number(evidence.targetDuration) || 2);
-      const advertised = Math.max(target * 3, Number(evidence.advertisedDuration) || 0);
-      const boundedDuration = Math.min(AD_QUARANTINE_MAX_MS / 1000, advertised);
-      if (!state.adActive) state.adEpisodeId = Number(state.adEpisodeId || 0) + 1;
-      state.adActive = true;
-      state.lastConfirmedAdAt = now;
-      state.cleanNativePolls = 0;
-      state.cleanCandidateUrl = '';
-      state.cleanCandidateSequence = null;
-      state.cleanCandidatePdt = null;
-      state.adSequenceUrl = canonical(url);
-      if (Number.isFinite(evidence.mediaSequence)) {
-        const until = evidence.mediaSequence + Math.max(3, Math.ceil(boundedDuration / target));
-        state.adUntilSequence = Math.max(Number(state.adUntilSequence) || 0, until);
+      for (const player of players.values()) {
+        const since = now - player.saidAt;
+        if (player.channel === target.channel && since < 3000) return Math.max(0, player.left - since / 1000);
+      }
+      return Math.max(0, (target.dryAt - now) / 1000);
+    }
+
+    /* A player falls silent when it runs dry and when the computer sleeps. Either way it still has what it last said. */
+    function leftOver(target) {
+      const silent = Array.from(players.values())
+        .find((player) => player.channel === target.channel && Date.now() - player.saidAt >= 3000);
+      return silent && silent.said.length ? silent.left : inHand(target);
+    }
+
+    function handed(target, seconds) {
+      target.dryAt = Math.max(target.dryAt, Date.now()) + seconds * 1000;
+    }
+
+    const sessionOf = (player) => sessions.filter((target) => target.channel === player.channel)
+      .sort((left, right) => right.polledAt - left.polledAt)[0];
+
+    /* After every stop the player waits for two more seconds of video than the time before, up to ten. A live stream
+       has that much to give only by falling further behind, so there it stays with what it wants after the first. */
+    function shortWait(settings) {
+      const control = Object.assign({}, settings.bufferControl);
+      for (const kind of ['normalLatency', 'lowLatency']) {
+        const rule = control[kind];
+        const first = rule ? rule.minBufferSeconds + rule.rebufferPenaltySeconds : 0;
+        if (!(first > 0 && rule.minBufferCeilingSeconds > first)) continue;
+        control[kind] = Object.assign({}, rule, { minBufferCeilingSeconds: first });
+      }
+      return Object.assign({}, settings, { bufferControl: control });
+    }
+
+    const waits = new Map();
+    let ordering = false;
+
+    function noteSettings(id, args) {
+      const at = args.findIndex((one) => one && one.bufferControl);
+      if (at < 0 || ordering) return;
+      const wait = { own: args[at], short: Boolean(waits.get(id) && waits.get(id).short) };
+      waits.set(id, wait);
+      trim(waits, 8);
+      if (wait.short) args[at] = shortWait(wait.own);
+    }
+
+    /* Tells the player something the way the page does. */
+    function order(id, name, args) {
+      self.dispatchEvent(new MessageEvent('message', { data: { id: id, funcName: name, args: args } }));
+    }
+
+    function fitWait(id) {
+      const wait = waits.get(id);
+      const short = active && Boolean((players.get(id) || {}).channel);
+      if (!wait || wait.short === short) return;
+      wait.short = short;
+      ordering = true;
+      try { order(id, 'updatePlayerConfiguration', [short ? shortWait(wait.own) : wait.own]); } catch (_) {}
+      ordering = false;
+    }
+
+    /* Twitch's player can stand still for good with plenty of video loaded, or ask for nothing more although there is.
+       A viewer would press pause and play, and it gets the same from here. */
+    function watchOver(player) {
+      clearTimeout(player.watch);
+      const target = sessionOf(player);
+      if (!player.stopped || !target) return;
+      const asked = target.asked;
+      player.watch = setTimeout(() => {
+        const next = due(target);
+        const silent = !target.open && asked === target.asked && next !== null && next <= target.top;
+        player.useless = active && (silent || target.taken > PLENTY_SECONDS) ? player.useless + 1 : 0;
+        if (player.useless >= (silent ? 5 : 2) && player.helped < 3) {
+          wlog('  stands still with ' + target.taken.toFixed(0) + ' s taken, starting it again');
+          player.helped++;
+          player.useless = target.taken = 0;
+          order(player.id, 'pause', []);
+          order(player.id, 'play', []);
+        }
+        watchOver(player);
+      }, WATCH_MS);
+    }
+
+    function noteCall(message) {
+      const name = message && message.funcName;
+      if (!name) return;
+      const args = Array.isArray(message.args) ? message.args : [];
+      noteSettings(message.id, args);
+      if (name === 'load') {
+        clearTimeout((players.get(message.id) || {}).watch);
+        players.set(message.id, {
+          id: message.id, channel: channelFromMaster(args[0]), left: 0, saidAt: 0, said: [], own: 1, speed: 1, fixed: false,
+          paused: false, stopped: false, useless: 0, helped: 0, watch: 0
+        });
+        trim(players, 8);
+        fitWait(message.id);
+        tellState();
+      }
+      const player = players.get(message.id);
+      if (!player) return;
+      if (name === 'delete') {
+        const target = sessionOf(player);
+        clearTimeout(player.watch);
+        players.delete(player.id);
+        waits.delete(player.id);
+        if (target && !Array.from(players.values()).some((other) => sessionOf(other) === target)) {
+          target.polledAt = 0;
+          dropPieces(target);
+          tellState();
+        }
+        return;
+      }
+      if (name === 'onClientSinkUpdate' && args[0] && args[0].bufferDuration >= 0) {
+        player.left = args[0].bufferDuration;
+        player.saidAt = Date.now();
+        player.said.push({ at: player.saidAt, left: player.left });
+        while (player.said[0].at < player.saidAt - PACE_MS) player.said.shift();
+        if (sessionOf(player)) keepPace(sessionOf(player), player);
+      }
+      if (name === 'pause' || name === 'play') player.paused = name === 'pause';
+      if (name === 'setQuality' || name === 'setAutoQualityMode') player.fixed = name === 'setQuality' || args[0] === false;
+      if (name === 'load' || name === 'pause' || name === 'setQuality') {
+        player.said = [];
+        for (const other of name === 'load' ? sessions : []) if (other.channel !== player.channel) dropPieces(other);
+        const target = sessionOf(player);
+        if (!target) return;
+        if (name === 'setQuality') dropPieces(target);
+        target.run++;
+        target.told = '';
+        target.comes = null;
+        startOver(target);
       }
     }
 
-    /* Ignore twitch-trigger and timed ad ranges ending before the first listed segment when releasing
-       quarantine. They can remain in every refresh after an ad ends. Untimed, current and future
-       ranges still count as live markers. */
-    function lingeringAdMarkersOnly(evidence) {
-      if (!evidence || evidence.confirmed > 0 || !Array.isArray(evidence.lines)) return false;
-      let windowStart = NaN;
-      for (const raw of evidence.lines) {
-        const line = String(raw || '').trim();
-        if (/^#EXT-X-PROGRAM-DATE-TIME:/i.test(line)) {
-          windowStart = Date.parse(line.replace(/^#EXT-X-PROGRAM-DATE-TIME:/i, '').trim());
-          break;
+    /* The player's own order to the page to play at another speed, kept so the same order can be given with
+       another number in it. */
+    const tellPage = self.postMessage;
+    let speedOrder = null;
+    self.postMessage = function postMessage(message) {
+      try {
+        const said = message && message.arg;
+        const player = said && players.get(message.id);
+        if (said && said.name === 'setPlaybackRate' && said.arg > 0) {
+          speedOrder = message;
+          if (player) player.own = player.speed = said.arg;
         }
-        if (/^#EXTINF:/i.test(line)) break;
+        if (player && (said.name === 'pause' || said.name === 'play')) {
+          const stopped = said.name === 'pause' && !player.paused;
+          if (stopped && !player.stopped && sessionOf(player)) sessionOf(player).taken = 0;
+          if (said.name === 'play') player.helped = player.useless = 0;
+          player.stopped = stopped;
+          watchOver(player);
+        }
+      } catch (_) {}
+      return tellPage.apply(self, arguments);
+    };
+
+    /* The video in hand on average since then, or null while that is too short a time to say. It goes up and down
+       with every entry. The player's own figure for its delay is no use here: on some channels it is negative. */
+    function averageHand(player, since) {
+      const said = player.said.filter((one) => one.at >= since);
+      if (said.length < 4 || said[said.length - 1].at - said[0].at < PACE_MS * 0.7) return null;
+      return said.reduce((sum, one) => sum + one.left, 0) / said.length;
+    }
+
+    /* Since when the player has been getting live video and nothing else, or 0. In a break that takes a spare. */
+    function liveSince(target) {
+      if (target.quietAt) return missing(target.track) === null ? target.quietAt : 0;
+      const spare = target.lead && carries(target.lead) && target.lead.newest;
+      const last = target.track.items.get(target.top);
+      return spare && last && !last.recorded && target.top >= spare - 2 ? target.adsSince : 0;
+    }
+
+    /* A break played from the recording, or a connection that stood still, leaves the picture some seconds further
+       behind live than it was. All of that is video in hand, so the player runs a little faster until it has as
+       much as before. Nothing is ever skipped for this, and the speed is never touched for any other reason. */
+    function keepPace(target, player) {
+      let speed = player.own;
+      const since = active && !target.restarting && target.newest && Date.now() - target.polledAt < AWAY_MS ? liveSince(target) : 0;
+      if (since) {
+        const hand = averageHand(player, since + CATCH_UP_AFTER_MS);
+        const usual = target.usual || Math.max(USUAL_SECONDS, target.newest.dur * 2.5);
+        if (hand - usual > (target.usual ? 1.2 : SLIPPED_SECONDS)) target.slipped = true;
+        if (hand === null) speed = player.speed;
+        else if (hand - usual < (player.speed === player.own ? 1.2 : 0.4)) {
+          target.slipped = false;
+          target.usual = 0;
+        } else if (target.slipped && player.left > 1) speed = Math.max(speed, CATCH_UP);
       }
-      if (!Number.isFinite(windowStart)) return false;
-      for (const raw of evidence.lines) {
-        const line = String(raw || '').trim();
-        if (/^#EXT-X-CUE-(?:OUT|IN)\b/i.test(line)) return false;
-        const range = /^#EXT-X-DATERANGE:/i.test(line);
-        const signal = AD_MARKER_RE.test(line) || STRONG_AD_METADATA_RE.test(line) || /stitched-ad/i.test(line) ||
-          (range && /\bSCTE35-OUT=/i.test(line));
-        if (!signal) continue;
-        if (!range) return false;
-        const attrs = parseAttributes(line);
-        if (/^twitch-trigger$/i.test(String(attrs.CLASS || ''))) continue;
-        const start = Date.parse(String(attrs['START-DATE'] || ''));
-        let end = Date.parse(String(attrs['END-DATE'] || ''));
-        if (!Number.isFinite(end)) {
-          const duration = Number(attrs.DURATION || attrs['PLANNED-DURATION'] || 0);
-          if (duration > 0) end = start + duration * 1000;
-        }
-        if (!Number.isFinite(start) || !Number.isFinite(end) || end > windowStart) return false;
+      if (!speedOrder || player.speed === speed) return;
+      player.speed = speed;
+      tellPage.call(self, Object.assign({}, speedOrder, { id: player.id, arg: Object.assign({}, speedOrder.arg, { arg: speed }) }));
+      wlog('  speed ' + speed + ' with ' + player.left.toFixed(1) + ' s in hand');
+    }
+
+    function noteEntry(url, target, number, hint) {
+      const known = listed.get(url);
+      if (known && known.session === target && known.number === number && known.hint === hint) return known;
+      const entry = { session: target, number: number, hint: hint, shownAs: null };
+      listed.set(url, entry);
+      trim(listed, 200);
+      return entry;
+    }
+
+    /* A player that starts begins with the last entry but one of the first list it gets. */
+    function startsAt(target, first, last) {
+      if (target.comes === null) target.comes = Math.max(first, last - 1);
+    }
+
+    function noteAsk(entry) {
+      const target = entry.session;
+      if (target.asked !== entry.number) target.taken += target.newest ? target.newest.dur : 2;
+      target.asked = entry.number;
+      if (entry.shownAs !== null) target.comes = entry.shownAs + 1;
+      if (target.heldAt) target.restarting = false;
+    }
+
+    function keep(track, item) {
+      const held = track.items.get(item.number);
+      noteEntry(item.url, track.session, item.number, false);
+      if (held && (held.given || held.stream.exact !== false || item.stream.exact === false)) return false;
+      track.items.set(item.number, item);
+      const taken = Math.min(item.number, track.session.asked === null ? item.number : track.session.asked);
+      for (const [number, old] of track.items) {
+        if (number < taken - KEPT_PARTS) parts.delete(old.url);
+        if (number < item.number - KEPT_ENTRIES) track.items.delete(number);
       }
       return true;
     }
 
-    function nativeAdQuarantineState(info, evidence, url) {
-      const state = sequenceStateFor(info);
-      if (!state || !state.adActive) return { active: false, release: false, state: state };
-      const markerFree = (!evidence.hasMarker && !evidence.strongMetadata) || lingeringAdMarkersOnly(evidence);
-      const explicitlyLive = markerFree && evidence.fullPlayable > 0 &&
-        evidence.explicitLive === evidence.fullPlayable;
-      const tail = explicitlyLive ? sequenceTail(evidence.lines.join('\n')) : null;
-      if (explicitlyLive && tail) {
-        const candidateUrl = canonical(url);
-        if (candidateUrl !== state.cleanCandidateUrl) {
-          state.cleanCandidateUrl = candidateUrl;
-          state.cleanCandidateSequence = tail.number;
-          state.cleanCandidatePdt = tail.pdt;
-          state.cleanNativePolls = 1;
-        } else if (tail.number > Number(state.cleanCandidateSequence) &&
-                   tail.pdt > Number(state.cleanCandidatePdt)) {
-          state.cleanCandidateSequence = tail.number;
-          state.cleanCandidatePdt = tail.pdt;
-          state.cleanNativePolls = (Number(state.cleanNativePolls) || 0) + 1;
-        } else if (tail.number < Number(state.cleanCandidateSequence) ||
-                   tail.pdt < Number(state.cleanCandidatePdt)) {
-          state.cleanCandidateSequence = tail.number;
-          state.cleanCandidatePdt = tail.pdt;
-          state.cleanNativePolls = 1;
-        }
-      } else {
-        state.cleanCandidateUrl = '';
-        state.cleanCandidateSequence = null;
-        state.cleanCandidatePdt = null;
-        state.cleanNativePolls = 0;
-      }
-      const sequencePast = markerFree && Number.isFinite(evidence.mediaSequence) &&
-        canonical(url) === state.adSequenceUrl && Number(state.adUntilSequence) > 0 &&
-        evidence.mediaSequence >= Number(state.adUntilSequence);
-      const timedOut = Date.now() - (Number(state.lastConfirmedAdAt) || 0) >= AD_QUARANTINE_MAX_MS;
-      const release = state.cleanNativePolls >= NATIVE_RELEASE_POLLS || sequencePast || timedOut;
-      if (release) {
-        state.adActive = false;
-        state.adUntilSequence = 0;
-        state.cleanNativePolls = 0;
-        state.cleanCandidateUrl = '';
-        state.cleanCandidateSequence = null;
-        state.cleanCandidatePdt = null;
-        state.adSequenceUrl = '';
-      }
-      return { active: !release, release: release, state: state };
-    }
-
-    // A clean backup is a different HLS session and cannot honor the native
-    // session's blocking part cursor. Serve it as ordinary HLS for the break.
-    // Colon-anchored so part-only ad deltas can be recognized without also
-    // matching EXT-X-PART-INF, which is configuration rather than media.
-    const AD_PART_TAG_RE = /^#EXT-X-PART:/i;
-
-    const PREFETCH_TAG_RE = /^#EXT-X-TWITCH-PREFETCH:/i;
-
-    function stripLowLatency(text, keepPrefetch) {
-      const lines = String(text || '').replace(/\r/g, '').split('\n');
-      const out = [];
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (LOW_LATENCY_TAG_RE.test(trimmed) && !(keepPrefetch && PREFETCH_TAG_RE.test(trimmed))) continue;
-        out.push(line);
-      }
-      return out.join('\n');
-    }
-
-    /* Drops every prefetch hint together with the tags that belong to it -- a marker before a hint
-       is that hint's, as in Twitch's own "DISCONTINUITY, LIVE-SEQUENCE, PREFETCH" -- so no marker
-       is left hanging off the end of the playlist for an entry that is not there. */
-    function withoutPrefetch(text) {
-      const lines = String(text || '').split('\n');
-      const out = [];
-      let group = [];
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (PREFETCH_TAG_RE.test(trimmed)) {
-          group = [];
-          continue;
-        }
-        if (/^#EXT-X-(?:DISCONTINUITY|TWITCH-LIVE-SEQUENCE|PROGRAM-DATE-TIME)\b/i.test(trimmed) &&
-            !/^#EXT-X-DISCONTINUITY-/i.test(trimmed)) {
-          group.push(line);
-          continue;
-        }
-        if (group.length) {
-          out.push(...group);
-          group = [];
-        }
-        out.push(line);
-      }
-      return out.join('\n');
-    }
-
-    function ordinaryMediaPlaylist(text) {
-      return normalizedMediaPlaylist(text).text;
-    }
-
-    /* breaking: the alternate has announced an ad of its own past its listed edge. */
-    function normalizedMediaPlaylist(text) {
-      const refused = { text: '', breaking: false };
-      const skipped = sequenceSkippedSegments(text);
-      if (skipped === null) return refused;
-      /* Keep clean-session prefetch hints so low-latency playback retains its segment lead across switches. Drop hints
-         inside announced ads. */
-      let stripped = stripLowLatency(text, true);
-      if (skipped) {
-        /* The listed segments follow SKIPPED-SEGMENTS omitted entries. Removing
-           the delta tag without advancing the head labels those bytes with old
-           numbers, making a healthy alternate look frozen or retrograde. */
-        const head = sequenceRead(text);
-        if (head === null || !Number.isSafeInteger(head + skipped)) return refused;
-        stripped = sequenceWrite(stripped, head + skipped);
-        if (!stripped) return refused;
-      }
-      const lines = stripped.replace(/\r/g, '').split('\n');
-      const first = lines.find((line) => String(line || '').trim());
-      if (String(first || '').trim().replace(/^\uFEFF/, '') !== '#EXTM3U') return refused;
-      if (!lines.some((line) => /^#EXT-X-TARGETDURATION:/i.test(String(line || '').trim()))) return refused;
-      if (lines.some((line) => /^#EXT-X-STREAM-INF:/i.test(String(line || '').trim()))) return refused;
-      if (lines.some((line) => /^#EXT-X-ENDLIST\b/i.test(String(line || '').trim()))) return refused;
-      const evidence = playlistEvidence(stripped);
-      if (evidence.fullPlayable < 1) return refused;
-      const breaking = evidence.inlineAds.size > 0 || (Number.isFinite(evidence.edgeWall) &&
-        timedAdRanges(evidence.lines.filter((line) => !/CLASS="twitch-trigger"/i.test(line)))
-          .some((range) => range.end > evidence.edgeWall));
-      /* Hints are the only inline entries left here, so any inline ad is an announced ad ahead of
-         the listed edge: the alternate is about to break too. Its listed media is still judged as
-         before; the hints go, and the player waits for what is listed. */
-      if (evidence.inlineAds.size) stripped = withoutPrefetch(stripped);
-      return { text: stripped, breaking: breaking };
-    }
-
-    function mediaPlaylistEnvelope(text) {
-      const lines = String(text || '').replace(/\r/g, '').split('\n');
-      const first = lines.find((line) => String(line || '').trim());
-      if (String(first || '').trim().replace(/^\uFEFF/, '') !== '#EXTM3U') return false;
-      if (lines.some((line) => /^#EXT-X-STREAM-INF:/i.test(String(line || '').trim()))) return false;
-      return lines.some((line) => /^#EXTINF:|^#EXT-X-(?:PART|PRELOAD-HINT|TWITCH-PREFETCH):/i.test(String(line || '').trim()));
-    }
-
-    function mediaContainer(text) {
-      const source = String(text || '');
-      if (/^#EXT-X-MAP:/im.test(source)) return 'fmp4';
-      const lines = source.replace(/\r/g, '').split('\n');
-      const mediaUris = [];
-      for (let index = 0; index < lines.length; index++) {
-        if (!/^#EXTINF:/i.test(String(lines[index] || '').trim())) continue;
-        const next = nextMediaUri(lines, index + 1);
-        if (next && next.uri) mediaUris.push(next.uri);
-      }
-      if (mediaUris.some((uri) => /\.(?:m4s|mp4|cmfv|cmfa)(?:[?#]|$)/i.test(uri))) return 'fmp4';
-      if (mediaUris.some((uri) => /\.ts(?:[?#]|$)/i.test(uri))) return 'mpegts';
-      return '';
-    }
-
-    function rememberVariant(url, info) {
-      if (!url) return;
-      info.ts = Date.now();
-      media.set(url, info);
-      media.set(canonical(url), info);
-      prune(media, MEDIA_MAX, MEDIA_TTL);
-    }
-
-    function touchMediaProfile(info) {
-      if (!info) return null;
-      info.ts = Date.now();
-      return info;
-    }
-
-    function confirmActiveMediaProfile(info, text) {
-      if (!info || !info.channel || String(info.channel).toLowerCase() !== activeChannel ||
-          Number(info.masterGeneration || 0) !== activeMasterGeneration) return;
-      const key = playbackProfileKey(info);
-      const tail = sequenceTail(text);
-      const sequence = sequenceRead(text);
-      if (key !== activeMediaCandidateKey) {
-        activeMediaCandidateKey = key;
-        activeMediaCandidateTail = tail;
-        activeMediaCandidateSequence = sequence;
-        activeMediaCandidatePolls = 1;
-      } else if (tail && (!activeMediaCandidateTail || tail.number > activeMediaCandidateTail.number ||
-                 tail.pdt > activeMediaCandidateTail.pdt)) {
-        activeMediaCandidateTail = tail;
-        activeMediaCandidateSequence = sequence;
-        activeMediaCandidatePolls++;
-      } else if (!tail && sequence !== null && (activeMediaCandidateSequence === null ||
-                 sequence > activeMediaCandidateSequence)) {
-        activeMediaCandidateSequence = sequence;
-        activeMediaCandidatePolls++;
-      }
-      if (!activeMediaProfile || activeMediaCandidatePolls >= 2) activeMediaProfile = info;
-    }
-
-    function activateMasterChannel(name, masterUrl, masterText) {
-      const channel = String(name || '').trim().toLowerCase();
-      if (!channel) return 0;
-      const url = String(masterUrl || '');
-      const text = String(masterText || '');
-      if (activeChannel === channel && activeMasterUrl === url && activeMasterText === text) {
-        return activeMasterGeneration;
-      }
-      invalidateBackupWork(true);
-      activeMasterGeneration++;
-      activeChannel = channel;
-      activeMediaProfile = null;
-      activeMediaCandidateKey = '';
-      activeMediaCandidateTail = null;
-      activeMediaCandidateSequence = null;
-      activeMediaCandidatePolls = 0;
-      activeMasterUrl = url;
-      activeMasterText = text;
-      return activeMasterGeneration;
-    }
-
-    // The master is what maps a media URL to the channel/codec profile a backup
-    // stream has to match. Shared by the worker's own master fetch and by masters
-    // the page forwards, because a freshly created worker never sees the master
-    // the page already fetched and would otherwise have an empty map.
-    function mapMasterVariants(text, masterUrl, responseUrl, channel, makeActive) {
-      const name = String(channel || '').trim().toLowerCase();
-      if (!name || !text) return 0;
-      let generation = 0;
-      if (makeActive === true || !activeChannel) generation = activateMasterChannel(name, masterUrl, text);
-      else if (activeChannel === name) generation = activeMasterGeneration;
-      let count = 0;
-      for (const variant of parseMaster(text, responseUrl || masterUrl)) {
-        rememberVariant(variant.url, {
-          channel: name,
-          resolution: variant.resolution,
-          fps: variant.fps,
-          codecs: variant.codecs,
-          video: variant.video,
-          audio: variant.audio,
-           subtitles: variant.subtitles,
-           videoRange: variant.videoRange,
-           bandwidth: variant.bandwidth,
-           mediaUrl: String(variant.url || ''),
-           master: masterUrl,
-           masterGeneration: generation,
-           ts: Date.now()
-        });
-        count++;
-      }
-      return count;
-    }
-
-    function channelFromMaster(url) {
-      const match = /\/hls\/([^./?]+)\.m3u8/i.exec(String(url || ''));
-      if (!match) return '';
-      try { return decodeURIComponent(match[1]).toLowerCase(); } catch (_) { return match[1].toLowerCase(); }
-    }
-
-    function operationIsToken(entry) {
-      if (!entry || typeof entry !== 'object') return false;
-      const vars = entry.variables;
-      return !!(vars && vars.isLive === true && vars.isVod !== true &&
-        typeof vars.login === 'string' && 'playerType' in vars &&
-        (/PlaybackAccessToken/i.test(String(entry.operationName || '')) || !entry.operationName));
-    }
-
-    function patchGqlInit(input, init) {
-      if (!init || typeof init.body !== 'string' || init.body.length > 1024 * 1024) return init;
-      try {
-        const parsed = JSON.parse(init.body);
-        const list = Array.isArray(parsed) ? parsed : [parsed];
-        const template = list.find(operationIsToken);
-        // Same rule as the page-side capture: PlaybackAccessToken_Template cannot be
-        // replayed with a persisted-query hash, so never adopt it as the template or
-        // let its hash overwrite the working one.
-        if (template && /^PlaybackAccessToken$/i.test(String(template.operationName || 'PlaybackAccessToken'))) {
-          client.tokenTemplate = JSON.parse(JSON.stringify(template));
-          const hash = template.extensions && template.extensions.persistedQuery && template.extensions.persistedQuery.sha256Hash;
-          if (hash) client.tokenHash = hash;
-        }
-        // Preserve the native request byte-for-byte. A token minted for another
-        // shell can fail at the next native playlist refresh with Error #2000.
-        return init;
-      } catch (_) {
-        return init;
-      }
-    }
-
-    function workerFetchAdsRequestInfo(body) {
-      if (typeof body !== 'string' || !body || body.length > 1024 * 1024) return null;
-      try {
-        const parsed = JSON.parse(body);
-        const list = Array.isArray(parsed) ? parsed : [parsed];
-        if (!list.length) return null;
-        const mask = list.map((entry) => !!entry && typeof entry === 'object' &&
-          entry.operationName === 'FetchAdsService_FetchAds');
-        if (!mask.some(Boolean)) return null;
-        let channel = '';
-        for (let index = 0; index < list.length; index++) {
-          if (!mask[index]) continue;
-          const variables = list[index].variables || {};
-          const input = variables.input && typeof variables.input === 'object' ? variables.input : {};
-          const inputChannel = input.channel && typeof input.channel === 'object' ? input.channel : {};
-          channel = channel || workerChannelName(variables.channelLogin || variables.login ||
-            variables.channel || variables.channelName || input.channelLogin || input.login ||
-            inputChannel.login || input.channelName);
-        }
-        return { batch: Array.isArray(parsed), mask: mask, all: mask.every(Boolean), channel: channel };
-      } catch (_) {
-        return null;
-      }
-    }
-
-    function workerVideoAdDeclineRequestInfo(body) {
-      if (typeof body !== 'string' || !body || body.length > 1024 * 1024) return null;
-      try {
-        const parsed = JSON.parse(body);
-        const list = Array.isArray(parsed) ? parsed : [parsed];
-        if (!list.length) return null;
-        const mask = list.map((entry) => !!entry && typeof entry === 'object' &&
-          entry.operationName === 'VideoAdRequestDecline');
-        if (!mask.some(Boolean)) return null;
-        return { batch: Array.isArray(parsed), mask: mask, all: mask.every(Boolean) };
-      } catch (_) {
-        return null;
-      }
-    }
-
-    function workerFetchAdsNoFillEntry() {
-      return { data: { fetchAds: { ads: null, error: null } } };
-    }
-
-    function workerFetchAdsNoFillResponse(info) {
-      const payload = info.batch
-        ? info.mask.map(() => workerFetchAdsNoFillEntry())
-        : workerFetchAdsNoFillEntry();
-      return new Response(JSON.stringify(payload), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    }
-
-    function workerVideoAdDeclineEntry() {
-      return {
-        data: {
-          adContext: {
-            id: '0',
-            radToken: null,
-            declineState: { reason: 'reason_ratelimit', shouldDecline: true }
-          }
-        }
+    /* Lists are read every two seconds, so an entry is mostly seen some time after it came out. They come out
+       evenly, though, and that tells the real moment. An ad listed after it is about as long as it has been out. */
+    function noteNewest(target, entry, covered) {
+      const number = entry.number + target.shift;
+      const before = target.newest;
+      if (before && number <= before.number) return;
+      const now = Date.now();
+      const due = before ? before.at + (number - before.number) * entry.dur * 1000 + 20 : now;
+      const known = due < now && now - due < (entry.dur + covered) * 1000 + 500;
+      target.newest = {
+        number: number, dur: entry.dur, at: known ? due : now - Math.max(0, covered - 2 * entry.dur) * 1000
       };
     }
 
-    function workerVideoAdDeclineResponse(info) {
-      const payload = info.batch
-        ? info.mask.map(() => workerVideoAdDeclineEntry())
-        : workerVideoAdDeclineEntry();
-      return new Response(JSON.stringify(payload), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    }
-
-    async function redactWorkerFetchAdsResponse(response, info) {
-      if (!response || !response.ok || !info || info.all) return response;
-      try {
-        const payload = JSON.parse(await response.clone().text());
-        if (!info.batch || !Array.isArray(payload) || payload.length !== info.mask.length) return response;
-        for (let index = 0; index < info.mask.length; index++) {
-          if (info.mask[index]) payload[index] = workerFetchAdsNoFillEntry();
-        }
-        return responseWithText(response, JSON.stringify(payload), 'application/json');
-      } catch (_) {
-        return response;
-      }
-    }
-
-    async function redactWorkerVideoAdDeclineResponse(response, info) {
-      if (!response || !response.ok || !info || info.all) return response;
-      try {
-        const payload = JSON.parse(await response.clone().text());
-        if (!info.batch || !Array.isArray(payload) || payload.length !== info.mask.length) return response;
-        for (let index = 0; index < info.mask.length; index++) {
-          if (info.mask[index]) payload[index] = workerVideoAdDeclineEntry();
-        }
-        return responseWithText(response, JSON.stringify(payload), 'application/json');
-      } catch (_) {
-        return response;
-      }
-    }
-
-    async function handleWorkerGql(input, init) {
-      let body = init && typeof init.body === 'string' ? init.body : '';
-      let requestBody = false;
-      if (!body && typeof Request !== 'undefined' && input instanceof Request &&
-          String(input.method || '').toUpperCase() === 'POST') {
-        try {
-          body = await input.clone().text();
-          requestBody = true;
-        } catch (_) {}
-      }
-      const adInfo = workerFetchAdsRequestInfo(body);
-      const declineInfo = workerVideoAdDeclineRequestInfo(body);
-      if (adInfo || declineInfo) {
-        armAdWarning(adInfo && adInfo.channel, true);
-        if (adInfo && adInfo.all) return workerFetchAdsNoFillResponse(adInfo);
-        if (declineInfo && declineInfo.all) return workerVideoAdDeclineResponse(declineInfo);
-      }
-      let response;
-      if (requestBody) {
-        patchGqlInit(input, { body: body });
-        response = await realFetch(input, init);
-      } else {
-        response = await realFetch(input, patchGqlInit(input, init));
-      }
-      response = await redactWorkerFetchAdsResponse(response, adInfo);
-      return redactWorkerVideoAdDeclineResponse(response, declineInfo);
-    }
-
-    function tokenBody(channel, playerType) {
-      const platform = playerType === 'mobile_feed' || playerType === 'autoplay' ? 'android' : 'web';
-      let body = null;
-      try { body = client.tokenTemplate ? JSON.parse(JSON.stringify(client.tokenTemplate)) : null; } catch (_) {}
-      if (!body || !operationIsToken(body)) {
-        body = {
-          operationName: 'PlaybackAccessToken',
-          variables: { isLive: true, login: channel, isVod: false, vodID: '', playerType: playerType, platform: platform },
-          extensions: { persistedQuery: { version: 1, sha256Hash: client.tokenHash || TOKEN_HASH } }
-        };
-      }
-      body.operationName = body.operationName || 'PlaybackAccessToken';
-      body.variables = Object.assign({}, body.variables || {}, {
-        isLive: true,
-        login: channel,
-        isVod: false,
-        vodID: '',
-        playerType: playerType,
-        platform: platform
-      });
-      body.extensions = body.extensions || {};
-      body.extensions.persistedQuery = body.extensions.persistedQuery || { version: 1, sha256Hash: client.tokenHash || TOKEN_HASH };
-      if (!body.extensions.persistedQuery.sha256Hash) body.extensions.persistedQuery.sha256Hash = client.tokenHash || TOKEN_HASH;
-      return body;
-    }
-
-    function proxyGql(body) {
-      return new Promise((resolve, reject) => {
-        const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
-        const timer = setTimeout(() => {
-          pendingGql.delete(id);
-          reject(new Error('GQL timeout'));
-        }, 3800);
-        pendingGql.set(id, { resolve: resolve, reject: reject, timer: timer });
-        post('gql-request', { id: id, body: body });
-      });
-    }
-
-    function findToken(value, depth) {
-      if (!value || depth > 8) return null;
-      if (typeof value === 'object') {
-        const signature = value.signature || value.sig;
-        const tokenValue = value.value || value.token;
-        if (typeof signature === 'string' && signature && typeof tokenValue === 'string' && tokenValue) {
-          return { signature: signature, value: tokenValue, authorization: value.authorization || null };
-        }
-        if (Array.isArray(value)) {
-          for (const item of value) {
-            const found = findToken(item, depth + 1);
-            if (found) return found;
-          }
-        } else {
-          for (const key of Object.keys(value)) {
-            const found = findToken(value[key], depth + 1);
-            if (found) return found;
-          }
-        }
-      }
-      return null;
-    }
-
-    async function accessToken(channel, playerType) {
-      const body = tokenBody(channel, playerType);
-      let response = await proxyGql(body);
-      let parsed = null;
-      if (response.ok) {
-        try { parsed = await response.json(); } catch (_) {}
-      }
-      let token = findToken(parsed, 0);
-      const persisted = !!(body.extensions && body.extensions.persistedQuery);
-      if ((!response.ok || !token || !token.value || !token.signature) && persisted) {
-        const fullBody = JSON.parse(JSON.stringify(body));
-        delete fullBody.extensions;
-        fullBody.query = TOKEN_QUERY;
-        response = await proxyGql(fullBody);
-        if (!response.ok) throw new Error('full token http ' + response.status);
-        parsed = await response.json();
-        token = findToken(parsed, 0);
-      } else if (!response.ok) {
-        throw new Error('token http ' + response.status);
-      }
-      if (!token || !token.value || !token.signature) {
-        // Twitch refuses a token with HTTP 200 and an error in the body, so the
-        // status tells you nothing and the reason is the only way to tell a bad
-        // login from a refused identity. Carry it into the message the backup
-        // failure already logs rather than discarding it.
-        let why = '';
-        try {
-          const first = parsed && parsed.errors && parsed.errors[0];
-          why = String((first && first.message) || '').slice(0, 60);
-        } catch (_) {}
-        throw new Error('missing access token' + (why ? ' (' + why + ')' : ''));
-      }
-      if (token.authorization && token.authorization.isForbidden) throw new Error('forbidden access token');
-      return token;
-    }
-
-    function abortControllerGroup(group) {
-      if (!group) return;
-      for (const controller of Array.from(group)) {
-        try { controller.abort(); } catch (_) {}
-      }
-      group.clear();
-    }
-
-    async function fetchTextWithTimeout(url, timeoutMs, group) {
-      const controller = typeof AbortController === 'function' ? new AbortController() : null;
-      let timer = 0;
-      try {
-        if (controller) {
-          backupControllers.add(controller);
-          if (group) group.add(controller);
-        }
-        if (controller) timer = setTimeout(() => controller.abort(), timeoutMs);
-        const response = await realFetch(url, controller ? { signal: controller.signal } : undefined);
-        if (!response.ok) throw new Error('http ' + response.status);
-        return { response: response, text: await response.text() };
-      } finally {
-        if (timer) clearTimeout(timer);
-        if (controller) {
-          backupControllers.delete(controller);
-          if (group) group.delete(controller);
-        }
-      }
-    }
-
-    async function backupAttempt(info, playerType, controllers) {
-      const epoch = backupEpoch;
-      // Recover an unmapped pre-roll channel from the master URL before requesting a token; Twitch can return HTTP 200 with
-      // a null token for invalid logins.
-      const channel = workerChannelName(info.channel) || channelFromMaster(info.master);
-      const token = await accessToken(channel, playerType);
-      if (!active || epoch !== backupEpoch) throw new Error('stale backup session');
-      const masterUrl = new URL(info.master);
-      masterUrl.searchParams.set('sig', token.signature);
-      masterUrl.searchParams.set('token', token.value);
-      if (playerType === 'embed') masterUrl.searchParams.set('parent_domains', 'twitchplayer');
-      else masterUrl.searchParams.delete('parent_domains');
-      const master = await fetchTextWithTimeout(masterUrl.href, 1800, controllers);
-      if (!active || epoch !== backupEpoch) throw new Error('stale backup session');
-      const candidates = rankVariants(parseMaster(master.text, masterUrl.href), info);
-      if (!candidates || !candidates.length) throw new Error('no exact playback rendition');
-      return new Promise((resolve, reject) => {
-        let settled = false;
-        let nextIndex = 0;
-        let running = 0;
-        let completed = 0;
-        let secondTimer = 0;
-        let lastError = null;
-        const fail = (error) => {
-          lastError = error;
-          running--;
-          completed++;
-          if (settled) return;
-          if (nextIndex < candidates.length) launchNext();
-          else if (running <= 0 && completed >= candidates.length) {
-            reject(lastError || new Error('backup has no clean exact rendition'));
-          }
-        };
-        const launchNext = () => {
-          if (settled || nextIndex >= candidates.length) return;
-          const selected = candidates[nextIndex++];
-          running++;
-          fetchTextWithTimeout(selected.url, 1800, controllers).then((mediaResult) => {
-            if (!active || epoch !== backupEpoch) throw new Error('stale backup session');
-            const checked = normalizedMediaPlaylist(absolutizeMediaPlaylist(mediaResult.text, selected.url));
-            const normalized = checked.text;
-            const backupEvidence = normalized ? playlistEvidence(normalized) : null;
-            const tail = normalized ? sequenceTail(normalized) : null;
-            if (!normalized || !backupEvidence || backupEvidence.confirmed > 0) {
-              throw new Error('backup rendition contains ads');
-            }
-            if (!tail) throw new Error('backup rendition has no live timing anchor');
-            const replacementContainer = mediaContainer(normalized);
-            if (info.mediaContainer && replacementContainer !== info.mediaContainer) {
-              throw new Error('backup rendition changes media container');
-            }
-            if (settled) return;
-            settled = true;
-            if (secondTimer) clearTimeout(secondTimer);
-            const createdAt = Date.now();
-            resolve({ url: selected.url, text: normalized, playerType: playerType,
-              resolution: selected.resolution, ts: createdAt, createdAt: createdAt,
-              container: replacementContainer, breaking: checked.breaking,
-              masterGeneration: Number(info.masterGeneration || 0), edgeWall: backupEvidence.edgeWall,
-              lastTail: tail, lastAdvanceAt: createdAt });
-          }).catch(fail);
-        };
-        launchNext();
-        if (candidates.length > 1) {
-          secondTimer = setTimeout(() => {
-            secondTimer = 0;
-            if (!settled && running < 2) launchNext();
-          }, 60);
-        }
-      });
-    }
-
-    async function orderedBackupTypes(info, types, controllers) {
-      for (const type of types) {
-        try {
-          const value = await backupAttempt(info, type, controllers);
-          if (value) return value;
-        } catch (error) {
-          wlog('  backup[' + type + '] ch=' +
-            (workerChannelName(info.channel) || channelFromMaster(info.master) || '(none)') +
-            ' failed: ' + ((error && error.message) || error));
-        }
-      }
-      return null;
-    }
-
-    // mobile_feed/android normally supplies the full same-codec ladder. At ad time
-    // the other identities start alongside it: serial token + master + rendition
-    // walks cannot fit the player's 900ms media deadline. Twitch stitches a fresh
-    // session's pre-roll into a different identity each time, so a fourth racer
-    // covers the breaks where the first three all open on an ad. The first proven
-    // clean, exact-rendition live result wins and the losing probes are aborted.
-    async function firstCleanBackup(info, pendingWarm, excludeType) {
-      const controllers = new Set();
-      const plan = [[pendingWarm ? '' : 'mobile_feed', 0], ['popout', pendingWarm ? 50 : 75], ['autoplay', 150],
-        ['frontpage', 200]]
-        .filter((step) => !excludeType || step[0] !== excludeType);
-      return new Promise((resolve) => {
-        let done = false;
-        let remaining = plan.length;
-        const startTimers = [];
-        const stop = () => {
-          clearTimeout(deadlineTimer);
-          for (const timer of startTimers) clearTimeout(timer);
-          abortControllerGroup(controllers);
-        };
-        const finish = (value) => {
-          if (done) return;
-          if (value) {
-            done = true;
-            stop();
-            resolve(value);
-            return;
-          }
-          remaining--;
-          if (remaining <= 0) {
-            done = true;
-            stop();
-            resolve(null);
-          }
-        };
-        const start = (type, delay) => {
-          const run = () => {
-            if (done) return;
-            orderedBackupTypes(info, [type], controllers).then(finish, () => finish(null));
-          };
-          if (delay > 0) startTimers.push(setTimeout(run, delay));
-          else run();
-        };
-        const deadlineTimer = setTimeout(() => {
-          if (done) return;
-          done = true;
-          stop();
-          resolve(null);
-        }, BACKUP_SEARCH_TIMEOUT_MS);
-        for (const [type, delay] of plan) {
-          if (!type) Promise.resolve(pendingWarm).then(finish, () => finish(null));
-          else start(type, excludeType ? 0 : delay);
-        }
-      });
-    }
-
-    function backupKey(info) {
-      return [Number(info.masterGeneration || 0), info.channel, info.resolution, info.fps,
-        codecSignature(info.codecs), info.video,
-        info.audio, info.subtitles, info.videoRange].join('|');
-    }
-
-    function backupFlightKey(info) {
-      return backupKey(info) + '|' + String(info && info.mediaUrl || '');
-    }
-
-    function playbackProfileKey(info) {
-      return backupFlightKey(info) + '|' + String(info && info.mediaContainer || '').toLowerCase();
-    }
-
-    function getBackup(info, full) {
-      if (!active) return Promise.resolve(null);
-      const epoch = backupEpoch;
-      const key = backupFlightKey(info);
-      prune(backups, BACKUP_MAX, BACKUP_TTL);
-      if (!full && Number(info.warmRetryAt || 0) > Date.now()) return Promise.resolve(null);
-      const cached = backups.get(key);
-      let failedAttempts = 0;
-      if (cached && cached.failed) {
-        failedAttempts = Math.max(1, Math.min(AD_RETRY_DELAYS_MS.length,
-          Number(cached.attempts) || 1));
-        const retryDelay = full ? AD_RETRY_DELAYS_MS[failedAttempts - 1] : NEGATIVE_TTL;
-        if (Date.now() - cached.ts < retryDelay) return Promise.resolve(null);
-        backups.delete(key);
-      }
-      if (cached && !cached.failed && Date.now() - cached.ts < BACKUP_TTL) return Promise.resolve(cached);
-      const fullKey = key + '|full';
-      const warmKey = key + '|warm';
-      if (pendingBackups.has(fullKey)) return pendingBackups.get(fullKey);
-      if (!full && pendingBackups.has(warmKey)) return pendingBackups.get(warmKey);
-      const pendingWarm = full ? pendingBackups.get(warmKey) : null;
-      const pendingKey = full ? fullKey : warmKey;
-      const warmControllers = full ? null : new Set();
-      const attempt = full
-        ? firstCleanBackup(info, pendingWarm)
-        : orderedBackupTypes(info, ['mobile_feed'], warmControllers)
-          .finally(() => abortControllerGroup(warmControllers));
-      const pending = attempt.then((value) => {
-        if (!active || epoch !== backupEpoch) return null;
-        if (value) {
-          info.warmRetryAt = 0;
-          backups.set(key, value);
-          prune(backups, BACKUP_MAX, BACKUP_TTL);
-        } else if (full) {
-          // Retry a missed ad pod once soon, then back off. A failed warm probe never sets this.
-          backups.set(key, { failed: true, ts: Date.now(),
-            attempts: Math.min(failedAttempts + 1, AD_RETRY_DELAYS_MS.length) });
-        } else {
-          info.warmRetryAt = Date.now() + 60 * 1000;
-        }
-        return value;
-      }, () => null).finally(() => {
-        if (pendingBackups.get(pendingKey) === pending) pendingBackups.delete(pendingKey);
-      });
-      pendingBackups.set(pendingKey, pending);
-      return pending;
-    }
-
-    function pollCachedBackup(cached, timeoutMs) {
-      const url = String(cached && cached.url || '');
-      if (!url) return Promise.resolve(null);
-      if (Date.now() - Number(cached.ts || 0) >= BACKUP_TTL) return Promise.resolve(null);
-      const pollTimeout = Number.isFinite(timeoutMs)
-        ? Math.max(0, Number(timeoutMs))
-        : BACKUP_POLL_TIMEOUT_MS;
-      if (!pollTimeout) return Promise.resolve(null);
-      /* Joining a poll another caller started must not inherit that caller's longer deadline --
-         a hold with 200 ms left would otherwise wait out the whole shared request. This caller
-         waits its own timeout and then sees nothing new; the shared request runs on for whoever
-         else is waiting on it. */
-      if (pendingBackupPolls.has(url)) {
-        return settleBeforeDeadline(pendingBackupPolls.get(url), Date.now() + pollTimeout)
-          .then((outcome) => outcome.value);
-      }
-      const pending = fetchTextWithTimeout(withoutLowLatencyQuery(url), pollTimeout)
-        .then((current) => {
-          const checked = normalizedMediaPlaylist(absolutizeMediaPlaylist(current.text, url));
-          const normalized = checked.text;
-          if (!normalized) return null;
-          const evidence = playlistEvidence(normalized);
-          if (evidence.confirmed > 0) return null;
-          const tail = sequenceTail(normalized);
-          if (!tail) return null;
-          const previous = cached.lastTail;
-          if (previous && (tail.number < previous.number || tail.pdt < previous.pdt)) return null;
-          if (!previous || tail.number > previous.number || tail.pdt > previous.pdt) {
-            cached.lastTail = tail;
-            cached.lastAdvanceAt = Date.now();
-          } else if (Date.now() - Number(cached.lastAdvanceAt || cached.createdAt || cached.ts || 0) >=
-                     BACKUP_STALE_MS) {
-            return null;
-          }
-          /* Only a validated, still-live poll renews the idle lifetime. Keep the
-             latest body too: a later handoff must not reuse acquisition-time media. */
-          cached.ts = Date.now();
-          cached.text = normalized;
-          cached.edgeWall = evidence.edgeWall;
-          cached.breaking = checked.breaking;
-          return { text: normalized, container: mediaContainer(normalized), edgeWall: evidence.edgeWall,
-            tail: tail, breaking: checked.breaking };
-        }, () => null)
-        .finally(() => {
-          if (pendingBackupPolls.get(url) === pending) pendingBackupPolls.delete(url);
-        });
-      pendingBackupPolls.set(url, pending);
-      return pending;
-    }
-
-    function backupTailAhead(tail, served) {
-      if (!tail || !served) return true;
-      return tail.number > served.number || tail.pdt > served.pdt;
-    }
-
-    // Blocking reload for a clean backup (BACKUP_HOLD_MS). Only a poll that would hand the player
-    // nothing newer than it already has is held; a backup that stops advancing, changes container,
-    // or is replaced ends the hold with the body it would have served anyway.
-    async function holdForBackupAdvance(info, epoch, key, cached, current) {
-      if (!current || !current.tail || backupTailAhead(current.tail, cached.servedTail)) return current;
-      const until = Date.now() + BACKUP_HOLD_MS;
-      let latest = current;
-      while (true) {
-        const remaining = until - Date.now();
-        if (remaining <= 0) break;
-        await new Promise((resolve) => setTimeout(resolve, Math.min(BACKUP_HOLD_STEP_MS, remaining)));
-        const pollRemaining = until - Date.now();
-        if (pollRemaining <= 0) break;
-        if (!interventionCurrent(info, epoch) || backups.get(key) !== cached) return latest;
-        const next = await pollCachedBackup(cached, Math.min(BACKUP_POLL_TIMEOUT_MS, pollRemaining));
-        if (!next || !next.tail || (info.mediaContainer && next.container !== info.mediaContainer)) return latest;
-        latest = next;
-        if (backupTailAhead(next.tail, cached.servedTail)) return next;
-      }
-      return latest;
-    }
-
-    function discardWarmedBackupResource(url, entry, abort) {
-      if (!entry) return;
-      if (warmedBackupResources.get(url) === entry) warmedBackupResources.delete(url);
-      if (entry.timer) clearTimeout(entry.timer);
-      entry.timer = 0;
-      if (abort && entry.controller) {
-        try { entry.controller.abort(); } catch (_) {}
-      }
-    }
-
-    function clearWarmedBackupResources() {
-      for (const [url, entry] of Array.from(warmedBackupResources.entries())) {
-        discardWarmedBackupResource(url, entry, true);
-      }
-    }
-
-    function rememberWarmedBackupUrl(url, at) {
-      warmedBackupHistory.delete(url);
-      warmedBackupHistory.set(url, at);
-      while (warmedBackupHistory.size > BACKUP_WARM_HISTORY_MAX) {
-        warmedBackupHistory.delete(warmedBackupHistory.keys().next().value);
-      }
-    }
-
-    /* Prefetch the full media resource and hand its Response to the first matching GET. One-shot consumption, cancellation
-       and a short TTL bound unused bodies. */
-    function startWarmedBackupResource(url) {
-      if (!active || !/^https?:\/\//i.test(String(url || '')) || warmedBackupResources.has(url)) return;
-      const now = Date.now();
-      const previous = Number(warmedBackupHistory.get(url) || 0);
-      if (previous && now - previous < BACKUP_TTL) return;
-      if (previous) warmedBackupHistory.delete(url);
-      const controller = typeof AbortController === 'function' ? new AbortController() : null;
-      const entry = { at: now, epoch: backupEpoch, controller: controller, timer: 0,
-        promise: null, claimed: false };
-      rememberWarmedBackupUrl(url, now);
-      try {
-        entry.promise = Promise.resolve(realFetch(url, controller ? { signal: controller.signal } : undefined))
-          .then((response) => {
-            if (response && response.ok) return response;
-            warmedBackupHistory.delete(url);
-            discardWarmedBackupResource(url, entry, false);
-            return null;
-          }, () => {
-            warmedBackupHistory.delete(url);
-            discardWarmedBackupResource(url, entry, false);
-            return null;
+    /* Files every clean entry of one of Twitch's live lists under its broadcast number. The same number is the
+       same video in every session, down to the last byte. */
+    function learn(track, list, stream) {
+      const target = track.session;
+      if (target.shift === null) return;
+      const isClean = (entry) => !entry.ad && entry.number !== null;
+      const at = list.entries.findLastIndex(isClean);
+      if (at >= 0) noteNewest(target, list.entries[at], list.entries.slice(at + 1).reduce((sum, entry) => sum + entry.dur, 0));
+      let elapsed = list.elapsed;
+      let previous = false;
+      for (const entry of list.entries) {
+        const clean = isClean(entry);
+        if (clean) {
+          const number = entry.number + target.shift;
+          keep(track, {
+            number: number, broadcast: entry.number, url: entry.url, dur: entry.dur, map: entry.map, tags: entry.tags,
+            split: entry.split && previous, stream: stream, follows: null, time: null, given: false,
+            pdt: entry.pdt, elapsed: elapsed
           });
-      } catch (_) {
-        warmedBackupHistory.delete(url);
-        if (controller) {
-          try { controller.abort(); } catch (_) {}
+        }
+        elapsed += entry.dur;
+        previous = clean;
+      }
+    }
+
+    /* Two sessions name the same header differently. Sending the player to one name keeps it from starting over. */
+    async function settleHeaders(track, list) {
+      const target = track.session;
+      for (const map of new Set(list.entries.filter((entry) => !entry.ad && entry.map).map((entry) => entry.map))) {
+        if (map === track.map || target.aliases.has(map)) continue;
+        if (track.map && await sameHeader(track.map, map)) target.aliases.set(map, headerFor(target, track.map));
+        else track.map = map;
+      }
+    }
+
+    const headerFor = (target, map) => target.aliases.get(map) || map;
+
+    /* An opening from the recording is numbered by what is played of it, in whatever quality, until it is matched up. */
+    const unmatched = (target) => target.shift === null && target.tracks.some((track) => track.items.size);
+
+    const flows = (before, item) => !!before && !!item &&
+      (before.stream === item.stream || item.follows === before.stream);
+
+    const cleanTail = (list) => {
+      const last = list && list.entries[list.entries.length - 1];
+      return !!last && !last.ad && last.number !== null;
+    };
+
+    /* Where the list for this track has to go on from. */
+    function startOf(track) {
+      const target = track.session;
+      if (target.top === null) return target.from;
+      if (track.top !== null) return track.top;
+      return Math.max(target.first, Math.min(target.top, target.asked === null ? target.top : target.asked) - 1);
+    }
+
+    /* The newest entry the player can reach from there without a hole. */
+    function reach(track) {
+      let end = startOf(track);
+      if (!track.items.has(end)) return null;
+      while (flows(track.items.get(end), track.items.get(end + 1))) end++;
+      return end;
+    }
+
+    /* The next entry to find, or null once the player has everything Twitch itself lists. */
+    function missing(track) {
+      const target = track.session;
+      const end = reach(track);
+      if (end === null) return startOf(track);
+      const entries = track.list && track.list.entries;
+      const newest = target.shift !== null && cleanTail(track.list)
+        ? entries[entries.length - 1].number + target.shift : null;
+      return newest !== null && end >= newest ? null : end + 1;
+    }
+
+    /* ---- Where a start begins ---- */
+
+    /* The number after the last entry that is known to be in the recording. */
+    function recordedUpTo(target) {
+      let end = 0;
+      for (const track of target.tracks) {
+        const item = Array.from(track.items.values()).findLast((one) => one.recorded);
+        if (!item) continue;
+        const newest = item.stream.pieces[item.stream.pieces.length - 1];
+        end = Math.max(end, item.number + Math.round((newest.start + newest.dur - item.place) / item.dur));
+      }
+      return end;
+    }
+
+    /* The player starts from the last two entries it is shown. Only the recording needs a start further back;
+       a second of that goes by while the player starts. */
+    function reopen(track, list) {
+      const target = track.session;
+      target.past = !target.hidden ? 0 : target.asked === null ? target.top : target.asked;
+      target.reopened = true;
+      target.top = target.asked = null;
+      for (const other of target.tracks) {
+        other.top = null;
+        other.text = '';
+      }
+      const newest = target.shift === null ? null : target.newest;
+      if (!newest) {
+        /* The numbers of an opening are a guess until it is matched up, so another start in it counts anew. */
+        for (const other of target.tracks) other.items.clear();
+        target.clock.clear();
+        const live = list.elapsed + (Date.now() - target.adsSince) / 1000;
+        target.from = Math.max(1, target.first + 1, Math.round((live - RECORDED_SECONDS) / (list.entries[0].dur || 2)));
+      } else if (cleanTail(list) || (target.lead && carries(target.lead))) target.from = newest.number - 1;
+      else {
+        const behind = RECORDED_SECONDS + Math.max(0, target.late);
+        target.from = Math.floor(newest.number + 1 + (airedFor(target, newest.number + 1) + 1 - behind) / newest.dur);
+        /* Rather a little further back than waiting for the next piece. */
+        const ready = recordedUpTo(target) - 2;
+        if (ready < target.from && (target.from - ready) * newest.dur < 5) target.from = ready;
+      }
+      target.from = Math.max(target.from, target.past + 1);
+    }
+
+    /* A live list that arrives before anything was shown makes for a start as close to live as any other. */
+    function aim(target, newest) {
+      if (target.top === null) target.from = Math.max(newest - 1, target.past + 1);
+    }
+
+    /* ---- Spare sessions ---- */
+
+    /* Twitch puts a break into the sessions that are open when it begins. One that is opened after that, signed
+       out and as another kind of player, shows the live picture instead. */
+    function openSpare(target) {
+      const kind = spareKinds.find((other) => (signedIn || !other.own) && !target.spares.some((spare) => spare.kind === other));
+      if (!kind) return;
+      const spare = {
+        kind: kind, name: kind.type + '@' + kind.platform + (kind.own ? ' (own)' : ''), variants: null, streams: new Map(),
+        exact: false, busy: null, openedAt: Date.now(), at: 0, newest: null, ended: false, movedAt: Date.now(), failures: 0, failingSince: 0
+      };
+      const asked = kind.own ? askThroughPage(target.channel, kind) : askTwitch(tokenQuery, {
+        login: target.channel, playerType: kind.type, platform: kind.platform
+      }).then((data) => data && data.streamPlaybackAccessToken);
+      spare.opening = asked.then(async (token) => {
+        if (!token) throw new Error('no token');
+        const master = usherUrl('/api/v2/channel/hls/' + encodeURIComponent(target.channel), token, kind.platform);
+        spare.variants = readMaster(await fetchText(master, 5000), master);
+      });
+      spare.opening.catch(() => {});
+      target.spares.push(spare);
+    }
+
+    function pollSpare(track, spare) {
+      if (!spare.busy) spare.busy = readSpare(track, spare);
+      return spare.busy;
+    }
+
+    async function readSpare(track, spare) {
+      const target = track.session;
+      spare.at = Date.now();
+      try {
+        await spare.opening;
+        const match = sameRendition(spare.variants, track.variant);
+        if (!match) throw new Error('no picture');
+        const address = match.variant.url;
+        const list = readPlaylist(await fetchText(address, 3000), address);
+        if (!cleanTail(list)) throw new Error('an ad');
+        spare.failures = spare.failingSince = 0;
+        if (unmatched(target)) await align(track, list, spareStream(track, spare, match));
+        else await fileSpare(track, spare, match, list);
+      } catch (error) {
+        spare.failures++;
+        if (!spare.failingSince) spare.failingSince = Date.now();
+        if (!spare.variants || answered(error) || Date.now() - spare.failingSince > SPARE_LOST_MS) dropSpare(target, spare, error);
+      } finally {
+        spare.busy = null;
+        wake(target);
+      }
+    }
+
+    /* The same quality from another session is one unbroken stream with Twitch's own. */
+    function spareStream(track, spare, match) {
+      if (match.exact) return track;
+      const key = match.variant.url;
+      if (!spare.streams.has(key)) spare.streams.set(key, { exact: false });
+      return spare.streams.get(key);
+    }
+
+    async function fileSpare(track, spare, match, list) {
+      const target = track.session;
+      if (match.exact) await settleHeaders(track, list);
+      spare.exact = match.exact;
+      if (target.lead && target.lead !== spare && carries(target.lead) && (target.lead.exact || !spare.exact)) return;
+      if (target.shift === null) target.shift = 0;
+      const last = list.entries[list.entries.length - 1];
+      const newest = last.number + target.shift;
+      if (spare.newest === null || newest > spare.newest) spare.movedAt = Date.now();
+      spare.newest = newest;
+      spare.ended = list.ended;
+      spare.hints = match.exact ? list.hints : [];
+      aim(target, newest);
+      learn(track, list, spareStream(track, spare, match));
+      if (target.lead !== spare) wlog('  clean from ' + spare.name + (spare.exact ? '' : ' in a lower quality') + ' up to ' + newest);
+      target.lead = spare;
+    }
+
+    function dropSpare(target, spare, error) {
+      wlog('  spare ' + spare.name + ' dropped: ' + (error && error.message || error));
+      target.spares = target.spares.filter((other) => other !== spare);
+      if (target.lead === spare) target.lead = null;
+      if (error && error.message === NOT_SIGNED_IN) return;
+      if (!answered(error)) {
+        target.nextSpareAt = Date.now() + UNREACHED_MS;
+        return;
+      }
+      target.refusals++;
+      target.nextSpareAt = Date.now() + Math.min(10000, 150 * target.refusals * target.refusals);
+      const at = spareKinds.indexOf(spare.kind);
+      if (at >= 0) spareKinds.push(...spareKinds.splice(at, 1));
+    }
+
+    /* Whether Twitch said no, or could not be reached at all. */
+    const answered = (error) => /^(?:http 4|an ad$|no )/.test(String(error && error.message || ''));
+
+    const carries = (spare) => !spare.failures && Date.now() - spare.movedAt < SPARE_STUCK_MS;
+
+    function keepSpares(track) {
+      const target = track.session;
+      const now = Date.now();
+      const lead = target.lead;
+      if (lead && !lead.busy && now - lead.at >= SPARE_POLL_MS) pollSpare(track, lead);
+      if (!target.channel) return;
+      if (lead && carries(lead)) {
+        if (lead.exact || target.better >= BETTER_SPARES || now - lead.openedAt < BETTER_SPARE_MS * (target.better + 1)) return;
+        if (target.spares.length < 2) {
+          target.better++;
+          openSpare(target);
+        }
+      } else if (target.refusals > 2 && now - target.recordedAt < RECORDING_WORKS_MS) return;
+      else if (now >= target.nextSpareAt) {
+        const slow = target.spares.length && now - target.spares[0].openedAt > SPARE_SLOW_MS;
+        while (target.spares.length < (target.refusals || slow ? 2 : 1)) {
+          const before = target.spares.length;
+          openSpare(target);
+          if (target.spares.length === before) break;
+        }
+      }
+      for (const spare of target.spares) {
+        if (spare !== lead && !spare.busy && now - spare.at >= SPARE_POLL_MS) pollSpare(track, spare);
+      }
+    }
+
+    /* ---- Filling the hole an ad leaves ---- */
+
+    async function fill(target) {
+      if (target.filling) return;
+      target.filling = true;
+      try {
+        while (active && sessions.includes(target) && Date.now() - target.polledAt < PLAYER_GONE_MS) {
+          const track = target.track;
+          carryOver(track);
+          const wanted = missing(track);
+          if (wanted === null) dropPieces(target);
+          if (wanted === null || target.passing || target.over) break;
+          const now = Date.now();
+          if (target.wanted !== wanted || now - target.lookedAt > ASLEEP_MS) {
+            target.wanted = wanted;
+            target.wantedAt = now;
+          }
+          target.lookedAt = now;
+          const before = track.items.get(wanted - 1);
+          const held = track.items.get(wanted);
+          if (before && held && wanted > startOf(track)) {
+            if (await joinUp(track, before, held)) continue;
+          } else seek(track, wanted);
+          await changed(target, FILL_STEP_MS);
+        }
+      } catch (error) {
+        wlog('  fill: ' + (error && error.message || error));
+      } finally {
+        target.filling = false;
+        if (waiting(target) && Date.now() - target.polledAt >= PLAYER_GONE_MS) setAdState(target, 'clear');
+      }
+    }
+
+    /* The player went to another quality by itself. What it has and what is loaded in the one it left comes first, or
+       the picture would wait for a whole recorded piece in the new one. */
+    function carryOver(track) {
+      const target = track.session;
+      if (!Array.from(players.values()).some((player) => player.channel === target.channel && !player.fixed)) return;
+      for (let wanted = missing(track); wanted !== null && !track.items.has(wanted); wanted++) {
+        const item = target.tracks.filter((other) => other !== track).map((other) => other.items.get(wanted))
+          .find((held) => held && (held.recorded ? parts.has(held.url) : wanted <= target.asked));
+        if (!item) return;
+        const before = track.items.get(wanted - 1);
+        const stream = item.stream.other || (item.stream.other = Object.assign(Object.create(item.stream), { exact: false }));
+        keep(track, Object.assign({}, item, {
+          stream: stream, follows: before ? before.stream : null, split: !!before && (before.stream !== stream || item.split), given: false
+        }));
+      }
+    }
+
+    /* A spare session has the next entry at once and the channel's recording some seconds later. When neither has
+       it, the picture waits until Twitch's own ad is over. */
+    function seek(track, wanted) {
+      const target = track.session;
+      const late = Date.now() - target.wantedAt;
+      keepSpares(track);
+      const recording = recordings.get(target.channel);
+      if (inHand(target) < 0.2) {
+        setAdState(target, recordingAllowed && !(recording && recording.found === false) ? 'waiting soon' : 'waiting');
+      }
+      if (target.lead && carries(target.lead) && target.lead.newest < wanted) return;
+      const soon = target.top === null || target.refusals > 1;
+      if ((soon || late > RECORDING_AFTER_MS) && recordingAllowed) readOn(track, wanted);
+      if (late > (recording && recording.found ? STUCK_MS : RECORDING_AFTER_MS * 2)) skipAhead(track, wanted);
+    }
+
+    function readOn(track, wanted) {
+      const target = track.session;
+      const known = recordings.get(target.channel);
+      if (target.reading || !target.channel || (known && known.found === false && Date.now() - known.at < RECORDING_RETRY_MS)) return;
+      const began = Date.now();
+      target.reading = true;
+      supplyFromRecording(track, wanted).catch((error) => {
+        wlog('  recording: ' + (error && error.message || error));
+        if (error && error.message === ADS_RECORDED) recordings.get(target.channel).found = false;
+        return pause(PIECE_POLL_MS);
+      }).then(() => (Date.now() - began < 50 ? pause(50) : null)).then(() => {
+        target.reading = false;
+        wake(target);
+      });
+    }
+
+    /* Nobody had what the ad covered, so the picture stood still. Go on from the next video there is. */
+    function skipAhead(track, wanted) {
+      const target = track.session;
+      if (target.shift === null) {
+        const entries = track.list ? track.list.entries : [];
+        const last = entries[entries.length - 1];
+        if (unmatched(target) || !cleanTail(track.list) || entries.length < 2 || entries[entries.length - 2].ad) return;
+        target.shift = 0;
+        aim(target, last.number);
+        target.from = Math.max(target.from, entries.find((entry) => !entry.ad && entry.number !== null).number);
+        learn(track, track.list, track);
+        wake(target);
+        return;
+      }
+      const there = Array.from(track.items.keys()).sort((left, right) => left - right).filter((number) =>
+        number > wanted && flows(track.items.get(number), track.items.get(number + 1)));
+      if (!there.length) return;
+      const next = there.find((number) => airedFor(target, number) < FAR_SECONDS) || there[there.length - 1];
+      wlog('  nobody had ' + wanted + ', going on from ' + next);
+      if (target.top === null) {
+        target.from = next;
+        wake(target);
+        return;
+      }
+      const by = wanted - next;
+      const moved = Array.from(track.items.values()).filter((item) => item.number >= next);
+      for (const other of target.tracks) {
+        for (const number of Array.from(other.items.keys())) if (number >= wanted) other.items.delete(number);
+      }
+      target.shift += by;
+      if (target.newest) target.newest.number += by;
+      for (const spare of target.spares) if (spare.newest !== null) spare.newest += by;
+      moved[0].split = true;
+      for (const item of moved) {
+        item.number += by;
+        keep(track, item);
+      }
+      wake(target);
+    }
+
+    async function readTime(item) {
+      if (item.time !== null) return;
+      try { item.time = await openingTime(item.url, item.map); } catch (_) {}
+    }
+
+    /* Entries from two places only run on without a mark when the second starts exactly where the first ends. */
+    async function joinUp(track, before, item) {
+      const target = track.session;
+      const alike = before.stream.exact !== false && item.stream.exact !== false;
+      if (alike) await Promise.all([readTime(before), readTime(item)]);
+      item.tries = (item.tries || 0) + 1;
+      if (alike && (before.time === null || item.time === null) && item.tries < 3) return false;
+      const gap = before.time === null || item.time === null ? null
+        : secondsBetween(before.time + before.dur, item.time, item.map);
+      const smooth = alike && gap !== null && Math.abs(gap) < SAME_MOMENT && await sameHeader(before.map, item.map);
+      if (smooth && headerFor(target, before.map) !== headerFor(target, item.map)) {
+        target.aliases.set(item.map, headerFor(target, before.map));
+      }
+      item.split = !smooth;
+      item.follows = before.stream;
+      wlog('  joined at ' + item.number + (smooth ? '' : ' with a mark, gap ' + gap));
+      wake(target);
+      return true;
+    }
+
+    /* The moment an entry begins, worked out from the nearest one known in any quality. */
+    async function momentOf(track, wanted) {
+      const typical = track.session.newest ? track.session.newest.dur : 2;
+      for (const other of [track].concat(track.session.tracks)) {
+        const own = other.items.get(wanted);
+        if (own && own.time !== null) return own.time;
+        let seconds = 0;
+        let asked = 0;
+        for (let number = wanted - 1; number > wanted - KEPT_ENTRIES && asked < 2; number--) {
+          const item = other.items.get(number);
+          seconds += item ? item.dur : typical;
+          if (!item) continue;
+          if (item.time === null) asked++;
+          await readTime(item);
+          if (item.time !== null) return item.time + seconds;
+        }
+      }
+      return null;
+    }
+
+    /* Seconds since the first frame of an entry aired, or null when no live entry was seen yet. */
+    function airedFor(target, number) {
+      const newest = target.newest;
+      return newest && (newest.number + 1 - number) * newest.dur + (Date.now() - newest.at) / 1000;
+    }
+
+    async function supplyFromRecording(track, wanted) {
+      const target = track.session;
+      const recording = await openRecording(target.channel);
+      const source = recording && sourceFor(recording, track);
+      if (!source || (!source.pieces.length && !await refreshRecording(source))) return;
+      if (target.shift === null && !unmatched(target)) return openFromRecording(track, source, wanted);
+      const moment = await momentOf(track, wanted);
+      if (moment === null) return;
+      const place = await placeOf(source, moment);
+      const piece = pieceAt(source, place);
+      if (!piece) {
+        const aired = airedFor(target, wanted);
+        const newest = source.pieces[source.pieces.length - 1];
+        const left = aired === null ? 0 : newest.start + newest.dur * 2 - 1 - place - aired;
+        return awaitPiece(source, inHand(target), left * 1000);
+      }
+      const early = tooEarly(track, source, piece, wanted, place);
+      if (early > 0) {
+        cutPiece(source, piece).catch(() => {});
+        await pause(Math.min(early * 1000, 1000));
+      /* The recording's clock jumped, most likely because the broadcast restarted: line it up again. */
+      } else if (!await takePiece(track, source, piece, wanted, moment, 0)) source.tie = null;
+    }
+
+    /* A viewer close to live would run dry at the end of every piece, so the first change to the recording waits once
+       for all of them: until what is then in hand lasts to the piece after this one. Where only the reserve is missing,
+       a picture that still plays goes on: that stop would be certain, and one later on is not. */
+    function tooEarly(track, source, piece, wanted, place) {
+      const target = track.session;
+      const longest = Math.max(...source.pieces.slice(-4).map((other) => other.dur)) + PIECE_SPARE_SECONDS;
+      const hand = inHand(target);
+      const aired = airedFor(target, wanted);
+      const skipped = target.asked === null || !target.newest ? 0 : Math.max(0, target.asked + 1 - wanted) * target.newest.dur;
+      const listed = piece.seenAt ? (Date.now() - piece.seenAt) / 1000 : null;
+      if (listed !== null && aired !== null) target.late = aired - listed - (piece.start + piece.dur - place);
+      const before = track.items.get(wanted - 1);
+      if (target.restarting || hand > longest || !before || (before.recorded && hand > 0.1)) return 0;
+      const wait = listed !== null ? place + skipped - piece.start + longest - piece.dur - hand - listed
+        : aired === null ? 0 : longest + Math.max(0, target.late) - aired + skipped - hand;
+      return hand > 0.1 && wait < PIECE_SPARE_SECONDS ? 0 : wait;
+    }
+
+    /* After an ad at the very start there is nothing to run on from. Twitch's count of elapsed seconds and the
+       recording both begin with the broadcast, so together they say where the live picture is. */
+    async function openFromRecording(track, source, wanted) {
+      const target = track.session;
+      /* A quality that was left a while ago has an old list. */
+      if (Date.now() - source.readAt > RECORDING_STALE_MS) await refreshRecording(source);
+      const pieces = source.pieces;
+      const newest = pieces[pieces.length - 1];
+      const end = newest.start + newest.dur;
+      const live = track.list.elapsed + (Date.now() - target.adsSince) / 1000;
+      const best = (live > end - 4 && live < end + 20 ? live : end) - RECORDED_SECONDS - 1;
+      if (best > end - 4 && Date.now() - target.wantedAt < OPENING_WAIT_MS) return awaitPiece(source, 0, 0);
+      const from = Math.min(end - 4, best);
+      let index = pieces.length - 1;
+      while (index > 0 && pieces[index].start > from + SAME_MOMENT) index--;
+      for (const piece of pieces.slice(index)) cutPiece(source, piece).catch(() => {});
+      /* A clean copy starts some seven seconds closer to live, so a second round of them gets the chance to answer. */
+      while (target.top === null && target.refusals < 3 && !(target.lead && carries(target.lead)) &&
+        Date.now() - target.wantedAt < OPENING_SPARE_MS) await pause(50);
+      if (target.shift !== null) return;
+      await takePiece(track, source, pieces[index], wanted, null, Math.max(0, from - pieces[index].start));
+    }
+
+    async function takePiece(track, source, piece, wanted, moment, skip) {
+      const target = track.session;
+      const map = piece.map && await sameHeader(track.map, piece.map) ? track.map : piece.map;
+      const kind = piece.map ? 'video/mp4' : 'video/mp2t';
+      let number = wanted;
+      let next = moment;
+      await cutPiece(source, piece, (part) => {
+        if (part.index === 0) source.tie = { start: piece.start, time: part.time };
+        const gap = next === null ? 0 : secondsBetween(next, part.time, piece.map);
+        if (gap < -part.dur / 2 || (next === null && part.offset < skip - part.dur / 2)) return;
+        const url = piece.url + (piece.url.includes('?') ? '&' : '?') + 'wo-part=' + part.index;
+        const before = track.items.get(number - 1);
+        const item = {
+          number: number, broadcast: target.shift === null ? null : number - target.shift, url: url, dur: part.dur,
+          map: map, tags: [], stream: source, recorded: true, place: piece.start + part.offset,
+          follows: before ? before.stream : null, time: part.time, given: false, pdt: 0, elapsed: 0,
+          split: !!before && (Math.abs(gap) > SAME_MOMENT || headerFor(target, before.map) !== headerFor(target, map) ||
+            (piece.split && part.index === 0) || (before.stream !== source && (!source.exact || before.stream.exact === false)))
+        };
+        if (keep(track, item)) parts.set(url, { bytes: part.bytes, kind: kind, wait: arrival(source, part) });
+        trim(parts, KEPT_PARTS * 3);
+        target.recordedAt = Date.now();
+        number++;
+        next = part.time + part.dur;
+        if ((number - wanted) % 2 === 0 || inHand(target) > 0.2) wake(target);
+      });
+      wake(target);
+      return number > wanted;
+    }
+
+    /* After an ad at the very start: find where a live list's entry lies in what was played from the recording. */
+    async function align(track, list, stream) {
+      const target = track.session;
+      const entry = list.entries.find((candidate) => !candidate.ad && candidate.number !== null);
+      if (target.aligning || !entry) return;
+      target.aligning = true;
+      try {
+        const time = await openingTime(entry.url, entry.map);
+        if (time === null || target.shift !== null) return;
+        let match = null;
+        for (const item of target.tracks.flatMap((other) => Array.from(other.items.values()))) {
+          if (item.time === null) continue;
+          const away = Math.round(secondsBetween(item.time, time, entry.map) / item.dur);
+          if (Math.abs(away) <= LISTED_ENTRIES && (!match || Math.abs(away) < Math.abs(match.away))) {
+            match = { away: away, number: item.number + away };
+          }
+        }
+        if (!match) return;
+        target.shift = match.number - entry.number;
+        wlog('  opening matched up, shift ' + target.shift);
+        learn(track, list, stream);
+        wake(target);
+      } catch (_) {} finally {
+        target.aligning = false;
+      }
+    }
+
+    /* ---- What the player asks for ---- */
+
+    async function handleMaster(input, init, url) {
+      let response = await boundedFetch(input, init, 20000);
+      if (response.status >= 500 && !requestAborted(input, init)) {
+        await pause(400);
+        response = await boundedFetch(input, init, 20000);
+      }
+      if (!response.ok) return response;
+      try { openSession(channelFromMaster(url), await response.clone().text(), response.url || url); } catch (_) {}
+      return response;
+    }
+
+    /* The player stopped waiting for this answer, or has started over since it asked. */
+    const dropped = (track, ask) => requestAborted(ask.input, ask.init) || ask.run !== track.session.run;
+
+    async function handleMedia(track, input, init, url) {
+      const target = track.session;
+      const now = Date.now();
+      const ask = { input: input, init: init, url: url, run: target.run };
+      if (!players.size && target.answeredAt && now - target.answeredAt > AWAY_MS) {
+        target.comes = null;
+        startOver(target);
+      }
+      if (target.heldAt && now - target.heldAt > SETTLED_MS) target.restarting = false;
+      target.polledAt = now;
+      /* Going to another quality by itself, the player asks for the old one's list until it has the new one's. */
+      const newer = target.track;
+      if (newer && newer !== track && !(newer.asked && newer.top === null && track.top !== null)) {
+        track.top = null;
+        track.text = '';
+        target.track = track;
+      }
+      if (!newer) target.track = track;
+      track.asked++;
+      if (active && target.lead && !target.lead.busy && now - target.lead.at > SPARE_POLL_MS / 2 &&
+          !cleanTail(track.list)) pollSpare(track, target.lead);
+      try {
+        return await answerMedia(track, ask);
+      } finally {
+        track.asked--;
+        target.answeredAt = Date.now();
+      }
+    }
+
+    const readOwn = (ask, ms) => boundedFetch(ask.input, ask.init, ms, async (got) => [got, got.ok ? await got.clone().text() : '']);
+
+    /* What covers an ad does not depend on Twitch's own list, so one that comes late is used when it is there. */
+    async function takeLate(track, ask, reading) {
+      try {
+        const [response, text] = await reading;
+        const list = readPlaylist(text, response.url || track.variant.url);
+        if (dropped(track, ask) || !list.entries.length || !list.counted || list.sequence < track.list.sequence) return;
+        track.failures = track.failingSince = 0;
+        track.list = list;
+        await takeIn(track, list);
+      } catch (_) {}
+    }
+
+    async function answerMedia(track, ask) {
+      const target = track.session;
+      const url = ask.url;
+      let response = null;
+      let text = '';
+      let failure = null;
+      const reading = readOwn(ask, 8000);
+      const lost = track.failingSince && Date.now() - track.failingSince > LIST_FAILURE_MS;
+      const patience = track.failingSince ? 500 : Math.min(2500, Math.max(500, (inHand(target) - 1) * 1000));
+      if (target.engaged && !target.restarting && track.text && !lost &&
+          !await Promise.race([reading.catch((error) => error), pause(patience)])) {
+        if (!track.failingSince) track.failingSince = Date.now();
+        takeLate(track, ask, reading);
+        return playlistResponse(null, url, await nextPlaylist(track, ask));
+      }
+      try {
+        [response, text] = await reading;
+      } catch (error) {
+        if (requestAborted(ask.input, ask.init)) throw error;
+        failure = error;
+      }
+      if (active && track.text && dropped(track, ask)) return playlistResponse(null, url, track.text);
+      const list = text ? readPlaylist(text, response.url || url) : null;
+      if (list && !list.entries.length) return response;
+      if (!list) {
+        /* Three failed lists in a row end in the player's Error #2000, so a short outage is answered with the last. */
+        track.failures++;
+        if (!track.failingSince) track.failingSince = Date.now();
+        const gone = response && response.status < 500 && response.status !== 429 && track.failures > 1;
+        if (!active || !(track.text || target.engaged) || gone || Date.now() - track.failingSince > LIST_FAILURE_MS) {
+          if (response) return response;
+          throw failure;
+        }
+        return playlistResponse(null, url, target.engaged ? await nextPlaylist(track, ask)
+          : outdated(target, target.top) ? nothingYet(track) : track.text);
+      }
+      track.failures = 0;
+      track.failingSince = 0;
+      track.list = list;
+      if (!list.ads || !target.head.length) target.head = list.head;
+      if (!list.counted) {
+        /* No broadcast count: use the playlist's own, which only an ad can throw off. */
+        list.entries.forEach((entry, index) => { if (!entry.ad) entry.number = list.sequence + index; });
+      }
+      try {
+        return await coverAds(track, list, response, text, ask);
+      } catch (error) {
+        wlog('unexpected: ' + (error && error.stack || error));
+        return response;
+      }
+    }
+
+    async function coverAds(track, list, response, text, ask) {
+      const target = track.session;
+      const url = ask.url;
+      if (!active || (target.passing && list.ads)) return asTwitchSentIt(track, list, response, url, text);
+      target.passing = false;
+      if (target.top !== null && target.shift !== null) learn(track, list, track);
+      if (!target.engaged && !list.ads && !farBehind(track)) {
+        setAdState(target, 'clear');
+        return playlistResponse(response, url, passOn(track, list, text), text);
+      }
+      if (!target.engaged) engage(track, list, text);
+      await takeIn(track, list);
+      const next = await nextPlaylist(track, ask);
+      return target.passing ? asTwitchSentIt(track, list, response, url, text) : playlistResponse(response, url, next);
+    }
+
+    /* The entry the player asked for keeps failing. */
+    const entryStuck = (target) => Date.now() - target.stuckAt < ENTRY_ANSWER_MS * 2;
+
+    /* Seconds of video between what the player has and live: what aired since the newest entry it was told of, and
+       what it was told of but has not got. */
+    function notInHand(target) {
+      if (target.restarting || target.top === null || target.shift === null || !target.newest) return 0;
+      const next = due(target);
+      const coming = (next === null ? 0 : Math.max(0, target.top + 1 - next)) + (entryStuck(target) ? 1 : 0);
+      return airedFor(target, target.top + 1) + coming * target.newest.dur;
+    }
+
+    /* Whether the picture is far behind live although newer video is there. A recording is some seconds behind by
+       itself, and what that costs is made up for without a jump. On a slow connection a jump inside a recording
+       throws away what was on its way, so the next one waits. */
+    function farBehind(track) {
+      const target = track.session;
+      const live = cleanTail(track.list) || (target.lead && carries(target.lead));
+      if (!target.told) return false;
+      if (!live && (!(recordings.get(target.channel) || {}).found || Date.now() - target.jumpedAt < JUMP_AGAIN_MS)) return false;
+      const more = !live ? RECORDED_SECONDS - USUAL_SECONDS : target.slipped ? 3 : 0;
+      const far = FAR_SECONDS + more - (target.farSince ? 3 : 0);
+      const away = notInHand(target);
+      return away > far - USUAL_SECONDS && away + leftOver(target) > far;
+    }
+
+    /* After sleep or a lost connection the player goes on where it stopped and would stay that far behind for good.
+       Once what it still had is nearly over, it is shown the newest entries alone. False until then. */
+    function backToLive(track) {
+      const target = track.session;
+      const lead = target.lead;
+      if (!target.farSince) target.farSince = Date.now();
+      if (track.failures || entryStuck(target) || (lead && lead.busy && !carries(lead) && !cleanTail(track.list))) return false;
+      if (leftOver(target) > 3 && Date.now() - target.farSince < HOLD_BACK_MS) return false;
+      wlog('  far behind, back to live');
+      target.jumpedAt = Date.now();
+      target.cut = true;
+      dropPieces(target);
+      startOver(target);
+      target.hidden = true;
+      reopen(track, track.list);
+      if (missing(track) !== null) fill(target);
+      return true;
+    }
+
+    async function takeIn(track, list) {
+      const target = track.session;
+      track.readAt = Date.now();
+      await settleHeaders(track, list);
+      if (unmatched(target)) await align(track, list, track);
+      learn(track, list, track);
+      if (target.restarting && !target.reopened) reopen(track, list);
+      noteState(track, list);
+      if (missing(track) !== null) fill(target);
+    }
+
+    /* The player is still waiting for its first list: look whether the ad is over by now. */
+    function readAgain(track, ask) {
+      track.readAt = Date.now();
+      return takeLate(track, ask, readOwn(ask, 4000));
+    }
+
+    /* Remembers how much video the viewer has in hand, unless an earlier break is still being made up for. */
+    function breakBegan(target) {
+      target.adsSince = Date.now();
+      wlog('ad found, ' + (target.top === null ? 'before anything played' : 'after ' + target.top));
+      if (target.slipped || target.top === null) return;
+      for (const player of players.values()) {
+        if (player.channel === target.channel) target.usual = averageHand(player, 0) || target.usual;
+      }
+    }
+
+    function noteState(track, list) {
+      const target = track.session;
+      const now = Date.now();
+      if (!cleanTail(list)) {
+        if (!target.adsSince) breakBegan(target);
+        target.quietAt = 0;
+        if (!waiting(target)) setAdState(target, 'blocked-clean');
+        if (target.wantedAt && now - target.wantedAt > HOLD_LIMIT_MS) {
+          wlog('  held long enough, showing what Twitch sends');
+          target.passing = true;
         }
         return;
       }
-      warmedBackupResources.set(url, entry);
-      entry.timer = setTimeout(() => discardWarmedBackupResource(url, entry, true), BACKUP_WARM_TTL_MS);
-      while (warmedBackupResources.size > BACKUP_WARM_MAX) {
-        const oldestUrl = warmedBackupResources.keys().next().value;
-        discardWarmedBackupResource(oldestUrl, warmedBackupResources.get(oldestUrl), true);
-      }
+      if (missing(track) !== null) return;
+      if (!target.quietAt) target.quietAt = now;
+      target.adsSince = target.wantedAt = 0;
+      target.wanted = null;
+      setAdState(target, 'clear');
+      if (now - target.quietAt > QUIET_MS) tidy(target);
     }
 
-    function warmBackupResources(text, coldHandoff) {
-      if (!active || !text) return;
-      const mediaUrls = [];
-      let mapUrl = '';
-      let byterange = false;
-      try {
-        const lines = String(text).replace(/\r/g, '').split('\n');
-        for (const rawLine of lines) {
-          const line = String(rawLine || '').trim();
-          if (!line) continue;
-          if (/^#EXT-X-MAP:/i.test(line)) {
-            const attributes = parseAttributes(line);
-            const mapped = String(attributes.URI || '');
-            if (!attributes.BYTERANGE && /^https?:\/\//i.test(mapped)) mapUrl = mapped;
-            continue;
-          }
-          if (/^#EXT-X-BYTERANGE:/i.test(line)) {
-            byterange = true;
-            continue;
-          }
-          if (line.charAt(0) === '#') continue;
-          if (!byterange && /^https?:\/\//i.test(line)) mediaUrls.push(line);
-          byterange = false;
-        }
-      } catch (_) {}
-      if (coldHandoff && mapUrl) startWarmedBackupResource(mapUrl);
-      /* Twitch can choose either of the last two full segments at a cold live edge.
-         Later polls need only the newest one because its predecessor was already
-         started by the preceding replacement playlist. */
-      const count = coldHandoff ? 2 : 1;
-      for (const url of mediaUrls.slice(-count)) startWarmedBackupResource(url);
+    /* Recorded video takes some thirty megabytes. An entry asked for after all is loaded again. */
+    function letGo(target) {
+      for (const track of target.tracks) for (const item of track.items.values()) if (item.recorded) parts.delete(item.url);
     }
 
-    function plainSegmentRequest(input, init) {
-      let method = '';
-      try {
-        method = String(init && init.method ||
-          (typeof Request !== 'undefined' && input instanceof Request && input.method) || 'GET').toUpperCase();
-      } catch (_) {
-        method = 'GET';
-      }
-      let ranged = false;
-      try {
-        const headers = init && init.headers
-          ? new Headers(init.headers)
-          : (typeof Request !== 'undefined' && input instanceof Request ? input.headers : null);
-        ranged = !!(headers && headers.get('range'));
-      } catch (_) {}
-      return method === 'GET' && !ranged;
-    }
-
-    /* Twitch's player never abandons a stalled segment body; it waits, then skips the gap (7 to 58 s stalls on
-       clean session segments, measured 2026-11-19). A body silent this long is fetched once more and continued. */
-    const SEGMENT_STALL_MS = 1000;
-
-    /* Ask only for the bytes still missing; Twitch's media hosts answer a single range with 206 (checked
-       2026-11-19), and a single byte range is a CORS-safelisted header, so no preflight is added. */
-    function remainingSegmentRequest(input, init, from) {
-      if (!(from > 0)) return { input: input, init: init };
-      try {
-        if (typeof Request !== 'undefined' && input instanceof Request) {
-          const headers = new Headers(input.headers);
-          headers.set('Range', 'bytes=' + from + '-');
-          return { input: new Request(input, { headers: headers }), init: init };
-        }
-        const headers = new Headers(init && init.headers || undefined);
-        headers.set('Range', 'bytes=' + from + '-');
-        return { input: input, init: Object.assign({}, init || {}, { headers: headers }) };
-      } catch (_) {
-        return { input: input, init: init };
-      }
-    }
-
-    function remainingSegmentSkip(response, from) {
-      if (!(from > 0) || response.status === 200) return from;
-      if (response.status !== 206) return null;
-      const start = /^bytes\s+(\d+)-/i.exec(String(response.headers.get('content-range') || ''));
-      return start && Number(start[1]) === from ? 0 : null;
-    }
-
-    function resumableSegmentResponse(response, input, init) {
-      if (!response || !response.ok || !response.body || typeof ReadableStream !== 'function') return response;
-      let generation = 0;
-      let delivered = 0;
-      let retried = false;
-      let finished = false;
-      let timer = 0;
-      let reader = null;
-      let body;
-      try {
-        body = new ReadableStream({
-          start(controller) {
-            const finish = (error) => {
-              if (finished) return;
-              finished = true;
-              generation++;
-              clearTimeout(timer);
-              try {
-                if (error) controller.error(error);
-                else controller.close();
-              } catch (_) {}
-            };
-            const pump = async (gen, current, skip) => {
-              reader = current;
-              try {
-                for (;;) {
-                  clearTimeout(timer);
-                  timer = setTimeout(() => stalled(gen), SEGMENT_STALL_MS);
-                  const next = await current.read();
-                  if (gen !== generation) return;
-                  if (next.done) return finish();
-                  let chunk = next.value;
-                  if (skip) {
-                    if (chunk.byteLength <= skip) {
-                      skip -= chunk.byteLength;
-                      continue;
-                    }
-                    chunk = chunk.subarray(skip);
-                    skip = 0;
-                  }
-                  delivered += chunk.byteLength;
-                  controller.enqueue(chunk);
-                }
-              } catch (error) {
-                if (gen === generation) finish(error);
-              }
-            };
-            const stalled = async (gen) => {
-              if (gen !== generation || finished || retried) return;
-              retried = true;
-              const retryGeneration = ++generation;
-              try { Promise.resolve(reader.cancel()).catch(() => {}); } catch (_) {}
-              try {
-                const from = delivered;
-                const retry = remainingSegmentRequest(input, init, from);
-                const again = await realFetch(retry.input, retry.init);
-                if (retryGeneration !== generation) {
-                  try { if (again && again.body) Promise.resolve(again.body.cancel()).catch(() => {}); } catch (_) {}
-                  return;
-                }
-                const skip = again && again.ok && again.body ? remainingSegmentSkip(again, from) : null;
-                if (skip === null) {
-                  try { if (again && again.body) Promise.resolve(again.body.cancel()).catch(() => {}); } catch (_) {}
-                  throw new Error('segment retry failed');
-                }
-                pump(retryGeneration, again.body.getReader(), skip);
-              } catch (error) {
-                if (retryGeneration === generation) finish(error);
-              }
-            };
-            for (const signal of requestSignals(input, init)) {
-              try {
-                signal.addEventListener('abort', () => {
-                  try { if (reader) Promise.resolve(reader.cancel()).catch(() => {}); } catch (_) {}
-                  finish(Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' }));
-                }, { once: true });
-              } catch (_) {}
-            }
-            pump(generation, response.body.getReader(), 0);
-          },
-          cancel(reason) {
-            finished = true;
-            generation++;
-            clearTimeout(timer);
-            try { if (reader) return reader.cancel(reason); } catch (_) {}
-            return undefined;
-          }
-        });
-      } catch (_) {
-        return response;
-      }
-      try {
-        const replacement = new Response(body, {
-          status: response.status, statusText: response.statusText, headers: new Headers(response.headers)
-        });
-        try {
-          Object.defineProperty(replacement, 'url', { value: response.url || '', configurable: true });
-          Object.defineProperty(replacement, 'redirected', { value: !!response.redirected, configurable: true });
-          Object.defineProperty(replacement, 'type', { value: response.type || 'basic', configurable: true });
-        } catch (_) {}
-        return replacement;
-      } catch (_) {
-        return response;
-      }
-    }
-
-    async function takeWarmedBackupResource(input, init, url) {
-      const entry = warmedBackupResources.get(url);
-      if (!entry || entry.claimed) return null;
-      if (!plainSegmentRequest(input, init) || Date.now() - Number(entry.at || 0) > BACKUP_WARM_TTL_MS) {
-        if (Date.now() - Number(entry.at || 0) > BACKUP_WARM_TTL_MS) {
-          discardWarmedBackupResource(url, entry, true);
-        }
-        return null;
-      }
-      if (mediaRequestAborted(input, init)) return null;
-      entry.claimed = true;
-      /* The handed over download must stop when the player cancels its request. A body that stalls
-         otherwise can never be abandoned and retried, and the player waits on it (measured 2026-11-19). */
-      for (const signal of requestSignals(input, init)) {
-        try {
-          signal.addEventListener('abort', () => {
-            try { if (entry.controller) entry.controller.abort(); } catch (_) {}
-          }, { once: true });
-        } catch (_) {}
-      }
-      const response = await entry.promise;
-      discardWarmedBackupResource(url, entry, false);
-      if (!active || Number(entry.epoch) !== Number(backupEpoch) ||
-          !response || !response.ok || mediaRequestAborted(input, init)) {
-        if (response && response.body && typeof response.body.cancel === 'function') {
-          try { Promise.resolve(response.body.cancel()).catch(() => {}); } catch (_) {}
-        }
-        return null;
-      }
-      return resumableSegmentResponse(response, input, init);
-    }
-
-    function settleBeforeDeadline(promise, deadlineAt) {
-      const remaining = Math.max(0, Number(deadlineAt || 0) - Date.now());
-      if (!remaining) {
-        Promise.resolve(promise).catch(() => {});
-        return Promise.resolve({ settled: false, value: null });
-      }
-      return new Promise((resolve) => {
-        let done = false;
-        const timer = setTimeout(() => {
-          if (done) return;
-          done = true;
-          resolve({ settled: false, value: null });
-        }, remaining);
-        Promise.resolve(promise).then((value) => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          resolve({ settled: true, value: value });
-        }, () => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          resolve({ settled: true, value: null });
-        });
+    /* The next break needs sessions of its own, and a recording may have been restarted by then. */
+    function tidy(target) {
+      letGo(target);
+      target.spares = [];
+      target.lead = null;
+      target.refusals = target.better = 0;
+      signedIn = true;
+      const recording = recordings.get(target.channel);
+      if (!recording) return;
+      recordings.delete(target.channel);
+      recording.promise.then((found) => {
+        for (const source of found ? found.sources.values() : []) source.loaded.clear();
       });
     }
 
-    function takeRecentPrimedBackup(cached) {
-      if (!cached || !cached.primed ||
-          Date.now() - Number(cached.primedAt || 0) > BACKUP_PRIME_MS) {
-        if (cached) {
-          cached.primed = null;
-          cached.primedAt = 0;
+    /* Nothing was changed yet: Twitch's own list, less the lines that ask the page for ads of its own. */
+    function passOn(track, list, text) {
+      const target = track.session;
+      if (target.shift === null) target.shift = 0;
+      const first = list.entries[0].number + target.shift;
+      const end = first + list.entries.length - 1;
+      target.offset = list.sequence + target.delta - first;
+      learn(track, list, track);
+      track.map = list.entries[list.entries.length - 1].map;
+      let elapsed = list.elapsed;
+      for (const entry of list.entries) {
+        const number = entry.number + target.shift;
+        if (!target.clock.has(number)) target.clock.set(number, { pdt: entry.pdt, elapsed: elapsed, dur: entry.dur });
+        elapsed += entry.dur;
+      }
+      trim(target.clock, 200);
+      target.restarting = false;
+      if (!target.quietAt) target.quietAt = Date.now();
+      const seconds = list.entries.reduce((sum, entry) => sum + entry.dur, 0) / list.entries.length;
+      const fresh = target.top === null || !target.dryAt ? Math.min(2, list.entries.length) : end - target.top;
+      if (fresh > 0) handed(target, fresh * seconds);
+      target.top = track.top = end;
+      const show = (address, number, hint) => { noteEntry(address, target, number, hint).shownAs = number + target.offset; };
+      list.entries.forEach((entry, index) => show(entry.url, first + index, false));
+      list.hints.forEach((address, index) => show(address, end + 1 + index, true));
+      startsAt(target, first + target.offset, end + target.offset);
+      for (const item of track.items.values()) if (item.number <= end) item.given = true;
+      track.text = AD_RANGE_RE.test(text) ? text.split('\n').filter((line) => !AD_RANGE_RE.test(line)).join('\n') : text;
+      if (target.delta) track.text = renumbered(track.text, list.sequence + target.delta);
+      return target.told = track.text;
+    }
+
+    /* The beginning of a list, with that many entries and without the ad lines. */
+    function upTo(text, count) {
+      const lines = [];
+      for (const line of text.split('\n')) {
+        if (!count) break;
+        if (line.trim() && line[0] !== '#') count--;
+        if (!AD_RANGE_RE.test(line)) lines.push(line);
+      }
+      return lines.join('\n') + '\n';
+    }
+
+    const renumbered = (text, sequence) => text.replace(/#EXT-X-MEDIA-SEQUENCE:\d+/, '#EXT-X-MEDIA-SEQUENCE:' + sequence);
+
+    /* Twitch's own list, ads and all, counted on from the last number the player was given. */
+    function asTwitchSentIt(track, list, response, url, text) {
+      const target = track.session;
+      if (target.engaged) {
+        const at = list.entries.findIndex((entry) => !entry.ad && entry.number !== null);
+        const next = at >= 0 && target.shift !== null ? list.entries[at].number + target.shift
+          : (target.top === null ? target.from - 1 : target.top) + 1;
+        target.delta = next + target.offset - list.sequence - Math.max(0, at);
+        target.engaged = false;
+        if (target.shift === null) {
+          for (const other of target.tracks) other.items.clear();
+          target.clock.clear();
         }
-        return null;
+        setAdState(target, 'clear');
       }
-      const primed = cached.primed;
-      cached.primed = null;
-      cached.primedAt = 0;
-      return primed;
-    }
-
-    function primeBackupForAd(info) {
-      if (!active || !info) return Promise.resolve(null);
-      const epoch = backupEpoch;
-      return getBackup(info, true).then((cached) => {
-        if (!interventionCurrent(info, epoch) || !cached || cached.failed) return null;
-        if (cached.primed &&
-            Date.now() - Number(cached.primedAt || 0) <= BACKUP_PRIME_MS &&
-            (!info.mediaContainer || cached.primed.container === info.mediaContainer)) return cached.primed;
-        return pollCachedBackup(cached).then((current) => {
-          if (!interventionCurrent(info, epoch) || !current ||
-              (info.mediaContainer && current.container !== info.mediaContainer)) return null;
-          /* The ad-service warning normally arrives before Twitch's first ad
-             playlist poll. Spend that lead time starting the clean edge media,
-             not merely refreshing its manifest: waiting until the replacement
-             is handed to the player leaves a cold CDN request on the playback
-             path and produces the short spinner the early warning can avoid. */
-          warmBackupResources(current.text, true);
-          cached.primed = current;
-          cached.primedAt = Date.now();
-          return current;
-        }, () => null);
-      }, () => null);
-    }
-
-    /* A clean session announcing its own ad is swapped for another identity before the ad lands; served
-       on without its hints it starved a Low Latency player (measured 2026-11-19). Once per session. */
-    function backupReplacement(info, cached) {
-      if (cached.replacement) return cached.replacement;
-      const epoch = backupEpoch;
-      const entry = { promise: null, value: null, settled: false };
-      entry.promise = firstCleanBackup(info, null, cached.playerType).then((value) => {
-        entry.settled = true;
-        if (interventionCurrent(info, epoch) && value && !value.breaking &&
-            (!info.mediaContainer || value.container === info.mediaContainer)) entry.value = value;
-        return entry.value;
-      }, () => {
-        entry.settled = true;
-        return null;
+      const sequence = list.sequence + target.delta;
+      list.entries.forEach((entry, index) => {
+        const known = listed.get(entry.url);
+        if (known) known.shownAs = sequence + index;
       });
-      cached.replacement = entry;
-      return entry;
+      startsAt(target, sequence, sequence + list.entries.length - 1);
+      target.told = target.delta ? renumbered(text, sequence) : text;
+      return playlistResponse(response, url, target.told, text);
     }
 
-    async function promoteBackupReplacement(info, epoch, key, cached, deadlineAt) {
-      const replacement = backupReplacement(info, cached);
-      if (!replacement.settled && Number.isFinite(deadlineAt)) {
-        await settleBeforeDeadline(replacement.promise, deadlineAt);
+    function engage(track, list, text) {
+      const target = track.session;
+      const first = list.entries[0];
+      target.engaged = true;
+      target.wantedAt = 0;
+      if (list.ads) breakBegan(target);
+      /* Switched on in the middle of an ad, the ad blocker counts on from what the player already has. */
+      const at = unlisted ? list.entries.findLastIndex((entry) => entry.url === unlisted) : -1;
+      const served = at < 0 ? null : list.sequence + target.delta + at;
+      if (served !== null) {
+        target.told = renumbered(upTo(text, at + 1), list.sequence + target.delta);
+        target.comes = served + 1;
       }
-      const next = replacement.value;
-      if (!next || !interventionCurrent(info, epoch) || backups.get(key) !== cached) return null;
-      let current = null;
-      if (Date.now() - Number(next.createdAt || 0) <= BACKUP_PRIME_MS) {
-        current = { text: next.text, container: next.container, edgeWall: next.edgeWall, tail: next.lastTail,
-          breaking: !!next.breaking };
-      } else {
-        const remaining = Number.isFinite(deadlineAt) ? deadlineAt - Date.now() : BACKUP_POLL_TIMEOUT_MS;
-        if (remaining > 0) current = await pollCachedBackup(next, Math.min(BACKUP_POLL_TIMEOUT_MS, remaining));
-      }
-      if (!current || current.breaking || !interventionCurrent(info, epoch) || backups.get(key) !== cached ||
-          (info.mediaContainer && current.container !== info.mediaContainer)) return null;
-      backups.set(key, next);
-      wlog('  clean stream ' + (cached.playerType || '?') + ' announced its own ad; switching to ' +
-        (next.playerType || '?'));
-      return { cached: next, current: current };
-    }
-
-    async function cachedBackupResponse(info, originalResponse, activate, nativeText, nativeUrl, observation,
-        deadlineAt, waitState) {
-      if (!active) return null;
-      const epoch = backupEpoch;
-      const key = backupFlightKey(info);
-      let cached = backups.get(key);
-      if (cached && !cached.failed && Date.now() - cached.ts < BACKUP_TTL) {
-        try {
-          let current = takeRecentPrimedBackup(cached);
-          if (!current) {
-            const early = cached.earlyPoll;
-            cached.earlyPoll = null;
-            const usableEarly = early && Date.now() - early.at <= BACKUP_POLL_TIMEOUT_MS + BACKUP_PRIME_MS;
-            if (usableEarly && early.current) current = early.current;
-            const pendingPoll = current ? Promise.resolve(current) :
-              usableEarly ? early.promise : pollCachedBackup(cached);
-            if (!current && Number.isFinite(deadlineAt)) {
-              const outcome = await settleBeforeDeadline(pendingPoll, deadlineAt);
-              if (!outcome.settled) {
-                if (waitState) waitState.pending = true;
-                pendingPoll.then((late) => {
-                  if (!interventionCurrent(info, epoch) || backups.get(key) !== cached) return;
-                  if (late && (!info.mediaContainer || late.container === info.mediaContainer)) {
-                    cached.primed = late;
-                    cached.primedAt = Date.now();
-                    return;
-                  }
-                  backups.delete(key);
-                  try {
-                    const replacement = getBackup(info, true);
-                    if (replacement && typeof replacement.catch === 'function') replacement.catch(() => {});
-                  } catch (_) {}
-                }, () => {});
-                return null;
-              }
-              current = outcome.value;
-            } else if (!current) {
-              current = await pendingPoll;
-            }
-            if (cached.primed === current) {
-              cached.primed = null;
-              cached.primedAt = 0;
-            }
-          }
-          if (!interventionCurrent(info, epoch)) return null;
-          let switched = false;
-          if ((current && current.breaking) || (!current && cached.replacement)) {
-            const promoted = await promoteBackupReplacement(info, epoch, key, cached, deadlineAt);
-            if (!interventionCurrent(info, epoch)) return null;
-            if (promoted) {
-              cached = promoted.cached;
-              current = promoted.current;
-              switched = true;
-            }
-          }
-          current = await holdForBackupAdvance(info, epoch, key, cached, current);
-          if (!interventionCurrent(info, epoch)) return null;
-          if (current && (!info.mediaContainer || current.container === info.mediaContainer)) {
-            info.servedBackupEdge = current.edgeWall;
-            wlog('  clean stream via cached playerType=' + (cached.playerType || '?'));
-            const state = sequenceStateFor(info);
-            if (observation && !sequenceObservationCurrent(state, observation)) return null;
-            const aligned = sequenceInsideBreak(state, nativeUrl || cached.url,
-              nativeText || '', current.text, (cached.playerType || '?') + ':' + cached.url,
-              playbackProfileKey(info));
-            if (aligned === null) return null;
-            warmBackupResources(current.text, switched || !(state && state.backupActive));
-            if (activate !== false && state) state.backupActive = true;
-            if (current.tail) cached.servedTail = current.tail;
-            return markServedSource(responseWithText(originalResponse, aligned, 'application/vnd.apple.mpegurl'),
-              backupSource(cached));
-          }
-          backups.delete(key);
-        } catch (_) {
-          backups.delete(key);
+      if (target.top === null) {
+        target.cut = target.hidden = served !== null;
+        if (first.ad || first.number === null) target.shift = null;
+        else target.offset = list.sequence - first.number;
+      } else if (served !== null) {
+        for (const other of target.tracks) {
+          other.top = null;
+          other.text = '';
         }
-      }
-      return null;
-    }
-
-    async function cleanBackupResponse(info, originalResponse, explicitPreroll, nativeText, nativeUrl, observation,
-        requestStartedAt, waitState) {
-      if (!active) return null;
-      const epoch = backupEpoch;
-      const preroll = explicitPreroll === true || !(info && info.servedClean);
-      const waitBudget = preroll ? PREROLL_BACKUP_WAIT_MS : BACKUP_WAIT_MS;
-      const startedAt = Number.isFinite(requestStartedAt) ? requestStartedAt : Date.now();
-      const deadlineAt = startedAt + waitBudget;
-      const currentWaitState = waitState || { pending: false };
-      const cachedResponse = await cachedBackupResponse(info, originalResponse, true, nativeText, nativeUrl,
-        observation, deadlineAt, currentWaitState);
-      if (!interventionCurrent(info, epoch)) return null;
-      if (cachedResponse) return cachedResponse;
-      if (currentWaitState.pending) return null;
-      const candidateKey = backupFlightKey(info);
-      const candidateBefore = backups.get(candidateKey);
-      const candidatePromise = getBackup(info, true);
-      const outcome = await settleBeforeDeadline(candidatePromise, deadlineAt);
-      if (!outcome.settled) {
-        currentWaitState.pending = true;
-        candidatePromise.then((late) => {
-          if (!interventionCurrent(info, epoch) || !late || late.failed ||
-              late === candidateBefore || Number(late.createdAt || 0) < startedAt ||
-              backups.get(candidateKey) !== late ||
-              (info.mediaContainer && late.container !== info.mediaContainer)) return;
-          late.primed = {
-            text: late.text,
-            container: mediaContainer(late.text),
-            edgeWall: late.edgeWall,
-            tail: late.lastTail,
-            breaking: !!late.breaking
-          };
-          late.primedAt = Date.now();
-          if (late.breaking) backupReplacement(info, late);
-        }, () => {});
-        return null;
-      }
-      const candidate = outcome.value;
-      if (!interventionCurrent(info, epoch)) return null;
-      wlog('  wait=' + waitBudget + 'ms preroll=' + (preroll ? 'YES' : 'no')
-        + ' result=' + (candidate ? 'HIT' : 'MISS'));
-      if (!candidate || (info.mediaContainer && candidate.container !== info.mediaContainer)) return null;
-      info.servedBackupEdge = candidate.edgeWall;
-      wlog('  clean stream via playerType=' + (candidate.playerType || '?'));
-      const state = sequenceStateFor(info);
-      if (observation && !sequenceObservationCurrent(state, observation)) return null;
-      const aligned = sequenceInsideBreak(state, nativeUrl || candidate.url,
-        nativeText || '', candidate.text, (candidate.playerType || '?') + ':' + candidate.url,
-        playbackProfileKey(info));
-      if (aligned === null) return null;
-      warmBackupResources(candidate.text, !(state && state.backupActive));
-      if (state) state.backupActive = true;
-      const servedTail = candidate.lastTail || sequenceTail(candidate.text);
-      if (servedTail) candidate.servedTail = servedTail;
-      if (candidate.breaking) backupReplacement(info, candidate);
-      return markServedSource(responseWithText(originalResponse, aligned, 'application/vnd.apple.mpegurl'),
-        backupSource(candidate));
-    }
-
-    /* Mark a segment when its predecessor came from another stream session.
-       Twitch's player needs EXT-X-DISCONTINUITY to reset its timeline and decoder;
-       an unmarked switch can freeze or end playback. Keep decisions across playlist
-       refreshes, but do not add a discontinuity sequence: Twitch's own sliding
-       windows omit it and renditions would otherwise disagree. */
-    /* Evict least-recently-touched playlists and segment addresses within fixed bounds. Active refreshes renew them;
-       evicted history may lose switch markers without blocking media. */
-    const SPLICE_TRACKS_MAX = 8;
-    const SPLICE_HISTORY = 64;
-    const SPLICE_SEGMENTS_MAX = 512;
-    const SPLICE_SEGMENT_TAG_RE = /^#(?:EXTINF:|EXT-X-(?:PROGRAM-DATE-TIME|DISCONTINUITY(?!-)|BYTERANGE|KEY|MAP|GAP|BITRATE)\b)/i;
-
-    function markServedSource(response, source) {
-      try {
-        if (response && typeof response === 'object' && source) servedSources.set(response, String(source));
-      } catch (_) {}
-      return response;
-    }
-
-    function backupSource(entry) {
-      return 'backup:' + canonical(String(entry && entry.url || ''));
-    }
-
-    function spliceTrack(url) {
-      const key = canonical(url);
-      let track = spliceTracks.get(key);
-      if (track) {
-        spliceTracks.delete(key);
-      } else {
-        track = { listed: new Map(), downloaded: new Map(), attempts: new Map(), marked: new Set(),
-          newest: -Infinity, epochs: new Map() };
-      }
-      spliceTracks.set(key, track);
-      while (spliceTracks.size > SPLICE_TRACKS_MAX) spliceTracks.delete(spliceTracks.keys().next().value);
-      return track;
-    }
-
-    /* Record each request attempt before bytes arrive. Retries can overlap, so an older failure must not erase a newer
-       success for the same segment number. */
-    const SPLICE_ATTEMPTS_MAX = 8;
-    function noteSpliceDownload(url) {
-      const entry = spliceSegments.get(url);
-      if (!entry) return null;
-      const track = entry.track;
-      let attempts = track.attempts.get(entry.number);
-      if (!attempts) {
-        attempts = [];
-        track.attempts.set(entry.number, attempts);
-      }
-      if (attempts.length >= SPLICE_ATTEMPTS_MAX) return null;
-      const attempt = { track: track, number: entry.number, source: entry.source };
-      attempts.push(attempt);
-      syncSpliceDownload(track, entry.number);
-      return attempt;
-    }
-
-    function syncSpliceDownload(track, number) {
-      const attempts = track.attempts.get(number);
-      if (attempts && attempts.length) {
-        track.downloaded.set(number, attempts[0].source);
-      } else {
-        track.attempts.delete(number);
-        track.downloaded.delete(number);
+        target.top = track.top = target.asked = served - target.offset;
+        target.cutAt = target.top + 1;
       }
     }
 
-    /* A request that failed delivered nothing. The player asks for that entry again from whatever
-       the playlist lists by then -- after a switch, the other session -- so the failed one must not
-       stand in for it: kept, it hid the real splice and put the marker one entry late. Only that
-       attempt goes; one that is still in flight or has delivered keeps the entry. */
-    function settleSpliceDownload(attempt, pending) {
-      const forget = () => {
-        const attempts = attempt.track.attempts.get(attempt.number);
-        const at = attempts ? attempts.indexOf(attempt) : -1;
-        if (at < 0) return;
-        attempts.splice(at, 1);
-        syncSpliceDownload(attempt.track, attempt.number);
-      };
-      return Promise.resolve(pending).then((response) => {
-        if (!response || !response.ok) forget();
-        return response;
-      }, (error) => {
-        forget();
-        throw error;
-      });
+    async function nextPlaylist(track, ask) {
+      const target = track.session;
+      const until = Date.now() + (target.top === null ? OPENING_HOLD_MS : LIST_HOLD_MS);
+      for (;;) {
+        if (dropped(track, ask)) return track.text || nothingYet(track);
+        const far = farBehind(track) && !backToLive(track);
+        if (!far) target.farSince = 0;
+        carryOver(track);
+        const end = far ? null : reach(track);
+        const old = outdated(target, end);
+        const enough = end !== null && !old && end > Math.max(startOf(track), track.top === null ? target.asked : 0);
+        if (enough || (end !== null && !old && (missing(track) === null || isOver(track, end)))) return give(track, end);
+        const left = until - Date.now();
+        if (left <= 0 || !active || target.passing) {
+          return end !== null && !old ? give(track, end) : target.told || nothingYet(track);
+        }
+        await changed(target, Math.min(left, far ? FILL_STEP_MS : LIST_HOLD_MS));
+        if (left > LIST_HOLD_MS && Date.now() - track.readAt >= LIST_HOLD_MS) await readAgain(track, ask);
+      }
     }
 
-    function spliceEntries(text) {
-      const head = sequenceRead(text);
-      const skipped = sequenceSkippedSegments(text);
-      if (head === null || skipped === null) return null;
-      const lines = String(text).split('\n');
-      const entries = [];
-      let number = head + skipped;
-      let groupAt = -1;
-      let marked = false;
-      let mapped = false;
+    /* A player that starts anew does so from the end of the list it is given and stays that far behind. While Twitch's
+       lists fail there may only be an old one. */
+    const outdated = (target, end) => target.restarting && !target.reopened && end !== null &&
+      airedFor(target, end + 1) > OLD_SECONDS;
+
+    /* A broadcast that ends in a break is over for the viewer once no other copy has more of it. */
+    function isOver(track, end) {
+      const target = track.session;
+      if (!track.list.ended || target.restarting) return false;
+      if (missing(track) === null) return true;
+      if (target.lead && target.lead.ended) return end >= target.lead.newest;
+      return target.wantedAt > 0 && Date.now() - target.wantedAt > (RECORDED_SECONDS + PIECE_SPARE_SECONDS) * 1000;
+    }
+
+    /* A list without entries is only for a player that is starting: it just asks again. In the middle of playing it
+       would take that for the end of the broadcast, so there it is told the same as before. */
+    const nothingYet = (track) => track.session.head.filter(early)
+      .concat('#EXT-X-MEDIA-SEQUENCE:' + Math.max(startOf(track) + track.session.offset, track.session.comes || 0)).join('\n') + '\n';
+
+    function give(track, end) {
+      const target = track.session;
+      if (target.restarting && target.reopened) {
+        end = Math.min(end, target.from + 1);
+        if (target.hidden) target.first = target.from;
+        target.hidden = false;
+        if (!target.heldAt) target.heldAt = Date.now();
+      }
+      const items = [track.items.get(end)];
+      let seconds = items[0].dur;
+      const next = due(target);
+      const wanted = next === null ? end : next;
+      while (((items.length < LISTED_ENTRIES && seconds < LISTED_SECONDS) || items[0].number > wanted) &&
+          (items.length < 2 || items[0].number > target.first)) {
+        const before = track.items.get(items[0].number - 1);
+        if (!flows(before, items[0])) break;
+        items.unshift(before);
+        seconds += before.dur;
+      }
+      target.first = Math.max(target.first, items[0].number);
+      /* Another quality may not have what the player needs next. */
+      if (target.cut || (target.top !== null && items[0].number > wanted)) target.cutAt = target.first = items[0].number;
+      target.cut = false;
+      /* The player joins a new stretch on when its marked first entry has the number after the last one it took. Any
+         other number leaves a hole in its timeline, and two of those can stop it for good. */
+      if (target.comes !== null && target.cutAt !== null && due(target) === target.cutAt) target.offset = target.comes - target.cutAt;
+      startsAt(target, items[0].number + target.offset, end + target.offset);
+      const gained = target.top === null || end > target.top;
+      handed(target, items.reduce((sum, item) => sum + (target.top === null || item.number > target.top ? item.dur : 0), 0));
+      if (items.some((item) => item.recorded && !item.given)) target.slipped = true;
+      target.top = track.top = end;
+      for (const item of items) item.given = true;
+      target.over = isOver(track, end);
+      if (target.over) setAdState(target, 'clear');
+      else if (gained && waiting(target)) setAdState(target, 'blocked-clean');
+      track.text = writePlaylist(track, items, missing(track) === null && !target.restarting) + (target.over ? '#EXT-X-ENDLIST\n' : '');
+      return target.told = track.text;
+    }
+
+    const early = (line) => /^#EXT(?:M3U|-X-(?:VERSION|TARGETDURATION)\b)/.test(line);
+
+    /* Dates and elapsed time run straight on from what the player was given before; an ad moves Twitch's own. */
+    function clockAt(target, item) {
+      const held = target.clock.get(item.number);
+      if (held) return held;
+      const before = target.clock.get(item.number - 1);
+      const after = before ? null : target.clock.get(item.number + 1);
+      const time = before ? { pdt: before.pdt + before.dur * 1000, elapsed: before.elapsed + before.dur, dur: item.dur }
+        : after ? { pdt: after.pdt - item.dur * 1000, elapsed: Math.max(0, after.elapsed - item.dur), dur: item.dur }
+          : { pdt: item.pdt || Date.now() - RECORDED_SECONDS * 1000, elapsed: item.elapsed || item.number * item.dur, dur: item.dur };
+      target.clock.set(item.number, time);
+      trim(target.clock, 200);
+      return time;
+    }
+
+    function writePlaylist(track, items, newest) {
+      const target = track.session;
+      const start = clockAt(target, items[0]);
+      const total = items.reduce((sum, item) => sum + item.dur, 0);
+      const longest = Math.ceil(Math.max(...items.map((item) => item.dur)));
+      const lines = target.head.filter(early).map((line) => line.startsWith('#EXT-X-TARGETDURATION:')
+        ? '#EXT-X-TARGETDURATION:' + Math.max(longest, parseInt(line.slice(22), 10) || 0) : line);
+      lines.push('#EXT-X-MEDIA-SEQUENCE:' + (items[0].number + target.offset));
+      if (items[0].broadcast !== null) lines.push('#EXT-X-TWITCH-LIVE-SEQUENCE:' + items[0].broadcast);
+      lines.push('#EXT-X-TWITCH-ELAPSED-SECS:' + start.elapsed.toFixed(3));
+      lines.push('#EXT-X-TWITCH-TOTAL-SECS:' + (start.elapsed + total).toFixed(3));
+      for (const line of target.head) if (!early(line)) lines.push(line);
       let map = '';
-      for (let index = 0; index < lines.length; index++) {
-        const line = String(lines[index] || '').trim();
-        if (!line) continue;
-        if (line[0] === '#') {
-          if (/^#EXT-X-TWITCH-PREFETCH:/i.test(line)) {
-            /* A hint is an entry like any other: the player downloads it, and a switch can land on
-               it. Twitch marks its own that way -- EXT-X-DISCONTINUITY on the line before the hint
-               at the end of a pre-roll (captured 2026-10-18) -- so a marker goes there too. */
-            entries.push({ number: number++, uri: line.replace(/^#EXT-X-TWITCH-PREFETCH:/i, '').trim(),
-              at: groupAt >= 0 ? groupAt : index, marked: marked, map: mapped ? '' : map, prefetch: true });
-            groupAt = -1;
-            marked = false;
-            mapped = false;
-          } else if (SPLICE_SEGMENT_TAG_RE.test(line)) {
-            if (groupAt < 0) groupAt = index;
-            if (/^#EXT-X-DISCONTINUITY$/i.test(line)) marked = true;
-            if (/^#EXT-X-MAP:/i.test(line)) {
-              mapped = true;
-              map = line;
-            }
+      items.forEach((item, index) => {
+        const own = headerFor(target, item.map);
+        if (index) lines.push(...item.tags);
+        if ((index && item.split) || item.number === target.cutAt) lines.push('#EXT-X-DISCONTINUITY');
+        if (own && (own !== map || (index && item.split))) lines.push('#EXT-X-MAP:URI="' + own + '"');
+        map = own;
+        lines.push('#EXT-X-PROGRAM-DATE-TIME:' + new Date(clockAt(target, item).pdt).toISOString());
+        lines.push('#EXTINF:' + item.dur.toFixed(3) + ',live', item.url);
+        noteEntry(item.url, target, item.number, false).shownAs = item.number + target.offset;
+      });
+      const lead = target.lead;
+      const hints = newest ? track.list.hints
+        : lead && !target.restarting && lead.newest === items[items.length - 1].number ? lead.hints : [];
+      hints.forEach((hint, index) => {
+        const number = items[items.length - 1].number + 1 + index;
+        noteEntry(hint, target, number, true).shownAs = number + target.offset;
+        lines.push('#EXT-X-TWITCH-PREFETCH:' + hint);
+      });
+      return lines.join('\n') + '\n';
+    }
+
+    /* On "Auto" the player picks the quality by how fast video arrives, and a recorded entry is there at once. On a slow
+       connection it would pick more than fits through, so there the end of an entry comes when all of it would have,
+       but never later than it takes to watch: that already keeps the player from asking for more. */
+    function arrival(source, part) {
+      return part.ms * source.best > part.dur * (source.best > 1 ? ROOMY_MS : ROOM_ENOUGH_MS)
+        ? Math.min(part.ms + Math.min(200, usualAnswerMs), part.dur * 1000) : 0;
+    }
+
+    function paced(bytes, ms) {
+      const most = Math.floor(bytes.length * 0.9);
+      let begun = false;
+      return new ReadableStream({
+        async pull(controller) {
+          if (!begun) {
+            begun = true;
+            controller.enqueue(bytes.slice(0, most));
+            return;
           }
-          continue;
+          await pause(ms);
+          controller.enqueue(bytes.slice(most));
+          controller.close();
         }
-        /* A fragmented-MP4 entry carries the init segment in force for it, so a marker can
-           restate it the way Twitch's own boundaries do (EXT-X-DISCONTINUITY, then EXT-X-MAP). */
-        entries.push({ number: number++, uri: line, at: groupAt >= 0 ? groupAt : index, marked: marked,
-          map: mapped ? '' : map, prefetch: false });
-        groupAt = -1;
-        marked = false;
-        mapped = false;
-      }
-      return { lines: lines, entries: entries };
+      }, { highWaterMark: 0 });
     }
 
-    function markSplices(url, text, servedFrom) {
-      const parsed = spliceEntries(text);
-      if (!parsed || !parsed.entries.length) return text;
-      const track = spliceTrack(url);
-      /* A session renumbered mid-play -- the native offset after an ad pod, or a reset when an
-         alignment cannot be proven -- lists media it already listed under other numbers. From
-         the player's side that is a switch like any other, so it starts a new epoch. */
-      let epoch = Number(track.epochs.get(servedFrom) || 0);
-      for (const entry of parsed.entries) {
-        const known = spliceSegments.get(absoluteUrl(entry.uri, url));
-        if (known && known.track === track && known.number !== entry.number) {
-          epoch++;
-          track.epochs.set(servedFrom, epoch);
-          break;
-        }
+    async function handlePart(url) {
+      let part = parts.get(url);
+      if (!part) {
+        const held = pieceSources.get(url.replace(PART_RE, ''));
+        const index = Number(PART_RE.exec(url)[1]);
+        const loaded = held && cutPiece(held.source, held.piece);
+        if (held) held.source.loaded.get(held.piece.url).asked = true;
+        const found = held && (await loaded)[index];
+        if (!found) return new Response('', { status: 404 });
+        part = { bytes: found.bytes, kind: held.piece.map ? 'video/mp4' : 'video/mp2t', wait: 0 };
       }
-      const source = servedFrom + '#' + epoch;
-      const insertAt = [];
-      for (let index = 0; index < parsed.entries.length; index++) {
-        const entry = parsed.entries[index];
-        const number = entry.number;
-        if (!track.downloaded.has(number) && !track.marked.has(number)) {
-          let before = track.downloaded.get(number - 1);
-          if (before === undefined) before = index > 0 ? source : track.listed.get(number - 1);
-          if (before !== undefined && before !== source) track.marked.add(number);
-        }
-        if (track.marked.has(number) && !entry.marked) insertAt.push(entry);
-      }
-      for (const entry of parsed.entries) {
-        track.listed.set(entry.number, source);
-        if (entry.number > track.newest) track.newest = entry.number;
-        const segmentUrl = absoluteUrl(entry.uri, url);
-        if (!segmentUrl) continue;
-        spliceSegments.delete(segmentUrl);
-        spliceSegments.set(segmentUrl, { track: track, number: entry.number, source: source, prefetch: !!entry.prefetch });
-      }
-      while (spliceSegments.size > SPLICE_SEGMENTS_MAX) spliceSegments.delete(spliceSegments.keys().next().value);
-      const oldest = track.newest - SPLICE_HISTORY;
-      for (const map of [track.listed, track.downloaded, track.attempts]) {
-        for (const number of Array.from(map.keys())) if (number < oldest) map.delete(number);
-      }
-      for (const number of Array.from(track.marked)) if (number < oldest) track.marked.delete(number);
-      if (!insertAt.length) return text;
-      const ending = /\r\n/.test(text) ? '\r' : '';
-      const lines = parsed.lines.slice();
-      for (const entry of insertAt.sort((left, right) => right.at - left.at)) {
-        const marker = ['#EXT-X-DISCONTINUITY' + ending];
-        if (entry.map) marker.push(entry.map + ending);
-        lines.splice(entry.at, 0, ...marker);
-      }
-      return lines.join('\n');
+      const auto = Array.from(players.values()).some((player) => !player.fixed);
+      return namedResponse({ url: url }, auto && part.wait ? paced(part.bytes, part.wait) : part.bytes, {
+        'content-type': part.kind, 'content-length': String(part.bytes.length)
+      });
     }
 
-    async function withSpliceMarkers(url, response) {
-      if (!response || !response.ok) return response;
-      let text;
-      try { text = await response.clone().text(); } catch (_) { return response; }
-      if (!mediaPlaylistEnvelope(text)) return response;
-      const source = servedSources.get(response) || 'native';
-      let marked = text;
-      try { marked = markSplices(url, text, source); } catch (_) { return response; }
-      if (marked === text) return response;
-      return markServedSource(responseWithText(response, marked, 'application/vnd.apple.mpegurl'), source);
+    function plainRequest(input, init) {
+      const request = typeof Request !== 'undefined' && input instanceof Request ? input : null;
+      const method = String(init && init.method || request && request.method || 'GET').toUpperCase();
+      const asked = init && init.headers ? new Headers(init.headers) : request && request.headers;
+      return method === 'GET' && !(asked && asked.get('range'));
     }
 
-    async function alignRecoveryMedia(response, info, state, url) {
-      const current = () => (active || nativeRecovery) && state && sequenceStateFor(info) === state &&
-        Number(info && info.masterGeneration) === activeMasterGeneration;
-      if (!current() || !response.ok) return response;
-      let text;
-      try { text = await response.clone().text(); } catch (_) { return response; }
-      if (!current() || !mediaPlaylistEnvelope(text) ||
-          sequenceSkippedSegments(text) === null) return response;
-      const observation = sequenceObserveNative(state, url, text);
-      if (observation.stale) return sequenceStaleResponse(state, observation, response);
-      const aligned = sequenceNativeBreak(state, url, text);
-      if (aligned === null) return response;
-      state.backupActive = false;
-      return aligned !== text ? responseWithText(response, aligned, 'application/vnd.apple.mpegurl') : response;
+    /* Counts a download as on its way to the player until the function it returns is called, or the player gives it up. */
+    function onItsWay(target, input, init) {
+      let counted = 1;
+      const over = () => {
+        target.open -= counted;
+        counted = 0;
+      };
+      target.open++;
+      for (const signal of requestSignals(input, init)) signal.addEventListener('abort', over, { once: true });
+      return over;
     }
 
-    async function handleRecoveryMedia(input, init, url) {
-      /* Only a previously mapped rendition can carry this player's offset. Do
-         not borrow another channel's timeline for an unknown URL during recovery. */
-      const info = media.get(url) || media.get(canonical(url));
-      const state = sequenceStateFor(info);
-      const result = await fetchNativeMedia(input, init, url, info);
-      return alignRecoveryMedia(result.response, info, state, url);
-    }
-
-    async function handleMaster(input, init, url) {
-      // The player's own master request is compatibility-critical. In particular,
-      // embed sessions use parent_domains as part of their authorization context.
-      // Alternate-token experiments happen only in backupAttempt; the native
-      // request must retain its exact URL, Request object, init and abort semantics.
-      const response = await realFetch(input, init);
-      if (!response.ok) return response;
+    /* Four failed tries at one entry end in Error #2000 after some six seconds. This asks a little longer before the
+       player hears of a refusal, and much longer while the connection is gone. */
+    async function fetchEntry(input, init, target) {
+      const began = Date.now();
+      let over = onItsWay(target, input, init);
       try {
-        const text = await response.clone().text();
-        mapMasterVariants(text, url, response.url || url, channelFromMaster(url), true);
-      } catch (_) {}
-      return response;
-    }
-
-    // Ad playlists may be absent from the master variants. Bind the active or best video profile to that URL; never
-    // substitute an audio-only rendition.
-    function fallbackProfileScore(candidate) {
-      const codecs = String(candidate && candidate.codecs || '');
-      const hasVideoCodec = /(?:avc1|av01|hev1|hvc1|vp0?9)/i.test(codecs) ? 1 : 0;
-      const sourceGroup = /(?:chunked|source)/i.test(String(candidate && candidate.video || '')) ? 1 : 0;
-      return hasVideoCodec * 1e15 + sourceGroup * 1e14 +
-        resolutionArea(candidate && candidate.resolution) * 1000 +
-        Number(candidate && candidate.bandwidth || 0) + Number(candidate && candidate.fps || 0);
-    }
-
-    function fallbackVariant(channel) {
-      const wantedChannel = String(channel || activeChannel || '').toLowerCase();
-      if (!wantedChannel) return null;
-      if (activeMediaProfile && activeMediaProfile.channel === wantedChannel &&
-          Number(activeMediaProfile.masterGeneration || 0) === activeMasterGeneration &&
-          Date.now() - (activeMediaProfile.ts || 0) <= MEDIA_TTL) return activeMediaProfile;
-      let best = null;
-      let bestScore = -1;
-      const seen = new Set();
-      for (const candidate of media.values()) {
-        if (!candidate || seen.has(candidate) || candidate.channel !== wantedChannel ||
-            Number(candidate.masterGeneration || 0) !== activeMasterGeneration) continue;
-        seen.add(candidate);
-        const score = fallbackProfileScore(candidate);
-        if (!best || score > bestScore ||
-            (score === bestScore && (candidate.ts || 0) > (best.ts || 0))) {
-          best = candidate;
-          bestScore = score;
+        for (let attempt = 0; ; attempt++) {
+          let response = null;
+          let failure = null;
+          try {
+            response = await boundedFetch(input, init, ENTRY_ANSWER_MS * Math.min(3, attempt + 1));
+          } catch (error) {
+            if (requestAborted(input, init)) throw error;
+            failure = error;
+          }
+          if (response && response.ok) {
+            target.stuckAt = 0;
+            const answer = unbroken(response, input, init, over);
+            if (answer !== response) over = null;
+            return answer;
+          }
+          const gone = response && response.status < 500 && response.status !== 429 && attempt > 0;
+          target.stuckAt = Date.now();
+          if (gone || (response ? attempt >= ENTRY_RETRIES_MS.length : Date.now() - began > LIST_FAILURE_MS)) {
+            if (response) return response;
+            throw failure;
+          }
+          await pause(ENTRY_RETRIES_MS[0]);
+          const longer = pause(ENTRY_RETRIES_MS[Math.min(attempt, ENTRY_RETRIES_MS.length - 1)]);
+          await (response ? longer : Promise.race([longer, nextAnswer()]));
+          if (requestAborted(input, init)) throw failure || new Error('The operation was aborted.');
         }
+      } finally {
+        if (over) over();
+        wake(target);
       }
-      if (!best || Date.now() - (best.ts || 0) > MEDIA_TTL) return null;
-      return best;
     }
 
-    function mediaProfileForUrl(url) {
-      let info = media.get(url) || media.get(canonical(url));
-      if (info) return touchMediaProfile(info);
-      prune(media, MEDIA_MAX, MEDIA_TTL);
-      const profile = fallbackVariant(activeChannel);
-      if (!profile) return null;
-      info = Object.assign({}, profile);
-      rememberVariant(url, info);
-      touchMediaProfile(info);
-      wlog('  bound ad media url to known profile ch=' + (info.channel || '?'));
-      return info;
+    function within(promise, ms) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(null), ms);
+        promise.then((value) => { clearTimeout(timer); resolve(value); }, (error) => { clearTimeout(timer); reject(error); });
+      });
     }
 
-    function startEarlyCleanBackup(info) {
-      if (!info) return;
-      const sequenceState = sequenceStateFor(info);
-      const key = backupFlightKey(info);
-      const cached = backups.get(key);
-      if (sequenceState && sequenceState.backupActive) {
-        const epoch = backupEpoch;
-        if (cached && !cached.failed) {
-          /* Refresh both sessions together. Starting this only after the native
-             response makes two CDN legs serial and can consume the entire swap
-             budget before the clean route even gets a chance to answer. */
-          const early = { at: Date.now(), current: null, promise: null };
-          early.promise = pollCachedBackup(cached).then((current) => {
-            if (!interventionCurrent(info, epoch) || backups.get(key) !== cached || !current ||
-                (info.mediaContainer && current.container !== info.mediaContainer)) return null;
-            early.current = current;
-            return current;
-          }, () => null);
-          cached.earlyPoll = early;
-        }
-      } else if (cached) {
-        cached.earlyPoll = null;
+    /* What all video downloads together bring in while one of them waits, over the last two seconds or so. */
+    const flow = { bytes: 0, ms: 0, at: 0, waiting: 0 };
+
+    function countFlow(bytes) {
+      const now = Date.now();
+      flow.ms += now - flow.at;
+      flow.bytes += bytes;
+      flow.at = now;
+      if (flow.ms > 2000) {
+        flow.ms /= 2;
+        flow.bytes /= 2;
       }
-      const imminent = adWarningActive(info.channel);
-      const firstPollWarm = !info.servedClean && !!client.tokenTemplate;
-      if (!imminent && !firstPollWarm) return;
+    }
+
+    /* Video comes in records of up to 16 KB, and on a slow line the next one takes its time. */
+    function silenceAllowed(retries) {
+      const record = flow.bytes > 0 ? 16384 * flow.waiting * flow.ms / flow.bytes : 0;
+      return Math.max(ENTRY_SILENCE_MS * (retries + 1), Math.min(SLOW_SILENCE_MS, record * 2));
+    }
+
+    async function readSome(reader, retries) {
+      if (!flow.waiting++) flow.at = Date.now();
       try {
-        const pending = imminent ? primeBackupForAd(info) : getBackup(info, false);
-        if (pending && typeof pending.catch === 'function') pending.catch(() => {});
-      } catch (_) {}
+        const next = await within(reader.read(), silenceAllowed(retries));
+        countFlow(next && next.value ? next.value.byteLength : 0);
+        return next;
+      } finally {
+        flow.waiting--;
+      }
     }
 
-    async function handleMedia(input, init, url) {
-      const requestStartedAt = Date.now();
-      let info = mediaProfileForUrl(url);
-      let operationEpoch = backupEpoch;
-      // A clean request already in flight when the warning arrives belongs to the
-      // pre-break timeline. Do not let its later response consume the one-shot
-      // warning prime intended for the first request that actually sees the break.
-      const warningActiveAtRequestStart = adWarningActive(info && info.channel || activeChannel);
-      // Once an intervention is active, do not issue blocking reloads for a native
-      // LL-HLS sequence/part that the returned ordinary/backup playlist cannot
-      // satisfy. The linked Request signal is preserved for Request inputs.
-      const nativePending = fetchNativeMedia(input, init, url, info);
-      startEarlyCleanBackup(info);
-      const nativeResult = await nativePending;
-      let response = nativeResult.response;
-      if (!response.ok) return response;
-      if (nativeResult.retriedExact) return response;
-      if (!interventionCurrent(info, operationEpoch) && !info && active) {
-        info = mediaProfileForUrl(url);
-        if (info) {
-          operationEpoch = backupEpoch;
-          startEarlyCleanBackup(info);
+    /* The player waits for ever on a body that went silent, then skips it. This one is asked for again from where
+       it stopped. */
+    function unbroken(response, input, init, over) {
+      if (!response.body || typeof ReadableStream !== 'function') return response;
+      let reader = response.body.getReader();
+      let delivered = 0;
+      let skip = 0;
+      let retries = 0;
+      const again = async () => {
+        const asked = typeof Request !== 'undefined' && input instanceof Request ? input.headers : init && init.headers;
+        const values = new Headers(asked || undefined);
+        if (delivered) values.set('Range', 'bytes=' + delivered + '-');
+        const next = await boundedFetch(input, Object.assign({}, init || {}, { headers: values }), ENTRY_ANSWER_MS * retries);
+        const from = /^bytes\s+(\d+)-/i.exec(String(next.headers.get('content-range') || ''));
+        if (!next.ok || !next.body || (next.status === 206 && !(from && Number(from[1]) === delivered))) {
+          throw new Error('entry http ' + next.status);
         }
-      }
-      if (!interventionCurrent(info, operationEpoch)) return response;
-      if (!info) {
-        info = mediaProfileForUrl(url);
-        startEarlyCleanBackup(info);
-      } else {
-        touchMediaProfile(info);
-      }
-      let text = '';
-      try { text = await response.clone().text(); } catch (_) { return response; }
-      if (!interventionCurrent(info, operationEpoch)) return response;
-      // A CDN challenge, gateway page or empty 200 is not a media playlist. Never
-      // remember or replay it as a clean bridge; that turns a transient network
-      // response into a deterministic Twitch #2000/#3000 failure on the next ad.
-      if (!mediaPlaylistEnvelope(text)) return response;
-      /* EXT-X-SKIP is singular and requires one non-negative safe-integer count.
-         A malformed delta cannot be aligned safely, so leave it entirely native. */
-      if (sequenceSkippedSegments(text) === null) return response;
-      if (info) {
-        const observedContainer = mediaContainer(text);
-        if (observedContainer) info.mediaContainer = observedContainer;
-      }
-      let evidence;
-      try { evidence = playlistEvidence(text); } catch (_) { return response; }
-      let sequenceState = sequenceStateFor(info);
-      let nativeObservation = sequenceObserveNative(sequenceState, url, text);
-      if (nativeObservation.stale) return sequenceStaleResponse(sequenceState, nativeObservation, response);
-      rememberCleanNative(sequenceState, info, url, text, evidence);
-      const confirmedPartOnlyDelta = evidence.confirmed > 0 && evidence.fullPlayable < 1 &&
-        evidence.lines.some((line) => AD_PART_TAG_RE.test(String(line || '').trim()));
-      if (confirmedPartOnlyDelta) {
-        const deltaResponse = response;
-        beginAdQuarantine(info, evidence, url);
-        const complete = await retryCompleteMediaPlaylist(input, init, url);
-        if (!interventionCurrent(info, operationEpoch) && !info && active) {
-          info = mediaProfileForUrl(url);
-          if (info) {
-            operationEpoch = backupEpoch;
-            sequenceState = sequenceStateFor(info);
-            nativeObservation = sequenceObserveNative(sequenceState, url, text);
-            startEarlyCleanBackup(info);
-          }
-        }
-        if (!interventionCurrent(info, operationEpoch) ||
-            !sequenceObservationCurrent(sequenceState, nativeObservation)) {
-          return sequenceStaleResponse(sequenceState, nativeObservation, deltaResponse);
-        }
-        if (!info) {
-          info = mediaProfileForUrl(url);
-          startEarlyCleanBackup(info);
-        }
-        if (!complete) {
-          wlog('  part-only ad delta; ordinary retry unavailable');
-          if (mediaRequestAborted(input, init)) {
-            setAdState('clear', info && info.channel || '');
-            return deltaResponse;
-          }
-          sequenceState = sequenceStateFor(info);
-          const bridge = oneShotNativeBridge(sequenceState, info, url);
-          if (bridge) {
-            try { if (info) getBackup(info, true); } catch (_) {}
-            setAdState('blocked-clean', info && info.channel || '');
-            return responseWithText(deltaResponse, bridge, 'application/vnd.apple.mpegurl');
-          }
-          if (info) {
+        skip = next.status === 206 ? 0 : delivered;
+        reader = next.body.getReader();
+      };
+      const body = new ReadableStream({
+        async pull(controller) {
+          for (;;) {
+            let next = null;
+            let failure = null;
+            const open = reader;
             try {
-              sequenceState = sequenceStateFor(info);
-              const nativeSnapshot = recentNativeBridge(sequenceState, info);
-              const nativeAnchor = nativeSnapshot && nativeSnapshot.text || text;
-              const replacement = await cleanBackupResponse(info, deltaResponse, evidence.explicitPreroll,
-                nativeAnchor, url, nativeObservation, requestStartedAt);
-              if (!interventionCurrent(info, operationEpoch) ||
-                  !sequenceObservationCurrent(sequenceState, nativeObservation)) {
-                return sequenceStaleResponse(sequenceState, nativeObservation, deltaResponse);
+              if (!open) await again();
+              next = await readSome(reader, retries);
+            } catch (error) {
+              failure = error;
+            }
+            if (!next) {
+              if (requestAborted(input, init) || retries >= 3) {
+                if (over) over();
+                controller.error(failure || new Error('entry stopped arriving'));
+                return;
               }
-              if (replacement) {
-                setAdState('blocked-clean', info.channel);
-                return replacement;
-              }
-            } catch (_) {}
+              retries++;
+              const line = lineTo(urlOf(input));
+              if (line && line.from < Date.now()) line.first = Date.now() + SECOND_LINE_MS;
+              try { if (reader) reader.cancel().catch(() => {}); } catch (_) {}
+              reader = null;
+              if (!open) await pause(300 * retries);
+              continue;
+            }
+            if (next.done) {
+              if (over) over();
+              controller.close();
+              return;
+            }
+            retries = 0;
+            const chunk = skip ? next.value.subarray(Math.min(skip, next.value.byteLength)) : next.value;
+            skip = Math.max(0, skip - next.value.byteLength);
+            if (!chunk.byteLength) continue;
+            delivered += chunk.byteLength;
+            controller.enqueue(chunk);
+            return;
           }
-          sequenceState = sequenceStateFor(info);
-          if (sequenceState) sequenceState.backupActive = false;
-          const nativeText = sequenceNativeBreak(sequenceState, url, text);
-          if (nativeText === null) {
-            const reset = sequenceResetToNative(sequenceState, url, text);
-            setAdState('clear', info && info.channel || '');
-            return reset !== text ? responseWithText(deltaResponse, reset, 'application/vnd.apple.mpegurl') : deltaResponse;
-          }
-          wlog('  -> no clean backup; passing native media through');
-          setAdState('clear', info && info.channel || '');
-          return nativeText !== text
-            ? responseWithText(deltaResponse, nativeText, 'application/vnd.apple.mpegurl')
-            : deltaResponse;
+        },
+        cancel(reason) {
+          if (over) over();
+          return reader ? reader.cancel(reason) : undefined;
         }
-        response = complete.response;
-        text = complete.text;
-        evidence = complete.evidence;
-        if (info) {
-          const observedContainer = mediaContainer(text);
-          if (observedContainer) info.mediaContainer = observedContainer;
-          sequenceState = sequenceStateFor(info);
-          rememberCleanNative(sequenceState, info, url, text, evidence);
-        }
-        nativeObservation = sequenceObserveNative(sequenceState, url, text);
-        if (nativeObservation.stale) return sequenceStaleResponse(sequenceState, nativeObservation, response);
-      }
-      if (!evidence.confirmed) {
-        const warningActive = adWarningActive(info && info.channel);
-        if (info && warningActive && warningActiveAtRequestStart &&
-            (evidence.hasMarker || evidence.strongMetadata)) {
-          try {
-            const early = await cleanBackupResponse(info, response, false, text, url, nativeObservation,
-              requestStartedAt);
-            if (!interventionCurrent(info, operationEpoch) ||
-                !sequenceObservationCurrent(sequenceState, nativeObservation)) {
-              return sequenceStaleResponse(sequenceState, nativeObservation, response);
-            }
-            if (early) {
-              setAdState('blocked-clean', info.channel);
-              return early;
-            }
-          } catch (_) {}
-        }
-        const quarantine = nativeAdQuarantineState(info, evidence, url);
-        sequenceState = quarantine.state || sequenceStateFor(info);
-        if (quarantine.active) {
-          // Twitch media playlists are sliding windows. An ad marker can vanish
-          // one refresh before its generic/untitled media segments do, so never
-          // learn that refresh as clean. Keep serving the clean backup when it is
-          // available; otherwise fail open on native media without starving MSE.
-          try {
-            const held = await cachedBackupResponse(info, response, true, text, url, nativeObservation,
-              requestStartedAt + BACKUP_WAIT_MS);
-            if (!interventionCurrent(info, operationEpoch) ||
-                !sequenceObservationCurrent(sequenceState, nativeObservation)) {
-              return sequenceStaleResponse(sequenceState, nativeObservation, response);
-            }
-            if (held) {
-              setAdState('blocked-clean', info && info.channel || '');
-              return held;
-            }
-          } catch (_) {}
-          // The marker can slide away while its ad media remains in this break.
-          // Keep the bounded full search alive without holding native playback.
-          try {
-            if (info) getBackup(info, true).catch(() => {});
-          } catch (_) {}
-          if (sequenceState) sequenceState.backupActive = false;
-          const nativeText = sequenceNativeBreak(sequenceState, url, text);
-          if (nativeText === null) {
-            const reset = sequenceResetToNative(sequenceState, url, text);
-            setAdState('clear', info && info.channel || '');
-            return reset !== text ? responseWithText(response, reset, 'application/vnd.apple.mpegurl') : response;
-          }
-          wlog('  ad marker slid out; no clean backup, passing native media through');
-          setAdState('clear', info && info.channel || '');
-          return nativeText !== text
-            ? responseWithText(response, nativeText, 'application/vnd.apple.mpegurl')
-            : response;
-        }
-        if (quarantine.release && sequenceState) sequenceState.backupActive = false;
-        if (info && (evidence.hasMarker || evidence.strongMetadata)) {
-          // Marker-only CSAI snapshots are not destroyed, but a replacement is
-          // probed in the background in case confirmed ad media follows next poll.
-          try { getBackup(info, false); } catch (_) {}
-        }
-        // Keep mobile_feed/android warm during normal playback. The other two
-        // identities join only if an ad-time attempt needs them.
-        if (info && client.tokenTemplate) { try { getBackup(info, false); } catch (_) {} }
-        if (info) info.servedClean = true;
-        sequenceState = sequenceState || sequenceStateFor(info);
-        if (sequenceState && sequenceState.backupActive && warningActive) {
-          try {
-            const held = await cachedBackupResponse(info, response, true, text, url, nativeObservation,
-              requestStartedAt + BACKUP_WAIT_MS);
-            if (!interventionCurrent(info, operationEpoch) ||
-                !sequenceObservationCurrent(sequenceState, nativeObservation)) {
-              return sequenceStaleResponse(sequenceState, nativeObservation, response);
-            }
-            if (held) {
-              setAdState('blocked-clean', info.channel);
-              return held;
-            }
-          } catch (_) {}
-          sequenceState.backupActive = false;
-        }
-        let aligned = text;
-        if (sequenceState && sequenceState.seqInBreak && warningActive) {
-          aligned = sequenceNativeBreak(sequenceState, url, text);
-        } else {
-          const release = !!(quarantine.release || (sequenceState && sequenceState.seqInBreak &&
-            !sequenceState.adActive && !warningActive));
-          aligned = sequenceOutsideBreak(sequenceState, url, text, release);
-        }
-        if (aligned === null && sequenceState && sequenceState.seqInBreak) {
-          try {
-            const held = await cachedBackupResponse(info, response, true, text, url, nativeObservation,
-              requestStartedAt + BACKUP_WAIT_MS);
-            if (!interventionCurrent(info, operationEpoch) ||
-                !sequenceObservationCurrent(sequenceState, nativeObservation)) {
-              return sequenceStaleResponse(sequenceState, nativeObservation, response);
-            }
-            if (held) {
-              setAdState('blocked-clean', info && info.channel || '');
-              return held;
-            }
-          } catch (_) {}
-        }
-        if (aligned === null) {
-          aligned = sequenceResetToNative(sequenceState, url, text);
-        }
-        setAdState('clear', (info && info.channel) || '');
-        return aligned !== text
-          ? responseWithText(response, aligned, 'application/vnd.apple.mpegurl')
-          : response;
-      }
-      beginAdQuarantine(info, evidence, url);
-      wlog('AD detected ' + url.slice(-40));
-      wlog('  preroll=' + ((info && !info.servedClean) ? 'YES' : 'no')
-        + ' prefetch=' + ((/#EXT-X-TWITCH-PREFETCH/i.test(text) ? 'Y' : 'n')
-        + (/#EXT-X-PRELOAD-HINT/i.test(text) ? 'P' : 'n')
-        + (/#EXT-X-PART[:\s]/i.test(text) ? 'T' : 'n'))
-        + ' confirmed=' + evidence.confirmed + ' full=' + evidence.fullPlayable);
-      if (!info) wlog('  no variant info (master not mapped for this media url)');
-      const backupWaitState = { pending: false };
-      if (info) {
-        try {
-          const replacement = await cleanBackupResponse(info, response, evidence.explicitPreroll, text, url,
-            nativeObservation, requestStartedAt, backupWaitState);
-          if (!interventionCurrent(info, operationEpoch) ||
-              !sequenceObservationCurrent(sequenceState, nativeObservation)) {
-            return sequenceStaleResponse(sequenceState, nativeObservation, response);
-          }
-          if (replacement) {
-            wlog('  -> swapped to CLEAN backup');
-            setAdState('blocked-clean', info.channel);
-            return replacement;
-          }
-        } catch (e) { wlog('  backup swap error: ' + (e && e.message || e)); }
-      }
-      sequenceState = sequenceStateFor(info);
-      if (backupWaitState.pending && !mediaRequestAborted(input, init)) {
-        const bridge = oneShotNativeBridge(sequenceState, info, url);
-        if (bridge) {
-          wlog('  -> clean backup still pending; bridging one recent native window');
-          setAdState('blocked-clean', info && info.channel || '');
-          return responseWithText(response, bridge, 'application/vnd.apple.mpegurl');
-        }
-      }
-      if (sequenceState) sequenceState.backupActive = false;
-      const nativeText = sequenceNativeBreak(sequenceState, url, text);
-      if (nativeText === null) {
-        const reset = sequenceResetToNative(sequenceState, url, text);
-        setAdState('clear', info && info.channel || '');
-        return reset !== text ? responseWithText(response, reset, 'application/vnd.apple.mpegurl') : response;
-      }
-      wlog('  -> no clean backup; passing native ad media through');
-      setAdState('clear', info && info.channel || '');
-      return nativeText !== text
-        ? responseWithText(response, nativeText, 'application/vnd.apple.mpegurl')
-        : response;
+      });
+      return namedResponse(response, body, new Headers(response.headers));
     }
 
-    try {
-      if (initialMaster && initialMaster.url && initialMaster.text) {
-        mapMasterVariants(String(initialMaster.text), String(initialMaster.url), String(initialMaster.url),
-          channelFromMaster(initialMaster.url) || initialMaster.channel, true);
+    /* A question that asks for nothing but ads is answered here with "none". */
+    async function answerAdQuestion(input, init) {
+      try {
+        const own = init && typeof init.body === 'string' ? init.body
+          : typeof Request !== 'undefined' && input instanceof Request && input.method === 'POST' ? await input.clone().text() : '';
+        if (!own || !/"(?:FetchAdsService_FetchAds|VideoAdRequestDecline)"/.test(own)) return null;
+        const parsed = JSON.parse(own);
+        const answers = (Array.isArray(parsed) ? parsed : [parsed]).map((entry) => {
+          if (entry && entry.operationName === 'FetchAdsService_FetchAds') return { data: { fetchAds: { ads: null, error: null } } };
+          if (entry && entry.operationName !== 'VideoAdRequestDecline') return null;
+          return { data: { adContext: { id: '0', radToken: null, declineState: { reason: 'reason_ratelimit', shouldDecline: true } } } };
+        });
+        if (!answers.length || !answers.every(Boolean)) return null;
+        return new Response(JSON.stringify(Array.isArray(parsed) ? answers : answers[0]), {
+          status: 200, headers: { 'Content-Type': 'application/json' }
+        });
+      } catch (_) {
+        return null;
       }
-    } catch (_) {}
-    try {
-      const warningAt = Number(initialAdWarning && initialAdWarning.at || 0);
-      const warningChannel = workerChannelName(initialAdWarning && initialAdWarning.channel);
-      if (warningAt > 0 && Date.now() - warningAt < AD_IMMINENT_MS) {
-        if (warningChannel) adImminentByChannel.set(warningChannel, warningAt + AD_IMMINENT_MS);
-        else genericAdImminentUntil = warningAt + AD_IMMINENT_MS;
-      }
-    } catch (_) {}
+    }
 
     self.addEventListener('message', (event) => {
       const message = event && event.data;
-      if (!message || message[FLAG] !== runtimeVersion) return;
+      if (!message) return;
+      if (message[FLAG] !== runtimeVersion) {
+        try { noteCall(message); } catch (_) {}
+        return;
+      }
       try { if (event.stopImmediatePropagation) event.stopImmediatePropagation(); } catch (_) {}
       if (message.type === 'config') {
-        const nextActive = message.enabled !== false;
-        nativeRecovery = !nextActive && message.recovery === true;
-        if (nextActive !== active) {
-          lastAdStateSent = '';
-          lastAdStateChannel = '';
-        }
-        active = nextActive;
-        if (!nextActive) {
-          genericAdImminentUntil = 0;
-          adImminentByChannel.clear();
-          /* Recovery cancels ad work but retains the numbering already shown to
-             this player. A user disable still restores exact native pass-through. */
-          invalidateBackupWork(!nativeRecovery);
-        }
+        active = message.enabled !== false;
+        recordingAllowed = message.recording !== false;
         configured = true;
         releaseConfigHold();
-      } else if (message.type === 'client-state' && message.state) {
-        client = Object.assign({}, client, message.state);
-      } else if (message.type === 'ad-imminent') {
-        armAdWarning(message.channel, false);
+        for (const id of players.keys()) fitWait(id);
+        for (const target of sessions) wake(target);
+      } else if (message.type === 'token') {
+        const answered = tokenWaiters.get(message.id);
+        if (answered) answered(message);
       } else if (message.type === 'master') {
         try {
           const url = String(message.url || '');
-          const mapped = mapMasterVariants(String(message.text || ''), url, url,
-            channelFromMaster(url) || message.channel, message.current === true);
-          if (mapped && adWarningActive(message.channel || activeChannel)) {
-            const profile = fallbackVariant(activeChannel);
-            if (profile) {
-              const pending = primeBackupForAd(profile);
-              if (pending && typeof pending.catch === 'function') pending.catch(() => {});
-            }
-          }
+          openSession(channelFromMaster(url) || channelName(message.channel), String(message.text || ''), url);
         } catch (_) {}
-      } else if (message.type === 'gql-response') {
-        const pending = pendingGql.get(String(message.id || ''));
-        if (!pending) return;
-        pendingGql.delete(String(message.id || ''));
-        clearTimeout(pending.timer);
-        if (message.error) {
-          pending.reject(new Error(message.error));
-          return;
-        }
-        const data = message.response || {};
-        pending.resolve(new Response(data.body || '', {
-          status: Number(data.status || 500),
-          statusText: data.statusText || '',
-          headers: data.headers || []
-        }));
       }
     });
 
     self.fetch = function twitchWorkerFetch(input, init) {
-      const url = urlOf(input);
-      const download = active || nativeRecovery ? noteSpliceDownload(url) : null;
-      const pending = routeWorkerFetch(input, init, url);
-      return download ? settleSpliceDownload(download, pending) : pending;
+      return routeWorkerFetch(input, init, urlOf(input));
     };
 
     async function routeWorkerFetch(input, init, url) {
-      if (!configured) {
-        if (masterPlaylistUrl(url)) return handleMaster(input, init, url);
-        if (configWaiters && (GQL_RE.test(url) || (playlistUrl(url) &&
-            (twitchMediaUrl(url) || media.has(url) || media.has(canonical(url)))))) {
-          await new Promise((resolve) => configWaiters.push(resolve));
-        }
-      }
-      if (!active) {
-        if (nativeRecovery && masterPlaylistUrl(url)) return handleMaster(input, init, url);
-        if (nativeRecovery && playlistUrl(url) && !masterPlaylistUrl(url) &&
-            (twitchMediaUrl(url) || media.has(url) || media.has(canonical(url)))) {
-          return withSpliceMarkers(url, await handleRecoveryMedia(input, init, url));
-        }
+      const entry = listed.get(url);
+      if (entry) noteAsk(entry);
+      if (PART_RE.test(url)) return handlePart(url).finally(entry ? onItsWay(entry.session, input, init) : null);
+      /* An entry asked for ahead of time arrives as slowly as it airs, so its silences mean nothing. */
+      if (entry && active && !entry.hint && plainRequest(input, init)) return fetchEntry(input, init, entry.session);
+      if (entry) return realFetch(input, init);
+      if (masterPlaylistUrl(url)) return handleMaster(input, init, url);
+      const question = GQL_RE.test(url);
+      if (!question && !twitchMediaUrl(url)) {
+        unlisted = url;
         return realFetch(input, init);
       }
-      if (warmedBackupResources.has(url)) {
-        const warmed = await takeWarmedBackupResource(input, init, url);
-        if (warmed) return warmed;
-      }
-      if (GQL_RE.test(url)) {
-        return handleWorkerGql(input, init);
-      }
-      if (playlistUrl(url)) {
-        if (masterPlaylistUrl(url)) return handleMaster(input, init, url);
-        if (twitchMediaUrl(url) || media.has(url) || media.has(canonical(url))) {
-          const generation = activeMasterGeneration;
-          const response = await handleMedia(input, init, url);
-          /* A stall can open recovery while this native request is in flight.
-             Cancellation must not leak its unaligned numbering to the player. */
-          if (nativeRecovery && generation === activeMasterGeneration) {
-            const info = media.get(url) || media.get(canonical(url));
-            const recovered = await alignRecoveryMedia(response, info, sequenceStateFor(info), url);
-            if (recovered !== response) markServedSource(recovered, servedSources.get(response));
-            return withSpliceMarkers(url, recovered);
-          }
-          /* After a user switch-off the worker is plain pass-through, byte for byte. */
-          return active || nativeRecovery ? withSpliceMarkers(url, response) : response;
-        }
-      }
-      /* Twitch's own segments stall the same way, and skipping one ended in Error #3000 (2026-11-19). Prefetch
-         hints are left alone: their bodies legitimately wait for the segment to be produced. */
-      const listed = spliceSegments.get(url);
-      if (listed && !listed.prefetch && plainSegmentRequest(input, init)) {
-        return resumableSegmentResponse(await realFetch(input, init), input, init);
-      }
-      return realFetch(input, init);
+      if (!configured && configWaiters) await new Promise((resolve) => configWaiters.push(resolve));
+      if (question) return active && await answerAdQuestion(input, init) || realFetch(input, init);
+      const track = active ? trackFor(url) : tracks.get(canonical(url));
+      const touched = track && (active || track.session.engaged || track.session.delta);
+      return touched ? handleMedia(track, input, init, url) : realFetch(input, init);
     }
 
     try {
       Object.defineProperty(self.fetch, 'name', { value: 'fetch' });
       Object.defineProperty(self.fetch, 'length', { value: 1 });
       self.fetch.toString = Function.prototype.toString.bind(realFetch);
+    } catch (_) {}
+
+    try {
+      if (initialMaster && initialMaster.url && initialMaster.text) {
+        const url = String(initialMaster.url);
+        openSession(channelFromMaster(url) || channelName(initialMaster.channel), String(initialMaster.text), url);
+      }
     } catch (_) {}
 
     post('ready');
@@ -5509,13 +3933,9 @@
 
       let wrapperUrl = '';
       try {
-        const initialMaster = currentMasterSnapshot();
-        const initialAdWarning = currentAdWarningSnapshot();
-        const bootstrap = '(' + twitchWorkerRuntime.toString() + ')(' +
-          'null,' + JSON.stringify(publicClientState()) + ',' + JSON.stringify(VERSION) + ',' +
-          JSON.stringify(streamInterceptionEnabled()) + ',' + JSON.stringify(initialMaster) + ',' +
-          JSON.stringify(initialAdWarning) + ',' +
-          JSON.stringify(trustedConfig ? null : Math.max(0, configHoldUntil - Date.now())) + ');\n';
+        const bootstrap = '(' + twitchWorkerRuntime.toString() + ')(' + [VERSION, enabled, currentMasterSnapshot(),
+          trustedConfig || assumedOn ? null : Math.max(0, configHoldUntil - Date.now()), recordingWorks, TOKEN_QUERY, WO_TWITCH_DEBUG
+        ].map((value) => JSON.stringify(value)).join(',') + ');\n';
         wrapperUrl = URL.createObjectURL(new Blob([bootstrap, originalSource], { type: 'application/javascript' }));
         const worker = constructWorker(wrapperUrl, options);
         if (WO_TWITCH_DEBUG) { try { console.log('[WO-Twitch] worker HOOKED — ad interception active'); } catch (_) {} }
@@ -5525,7 +3945,7 @@
           if (workerCleaned) return;
           workerCleaned = true;
           workers.delete(worker);
-          releaseWorkerAdState(worker);
+          if (workerAdStates.delete(worker)) showAdState();
         };
         try {
           const nativeTerminate = worker.terminate;
@@ -5550,14 +3970,7 @@
             revokeTimer = 0;
             try { URL.revokeObjectURL(wrapperUrl); } catch (_) {}
             try {
-              if (trustedConfig) {
-                worker.postMessage({ [MESSAGE_FLAG]: VERSION, type: 'config', enabled: streamInterceptionEnabled() });
-              }
-              worker.postMessage({ [MESSAGE_FLAG]: VERSION, type: 'client-state', revision: revision, state: publicClientState() });
-              const warning = currentAdWarningSnapshot();
-              if (warning) {
-                worker.postMessage({ [MESSAGE_FLAG]: VERSION, type: 'ad-imminent', channel: warning.channel });
-              }
+              if (trustedConfig) sendWorkerConfig(worker);
               const master = currentMasterSnapshot();
               if (master) {
                 worker.postMessage({
@@ -5566,23 +3979,16 @@
                 });
               }
             } catch (_) {}
-          } else if (message.type === 'ad-imminent') {
-            announceAdImminent(message.channel);
-          } else if (message.type === 'gql-request') {
-            proxyWorkerGql(worker, message);
           } else if (message.type === 'ad-state') {
-            try {
-              const state = String(message.state || 'active');
-              applyWorkerAdState(worker, state, message.channel);
-            } catch (_) {}
+            applyWorkerAdState(worker, message);
+          } else if (message.type === 'token') {
+            answerTokenQuestion(worker, message);
           } else if (message.type === 'log') {
-            // Gated on the receiving side too. The worker only sends these when debugging, so this
-            // was relying on the sender never getting it wrong -- which is not a guarantee, and the
-            // cost of it being wrong is log spam in the console of a site we do not own.
             if (WO_TWITCH_DEBUG) { try { console.log('[WO-Twitch]', message.m); } catch (_) {} }
           }
         });
-        woOn(worker, 'error', cleanupWorker, { once: true });
+        /* An error with a message comes from a worker that is still running, so only a failed load ends here. */
+        woOn(worker, 'error', (event) => { if (!event || !event.message) cleanupWorker(); });
         return worker;
       } catch (_) {
         if (wrapperUrl) {
@@ -5646,6 +4052,5 @@
   installSteadyPlaybackPreference();
   installWorkerHook();
   installFetchHook();
-  installXhrHook();
   try { document.dispatchEvent(new CustomEvent('wo-bridge-replay')); } catch (_) {}
 })();

@@ -146,7 +146,7 @@
       img.setAttribute('src', PIXEL);
       /* Same declared size, so a spacer GIF keeps spacing exactly as before. */
       img.setAttribute('alt', img.getAttribute('alt') || '');
-      img.title = 'Tracking pixel neutralized by WardenOne — ' + verdict.why;
+      img.title = 'Tracking pixel neutralized by WardenOne: ' + verdict.why;
     } catch (_) { return false; }
     removed++;
     if (verdict.wasProxied) proxied++;

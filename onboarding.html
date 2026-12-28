@@ -96,7 +96,7 @@
   .brand { display: flex; align-items: center; gap: 12px; color: #fff; }
   .brand img { width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 10px 24px rgba(20,8,34,.5); }
   .brand-title { font: 900 19px/1 var(--display); }
-  .brand-sub { margin-top: 3px; font: 900 9.5px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; opacity: .72; }
+  .brand-sub { margin-top: 3px; font: 700 12px/1 var(--display); opacity: .72; }
 
   .dots { display: flex; align-items: center; gap: 8px; }
   .dot {
@@ -142,14 +142,11 @@
   .eyebrow {
     display: inline-flex; align-items: center; gap: 9px;
     color: var(--plum);
-    font: 900 11px/1 var(--display);
-    letter-spacing: .12em; text-transform: uppercase;
-  }
-  .eyebrow .pip {
-    width: 9px; height: 9px; border-radius: 999px;
-    background: var(--green); box-shadow: 0 0 0 5px rgba(46,158,91,.14);
+    font: 700 12px/1 var(--display);
   }
   h1 { margin: 16px 0 12px; color: var(--ink); font: 900 clamp(30px, 4.6vw, 50px)/1.02 var(--display); }
+  /* Focused by script on each step; its outline would only show as a line across the card. */
+  .scene:focus-visible { outline: none; }
   h1 .accent { background: linear-gradient(120deg, var(--plum), var(--rose)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .lead { margin: 0; max-width: 640px; color: var(--ink-soft); font-size: 18px; }
   .scene h2 { margin: 14px 0 10px; color: var(--ink); font: 900 clamp(26px, 3.4vw, 38px)/1.06 var(--display); }
@@ -292,10 +289,16 @@
   .site-layout-chevron { margin-left: auto; color: var(--plum); font-size: 20px; }
   .site-layout-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .site-layout-status { color: var(--green); font: 900 10px/1.2 var(--display); white-space: nowrap; }
-  .site-layout-status::before { content: '●'; margin-right: 4px; }
   .site-layout-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 9px; }
   .site-layout-counts span { display: block; min-width: 0; padding: 5px 2px; border: 1px solid var(--line); border-radius: 10px; text-align: center; color: var(--ink-soft); font: 800 10px/1.2 var(--display); }
   .site-layout-counts b { display: block; color: var(--plum); font-size: 16px; }
+  .popup-layout-list > span, .popup-layout-tiles > span { padding: 7px 9px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font: 800 11px/1.25 var(--display); }
+  .popup-layout-list > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .popup-layout-list > span + span { margin-top: 5px; }
+  .popup-layout-list i { flex: none; width: 24px; height: 13px; border-radius: 99px; background: linear-gradient(90deg, var(--violet), var(--pink)); }
+  .popup-layout-list > strong { display: block; margin-bottom: 6px; color: var(--plum); font: 900 12px/1.2 var(--display); }
+  .popup-layout-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .popup-layout-tiles small { display: block; margin-top: 2px; color: var(--ink-soft); font: 700 10px/1.2 var(--body); }
   .site-layout-example-note { margin-top: 7px !important; color: var(--ink-faint) !important; font-size: 11.5px !important; }
 
   /* mode toggle */
@@ -321,7 +324,7 @@
     color: var(--ink-soft); font-size: 13.5px;
   }
   .note b { color: var(--ink); font-weight: 900; }
-  .optin { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; color: #7a4da0; background: rgba(176,111,214,.16); vertical-align: middle; }
+  .optin { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #7a4da0; background: rgba(176,111,214,.16); vertical-align: middle; }
 
   .hero-actions, .scene-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
 
@@ -533,12 +536,10 @@
       <section class="scene" data-scene="welcome" tabindex="-1">
         <div class="hero">
           <div>
-            <div class="eyebrow"><span class="pip"></span> Installed and ready</div>
-            <h1>Welcome to <span class="accent">WardenOne</span>.</h1>
+            <h1>Welcome to <span class="accent">WardenOne</span></h1>
             <p class="lead">Choose your protection, pin the controls, and explore what WardenOne can do. Core protections start on fresh installs; optional tools and stricter settings are yours to choose.</p>
             <div class="byline">
               <span>Built by <a href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></span>
-              <span class="sep" aria-hidden="true"></span>
               <span>No accounts. No telemetry.</span>
             </div>
             <div class="onboarding-theme" aria-labelledby="onboarding-theme-title">
@@ -562,12 +563,10 @@
               <span class="pulse"></span>
               <span class="ring"></span>
               <span class="glass">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 2.5 4.5 5.5v5.2c0 4.6 3.1 8.3 7.5 9.8 4.4-1.5 7.5-5.2 7.5-9.8V5.5L12 2.5Z" fill="url(#sg)" stroke="#8b3fb0" stroke-width="1.1" stroke-linejoin="round"/>
-                  <path d="m8.6 12.2 2.4 2.4 4.5-4.8" stroke="#5f2779" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                  <defs><linearGradient id="sg" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
-                    <stop stop-color="#e9d6f6"/><stop offset="1" stop-color="#d65f9a" stop-opacity=".6"/>
-                  </linearGradient></defs>
+                <svg viewBox="0 0 128 128" fill="none" aria-hidden="true" focusable="false">
+                  <defs><linearGradient id="sg" x1="0" y1="0" x2=".35" y2="1"><stop stop-color="#a866d8"/><stop offset="1" stop-color="#d968a8"/></linearGradient></defs>
+                  <path d="M64 5C79 15 97 19.5 113 20c4 .2 6.5 2.5 6.5 6.5V60c0 31-22.5 52.5-55.5 64C31 112.5 8.5 91 8.5 60V26.5c0-4 2.5-6.3 6.5-6.5C31 19.5 49 15 64 5Z" fill="url(#sg)"/>
+                  <path d="M37 65l19 19 36-39" stroke="#fff" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </span>
             </div>
@@ -577,9 +576,9 @@
 
       <!-- ===== Scene 2: Pin ===== -->
       <section class="scene" data-scene="pin" hidden tabindex="-1">
-        <div class="eyebrow"><span class="pip"></span> Step 1 of 3 &middot; Pin</div>
-        <h2 id="pin-title">Pin WardenOne to your toolbar.</h2>
-        <p class="lead" id="pin-lead">Open the extensions menu at the top-right of your browser, find WardenOne in the list, and click the pin. It stays one click away from then on.</p>
+        <div class="eyebrow">Step 1 of 3 &middot; Pin</div>
+        <h2 id="pin-title">Pin WardenOne to your toolbar</h2>
+        <p class="lead" id="pin-lead">Open the extensions menu at the top right of your browser, find WardenOne in the list, and click the pin. It stays one click away from then on.</p>
         <p class="pin-state" id="pin-state" role="status" hidden>WardenOne is already pinned. Click its shield icon in your toolbar to open the controls.</p>
         <div class="pin-steps" id="pin-steps">
           <div class="pin-card">
@@ -607,15 +606,15 @@
 
       <!-- ===== Scene 3: Protection ===== -->
       <section class="scene" data-scene="protect" hidden tabindex="-1">
-        <div class="eyebrow"><span class="pip"></span> Step 2 of 3 &middot; Protection</div>
-        <h2>Choose your protection.</h2>
-        <p class="lead">Core security starts on fresh installs. WardenOne offers <span id="onboarding-total">112</span> protections, plus tools for privacy, page cleanup and performance. Optional reputation providers add outside checks when you enable them.</p>
+        <div class="eyebrow">Step 2 of 3 &middot; Protection</div>
+        <h2>Choose your protection</h2>
+        <p class="lead">Core security starts on fresh installs. WardenOne offers <span id="onboarding-total">123</span> protections, plus tools for privacy, page cleanup and performance. Optional reputation providers add outside checks when you enable them.</p>
         <div class="stats">
-          <div class="stat"><b id="onboarding-total-stat">112</b><span>protections available</span></div>
+          <div class="stat"><b id="onboarding-total-stat">123</b><span>protections available</span></div>
           <div class="stat"><b>7</b><span>optional reputation providers</span></div>
           <div class="stat"><b>0</b><span>WardenOne telemetry</span></div>
         </div>
-        <p class="guide-intro"><span id="onboarding-switchable">109</span> protections have their own switch; <span id="onboarding-watch-only">3</span> watch-only protections record activity. These totals describe available features, not a diagnosis of this page. Most work locally; optional provider checks contact the services you choose. <a href="api-keys.html"><u>Providers and keys</u></a> &middot; <a href="settings.html#page=about"><u>Privacy and project information</u></a></p>
+        <p class="guide-intro"><span id="onboarding-switchable">120</span> protections have their own switch; <span id="onboarding-watch-only">3</span> watch only protections record activity. These totals describe available features, not a diagnosis of this page. Most work locally; optional provider checks contact the services you choose. <a href="api-keys.html"><u>Providers and keys</u></a> &middot; <a href="settings.html#page=about"><u>Privacy and project information</u></a></p>
         <div class="feature-grid">
           <article class="feat g1">
             <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7c4 1 10 1 14 0M5 12c4 1 10 1 14 0M5 17c4 1 10 1 14 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="m16 4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0"/></svg></div>
@@ -630,12 +629,12 @@
           <article class="feat g3">
             <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8h11a4 4 0 0 1 0 8H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m8 4-4 4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
             <h3>Redirect &amp; grabber shield</h3>
-            <p>Kills forced popups, sneaky redirects, and IP-grabber links.</p>
+            <p>Kills forced popups, sneaky redirects, and IP grabber links.</p>
           </article>
           <article class="feat g4">
             <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="8" cy="14" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="m10.2 11.8 8-8M16 6l2 2M13.5 8.5l1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
             <h3>Session &amp; token guard</h3>
-            <p>Checks session-token requests, skimmers, payment forms, clipboard tricks and risky OAuth grants.</p>
+            <p>Checks session token requests, skimmers, payment forms, clipboard tricks and risky OAuth grants.</p>
           </article>
           <article class="feat g5">
             <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.8"/></svg></div>
@@ -645,7 +644,7 @@
           <article class="feat g6">
             <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="9" rx="2.2" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
             <h3>Permission &amp; OAuth watch</h3>
-            <p>Watches camera, mic, location, and shady sign-in prompts.</p>
+            <p>Watches camera, mic, location, and shady sign in prompts.</p>
           </article>
           <article class="feat g7">
             <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.8"/></svg></div>
@@ -655,11 +654,11 @@
           <article class="feat g8">
             <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 17v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
             <h3>Your home network</h3>
-            <p>Keeps web pages away from your router and devices &mdash; even from background workers.</p>
+            <p>Keeps web pages away from your router and devices, even from background workers.</p>
           </article>
           <article class="feat g9">
             <div class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 9.5h15M4.5 14.5h15M12 3.8c-3 3.4-3 12.9 0 16.4c3-3.5 3-12.9 0-16.4Z" stroke="currentColor" stroke-width="1.6"/></svg></div>
-            <h3>Cross-site cookies</h3>
+            <h3>Cross site cookies</h3>
             <p>Names whoever asks for your cookies across sites, and turns the trackers down.</p>
           </article>
         </div>
@@ -668,38 +667,38 @@
         <div class="cover-frame">
         <div class="cover-wrap" tabindex="0" role="group" aria-label="Additional protections">
           <div class="cover-grid">
-            <div class="cover"><span class="d r"></span><span>Phishing &amp; scam detection</span></div>
-            <div class="cover"><span class="d r"></span><span>Card-skimmer detection</span></div>
-            <div class="cover"><span class="d r"></span><span>Fake-update traps</span></div>
-            <div class="cover"><span class="d r"></span><span>Browser-in-the-Browser detection</span></div>
-            <div class="cover"><span class="d r"></span><span>Full-screen address-bar guard</span></div>
-            <div class="cover"><span class="d r"></span><span>Notification-bait warnings</span></div>
-            <div class="cover"><span class="d"></span><span>Redirect-chain breaker</span></div>
-            <div class="cover"><span class="d"></span><span>Popup &amp; click-stealing tricks</span></div>
-            <div class="cover"><span class="d"></span><span>Back-button traps stopped</span></div>
-            <div class="cover"><span class="d"></span><span>Link-shortener checks</span></div>
-            <div class="cover"><span class="d"></span><span>IP-grabber &amp; logger blocking</span></div>
-            <div class="cover"><span class="d"></span><span>IP lookup blocking; WebRTC hardening <span class="optin">opt-in</span></span></div>
-            <div class="cover"><span class="d a"></span><span>Paste-to-terminal scam guard</span></div>
-            <div class="cover"><span class="d a"></span><span>Clipboard-swap guard</span></div>
-            <div class="cover"><span class="d a"></span><span>Form-trap detector</span></div>
-            <div class="cover"><span class="d b"></span><span>Cookie-banner auto-reject</span></div>
-            <div class="cover"><span class="d b"></span><span>Supercookie &amp; fingerprint-script defense</span></div>
-            <div class="cover"><span class="d b"></span><span>Global Privacy Control signals</span></div>
-            <div class="cover"><span class="d b"></span><span>Background-report log</span></div>
-            <div class="cover"><span class="d b"></span><span>Hardware-access visibility</span></div>
-            <div class="cover"><span class="d b"></span><span>Full-screen cookie walls <span class="optin">opt-in</span></span></div>
-            <div class="cover"><span class="d b"></span><span>Forget-me-when-I-leave <span class="optin">opt-in</span></span></div>
-            <div class="cover"><span class="d b"></span><span>Breach &amp; password checks <span class="optin">opt-in</span></span></div>
-            <div class="cover"><span class="d g"></span><span>Certificate &amp; TLS-error guard</span></div>
-            <div class="cover"><span class="d g"></span><span>Stale-login age checks</span></div>
-            <div class="cover"><span class="d g"></span><span>Camera, mic &amp; screen guards</span></div>
-            <div class="cover"><span class="d"></span><span>Extension-permission watch</span></div>
-            <div class="cover"><span class="d"></span><span>XSS behavior watch</span></div>
-            <div class="cover"><span class="d"></span><span>Per-site pause &amp; overrides</span></div>
-            <div class="cover"><span class="d"></span><span>Script-drift &amp; supply-chain checks</span></div>
-            <div class="cover"><span class="d g"></span><span>VirusTotal &amp; Safe Browsing <span class="optin">your key</span></span></div>
-            <div class="cover"><span class="d g"></span><span>Memory saver &amp; tab limiter</span></div>
+            <div class="cover"><span>Phishing &amp; scam detection</span></div>
+            <div class="cover"><span>Card skimmer detection</span></div>
+            <div class="cover"><span>Fake update traps</span></div>
+            <div class="cover"><span>Browser-in-the-Browser detection</span></div>
+            <div class="cover"><span>Fake address bar warnings</span></div>
+            <div class="cover"><span>Notification bait warnings</span></div>
+            <div class="cover"><span>Redirect chain breaker</span></div>
+            <div class="cover"><span>Popup &amp; click stealing tricks</span></div>
+            <div class="cover"><span>Back button traps stopped</span></div>
+            <div class="cover"><span>Link shortener checks</span></div>
+            <div class="cover"><span>IP grabber &amp; logger blocking</span></div>
+            <div class="cover"><span>IP address lookups blocked; WebRTC hardening <span class="optin">optional</span></span></div>
+            <div class="cover"><span>Copy and paste scam warnings</span></div>
+            <div class="cover"><span>Clipboard swap guard</span></div>
+            <div class="cover"><span>Form trap detector</span></div>
+            <div class="cover"><span>Cookie banner auto reject</span></div>
+            <div class="cover"><span>Supercookie &amp; fingerprint script defense</span></div>
+            <div class="cover"><span>Global Privacy Control signals</span></div>
+            <div class="cover"><span>Background report log</span></div>
+            <div class="cover"><span>Hardware access visibility</span></div>
+            <div class="cover"><span>Full screen cookie walls <span class="optin">optional</span></span></div>
+            <div class="cover"><span>Forget me when I leave <span class="optin">optional</span></span></div>
+            <div class="cover"><span>Breach &amp; password checks <span class="optin">optional</span></span></div>
+            <div class="cover"><span>Certificate &amp; TLS error guard</span></div>
+            <div class="cover"><span>Stale login age checks</span></div>
+            <div class="cover"><span>Camera, mic &amp; screen guards</span></div>
+            <div class="cover"><span>Extension permission watch</span></div>
+            <div class="cover"><span>XSS behavior watch</span></div>
+            <div class="cover"><span>Per site pause &amp; overrides</span></div>
+            <div class="cover"><span>Script drift &amp; supply chain checks</span></div>
+            <div class="cover"><span>VirusTotal &amp; Safe Browsing <span class="optin">your key</span></span></div>
+            <div class="cover"><span>Memory saver &amp; tab limiter</span></div>
           </div>
         </div>
         </div>
@@ -710,7 +709,7 @@
           <button class="btn primary" id="apply" type="button">Turn on recommended protection</button>
           <button class="btn" id="apply-max" type="button">Maximum privacy</button>
         </div>
-        <div class="note" id="maxprivacy-note"><b>Recommended</b> applies the core security baseline. <b>Maximum privacy</b> also enables fingerprint noise, fraud and bot check script blocking, first-party tracker blocking, breach checks, clipboard protection, Client Hint reduction, referrer protection, tracker cache protection and De-AMP. These choices <b>can affect graphics, sign-ins or purchases</b>. WebRTC hardening is separate and can affect calls, screen sharing and peer connections if you turn it on yourself. Switching back to Recommended preserves advanced choices you already enabled; turn individual settings off in <a href="settings.html#page=privacy"><u>Settings</u></a> to undo them.</div>
+        <div class="note" id="maxprivacy-note"><b>Recommended</b> applies the core security baseline. <b>Maximum privacy</b> also enables fingerprint noise, fraud and bot check script blocking, first party tracker blocking, breach checks, clipboard protection, Client Hint reduction, referrer protection, tracker cache protection and De-AMP. These choices <b>can affect graphics, sign ins or purchases</b>. WebRTC hardening is separate and can affect calls, screen sharing and peer connections if you turn it on yourself. Switching back to Recommended preserves advanced choices you already enabled; turn individual settings off in <a href="settings.html#page=privacy"><u>Settings</u></a> to undo them.</div>
 
         <div class="mode-row" role="radiogroup" aria-label="Notification style">
           <button class="seg active" id="normal-mode" type="button" role="radio" aria-checked="true">
@@ -719,7 +718,7 @@
           </button>
           <button class="seg" id="silent-mode" type="button" role="radio" aria-checked="false">
             <strong><span class="radio"></span> Silent Mode</strong>
-            <span>Protection keeps running; non-critical popups and badges stay hidden.</span>
+            <span>Protection keeps running; less urgent popups and badges stay hidden.</span>
           </button>
         </div>
         <div class="note" id="mode-note">Your saved keys, allowlists, trusted download sites and other choices are preserved. Review or change them in Settings whenever you need to.</div>
@@ -727,8 +726,8 @@
 
       <!-- ===== Scene 4: Explore / Finish ===== -->
       <section class="scene" data-scene="explore" hidden tabindex="-1">
-        <div class="eyebrow"><span class="pip"></span> Step 3 of 3 &middot; Explore</div>
-        <h2>You're all set.</h2>
+        <div class="eyebrow">Step 3 of 3 &middot; Explore</div>
+        <h2>You're all set</h2>
         <p class="lead">Open the popup for quick actions, or Settings for the full controls. Browse the complete feature guide below whenever you want to learn more.</p>
         <div class="site-layout-choice" aria-labelledby="onboarding-site-card-title">
           <h3 id="onboarding-site-card-title">Choose your site card</h3>
@@ -745,12 +744,36 @@
             <button type="button" class="site-layout-option" data-site-card-layout="B" aria-pressed="false">
               <span class="site-layout-label"><strong>Counts</strong><small>Activity breakdown</small></span>
               <span class="site-layout-preview" aria-hidden="true">
-                <span class="site-layout-top"><span class="site-layout-host">example.com</span><span class="site-layout-status">Protected</span></span>
+                <span class="site-layout-top"><span class="site-layout-host">example.com</span><span class="site-layout-status">Running</span></span>
                 <span class="site-layout-counts"><span><b>3</b>Trackers</span><span><b>2</b>Ads</span><span><b>1</b>Other</span></span>
               </span>
             </button>
           </div>
           <p class="site-layout-example-note">Example numbers. You can change this choice later in the popup settings.</p>
+        </div>
+        <div class="site-layout-choice" aria-labelledby="onboarding-popup-layout-title">
+          <h3 id="onboarding-popup-layout-title">Choose your popup layout</h3>
+          <p>This is how the settings look when you open WardenOne from the toolbar. Both have the same switches.</p>
+          <div class="site-layout-options" role="group" aria-labelledby="onboarding-popup-layout-title">
+            <button type="button" class="site-layout-option" data-popup-layout="scroll" aria-pressed="true">
+              <span class="site-layout-label"><strong>Full scroll</strong><small>Everything in one list</small></span>
+              <span class="site-layout-preview popup-layout-list" aria-hidden="true">
+                <strong>Privacy</strong>
+                <span>Block trackers<i></i></span>
+                <span>Fingerprint shield<i></i></span>
+                <span>Block third party cookies<i></i></span>
+              </span>
+            </button>
+            <button type="button" class="site-layout-option" data-popup-layout="compact" aria-pressed="false">
+              <span class="site-layout-label"><strong>Compact</strong><small>A tile for each section</small></span>
+              <span class="site-layout-preview popup-layout-tiles" aria-hidden="true">
+                <span>Privacy<small>20 on</small></span><span>AdShield<small>8 on</small></span>
+                <span>IP protection<small>5 on</small></span><span>Media Shield<small>8 on</small></span>
+                <span>Download Shield<small>5 on</small></span><span>Interface<small>3 on</small></span>
+              </span>
+            </button>
+          </div>
+          <p class="site-layout-example-note">You can swap any time under Interface in the popup.</p>
         </div>
         <p class="lead">Open any of these whenever you need them.</p>
         <div class="link-grid">
@@ -771,12 +794,12 @@
           </button>
           <a class="link-card" href="history.html">
             <span class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/></svg></span>
-            <span class="meta"><h3>Activity log</h3><p>See what was blocked, warned about, or repaired &mdash; and why.</p></span>
+            <span class="meta"><h3>Activity log</h3><p>See what was blocked, warned about, or repaired, and why.</p></span>
             <span class="chev" aria-hidden="true">&rarr;</span>
           </a>
           <a class="link-card" href="permissions.html">
             <span class="ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5 6v5c0 4.2 2.9 7.6 7 8.7 4.1-1.1 7-4.5 7-8.7V6l-7-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
-            <span class="meta"><h3>Why these permissions</h3><p>A plain-language rundown of what WardenOne requests and why.</p></span>
+            <span class="meta"><h3>Why these permissions</h3><p>A plain language rundown of what WardenOne requests and why.</p></span>
             <span class="chev" aria-hidden="true">&rarr;</span>
           </a>
           <a class="link-card" href="network.html">
@@ -805,7 +828,7 @@
         <div class="done-badge">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
-        <h2>Setup saved.</h2>
+        <h2>Setup saved</h2>
         <p class="lead" style="text-align:center;">Open the controls to check the master switch, review activity, or change settings. Finishing this guide preserves the protection choices you made.</p>
         <div class="hero-actions" style="justify-content:center;">
           <button class="btn primary" id="open-popup-done" type="button">Open controls</button>
@@ -822,13 +845,13 @@
 
       <!-- ===== Close state ===== -->
       <section class="scene done-scene" data-scene="closed" hidden tabindex="-1">
-        <div class="done-badge" style="background:linear-gradient(135deg, var(--violet), var(--pink)); box-shadow:0 18px 40px rgba(139,63,176,.4);">
+        <div class="done-badge" style="background:var(--wo-violet);">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M14 4h3.5A1.5 1.5 0 0 1 19 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="m9 8 4 4-4 4M13 12H4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </div>
-        <h2>You can close this tab now.</h2>
+        <h2>You can close this tab now</h2>
         <p class="lead" style="text-align:center;">Setup is complete and your choices are saved. Open WardenOne from the toolbar whenever you want to review protection or use a tool.</p>
         <div class="hero-actions" style="justify-content:center;">
           <button class="btn primary" id="close-tab" type="button">Close this tab</button>

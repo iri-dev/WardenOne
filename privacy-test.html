@@ -11,18 +11,21 @@
   /* --guide-* only. An undefined custom property invalidates the whole declaration, so a
      wrong name deletes the border rather than erroring. */
   .pt-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:16px; }
-  .pt-target { font-size:12.5px; color:var(--guide-soft); }
-  .pt-target strong { color:var(--guide-ink); }
-  .pt-score { border:1px solid var(--guide-line); border-radius:14px; padding:16px 18px;
-    background:var(--guide-paper); margin-bottom:18px; }
-  .pt-score .n { font:800 30px var(--body); color:var(--guide-ink); line-height:1.1; }
-  .pt-score .l { font-size:12.5px; color:var(--guide-soft); margin-top:4px; line-height:1.6; }
+  .pt-target { margin-top:14px; font-size:13px; color:rgba(255,255,255,.88); }
+  .pt-target strong { color:#fff; }
+  .pt-score { margin-top:6px; }
+  .pt-score .n { font:700 28px/1.15 var(--display); color:#fff; }
+  .pt-score .l { font-size:13px; color:rgba(255,255,255,.88); margin-top:4px; line-height:1.6; }
   .pt-list { display:flex; flex-direction:column; gap:8px; }
   .pt-row { border:1px solid var(--guide-line); border-radius:12px; background:var(--guide-paper); }
-  .pt-head { display:flex; align-items:baseline; gap:10px; padding:11px 14px; cursor:pointer;
+  .pt-head { width:100%; border:0; border-radius:11px; background:none; text-align:left; display:flex; align-items:baseline; gap:10px; padding:11px 14px; cursor:pointer;
     font:600 13px var(--body); color:var(--guide-ink); }
   .pt-head:focus-visible { outline:2px solid var(--guide-violet); outline-offset:1px; }
-  .pt-mark { flex:none; font-size:13px; }
+  .pt-head:hover { background:var(--guide-mist); }
+  .pt-mark { flex:none; width:18px; text-align:center; font:700 14px var(--body); }
+  .v-protected .pt-mark, .v-minimal .pt-mark { color:var(--guide-success); }
+  .v-partial .pt-mark { color:var(--guide-warning); }
+  .v-exposed .pt-mark { color:var(--guide-danger); }
   .pt-name { flex:1; }
   .pt-verdict { flex:none; font-size:11.5px; font-weight:700; }
   .v-protected .pt-verdict { color:var(--guide-success); }
@@ -41,7 +44,7 @@
   .pt-empty { padding:30px 8px; text-align:center; color:var(--guide-faint); font-size:13px; }
   .pt-fail { border:1px solid var(--guide-danger); border-radius:12px; padding:14px 16px;
     margin-top:18px; background:var(--wo-danger-bg,#f3dbe5); }
-  .pt-fail h3 { margin:0 0 6px; font:800 13px var(--body); color:var(--guide-danger); }
+  .pt-fail h3 { margin:0 0 6px; font:700 13px var(--body); color:var(--guide-danger); }
 </style>
 </head>
 <body>
@@ -56,7 +59,7 @@
         <a href="logger.html">Network logger</a>
         <a href="history.html">Activity</a>
       </nav>
-      <div class="guide-credit">Developer <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
+      <div class="guide-credit">Made by <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
     </div>
   </div>
 </header>
@@ -65,10 +68,8 @@
   <section class="guide-hero">
     <div class="guide-wrap guide-hero-inner">
       <div>
-        <div class="guide-eyebrow">Measured, not asserted</div>
-        <h1>What can this page actually learn about you?</h1>
-        <p class="guide-lead"><strong>Every result here comes from running the probe twice on the same page</strong> &mdash; once where WardenOne's shields are running, and once where they are not &mdash; and comparing what came back. Nothing is read off a settings screen.</p>
-        <p class="pt-note">That distinction is the point. A test that printed a tick because a switch was on would keep printing it after a browser update quietly broke the thing underneath. If a shield ever stops working, the two readings start agreeing and this page says so.</p>
+        <h1>What can a website learn about you?</h1>
+        <p class="guide-lead">I run each check twice on the same page, once with WardenOne's shields and once without, and compare the two. If a shield ever stops working, this page will say so.</p>
         <div class="guide-hero-actions">
           <button class="guide-btn primary" id="run" type="button">Run the test</button>
           <button class="guide-btn" id="toggle-advanced" type="button" aria-pressed="false">Show the raw readings</button>
@@ -78,10 +79,10 @@
       <aside class="guide-summary" aria-label="Result summary">
         <div class="summary-label">Result</div>
         <div class="pt-score">
-          <div class="n" id="score">&mdash;</div>
+          <div class="n" id="score">Not run yet</div>
           <div class="l" id="score-note">Run the test to see what this page can read.</div>
         </div>
-        <p class="summary-copy">Scores count only the checks that have a right answer. Things allowed on purpose, and things that cannot be measured from inside a page, are listed but never counted for or against.</p>
+        <p class="summary-copy">The score only counts checks with a clear right answer. The rest are listed but not scored.</p>
       </aside>
     </div>
   </section>
@@ -89,15 +90,15 @@
   <section class="guide-section">
     <div class="guide-wrap">
       <div class="guide-section-head">
-        <div><div class="guide-kicker">Results</div><h2>One line per surface. Click one to see why.</h2></div>
-        <p>Protections are measured on the page in your other tab, not on this one &mdash; WardenOne's shields do not run on extension pages, so testing here would report every one of them missing, truthfully and uselessly.</p>
+        <div><h2>Results</h2></div>
+        <p>The test runs on the page in your other tab, because WardenOne's shields do not run on its own pages. Click a line to see why it got that result.</p>
       </div>
       <div class="pt-list" id="results">
         <div class="pt-empty">Nothing measured yet.</div>
       </div>
       <div id="repair-offer"></div>
       <p class="pt-note" style="margin-top:18px;">
-        <strong>What is deliberately not here.</strong> The referrer a third party receives, whether a third-party cookie survives, and whether a real tracker request is refused all need a server on the other end to answer honestly. This page has no server, so those are absent rather than guessed at &mdash; a green checkmark nobody measured is exactly the thing this page exists to argue against.
+        <strong>What is deliberately not here.</strong> The referrer a third party receives, whether a third party cookie survives, and whether a real tracker request is refused all need a server on the other end to answer honestly. This page has no server, so I leave those out instead of guessing.
       </p>
     </div>
   </section>

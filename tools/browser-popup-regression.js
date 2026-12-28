@@ -313,7 +313,7 @@ async function run() {
       renderSiteDashboard(base);
       return { zero, active };
     })()`);
-    assert.equal(dashboardState.zero.label, 'no WardenOne actions recorded');
+    assert.equal(dashboardState.zero.label, 'No WardenOne actions recorded');
     assert(dashboardState.zero.categoriesHidden && dashboardState.zero.sourcesHidden,
       'zero activity must not become rows of zero counts');
     assert(dashboardState.zero.protections > 0, 'zero activity should still show protection status');

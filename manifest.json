@@ -234,7 +234,7 @@
         "redirect-resources/noop-32x32.png",
         "redirect-resources/noop-0.1s.mp3",
         "redirect-resources/noop-0.5s.mp3",
-        "redirect-resources/noop-1s.mp4",
+        "spotify-silent-1s.mp4",
         "redirect-resources/noop-vast2.xml",
         "redirect-resources/noop-vast3.xml",
         "redirect-resources/noop-vast4.xml",
@@ -538,10 +538,20 @@
         "<all_urls>"
       ],
       "js": [
+        "badge-controls.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false,
+      "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
         "domain-utils-isolated.js",
         "engine-compat.js",
         "protection-event-settings.js",
-        "badge-controls.js",
         "bridge.js",
         "frame-image-logger.js"
       ],
@@ -708,7 +718,22 @@
         "https://gitlab.com/oauth/authorize*",
         "https://auth.atlassian.com/authorize*",
         "https://www.linkedin.com/oauth/v2/authorization*",
-        "https://id.twitch.tv/oauth2/authorize*"
+        "https://id.twitch.tv/oauth2/authorize*",
+        "https://github.com/login/device*",
+        "https://gitlab.com/oauth/device*",
+        "https://login.microsoftonline.us/*",
+        "https://*.salesforce.com/setup/connect*",
+        "https://*.awsapps.com/start*",
+        "https://*.amazonaws.com/?user_code=*",
+        "https://www.amazon.com/a/code*",
+        "https://www.amazon.co.uk/a/code*",
+        "https://www.amazon.ca/a/code*",
+        "https://www.amazon.de/a/code*",
+        "https://www.amazon.fr/a/code*",
+        "https://www.amazon.es/a/code*",
+        "https://www.amazon.it/a/code*",
+        "https://www.amazon.com.au/a/code*",
+        "https://www.facebook.com/device*"
       ],
       "js": [
         "oauth-guard.js"

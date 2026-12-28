@@ -12,8 +12,8 @@ const fs = require('fs');
 const vm = require('vm');
 
 const BG = fs.readFileSync('background.js', 'utf8');
-const HISTORY_JS = fs.readFileSync('history.js', 'utf8');
-const HISTORY_HTML = fs.readFileSync('history.html', 'utf8');
+const HISTORY_JS = fs.readFileSync('allowlist.js', 'utf8');
+const HISTORY_HTML = fs.readFileSync('allowlist.html', 'utf8');
 let failed = 0;
 
 function check(what, ok, why) {
@@ -111,12 +111,14 @@ check('the list ships the userBlocked flag to the page',
   /userBlocked: LEARNED\[d\]\.userBlocked === true,/.test(BG),
   'without it the page cannot tell a hand block from a detection');
 check('a hand-blocked row says the reader did it',
-  /it\.userBlocked\s*\n?\s*\? 'You blocked this site - '/.test(HISTORY_JS),
+  /entry\.userBlocked \? 'You blocked this' : 'WardenOne caught this one: '/.test(HISTORY_JS),
   '"seen 1x" reads like a detection count for something that was a decision');
-check('and its button says Unblock rather than Remove',
-  /btn\.textContent = it\.userBlocked \? 'Unblock' : 'Remove';/.test(HISTORY_JS));
-check('the in-progress label matches the action',
-  /it\.userBlocked \? 'Unblocking\.\.\.' : 'Removing\.\.\.'/.test(HISTORY_JS));
+check('and its button says Unblock',
+  /button: 'Unblock', act: \(\) => unblock\(item\)/.test(HISTORY_JS));
+check('Settings lists right click blocks too',
+  /entry\.userBlocked && savedHost\(entry\.domain\)/.test(fs.readFileSync('settings.js', 'utf8')));
+check('Activity points to the page instead of keeping a second list',
+  /href="allowlist\.html"/.test(fs.readFileSync('history.html', 'utf8')) && !/block-input|learned-rows|allowed-rows/.test(fs.readFileSync('history.html', 'utf8') + fs.readFileSync('history.js', 'utf8')));
 
 /* ---- and the panel must not credit your decision to WardenOne ----------- */
 check('the panel is no longer titled as automatic-only',
@@ -125,8 +127,8 @@ check('the panel is no longer titled as automatic-only',
 check('it is titled for what it is',
   /<h2>Blocked sites<\/h2>/.test(HISTORY_HTML));
 check('the note names both kinds',
-  /ones you blocked yourself from the right-click menu/.test(HISTORY_HTML)
-    && /WardenOne flagged by behavior/.test(HISTORY_HTML));
+  /ones you blocked yourself/.test(HISTORY_HTML)
+    && /ones WardenOne caught misbehaving/.test(HISTORY_HTML));
 check('the empty state no longer says these only come from browsing',
   !/None yet - WardenOne learns these as you browse\./.test(HISTORY_HTML)
     && !/None yet - WardenOne learns these as you browse\./.test(HISTORY_JS));

@@ -30,11 +30,11 @@
   .badge{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--danger-bg);color:var(--danger);flex:none}
   .badge svg{width:30px;height:30px}
   h1{font-family:var(--display);font-size:28px;line-height:1.15;color:var(--ink);font-weight:800;letter-spacing:0}
-  .site{font-size:13px;color:var(--ink-soft);word-break:break-all;margin-top:4px}
+  .site{font-size:13px;color:var(--ink-soft);overflow-wrap:anywhere;margin-top:4px}
   .status{display:inline-flex;align-items:center;gap:8px;margin:4px 0 18px;padding:7px 11px;border-radius:999px;background:rgba(192,57,43,.1);color:var(--danger);font-weight:800;font-size:12px;font-family:var(--display)}
   .item{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
-  .label{font-family:var(--display);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--plum);font-weight:800;margin-bottom:3px}
-  .value{color:var(--ink-soft);word-break:break-word}
+  .label{font-family:var(--display);font-size:12px;color:var(--plum);font-weight:700;margin-bottom:3px}
+  .value{color:var(--ink-soft);overflow-wrap:anywhere}
   .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
   button{
     border:0;border-radius:12px;padding:11px 16px;font-family:var(--display);
@@ -65,10 +65,10 @@
   <main class="panel">
     <div class="top">
       <div class="badge">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.8 12.2l2.2 2.2 4.2-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 6v2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 7.8v4.4M12 15.8v.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       </div>
       <div>
-        <h1 id="title">Dangerous Site Blocked</h1>
+        <h1 id="title">Dangerous site blocked</h1>
         <div class="site" id="site"></div>
       </div>
     </div>

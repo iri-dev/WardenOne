@@ -19,7 +19,7 @@
   .fw-status { font-size:12.5px; color:var(--guide-soft); min-height:18px; margin:0 0 12px; }
 
   .fw-table { width:100%; border-collapse:collapse; font-size:12.5px; }
-  .fw-table th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+  .fw-table th { text-align:left; font-size:12px;
     color:var(--guide-faint); font-weight:700; padding:8px; background:var(--guide-paper);
     border-bottom:1px solid var(--guide-line-strong); position:sticky; top:0; z-index:1; }
   .fw-table th.fw-col { text-align:center; width:82px; }
@@ -64,7 +64,7 @@
         <a href="logger.html">Network logger</a>
         <a href="history.html">Activity</a>
       </nav>
-      <div class="guide-credit">Developer <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
+      <div class="guide-credit">Made by <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
     </div>
   </div>
 </header>
@@ -73,25 +73,18 @@
   <section class="guide-hero">
     <div class="guide-wrap guide-hero-inner">
       <div>
-        <div class="guide-eyebrow">Advanced tool</div>
-        <h1>Decide what each domain may do here.</h1>
-        <p class="guide-lead"><strong>Every domain this site loads, and what you allow it to do &mdash; on this site
-          only.</strong> Explicit Allow and Block choices beat every list WardenOne ships. This is the tool that can break a site
-          completely, so undoing it is always one click away.</p>
+        <h1>Choose what each domain can do</h1>
+        <p class="guide-lead">These are all the domains this site loads. Your Allow and Block choices apply here only and win over every list.
+          You can break a site this way, so undo is always one click away.</p>
         <div class="guide-hero-actions">
           <a class="guide-btn primary" href="#matrix">See the domains</a>
           <a class="guide-btn" href="logger.html">Network logger</a>
         </div>
-        <div class="guide-pills" aria-label="How the firewall behaves">
-          <span>This site only</span>
-          <span>Explicit overrides</span>
-          <span>One-click undo</span>
-        </div>
       </div>
       <aside class="guide-summary" aria-label="Firewall summary">
-        <div class="summary-label">Site</div>
+        <div class="summary-label">Rules for this site</div>
         <div class="metric-grid">
-          <div class="metric"><div class="n" id="site-name" style="font-size:15px;word-break:break-all;">&mdash;</div><div class="l">Current</div></div>
+          <div class="metric"><div class="n" id="site-name" style="font-size:15px;overflow-wrap:anywhere;">None</div><div class="l">Site</div></div>
         </div>
         <p class="summary-copy" id="capture-state">Connecting&hellip;</p>
         <p class="summary-copy" id="all-sites"></p>
@@ -101,16 +94,16 @@
 
   <section class="guide-section" id="matrix">
     <div class="guide-wrap">
-      <div class="guide-section-head">
-        <div><div class="guide-kicker">Dynamic filtering</div><h2>The domains this page loads.</h2></div>
+      <div class="guide-section-head is-stacked">
+        <div><h2>Domains</h2></div>
         <p>A row exists because a request actually happened. Click a cell to cycle it:
-          <strong>&mdash;</strong> leaves it to WardenOne, <strong>allow</strong> forces it through every
+          a dash leaves it to WardenOne, <strong>allow</strong> forces it through every
           blocklist including malware and phishing lists, <strong>block</strong> stops it here.
           Enable <strong>Include noop</strong> to choose values directly in Script, XHR, Beacon, Frame and Media.
           <strong>Noop</strong> skips this row's All decision for that column and lets other rules decide.
           <strong>Cookie</strong> is different: the request happens without its cookies.
           <strong>Allow once</strong>, under a domain, lets it load freely until the browser closes and stores
-          nothing &mdash; the way to test whether a domain is what broke a page without making a rule.</p>
+          nothing. Use it to test whether a domain is what broke a page.</p>
       </div>
 
       <div class="fw-bar">
@@ -146,23 +139,22 @@
           <tbody id="rows"></tbody>
         </table>
         <div class="fw-empty" id="empty">Nothing seen yet. Press <strong>Reload the site and watch</strong> above
-          &mdash; the matrix fills with what the page actually requests.</div>
+          and the table fills with what the page asks for.</div>
       </div>
 
       <p class="fw-note" style="margin-top:14px;">A cell showing <strong>&middot; loaded</strong> or
-        <strong>&middot; blocked</strong> is telling you what happened, not what you chose &mdash; and where
+        <strong>&middot; blocked</strong> is telling you what happened, not what you chose. Where
         WardenOne blocked something, the row says which list decided. <strong>All</strong> covers everything,
-        including stylesheets and the request types with no column of their own. Beacon covers background beacon and link-ping requests, while ordinary API requests stay in XHR. A specific column beats
+        including stylesheets and the request types with no column of their own. Beacon covers background beacon and link ping requests, while ordinary API requests stay in XHR. A specific column beats
         <strong>All</strong>: allow everything and block scripts, and the scripts are blocked. <strong>Cookie</strong>
         strip beats an allow in the same row. A temporary allowance beats every stored firewall decision while it lasts,
-        including security-list blocks. <strong>Noop</strong> creates no allowance: other rows, including parent-domain
+        including security list blocks. <strong>Noop</strong> creates no allowance: other rows, including parent domain
         rules, still apply. Default keeps the row's All choice; noop skips it for that column.</p>
 
       <div class="fw-danger">
         <h3>This is the tool that can break a site</h3>
-        <p class="fw-note" style="margin:0;">Blocking a site's own CDN will stop it working, and nothing here
-          tries to stop you doing that &mdash; it is your browser. What it does instead is keep undo in front of
-          you. <strong>Undo my rules here</strong> clears this site; the button below clears every site at once.
+        <p class="fw-note" style="margin:0;">Blocking a site's own CDN will stop it working, and I won't stop you, because it is
+          your browser. Undo is always here if you need it. <strong>Undo my rules here</strong> clears this site; the button below clears every site at once.
           Rules apply from the next load, so if something breaks, undo and reload.</p>
         <div style="margin-top:12px;">
           <button class="btn" id="reset-all" type="button">Remove every firewall rule on every site</button>
@@ -174,7 +166,7 @@
 
 <footer class="guide-footer">
   <div class="guide-wrap guide-footer-inner">
-    <span><strong>Explicit Allow and Block choices beat lists.</strong> They apply to this site alone.</span>
+    <span><strong>Your choices win over every list.</strong> They apply to this site alone.</span>
     <span>Nothing here leaves your computer.</span>
   </div>
 </footer>

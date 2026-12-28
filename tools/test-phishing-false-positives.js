@@ -304,6 +304,23 @@ console.log('[ok] phishing false-positive checks passed');
   expect('paypal.com.evil.net', true, 'an official domain in the subdomain labels');
   expect('g00gle.ca', true, 'a typo on a country suffix');
 
+  // Regression: restricted authoritative TLDs (.gov, .mil, .edu, .gov.*, .ac.*, .edu.*)
+  // must not fire pure brand typosquatting blocks (e.g. www.cisa.gov vs visa.com).
+  for (const host of ['www.cisa.gov', 'cisa.gov', 'nasa.gov', 'mit.edu', 'www.gov.uk', 'www.gov.ie', 'surrey.ac.uk', 'adelaide.edu.au']) {
+    expect(host, false, 'restricted government/academic TLD is not a brand typosquat');
+    assert.strictEqual(sandbox.__phishingTest.loginBrandRiskForHost(host, ''), null, host + ' should not trigger background brand risk');
+  }
+  // Short common-word brand QWERTY adjacency (c/v) on an ordinary .org must not promote to high-confidence block,
+  // while digit substitution (v1sa.com / paypa1.com) still warns and throwaway TLDs (cisa.xyz) stay high confidence.
+  const cisaOrg = verdictFor('cisa.org');
+  assert(!cisaOrg || cisaOrg.confidence !== 'high', 'cisa.org should not be high-confidence blocked as visa');
+  const v1saCom = verdictFor('v1sa.com');
+  assert(v1saCom && v1saCom.kind === 'typosquat', 'v1sa.com digit substitution must still warn as typosquat');
+  const paypa1Com = verdictFor('paypa1.com');
+  assert(paypa1Com && paypa1Com.confidence === 'high', 'paypa1.com visual substitution must stay high-confidence');
+  const cisaXyz = verdictFor('cisa.xyz');
+  assert(cisaXyz && cisaXyz.confidence === 'high', 'cisa.xyz on throwaway TLD must stay high-confidence');
+
   if (m31Failed) {
     console.error('\n' + m31Failed + ' phishing verdict check(s) failed');
     process.exit(1);

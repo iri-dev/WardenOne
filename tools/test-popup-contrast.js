@@ -132,8 +132,8 @@ for (const tok of ['--warn', '--rose-deep']) {
 const textColors = new Set();
 for (const src of [html, js]) {
   const patterns = [
-    /color\s*:\s*['"`]?(#[0-9a-fA-F]{3,6})/g,
-    /color\s*=\s*['"`](#[0-9a-fA-F]{3,6})/g,
+    /(?<!stop-)color\s*:\s*['"`]?(#[0-9a-fA-F]{3,6})/g,
+    /(?<!stop-)color\s*=\s*['"`](#[0-9a-fA-F]{3,6})/g,
     /var\(--[\w-]+\s*,\s*(#[0-9a-fA-F]{3,6})\)/g,
     /makeLine\([^,]+,\s*'(#[0-9a-fA-F]{3,6})'/g,
     /mkTag\([^,]+,[^,]+,\s*'(#[0-9a-fA-F]{3,6})'/g,

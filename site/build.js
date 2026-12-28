@@ -117,12 +117,12 @@ function catalogChips() {
 }
 
 const examples = {
-  security: ['Detect fake / phishing sites', 'Block high-confidence look-alikes', 'Stop back-button traps', 'Watch installed-extension changes'],
-  signin: ['Command paste guard', 'Detect & block form skimmers', 'Protect session tokens', 'Fake update detector'],
+  security: ['Detect fake / phishing sites', 'Block obvious fake sites', 'Stop back button traps', 'Watch installed extension changes'],
+  signin: ['Warn about copy and paste scams', 'Block checkout skimmers', 'Protect session tokens', 'Warn about fake updates'],
   downloads: ['Download Shield', 'File Shield', 'Check download domain age', 'Manual VirusTotal URL scanner'],
-  privacy: ['Block trackers & ad analytics', 'Auto-reject cookie banners', 'Stop email tracking pixels', 'Anti-fingerprinting noise'],
+  privacy: ['Block trackers & ad analytics', 'Auto reject cookie banners', 'Stop email tracking pixels', 'Stronger fingerprint protection'],
   content: ['AdShield: YouTube', 'AdShield: Twitch', 'Element Zapper', 'Hide sponsored search results'],
-  control: ['Activity Center', 'Site Firewall', 'Privacy Self-Test', 'Sleep inactive tabs']
+  control: ['Activity Center', 'Site Firewall', 'Privacy Self Test', 'Sleep inactive tabs']
 };
 function capabilitiesHtml(prefix) {
   return data.categories.map(category => {
@@ -223,7 +223,7 @@ function shell({ page, prefix, canonical, title, description, ogType = 'website'
       'Installed extension change monitoring and permission checks',
       'Site Firewall, custom filter lists and individual site exceptions',
       'Element Zapper, EyeShield page theming, Memory Shield and Resource Saver',
-      'Activity Center, Network Logger, Protection Health and Privacy Self-Test'
+      'Activity Center, Network Logger, Protection Health and Privacy Self Test'
     ],
     url: siteUrl,
     codeRepository: 'https://github.com/iri-dev/WardenOne',
@@ -326,7 +326,6 @@ const documentLayout = shell({
   main: `<div class="container doc-layout doc-page">
     <nav class="doc-toc" aria-label="On this page" data-doc-toc hidden></nav>
     <article class="doc" data-doc>
-      <p class="eyebrow">WardenOne · Project document</p>
 {{ content }}
       <p class="doc-source"><a class="text-link" href="https://github.com/iri-dev/WardenOne/blob/main/{{ page.path }}">${icon('code')} Read this document on GitHub</a></p>
     </article>

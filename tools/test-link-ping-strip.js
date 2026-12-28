@@ -156,7 +156,7 @@ check('and the sweep selector visits only ping-bearing links',
   check('but stripping keeps going past the cap', logs.length === 20);
 }
 check('it is named in Activity rather than shown as a raw type',
-  /stripped_link_ping: 'Click-tracking beacon removed'/.test(HISTORY_JS));
+  /stripped_link_ping: 'Click tracking beacon removed'/.test(HISTORY_JS));
 check('it raises no toast', !/toast\([^)]*stripped_link_ping/.test(SRC),
   'this is the small quiet kind of fix, not an announcement');
 

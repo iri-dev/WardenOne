@@ -675,6 +675,28 @@ assert(/\.panel\{position:fixed;bottom:calc\(52px \+ var\(--rg-lift,0px\)\)/.tes
   assert(!/bottom|all/.test(transition), 'the lift must not be animated');
 }
 
+/* ---- YouTube: hover previews, and recovering after the player moves -------------------------- */
+{
+  const preview = (body) => {
+    const box = under(el('ytd-video-preview', { attrs: { id: 'video-preview' }, rect: rect(1300, 700, 1920, 1080) }), body);
+    return [under(el('div', { attrs: { id: 'player', class: 'player' }, rect: rect(1300, 700, 1920, 1080) }), box), box];
+  };
+  const tube = run({ host: 'www.youtube.com', build: preview });
+  assert.strictEqual(tube.lift(), 0, 'a thumbnail hover preview does not move the badge');
+  assert.strictEqual(tube.toggled.inert, false, 'nor stop it taking clicks');
+  assert(run({ build: preview }).lift() > 0, 'the preview exception is YouTube only');
+
+  /* The player ends just above the badge and leaves no clear spot within reach. */
+  const beside = run({ host: 'www.youtube.com', build: (body) => [under(el('div', { attrs: { 'data-player': '' }, rect: rect(0, 0, 1920, 1000) }), body)] });
+  assert.strictEqual(beside.toggled.inert, false, 'a badge beside a player it does not cover stays usable');
+
+  const covered = run({ host: 'www.youtube.com', build: (body) => [under(el('div', { attrs: { 'data-player': '' }, rect: rect(0, 0, 1920, 1080) }), body)] });
+  assert.strictEqual(covered.toggled.inert, true, 'a badge over a player that fills the window takes no clicks');
+  covered.elements.length = 0;
+  covered.update(true);
+  assert.strictEqual(covered.toggled.inert, false, 'and takes them again once the player is out of the way');
+}
+
 /* ---- THE PERFORMANCE REGRESSION, guarded ------------------------------------------------------- */
 const wiringStart = source.indexOf('!badgeEventsBound){');
 const wiringEnd = source.indexOf('const NO_BADGE_TYPES=', wiringStart);
@@ -702,6 +724,11 @@ assert(/querySelectorAll\(BADGE_TWITCH_CHAT_SELECTOR\)[\s\S]{0,120}twitchChatRo\
   'the observer must watch the chat columns the yield decision reads');
 assert(/setTimeout\(recheckBadge,\s*1500\)/.test(wiring) && /setTimeout\(recheckBadge,1500\),setTimeout\(recheckBadge,4000\)/.test(wiring),
   'load and route follow-ups must pick up a chat column that mounted after them');
+assert(/badgeInFullscreen\(\)\|\|\(setTimeout\(recheckBadge,400\)/.test(wiring), 'leaving fullscreen looks again once the page has resized');
+assert(/\["scrollend","pause","ended","emptied"\]/.test(wiring) && /recoverBadge=\(\)=>\{[\s\S]{0,200}badgeLift>0\|\|badgeButton\.classList\.contains\("inert"\)/.test(wiring),
+  'a displaced badge recovers without a hover, and a badge at home does no work');
+assert(/isTrusted!==!0\|\|badgeInFullscreen\(\)\)return/.test(source) && /:host-context\(:fullscreen\) \.b/.test(source),
+  'the badge cannot be seen or pressed in fullscreen');
 assert(!/MutationObserver/.test(wiring), 'no mutation observer: Twitch chat mutates on every message');
 /* The yield block itself adds no observer or timer of its own. */
 const yieldCode = source.slice(start, end).replace(/\/\*[\s\S]*?\*\//g, '');
@@ -734,5 +761,35 @@ assert(/b\.width<40\|\|b\.width>96\|\|b\.height<40\|\|b\.height>96/.test(source)
   'only floating-button sized elements count, so a full-width bar is not mistaken for the column');
 assert(!/badgeTwitchHost&&badgeYieldState\.route!==before/.test(source),
   'the delayed route recheck is not limited to Twitch; every app host swaps layout after the route event');
+
+{
+  /* A long timeline must not push the floating column out of the search. */
+  const build = (count) => (body) => {
+    const fixed = under(el('div', { style: { position: 'fixed' } }), body);
+    const rail = under(el('div', { style: { position: 'sticky' } }), body);
+    const column = [rect(1811, 890, 1876, 955), rect(1811, 970, 1876, 1035)].map((box) => under(el('button', { rect: box }), fixed));
+    const links = Array.from({ length: 16 }, (_, i) => under(el('a', { attrs: { href: '/t' }, rect: rect(1400, i * 68, 1910, i * 68 + 67) }), rail));
+    const feed = Array.from({ length: count }, () => under(el('button', { rect: rect(600, 100, 630, 120) }), body));
+    return [...feed, ...column, ...links];
+  };
+  for (const host of ['x.com', 'twitter.com']) for (const count of [20, 1200]) {
+    const r = run({ host, path: '/home', build: build(count) });
+    assert.strictEqual(r.toggled.inert, false, host + ' badge is usable with ' + count + ' timeline buttons');
+    assert.strictEqual(BADGE_RECT.bottom - r.lift(), 882, host + ' badge sits above the column with ' + count + ' timeline buttons');
+  }
+}
+
+{
+  /* X on 2026-12-25: a 52px button starting just right of the badge's middle, with nothing else behind the badge. */
+  const mid = (BADGE_RECT.left + BADGE_RECT.right) / 2, left = mid + 1.5;
+  for (const host of ['x.com', 'example.com']) {
+    const r = run({ host, path: '/home', build: (body) => {
+      const fixed = under(el('div', { style: { position: 'fixed' } }), body);
+      return [118, 54].map((up) => under(el('button', { rect: rect(left, BADGE_RECT.bottom - up, left + 52, BADGE_RECT.bottom - up + 48) }), fixed));
+    } });
+    assert.strictEqual(r.toggled.inert, false, host + ': the badge stays usable beside a small floating button');
+    assert(r.lift() > 0, host + ': a round button between the middle and the corner still moves the badge');
+  }
+}
 
 console.log('badge yield tests passed');

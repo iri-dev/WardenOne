@@ -48,7 +48,7 @@ const topPatterns = between(SRC, 'const CMD_PATTERNS=[', '],', 'CMD_PATTERNS')
 const framePatterns = between(AR, 'const FRAME_CMD_PATTERNS = [', '\n  ];', 'FRAME_CMD_PATTERNS')
   .slice('const FRAME_CMD_PATTERNS = ['.length).split('\n').map((l) => l.trim()).filter(Boolean);
 check('the frame guard carries every command shape the top guard has',
-  topPatterns.length === 12 && framePatterns.length === topPatterns.length, framePatterns.length + ' vs ' + topPatterns.length);
+  topPatterns.length === 13 && framePatterns.length === topPatterns.length, framePatterns.length + ' vs ' + topPatterns.length);
 check('byte for byte', framePatterns.join('\n') === topPatterns.join('\n'),
   'a shape added to one and not the other is a scam that works in exactly one of them');
 const topDoc = (/CLICKFIX_DOC_HOST=(\/.*?\/i),/.exec(SRC) || [])[1];
@@ -97,6 +97,9 @@ const isBlocked = (p) => p.then(() => false, (e) => e && e.name === 'NotAllowedE
     const f = frame({});
     check('a command-shaped writeText is refused', await isBlocked(f.ctx.navigator.clipboard.writeText(CMD)));
     check('and never reaches the real clipboard', f.real.writeText.length === 0);
+    const disguised = ['power', 'shell.exe -c ping example.com', ' '.repeat(90), '# C:\\company\\HRPolicy.docx'].join('');
+    check('a command dressed up as a file path is refused in a frame too', await isBlocked(frame({}).ctx.navigator.clipboard.writeText(disguised)));
+    check('a real file path is not', !(await isBlocked(frame({}).ctx.navigator.clipboard.writeText('C:\\company\\HRPolicy.docx'))));
     check('and is reported as a frame block', f.emitted.length === 1 && f.emitted[0].type === 'blocked_command_paste_frame',
       JSON.stringify(f.emitted));
     check('with a bounded sample and the frame host',
@@ -196,9 +199,9 @@ const isBlocked = (p) => p.then(() => false, (e) => e && e.name === 'NotAllowedE
   const trigger = between(SRC, '"wo-frame-clickfix",\n      ()=>{', '"click"].forEach', 'the panel trigger');
   check('the guard reads the private slot and clears it', /const d=__woFrameClickfix;\s*__woFrameClickfix=null;/.test(trigger));
   check('and shows the panel at correlated level', /showCommandPanel\(String\(d\.sample\|\|""\),[\s\S]*3,\s*"frame"\)/.test(trigger));
-  check('the panel has words for a frame', /"frame"===kind\?"Something embedded in this page tried to copy a suspicious command"/.test(SRC));
+  check('the panel has words for a frame', /"frame"===kind\?"Something on this page tried to copy a risky command"/.test(SRC));
   check('all of which shipped in the built engine',
-    MIN.includes('__woFrameClickfix') && MIN.includes('"wo-frame-clickfix"') && MIN.includes('"frame"===kind?"Something embedded in this page'));
+    MIN.includes('__woFrameClickfix') && MIN.includes('"wo-frame-clickfix"') && MIN.includes('"frame"===kind?"Something on this page'));
 
   /* ---- 6. the copy says where it looks ---------------------------------------------- */
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
@@ -207,7 +210,7 @@ const isBlocked = (p) => p.then(() => false, (e) => e && e.name === 'NotAllowedE
     /runs on the top-level page only/.test(readme) && /Embedded frames get the clipboard half/.test(readme));
   check('and names the two surfaces it cannot read', /closed shadow tree/.test(readme) && /image or on a canvas/.test(readme));
   check('the popup says the same next to the switch',
-    /embedded frames get the clipboard check only/.test(popup) && /closed shadow tree is not read at all/.test(popup));
+    /inside embedded frames it only checks the clipboard/.test(popup) && /read text inside images/.test(popup));
 
   console.log('');
   if (failures) { console.log(failures + ' check(s) failed'); process.exit(1); }

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-wardenone-page="allowlist">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WardenOne - Allowed and blocked sites</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="guide-shell.css">
+<script src="theme.js"></script>
+<style>
+  /* Shorter than the other guide pages: the list is what people came for. */
+  .guide-hero .guide-hero-inner { min-height:0; padding-top:44px; padding-bottom:72px; }
+  .guide-section { padding-top:26px; }
+  .al-find { width:100%; margin-bottom:12px; padding:13px 15px; border:1px solid var(--guide-line-strong); border-radius:12px;
+    background:var(--guide-paper); color:var(--guide-ink); font:600 14px var(--body); }
+  .al-find:focus-visible { outline:2px solid var(--guide-violet); outline-offset:1px; }
+  .al-list { overflow:hidden; border:1px solid var(--guide-line); border-radius:14px; background:var(--guide-paper); }
+  .al-list .row:first-child { border-top:0; }
+  .al-site { flex:1; min-width:0; }
+  .al-host { color:var(--guide-ink); font:700 15px/1.35 var(--body); overflow-wrap:anywhere; }
+  .al-when { margin-top:2px; color:var(--guide-soft); font-size:12.5px; }
+  .al-list .btn { flex:none; padding:10px 16px; font-size:13px; }
+  .al-empty { padding:34px 18px; text-align:center; color:var(--guide-soft); font-size:14px; line-height:1.6; }
+  .al-said { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:18px; color:var(--guide-ink); font-size:14px; font-weight:600; }
+  .al-counts { grid-template-columns:1fr 1fr; }
+  .al-said { position:sticky; top:12px; z-index:2; padding:10px 14px; border:1px solid var(--guide-line-strong); border-radius:12px; background:var(--guide-paper); }
+  .al-said[hidden] { display:none; }
+  .al-list + .al-all { margin-top:12px; }
+  .block-add { margin:0 0 14px; }
+</style>
+</head>
+<body>
+<header class="guide-topbar">
+  <div class="guide-wrap guide-topbar-inner">
+    <a class="guide-brand" href="popup.html" aria-label="Back to WardenOne popup">
+      <span class="guide-brand-mark" aria-hidden="true"><img src="icons/icon128.png" alt=""></span>
+      <span><span class="guide-brand-name">WardenOne</span><span class="guide-brand-sub">Allowed and blocked</span></span>
+    </a>
+    <div class="guide-toplinks">
+      <nav class="guide-nav" aria-label="Sections">
+        <a href="history.html">Activity</a>
+        <a href="settings.html">Settings</a>
+      </nav>
+      <div class="guide-credit">Made by <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="guide-hero">
+    <div class="guide-wrap guide-hero-inner">
+      <div>
+        <h1>Your allowed and blocked sites</h1>
+        <p class="guide-lead">Every site where you turned WardenOne off, and every site you blocked. Changed your mind? You can undo any of them here.</p>
+        <div class="guide-hero-actions">
+          <a class="guide-btn primary" href="#blocked">Block a site</a>
+          <a class="guide-btn" href="history.html">See recent activity</a>
+        </div>
+      </div>
+      <aside class="guide-summary" aria-label="How many sites">
+        <div class="summary-label">Right now</div>
+        <div class="metric-grid al-counts">
+          <div class="metric"><div class="n" id="count">&hellip;</div><div class="l">Allowed</div></div>
+          <div class="metric"><div class="n" id="count-blocked">&hellip;</div><div class="l">Blocked</div></div>
+        </div>
+        <p class="summary-copy" id="others">Every other site is still protected.</p>
+      </aside>
+    </div>
+  </section>
+
+  <div class="guide-wrap al-said" id="said" role="status" hidden></div>
+  <section class="guide-section" id="allowed">
+    <div class="guide-wrap">
+      <input class="al-find" id="find" type="text" placeholder="Find a site" aria-label="Find a site you allowed or blocked" spellcheck="false" autocomplete="off" hidden>
+      <div class="guide-section-head">
+        <div><h2>Sites you allowed</h2></div>
+        <p>WardenOne is off on these sites. To allow another one, open it and press Allowlist this site in the WardenOne popup.</p>
+      </div>
+      <div class="al-list" id="sites"><div class="al-empty">Loading your sites&hellip;</div></div>
+    </div>
+  </section>
+
+  <section class="guide-section" id="blocked">
+    <div class="guide-wrap">
+      <div class="guide-section-head">
+        <div><h2>Blocked sites</h2></div>
+        <p>These sites don&rsquo;t load. Some are ones you blocked yourself, and some are ones WardenOne caught misbehaving. Each row says which.</p>
+      </div>
+      <div class="block-add">
+        <label class="block-add-label" for="block-input">Block a site yourself</label>
+        <div class="block-add-row">
+          <input class="search" id="block-input" type="text" spellcheck="false" autocomplete="off" placeholder="example.com" aria-label="Site, address or link to block">
+          <select class="search" id="block-scope" aria-label="How long to block it for">
+            <option value="forever">Until I unblock it</option>
+            <option value="tomorrow">Until tomorrow</option>
+            <option value="session">Until I close the browser</option>
+          </select>
+          <button class="btn" id="block-add" type="button">Block</button>
+        </div>
+        <p class="block-add-note" id="block-error" role="alert" hidden></p>
+        <p class="block-add-note">Blocking <code>example.com</code> already blocks <code>news.example.com</code> too. A link blocks only that part of the site. Your block overrides WardenOne's own exceptions, so blocking YouTube really does stop YouTube.</p>
+      </div>
+      <div class="al-list" id="blocked-sites"><div class="al-empty">Loading your sites&hellip;</div></div>
+      <button class="btn al-all" id="unblock-all" type="button" hidden>Unblock all</button>
+    </div>
+  </section>
+
+  <section class="guide-section" id="downloads" hidden>
+    <div class="guide-wrap">
+      <div class="guide-section-head">
+        <div><h2>Sites you trust for downloads</h2></div>
+        <p>WardenOne stays on here. It just checks ordinary downloads from these sites more gently.</p>
+      </div>
+      <div class="al-list" id="download-sites"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="guide-footer">
+  <div class="guide-wrap guide-footer-inner">
+    <span><strong>This list stays on your device.</strong></span>
+    <span>To turn off just one protection on a site, use <a href="settings.html#page=sites">Settings, under Sites &amp; exceptions</a>.</span>
+  </div>
+</footer>
+<script src="config-lock.js"></script>
+<script src="allowlist.js"></script>
+</body>
+</html>

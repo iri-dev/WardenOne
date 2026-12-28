@@ -30,6 +30,9 @@ var wardenProtectionEventIds;
   add('blocked_gestureless_nav', 'blockGesturelessNav blockPopupTricks');
   add('blocked_form_submit', 'blockGesturelessNav');
   add('blocked_forced_redirect blocked_frame_top_redirect blocked_ad_auction_redirect blocked_overlay_ad_frame blocked_confirm_bait warned_confirm_bait', 'blockPopupTricks', 'blockPopupTricks');
+  add('blocked_app_link warned_app_link', 'riskyAppLinks', 'riskyAppLinks');
+  add('warned_ready_ticked', 'readyTickedExtras', 'readyTickedExtras');
+  add('blocked_ready_ticked', 'readyTickedExtras untickReadyTicked', 'untickReadyTicked');
   add('blocked_meta_refresh', 'blockMetaRefresh', 'blockMetaRefresh');
   add('blocked_redirect_chain', 'detectRedirectChains', 'detectRedirectChains');
   add('warned_back_trap', 'backTrapGuard', 'backTrapGuard');
@@ -71,7 +74,7 @@ var wardenProtectionEventIds;
   add('warned_form_trap', 'formTrapDetector', 'formTrapDetector');
   add('warned_honeytoken_read', 'honeytokenMode', 'honeytokenMode');
   add('warned_keystroke_pressure', 'keystrokePressure', 'keystrokePressure');
-  add('warned_xss_behavior warned_potential_dom_xss warned_potential_xss_code_execution warned_potential_xss_navigation warned_potential_xss_privileged_action warned_potential_xss_script_injection', 'xssBehaviorGuard', 'xssBehaviorGuard');
+  add('blocked_hidden_script warned_xss_behavior warned_potential_dom_xss warned_potential_xss_code_execution warned_potential_xss_navigation warned_potential_xss_privileged_action warned_potential_xss_script_injection', 'xssBehaviorGuard', 'xssBehaviorGuard');
   add('blocked_media_capture blocked_speech_capture', 'blockCameraMic mediaShield', 'blockCameraMic');
   add('blocked_screen_capture', 'blockScreenCapture mediaShield', 'blockScreenCapture');
   add('blocked_geolocation', 'blockGeolocation', 'blockGeolocation');
@@ -86,12 +89,17 @@ var wardenProtectionEventIds;
   add('blocked_social_widget', 'socialWidgetGuard', 'socialWidgetGuard');
   add('blocked_sponsored_search_click', 'blockSponsoredSearchResults', 'blockSponsoredSearchResults');
   add('blocked_overlay', 'removeOverlays removeConsentWalls');
+  add('blocked_google_prompt', 'hideGooglePrompt', 'hideGooglePrompt');
   add('detected_download_gate', 'removeOverlays', 'removeOverlays');
   add('blocked_beacon', 'mailTrackingShield', 'mailTrackingShield');
   add('gated_adult_site', 'gateAdultSites adultHeuristics', 'gateAdultSites');
   add('gated_cookies_hardened gated_tokens_cleared', '');
   add('warned_permission_chain', 'permissionChainGuard', 'permissionChainGuard');
   add('warned_oauth_grant', 'oauthGuard', 'oauthGuard');
+  add('warned_sign_in_code', 'signInCodeGuard', 'signInCodeGuard');
+  add('warned_new_shop', 'newShopWarning', 'newShopWarning');
+  add('warned_free_trial', 'freeTrialWarning', 'freeTrialWarning');
+  add('blocked_countdown', 'fakeCountdowns', 'fakeCountdowns');
   add('warned_script_drift', 'scriptDriftGuard', 'scriptDriftGuard');
   add('blocked_certificate', 'certificateGuard');
   add('blocked_http_only', 'forceHttps', 'forceHttps');
@@ -121,81 +129,89 @@ var wardenProtectionEventIds;
     "adShield": "AdShield: General sites",
     "adultHeuristics": "Catch unlisted adult sites",
     "antiClickjacking": "Anti-clickjacking checks",
-    "autoRejectConsent": "Auto-reject cookie banners",
-    "backTrapGuard": "Stop back-button traps",
+    "autoRejectConsent": "Auto reject cookie banners",
+    "backTrapGuard": "Stop back button traps",
     "blockAllCookies": "No persistent cookies",
-    "blockAllStorageAccess": "Refuse every cross-site cookie request",
+    "blockAllStorageAccess": "Refuse every cross site cookie request",
     "blockAutoplayMedia": "Block hidden media abuse",
     "blockCameraMic": "Block camera & microphone",
-    "blockFirstPartyTrackers": "Block first-party trackers",
+    "blockFirstPartyTrackers": "Block first party trackers",
     "blockForcedPopups": "Block forced popups",
     "blockGeolocation": "Block location requests",
-    "blockGesturelessNav": "Block gestureless redirects",
-    "blockGrabberResources": "Block IP-grabber beacons",
-    "blockHighConfidencePhishing": "Block high-confidence look-alikes",
+    "blockGesturelessNav": "Block redirects you did not ask for",
+    "blockGrabberResources": "Block IP grabber beacons",
+    "blockHighConfidencePhishing": "Block obvious fake sites",
     "blockMalwareSites": "Block known malicious sites",
-    "blockMetaRefresh": "Block meta-refresh bounces",
+    "blockMetaRefresh": "Block countdown redirects",
     "blockPopupTricks": "Block popup and redirect tricks",
     "blockScreenCapture": "Block screen capture",
     "blockSearchAiAnswers": "Hide search AI answers",
     "blockSponsoredSearchResults": "Hide sponsored search results",
     "blockSuspiciousWebRTC": "Harden WebRTC (may break calls)",
-    "blockThirdPartyCookies": "Block third-party cookies",
+    "blockThirdPartyCookies": "Block third party cookies",
     "blockTokenExfil": "Protect session tokens",
-    "blockWebRTCLeak": "IP lookup blocking",
+    "blockWebRTCLeak": "Block IP address lookups",
     "capabilityGuard": "Capability monitoring",
     "certificateGuard": "Block bad certificates",
     "clipboardGuard": "Clipboard hijack protection",
     "clipboardSwapDetect": "Clipboard swap detection",
     "cleanCopyLinks": "Clean links copied inside pages",
-    "commandPasteGuard": "Command paste guard",
+    "commandPasteGuard": "Warn about copy and paste scams",
     "detectPhishing": "Detect fake / phishing sites",
     "detectRedirectChains": "Detect redirect chains",
-    "detectSkimmers": "Detect & block form skimmers",
+    "detectSkimmers": "Block checkout skimmers",
     "deviceAccessGuard": "Device access monitoring",
-    "fakeUpdateDetector": "Fake update detector",
+    "fakeUpdateDetector": "Warn about fake updates",
     "downloadReputation": "Download Shield",
-    "fakeWindowGuard": "Fake sign-in windows",
+    "fakeWindowGuard": "Warn about fake sign in windows",
     "forceHttps": "Force HTTPS",
     "formTrapDetector": "Form trap detector",
-    "fullscreenGuard": "Full-screen address bar",
+    "fullscreenGuard": "Warn about fake address bars",
     "gateAdultSites": "Warn before adult sites",
     "googleSearchResultCleanup": "Search result cleanup",
-    "honeytokenMode": "Honeytoken mode",
-    "insecureLoginGuard": "Warn before an insecure sign-in",
-    "intranetProtection": "Intranet/router protection",
-    "keystrokePressure": "Keystroke pressure detector",
+    "honeytokenMode": "Catch scripts hunting for secrets",
+    "insecureLoginGuard": "Warn before an insecure sign in",
+    "intranetProtection": "Router protection",
+    "keystrokePressure": "Warn about possible keyloggers",
     "logThirdPartyBeacons": "Third-party beacon logging",
-    "loginAgeCheck": "Login page age check",
+    "loginAgeCheck": "Offer a domain age check at sign in",
     "mailTrackingShield": "Stop email tracking pixels",
     "mediaShield": "Media Shield",
     "monitorLoggerApi": "Monitor for tracker requests",
     "notificationAbuseGuard": "Notification bait",
-    "oauthGuard": "OAuth grant guard",
+    "oauthGuard": "Warn about risky app permissions",
     "openPhish": "OpenPhish",
     "pasteProtection": "Paste protection",
-    "paymentCardGuard": "Payment card guard",
-    "permissionChainGuard": "Permission chain guard",
+    "paymentCardGuard": "Protect card details at checkout",
+    "permissionChainGuard": "Warn when a site asks for too much",
     "phishTank": "PhishTank",
-    "removeConsentWalls": "Lift full-screen cookie walls",
-    "removeOverlays": "Block in-page popups & overlays",
-    "riskySiteMode": "Risky-site mode",
-    "scamLockGuard": "Tech-support scam guard",
-    "scriptDriftGuard": "Script drift guard",
+    "removeConsentWalls": "Lift full screen cookie walls",
+    "hideGooglePrompt": "Hide Google's sign in popup",
+    "removeOverlays": "Block in page popups & overlays",
+    "fakeCountdowns": "Fade fake countdown timers",
+    "freeTrialWarning": "Warn before a free trial charges you",
+    "newShopWarning": "Warn about brand new shops",
+    "readyTickedExtras": "Point out ready ticked extras",
+    "riskyAppLinks": "Stop risky app links",
+    "signInCodeGuard": "Warn about sign in code scams",
+    "untickReadyTicked": "Untick those extras for me",
+    "riskySiteMode": "Be stricter on suspicious sites",
+    "scamLockGuard": "Warn about fake tech support",
+    "scriptDriftGuard": "Warn when a site's scripts change",
     "scriptletEngine": "AdShield: YouTube",
     "socialWidgetGuard": "Click to load social embeds",
-    "storageAccessGuard": "Watch cross-site cookie requests",
-    "strictPopupShield": "Strict ad-popup shield",
+    "storageAccessGuard": "Watch cross site cookie requests",
+    "strictPopupShield": "Block suspicious popups on click",
     "stripTrackingParams": "Remove tracking parameters from page addresses",
-    "trackerLearner": "Local tracker learner",
+    "trackerLearner": "Learn new trackers",
     "urlHaus": "URLhaus",
     "unshimLinks": "Skip tracking redirects",
-    "warnGrabberDomains": "Warn on IP-logger pages",
+    "warnGrabberDomains": "Warn on IP logger pages",
     "warnRedirectParams": "Warn on redirecting links",
     "warnShorteners": "Warn on shortened links",
     "whoisXmlReputation": "WhoisXML Domain Reputation",
     "whoisXmlThreatIntel": "WhoisXML Threat Intelligence",
-    "xssBehaviorGuard": "XSS Behavior Guard"
+    "xssBehaviorGuard": "Warn about injected code"
   });
 
   function has(id) {

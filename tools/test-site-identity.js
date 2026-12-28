@@ -124,10 +124,15 @@ const scripts = MANIFEST.content_scripts || [];
 const antiEntry = scripts.find((entry) => Array.isArray(entry.js) && entry.js.includes('anti-redirect.js'));
 assert(antiEntry, 'anti-redirect content-script entry is missing');
 assert(antiEntry.js.indexOf('domain-utils.js') >= 0 && antiEntry.js.indexOf('domain-utils.js') < antiEntry.js.indexOf('anti-redirect.js'));
+const badgeControlsEntry = scripts.find((entry) => Array.isArray(entry.js) && entry.js.includes('badge-controls.js'));
+assert(badgeControlsEntry && badgeControlsEntry.all_frames === false && badgeControlsEntry.world === 'ISOLATED',
+  'badge-controls.js stays top-frame-only in isolated world');
 const bridgeEntry = scripts.find((entry) => Array.isArray(entry.js) && entry.js.includes('bridge.js'));
 assert(bridgeEntry, 'bridge content-script entry is missing');
-assert.deepStrictEqual(bridgeEntry.js.slice(0, 6),
-  ['domain-utils-isolated.js', 'engine-compat.js', 'protection-event-settings.js', 'badge-controls.js', 'bridge.js', 'frame-image-logger.js']);
+assert.deepStrictEqual(bridgeEntry.js.slice(0, 5),
+  ['domain-utils-isolated.js', 'engine-compat.js', 'protection-event-settings.js', 'bridge.js', 'frame-image-logger.js']);
+assert(scripts.indexOf(badgeControlsEntry) < scripts.indexOf(bridgeEntry),
+  'badge-controls.js loads before bridge.js on top frames');
 assert.strictEqual(bridgeEntry.world, 'ISOLATED');
 assert.strictEqual(antiEntry.world, 'MAIN');
 

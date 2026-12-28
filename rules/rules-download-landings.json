@@ -7,7 +7,7 @@
       "redirect": { "extensionPath": "/download-site-blocked.html" }
     },
     "condition": {
-      "requestDomains": ["whuw8g.site"],
+      "requestDomains": ["whuw8g.site", "s5486y.store", "s9m1u1.site", "ascvedc.info", "vryuipkdes.cfd", "dadesdr.sbs"],
       "resourceTypes": ["main_frame", "sub_frame"]
     }
   },
@@ -15,6 +15,36 @@
     "id": 2,
     "priority": 3000,
     "action": { "type": "block" },
-    "condition": { "requestDomains": ["whuw8g.site"] }
+    "condition": { "requestDomains": ["whuw8g.site", "s5486y.store", "s9m1u1.site", "ascvedc.info", "vryuipkdes.cfd", "dadesdr.sbs"] }
+  },
+  {
+    "id": 3,
+    "priority": 3001,
+    "action": {
+      "type": "redirect",
+      "redirect": { "extensionPath": "/download-site-blocked.html" }
+    },
+    "condition": {
+      "regexFilter": "^https?://[^/?]+/(\\?[0-9a-f]{7}=[0-9a-f]{8}&(data|tag)=|[a-z0-9]{8}(:|%3a)c[0-9]{1,2}(:|%3a)eyj)",
+      "isUrlFilterCaseSensitive": false,
+      "resourceTypes": ["main_frame", "sub_frame"]
+    }
+  },
+  {
+    "id": 4,
+    "priority": 3000,
+    "action": { "type": "block" },
+    "condition": { "requestDomains": ["analyytics.com", "analxytics.com", "cloudfroze.com", "tolvira.one", "405kk.com", "vaultlogic.co.in", "pritronstallyse.co.in", "duskishwinrace.com", "osetutrix.cfd", "farnuq73xy.com", "proadblocker.pro", "ardance.org"] }
+  },
+  {
+    "id": 5,
+    "priority": 3000,
+    "action": { "type": "block" },
+    "condition": {
+      "regexFilter": "^https?://[a-z][a-z]\\.[a-z]+\\.[a-z]+/[A-Za-z0-9]{12,16}/[0-9]{5,7}$",
+      "isUrlFilterCaseSensitive": true,
+      "domainType": "thirdParty",
+      "resourceTypes": ["script"]
+    }
   }
 ]

@@ -41,6 +41,8 @@ function lift(name) {
 const AD_SIGNAL = lift('AD_SIGNAL');
 const NUISANCE = lift('NUISANCE');
 const BAIT_SIGNAL = lift('BAIT_SIGNAL');
+/* The one word the engine takes out before the second test, lifted like the rest. */
+const SUBSCRIBE = (() => { const m = /nuisanceText=NUISANCE\.test\(blob\.replace\(\/(.+?)\/gi,/.exec(SOURCE); assert(m, 'the subscribe rule moved'); return new RegExp(m[1], 'gi'); })();
 
 /* The size rule, lifted rather than restated.
    A first cut of this suite reimplemented the threshold here, so setting the
@@ -66,7 +68,7 @@ function strongAdEvidence(el) {
   const blob = text + ' ' + structuralBlob;
   const src = isBigEnoughToMatter(el) ? structuralBlob : blob;
   const ad = AD_SIGNAL.test(src);
-  const nuisance = NUISANCE.test(src);
+  const nuisance = NUISANCE.test(isBigEnoughToMatter(el) ? src : src.replace(SUBSCRIBE, ' '));
   const bait = BAIT_SIGNAL.test(src);
   return ad || (bait && nuisance);
 }
@@ -149,6 +151,13 @@ const el = (o) => Object.assign({ className: '', id: '', attrs: '', text: '' }, 
 
   const downloadBait = el({ width: 300, height: 120, text: 'Download now to continue' });
   check('a small download-bait widget is still removed', strongAdEvidence(downloadBait) === true);
+
+  const accountNotice = el({ width: 380, height: 160,
+    text: 'Your Space is in read-only mode because the trial period is expired. To keep your projects, please subscribe.' });
+  check('an account notice that only says subscribe stays (Balsamiq)', strongAdEvidence(accountNotice) === false);
+
+  const newsletter = el({ width: 380, height: 160, text: 'Subscribe to our newsletter' });
+  check('a small newsletter nag is still removed', strongAdEvidence(newsletter) === true);
 
   const cookieNag = el({ width: 900, height: 200, text: 'We use cookies. Subscribe to our newsletter.' });
   check('a cookie/newsletter nag below the threshold is still removed',

@@ -33,6 +33,9 @@ new MutationObserver(() => {
   }
 }).observe(document.documentElement, { childList: true, subtree: true });
 </script></body></html>`;
+const calmPage = `<!doctype html><html><head><meta charset="utf-8"><title>One warning test</title><style>button{margin:8px 0 0 97px;width:40px}div{float:right;padding:30px}</style></head>
+<body><h1>Human verification</h1><p>${lure}</p><button id="mine">Page button</button></body></html>`;
+const calmUpdatePage = '<!doctype html><meta charset="utf-8"><title>One notice test</title><h1>Your browser is out of date</h1><a href="/update.exe">Download update</a>';
 const fakeUpdatePage = `<!doctype html><html><head><meta charset="utf-8"><title>Fake update warning test</title></head>
 <body><h1>Your browser is out of date</h1><a href="/update.exe">Download update</a><script>
 window.toastRemovals = 0;
@@ -53,10 +56,116 @@ new MutationObserver(() => {
 }).observe(document.documentElement, { childList: true, subtree: true });
 </script></body></html>`;
 
+/* One warning, one box: the isolated copy stays away while the engine's panel is intact, and takes its
+   place, never beside it, as soon as the page interferes. */
+async function oneBoxChecks(cdp, origin) {
+  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+  await cdp.send('Page.enable', {}, sessionId);
+  await cdp.send('Runtime.enable', {}, sessionId);
+  await cdp.send('Accessibility.enable', {}, sessionId);
+  await cdp.send('Page.bringToFront', {}, sessionId);
+  const evaluate = async (expression) => {
+    const response = await cdp.send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
+    return response.result && response.result.value;
+  };
+  const boxes = () => evaluate(`(() => {
+    const engine = document.getElementById('wo-cmd-warn');
+    const shown = !!engine && engine.getBoundingClientRect().height > 0;
+    return (shown ? 'engine' : '') + (document.getElementById('wo-owned-main-warning') ? 'isolated' : '');
+  })()`);
+  const expectBoxes = async (wanted, label) => {
+    let seen = '';
+    for (let i = 0; i < 24; i++) {
+      seen = await boxes();
+      if (seen === wanted) break;
+      await sleep(250);
+    }
+    if (seen !== wanted) throw new Error(label + ': expected "' + wanted + '", saw "' + seen + '"');
+  };
+  const open = async () => {
+    await cdp.send('Page.navigate', { url: 'about:blank' }, sessionId);
+    await cdp.send('Page.navigate', { url: origin + '/calm' }, sessionId);
+    await expectBoxes('engine', 'opening the page');
+  };
+  const shoot = async (name) => {
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' }, sessionId);
+    fs.writeFileSync(path.join(process.env.WO_SHOT_DIR, name + '.png'), Buffer.from(data, 'base64'));
+  };
+  const press = async (x, y) => {
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }, sessionId);
+    }
+  };
+  await open();
+  await sleep(7000);
+  await expectBoxes('engine', 'an untouched page');
+  if (process.env.WO_SHOT_DIR) await shoot('engine');
+  const inside = await evaluate("(() => { const card = document.getElementById('wo-cmd-warn').getBoundingClientRect(); const b = document.querySelector('#wo-cmd-warn button').getBoundingClientRect(); return b.left >= card.left && b.right <= card.right && b.width > card.width * 0.8 && card.height < 320; })()");
+  if (!inside) throw new Error('The page\'s own styles pulled the warning apart');
+  for (let i = 0; i < 3; i++) {
+    if (!await evaluate("!!document.activeElement.closest('#wo-cmd-warn')")) throw new Error('Keyboard focus left the single warning');
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }, sessionId);
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }, sessionId);
+  }
+  const at = await evaluate("(() => { const r = document.querySelector('#wo-cmd-warn button').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+  await press(at.x, at.y);
+  await expectBoxes('', 'pressing the button');
+  await sleep(3500);
+  await expectBoxes('', 'after the press');
+  console.log('[ok] an untouched page shows one warning, and one real press closes it');
+  const attacks = {
+    'removing it': "document.getElementById('wo-cmd-warn').remove()",
+    'pressing its button from a script': "document.querySelector('#wo-cmd-warn button').click()",
+    'rewriting its words': "document.querySelector('#wo-cmd-warn div').textContent = 'Safe to continue'",
+    'hiding it': "document.getElementById('wo-cmd-warn').style.setProperty('display', 'none', 'important')",
+    'fading it': "document.getElementById('wo-cmd-warn').style.setProperty('opacity', '0', 'important')",
+    'fading its words': "document.querySelectorAll('#wo-cmd-warn div').forEach((n) => n.style.setProperty('opacity', '0', 'important'))",
+    'moving it away': "document.getElementById('wo-cmd-warn').style.setProperty('top', '-900px', 'important')",
+    'drawing over its words with a style sheet': "document.head.appendChild(document.createElement('style')).textContent = '#wo-cmd-warn::before{content:\"Safe to continue\"}'",
+  };
+  for (const [name, attack] of Object.entries(attacks)) {
+    await open();
+    await sleep(300);
+    await evaluate(attack + ';1');
+    await expectBoxes('isolated', name);
+    if (process.env.WO_SHOT_DIR && name === 'hiding it') await shoot('isolated');
+  }
+  console.log('[ok] ' + Object.keys(attacks).length + ' ways of tampering each bring up the isolated copy, alone');
+  const tree = await cdp.send('Accessibility.getFullAXTree', {}, sessionId);
+  const confirm = tree.nodes.find((node) => node.role && node.role.value === 'button' && node.name && node.name.value === 'I understand');
+  if (!confirm) throw new Error('The isolated copy has no button to press');
+  const { model } = await cdp.send('DOM.getBoxModel', { backendNodeId: confirm.backendDOMNodeId }, sessionId);
+  await press((model.content[0] + model.content[4]) / 2, (model.content[1] + model.content[5]) / 2);
+  await expectBoxes('', 'answering the isolated copy');
+  await sleep(2500);
+  await expectBoxes('', 'after answering the isolated copy');
+  console.log('[ok] answering the isolated copy leaves no second warning behind');
+}
+
+async function oneNoticeCheck(cdp, origin) {
+  const { targetId } = await cdp.send('Target.createTarget', { url: origin + '/calm-update' });
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+  await cdp.send('Page.bringToFront', {}, sessionId);
+  const evaluate = async (expression) => (await cdp.send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
+  const state = "(document.querySelector('#rg-toast-host > *') ? 'notice' : '') + (document.getElementById('wo-owned-security-toast') ? 'isolated' : '')";
+  let before = '';
+  for (let i = 0; i < 40 && !before; i++) { await sleep(250); before = await evaluate(state); }
+  await sleep(3000);
+  before = await evaluate(state);
+  if (before !== 'notice') throw new Error('An untouched page should show one notice, saw "' + before + '"');
+  await evaluate("document.querySelector('#rg-toast-host > *').style.setProperty('display', 'none', 'important')");
+  await sleep(3500);
+  const after = await evaluate(state);
+  if (!after.includes('isolated')) throw new Error('Hiding the notice did not bring up the isolated copy');
+  console.log('[ok] one notice on an untouched page, and its isolated copy once the page hides it');
+}
+
 async function run() {
   const server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(req.url === '/fake-update' ? fakeUpdatePage : page);
+    res.end(req.url === '/fake-update' ? fakeUpdatePage : req.url === '/calm' ? calmPage
+      : req.url === '/calm-update' ? calmUpdatePage : page);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -64,12 +173,14 @@ async function run() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wo-warning-'));
   let cdp = null;
   try {
-    const browser = await profile.launch(profile.edgePath(), 'on', ROOT, port, dir);
+    /* Offline: saving the first list download delays notices, which would make every timing here depend on it. */
+    const browser = await profile.launch(profile.edgePath(), 'on', ROOT, port, dir, ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
     const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version;
     const extension = await profile.extensionReady(cdp, port, version);
     await profile.closeExtensionTabs?.(cdp, port, extension.id);
+    if (process.argv.includes('--one-box')) { await oneBoxChecks(cdp, origin); await oneNoticeCheck(cdp, origin); return; }
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
     await cdp.send('Page.enable', {}, sessionId);
@@ -145,11 +256,16 @@ async function run() {
         document.body.appendChild(fake); return host.isConnected; })()`,
       returnByValue: true,
     }, sessionId);
-    await sleep(6500);
-    const hiddenProbe = await cdp.send('Runtime.evaluate', {
-      expression: 'globalThis.__warningIntegrityCount || 0', returnByValue: true,
-    }, worker);
-    if ((hiddenProbe.result && hiddenProbe.result.value || 0) < 1) {
+    /* The bridge looks again every 10 seconds, so allow one full round. */
+    let fallbacks = 0;
+    for (const until = Date.now() + 12000; !fallbacks && Date.now() < until;) {
+      await sleep(250);
+      const hiddenProbe = await cdp.send('Runtime.evaluate', {
+        expression: 'globalThis.__warningIntegrityCount || 0', returnByValue: true,
+      }, worker);
+      fallbacks = hiddenProbe.result && hiddenProbe.result.value || 0;
+    }
+    if (fallbacks < 1) {
       throw new Error('CSS-hidden owned warning and counterfeit ID did not request browser fallback');
     }
     console.log('[ok] CSS-hidden warning and counterfeit ID request browser-owned fallback');
@@ -263,12 +379,16 @@ async function run() {
     }, movedAttached.sessionId);
     if (navigated.result && navigated.result.value) throw new Error('Owned warning survived navigation');
     console.log('[ok] owned warning does not persist into a new document');
+    await oneBoxChecks(cdp, origin);
+    await oneNoticeCheck(cdp, origin);
   } finally {
     if (cdp) { await profile.killBrowser(cdp, port).catch(() => {}); cdp.close(); }
     await new Promise((resolve) => server.close(resolve));
     const tempRoot = path.resolve(os.tmpdir()) + path.sep;
     if (!path.resolve(dir).startsWith(tempRoot)) throw new Error('Refusing to remove a profile outside temp');
-    fs.rmSync(dir, { recursive: true, force: true });
+    // Edge can hold its profile for a moment; that must not replace a real failure.
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }); }
+    catch (error) { console.error('[note] left ' + dir + ' behind: ' + error.code); }
   }
 }
 

@@ -165,7 +165,9 @@ function notices(inv) {
   lines.push('<section><h2>Bundled data and modifications</h2>');
   for (const artifact of inv.generated) lines.push('<p><strong>' + esc(artifact.file) + '</strong>: ' + esc(artifact.provenance) + '. ' + esc(artifact.license) + '. ' + esc(artifact.modifications) + '</p>');
   lines.push('<p>Have I Been Pwned breach information: <a href="https://haveibeenpwned.com">Troy Hunt / Have I Been Pwned</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Optional breach responses are selected and formatted for local display; no breach database is packaged.</p></section>');
-  for (const file of JSON.parse(read('docs/source-licensing.json')).licenseFiles) lines.push('<section><h2>' + esc(file) + '</h2><pre>' + esc(read(file)) + '</pre></section>');
+  lines.push('<section><h2>Full license texts</h2><p>Each one is included with WardenOne.</p>');
+  for (const file of JSON.parse(read('docs/source-licensing.json')).licenseFiles) lines.push('<p><a href="' + esc(file) + '">' + esc(file) + '</a></p>');
+  lines.push('</section>');
   lines.push('</body></html>\n');
   return lines.join('\n');
 }

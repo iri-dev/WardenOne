@@ -41,7 +41,7 @@ function check(what, ok) { if (ok) passed++; else { failed++; console.error('FAI
   check('an older browser refusing the rule reports failure without throwing', (await box.apply(true)) === false);
 
   /* The engine's meta handling, with a small fake document. */
-  const a = SRC.indexOf('const __woRefCap={'), b = SRC.indexOf('  const __woStartRuntime=()=>{', a);
+  const a = SRC.indexOf('const __woRefCap={'), b = SRC.indexOf('  const __woStartRuntime=(()=>{', a);
   check('the engine section is where the slice expects it', a > 0 && b > a);
   const engine = () => {
     const inserted = [], appended = [];

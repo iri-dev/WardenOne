@@ -184,10 +184,10 @@ const seen = (text, secret) => String(text || '').indexOf(secret) >= 0;
     /const red = logRedactUrl\(d\.url\);[\s\S]{0,400}url: red\.url,/.test(BG));
   check('the export writes the stored url and nothing rawer', /party: e\.party, page: e\.page, url: e\.url, rule: e\.rule/.test(PAGE_JS) && !/d\.url|rawUrl|originalUrl/.test(PAGE_JS));
   check('the page says what is kept rather than promising to recognize every secret',
-    /Sign-in details, query values, the fragment and any part of a path that is not plain route vocabulary are removed/.test(PAGE_HTML)
+    /Sign in details, query values, the fragment and any part of a path that is not plain route vocabulary are removed/.test(PAGE_HTML)
       && !/Anything that looks like a token, key, password or address is replaced/.test(PAGE_HTML));
   check('the README makes the same promise',
-    /Sign-in details, query values, the fragment and any part of a path that is not plain route vocabulary are removed/.test(README)
+    /Sign in details, query values, the fragment and any part of a path that is not plain route vocabulary are removed/.test(README)
       && !/Token-, key-, password- and address-like values become/.test(README));
   check('a path rule built from a redacted path says its wildcard is a wildcard', /redacted part of the path is a wildcard/.test(PAGE_JS));
 

@@ -202,6 +202,10 @@ account by WardenOne, and is **not** uploaded to us:
   selector), and your own blocked-site list. These are yours rather than something WardenOne
   observed, so nothing expires them; each is removed from the page where you made it, and all
   of them go when WardenOne is removed. An earlier version of this policy did not list them.
+- If you turn on **Reset site permissions when you leave**: the addresses whose camera, microphone,
+  location or clipboard permission was reset, which of the four it was and when, for up to 1,000
+  addresses. Without it, your next Allow couldn't last for the visit. The addresses you have open are
+  noted too, but only until the browser closes. Nothing is noted in private windows.
 - **Site not working?** keeps only the host, one selected feature and a 15-minute expiry for an active recovery trial. The worker applies that temporary choice on the host and its subdomains within the same site boundary without changing a lasting site override. It stops applying at expiry or when you press **Undo trial**; an expired record is pruned on the next recovery change. The panel derives suggestions from existing local Activity data. Its diagnostic preview includes only the host, recent action types and counts, and the trial expiry. The report stays in the popup until you explicitly save a local file; WardenOne does not upload it. It includes no page text, URL path, query, password or screenshot.
 
 Packaged IP-logger and cryptominer loading can keep two small recovery records in
@@ -253,10 +257,10 @@ files, and **your browsing history is not sent**; the list host only sees the no
 request (including your IP address, as with any website you load). No personal data is
 attached.
 
-Those downloads reach nine hosts, and this is all of them:
+Those downloads reach ten hosts, and this is all of them:
 `raw.githubusercontent.com`, `easylist.to`,
 `easylist-downloads.adblockplus.org`, `phishing.army`, `malware-filter.gitlab.io`,
-`pgl.yoyo.org`, `ublockorigin.github.io`, `threatview.io` and `phishunt.io`. Phishunt's phishing links are
+`pgl.yoyo.org`, `ublockorigin.github.io`, `threatview.io`, `phish.co.za` and `phishunt.io`. Phishunt's phishing links are
 checked every hour, the same plain download. An earlier version of this policy named four
 of them behind a "for example", which is not a disclosure. Every individual list, its
 maintainer and its exact URL are published in
@@ -311,7 +315,7 @@ It never downloads or installs code. It only shows an update notice when GitHub 
 the installed commit is older; network errors and unrelated commit histories do not
 become update claims.
 
-### 2. Script tamper check: "Script Drift Guard" (on by default)
+### 2. Script tamper check: "Warn when a site's scripts change" (on by default)
 
 Pages routinely load scripts from other companies, and one of the commonest ways a
 trusted site starts attacking its visitors is that one of those scripts is quietly
@@ -326,7 +330,7 @@ WardenOne can't tell what the page loaded, it skips the check for that page. Scr
 by the site you are visiting are skipped entirely,
 nothing about the request is sent anywhere else, and the hashing and comparison happen on
 your device. Re-checks are rate-limited and capped per page, and allowlisted sites are
-skipped. Turn it off with **Script drift guard** in the popup.
+skipped. Turn it off with **Warn when a site's scripts change** in the popup.
 
 **EyeShield** (off by default) used to make the same kind of request for a different
 reason: to recolor a page it needs the text of stylesheets the page loaded from other
@@ -398,7 +402,7 @@ and never learns whether you have one that was breached beyond the moment it tel
 Your **email address is never sent anywhere.** The account-search side of Have I Been Pwned
 needs an authenticated key and transmits the address itself; WardenOne does not use it.
 
-### 4. Login page age check (opt-in, off by default, no API key needed)
+### 4. Domain age check at sign in (opt-in, off by default, no API key needed)
 
 A login form on a domain registered days ago is one of the strongest phishing signals
 there is. If you switch this on, a page with a password field offers a **Check domain age**
@@ -414,7 +418,23 @@ cached on your device (most recent 100 domains) so the same site is not looked u
 If you choose **Don’t ask again here**, I keep that exact host in your local site preferences
 until you erase that site’s data or reset WardenOne. I do not send it to RDAP for that choice.
 I never send requests for IP addresses or private or local hostnames. Turn it
-on or off with **Login page age check** in the popup.
+on or off with **Offer a domain age check at sign in** in the popup.
+
+**Warn about brand new shops** uses the same service and is also off until you turn it on. Once it is
+on, it asks by itself, but only when you press an Add to basket button or open a basket or checkout. It
+sends the shop’s registrable domain and nothing else: no page address, no basket and no price. Well known
+shops and private windows are never looked up, and answers are kept in the same cache on your device.
+
+**Warn before a free trial charges you** reads the page on your computer when you press to start a trial. The
+price and date wait in the browser’s memory for up to 30 minutes while you decide, and are only saved if you
+say yes. Nothing is sent anywhere.
+
+**Fade fake countdown timers** never sends anything. While it is on, I remember the page address, the words
+next to a sale timer and when it said it would run out. That stays in the browser’s memory and is gone when
+you close it.
+
+**Remind me before I’m charged** reads the page you’re on when you open it, to fill in the name, price and date. That happens on your computer, only at that moment, and the page’s text isn’t kept or sent. It saves only what you confirm: the site’s address, a name, the date and the price if you
+add one. It stays on your computer until you remove it, and is never sent anywhere.
 
 ### 5. Reputation providers and the local OpenPhish feed
 
@@ -494,6 +514,10 @@ evaluated is sent", which was true and still left the wrong impression. Precisel
   WardenOne may re-fetch up to 50 MB from the download address, hash the response locally,
   and send only that SHA-256 to VirusTotal. It cannot read Chrome's saved file, so the
   re-fetched bytes may differ. File contents are not uploaded to VirusTotal.
+- **Stop fake documents** looks inside a downloaded web page or SVG picture that is named like a
+  document, or that comes from your webmail. It asks the same site for the same file once more,
+  with the cookies your browser already uses there, and reads up to 4 MB locally. A file the page
+  made itself is read in that page. The contents are not kept or sent anywhere.
 - The popup's **VirusTotal URL scanner** runs only when you press its button. It sends the
   URL you pasted, including any query string, fragment or credentials embedded in it, using
   your saved key. Its automatic switch can remain off. Remove private tokens before using
@@ -541,14 +565,25 @@ test exists to detect. On a network where that matters to you, do not run it.
 
 ### 8. Twitch requests, on Twitch only
 
-Two Twitch features talk to Twitch's own API at `gql.twitch.tv`, and only while you are on
-a Twitch page:
+Two Twitch features talk to Twitch's own servers, and only while you are on a Twitch page:
 
-- **Twitch ad blocking** asks for the stream's playback token the way the player does, so
-  it can request an ad-free variant of the stream. To be accepted, that request carries
-  the same `Authorization` header the Twitch page itself is already using. It's read from the
-  page, sent only back to Twitch, and never stored or sent anywhere else. Cookies are not
-  attached (`credentials: 'omit'`).
+- **Twitch ad blocking** needs the stream without the ad. While no ad is in the stream you are
+  watching it asks for nothing. When one shows up it looks for the same moment in these places,
+  and stops as soon as something has no ad in it:
+  - another copy of the same stream, from Twitch's API at `gql.twitch.tv` and its stream server
+    at `usher.ttvnw.net`. These requests carry the channel name and the kind of player, and no
+    cookies, login or device number of yours.
+  - if you are signed in and a copy without your login had the ad, such a copy in your own name.
+    Only that request to `gql.twitch.tv` carries the `Authorization` header the Twitch page
+    itself is already using, along with the page's own device and session headers. They are read
+    from the page, sent only back to Twitch, and never stored or sent anywhere else.
+  - the channel's own public recording of the live broadcast, if it has one. That asks for it by
+    channel name, without your login, and reads the missing minutes from Twitch's video servers
+    (`usher.ttvnw.net` and Twitch's own `cloudfront.net` addresses), like Twitch's player does
+    when anyone opens that recording.
+- When a piece of the video hangs, ad blocking asks the same Twitch video server for it a second
+  time over another connection. A small network rule takes the cookies off those second requests
+  and off their answers.
 - **Twitch rewind** asks whether the channel you are watching has an in-progress recording
   of the live broadcast, so it can open it at the point you joined. That request sends the
   channel name and no credentials at all.

@@ -55,6 +55,7 @@
 
   window.__wardenOneConsentRejectDispose = () => {
     outcomeGeneration++;
+    liftCurtains();
     try { woAbort.abort(); } catch (_) {}
     woPending.forEach((id) => { try { clearTimeout(id); } catch (_) {} });
     woPending.clear();
@@ -97,6 +98,7 @@
   let observer = null;
   let scanQueued = false;
   let started = false;
+  let settled = false;
   let openSettingsUntil = 0;
   let lastLogAt = 0;
   let needsTimedScan = true;
@@ -135,6 +137,8 @@
   const handledSurfaces = new Map();
   let surfaceObserver = null;
   let lastChoiceAt = 0;
+  let lastRefusalAt = 0;
+  const REFUSAL_SETTLE_MS = 2000;
   let choiceRetry = null;
 
   function consentSurfaceVisible(container, control) {
@@ -286,7 +290,8 @@
 
   function hostAllowed() {
     const host = cleanHost(location.hostname);
-    const list = COMPAT_ALLOWLIST.concat(Array.isArray(config.allowlist) ? config.allowlist : []);
+    const paused = Object.entries(config.allowlistUntil || {}).filter(([, until]) => Number(until) > Date.now()).map(([site]) => site);
+    const list = COMPAT_ALLOWLIST.concat(Array.isArray(config.allowlist) ? config.allowlist : [], paused);
     return list.some((item) => {
       const d = cleanHost(item);
       return d && (host === d || host.endsWith('.' + d));
@@ -621,23 +626,41 @@
     return !NEVER_A_BANNER_TAG_RE.test(tag);
   }
 
+  const NON_RENDERABLE_TAG_RE = /^(?:STYLE|SCRIPT|LINK|META|TITLE|TEMPLATE|NOSCRIPT|HEAD)$/;
+
   function getContainers(roots, noteCandidate) {
     const out = [];
+    const minW = Math.min(200, innerWidth * 0.65);
     roots.forEach((root) => {
       try {
         const list = containerMatches(root);
         for (let i = 0; i < list.length; i++) {
           const el = list[i];
+          if (!el || el.isConnected === false) continue;
+          const tag = String(el.tagName || '').toUpperCase();
+          if (NON_RENDERABLE_TAG_RE.test(tag)) continue;
           const box = el.getBoundingClientRect();
-          const bannerSized = box.width >= Math.min(200, innerWidth * 0.65) && box.height >= 40;
-          const hasAction = !bannerSized && CONSENT_ACTION_TEXT_RE.test(elementText(el));
-          if (!isVisible(el)) {
+          let visible = false;
+          if (typeof getComputedStyle === 'function' && Number.isFinite(box.bottom)) {
+            const inRect = box.width >= 8 && box.height >= 8 && box.bottom > 0 && box.right > 0
+              && box.top < innerHeight && box.left < innerWidth;
+            if (inRect) {
+              try {
+                const style = getComputedStyle(el);
+                visible = style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0;
+              } catch (_) { visible = false; }
+            }
+          } else {
+            visible = isVisible(el);
+          }
+          const bannerSized = box.width >= minW && box.height >= 40;
+          if (!visible) {
             const inViewport = !box.width || !box.height || (box.bottom > 0 && box.right > 0
               && box.top < innerHeight && box.left < innerWidth);
-            if (noteCandidate && (bannerSized || hasAction || inViewport) && mayBecomeBanner(el)) noteCandidate();
+            if (noteCandidate && (bannerSized || inViewport || (mayBecomeBanner(el) && CONSENT_ACTION_TEXT_RE.test(elementText(el)))) && mayBecomeBanner(el)) noteCandidate();
             continue;
           }
-          if (!bannerSized && !hasAction) continue;
+          if (!bannerSized && !CONSENT_ACTION_TEXT_RE.test(elementText(el))) continue;
           if (looksLikeConsentContainer(el)) {
             if (noteCandidate) noteCandidate();
             out.push(el);
@@ -796,7 +819,7 @@
 
   function saveChoicesCandidate(el, container, changed) {
     const label = controlLabel(el);
-    if (!changed || !label || !SAVE_CHOICES_RE.test(label)) return false;
+    if (!changed || !label || !SAVE_CHOICES_RE.test(label) || wrapsButtons(el)) return false;
     if (isUnsafeAutoClickLink(el)) return false;
     if (PROTECT_RE.test(elementText(el))) return false;
     if (!hasConsentLanguage(elementText(container))) return false;
@@ -901,10 +924,19 @@
     return true;
   }
 
+  /* A focusable dialog or labeled wrapper reads as its buttons' text, but pressing it does nothing (pinterest.com). */
+  function wrapsButtons(el) {
+    try {
+      return !/^(?:button|a|input|label)$/.test(el.localName || String(el.tagName || '').toLowerCase())
+        && !!el.querySelector('button,[role="button"],input[type="button"],input[type="submit"]');
+    } catch (_) { return false; }
+  }
+
   function safeRejectCandidate(el) {
     if (!mayBeRejectControl(el)) return false;
     const label = controlLabel(el);
     if (!label) return false;
+    if (wrapsButtons(el)) return false;
     if ((isConsentToggle(el) || el.localName === 'label' || isConsentToggle(el.control)) && OPT_OUT_TOGGLE_RE.test(label)) return false;
     if (!REJECT_RE.test(label)) return false;
     if (offersPayment(el)) return false;
@@ -957,7 +989,7 @@
 
   function settingsCandidate(el, container) {
     const label = controlLabel(el);
-    if (!label || !OPEN_SETTINGS_RE.test(label)) return false;
+    if (!label || !OPEN_SETTINGS_RE.test(label) || wrapsButtons(el)) return false;
     if (SAVE_CHOICES_RE.test(label)) return false;
     if (isUnsafeAutoClickLink(el) || offersPayment(el)) return false;
     if (PROTECT_RE.test(elementText(el))) return false; // don't open an account/billing "settings" control
@@ -999,6 +1031,69 @@
       } });
     } catch (_) {}
   }
+  /* Keeps a banner out of sight while it is answered. A short animation changes nothing in the page's own markup and
+     ends by itself, so a banner that will not take the answer comes back for the person to deal with. */
+  const CURTAIN_MS = 5000;
+  const curtains = new Map();
+  let curtainUntil = 0;
+  let lastPersonClickAt = 0;
+  woOn(document, 'click', (event) => { if (event && event.isTrusted) lastPersonClickAt = Date.now(); }, true);
+  function curtainTarget(container) {
+    let target = null;
+    const room = leadingText(container, 3000).length + 200;
+    for (let n = container, depth = 0; n && n !== document.body && n !== document.documentElement && depth < 12; depth++, n = composedParent(n)) {
+      if (leadingText(n, room).replace(/\s+/g, ' ').length > room) break;
+      if (n.localName === 'dialog' || /^(?:alert)?dialog$/.test(n.getAttribute('role') || '') || n.getAttribute('aria-modal') === 'true'
+          || /^(fixed|sticky)$/.test(getComputedStyle(n).position)) target = n;
+    }
+    return target;
+  }
+  function drawCurtain(container) {
+    try {
+      const now = Date.now();
+      /* Someone who just pressed the site's own cookie link expects to see what it opens. */
+      if (!container || now - lastPersonClickAt < 2000) return;
+      if (!curtainUntil) curtainUntil = now + CURTAIN_MS;
+      const left = curtainUntil - now;
+      const target = left > 0 ? curtainTarget(container) : null;
+      if (!target || curtains.has(target)) return;
+      curtains.set(target, target.animate({ clipPath: ['inset(50%)', 'inset(50%)'] }, { duration: left }));
+    } catch (_) {}
+  }
+  /* On a site consent-ready.js vouches for, a banner that paints before the page can hear a press is kept out of sight. */
+  function curtainWhileWaiting(tries) {
+    if (settled || firstChoiceMade || tries <= 0 || woAbort.signal.aborted) return;
+    if (pagePainted() && document.body) {
+      try {
+        for (const container of getContainers(collectRoots(document))) {
+          const controls = getControls(container);
+          if (controls.some(safeRejectCandidate) && !controls.some(offersPayment)) drawCurtain(container);
+        }
+      } catch (_) {}
+    }
+    woTimeout(() => curtainWhileWaiting(tries - 1), 100);
+  }
+  function liftCurtains() {
+    curtainUntil = 1;
+    for (const curtain of curtains.values()) { try { curtain.cancel(); } catch (_) {} }
+    curtains.clear();
+  }
+
+  /* Some banners keep Reject disabled while they start up (Fides on wired.com). That is not a failed press yet. */
+  const DISABLED_WAIT_MS = 3000;
+  let disabledSince = 0;
+  let disabledWaiting = false;
+  function waitForDisabled(el, container) {
+    disabledWaiting = false;
+    if (!el.disabled && !(el.getAttribute && el.getAttribute('aria-disabled') === 'true')) return false;
+    if (!disabledSince) disabledSince = Date.now();
+    if (Date.now() - disabledSince > DISABLED_WAIT_MS) return false;
+    disabledWaiting = true;
+    drawCurtain(container);
+    woTimeout(() => queueScan(true), 260);
+    return true;
+  }
+
   function performChoice(el, container, profile) {
     if (!el || clicked.has(el)) return false;
     const delay = lastChoiceAt ? 1000 - (Date.now() - lastChoiceAt) : 0;
@@ -1006,12 +1101,19 @@
       if (!choiceRetry) choiceRetry = woTimeout(() => { choiceRetry = null; queueScan(true); }, delay);
       return false;
     }
+    if (waitForDisabled(el, container)) return false;
     profile ||= profileFor(container);
     const before = consentCookie(profile), generation = ++outcomeGeneration;
+    const early = /^(?:loading|interactive)$/.test(document.readyState);
     const answer = controlLabel(el), refusal = REJECT_RE.test(answer) && !SAVE_CHOICES_RE.test(answer);
     rememberConsentSurface(container, el);
-    if (!clickControl(el)) { reportOutcome('failed', 'reject', profile); return false; }
+    drawCurtain(container);
+    if (!clickControl(el)) { liftCurtains(); reportOutcome('failed', 'reject', profile); return false; }
     lastChoiceAt = Date.now();
+    if (refusal && !isConsentToggle(el)) {
+      lastRefusalAt = lastChoiceAt;
+      woTimeout(() => queueScan(true), REFUSAL_SETTLE_MS + 100);
+    }
     /* One purpose's Disagree inside an open settings panel is a step of a single answer, so it neither uses up the
        answer limit nor reports an outcome. The panel now has changes for the save step (didomi.io, 2026-11-20). */
     if (isConsentToggle(el)) {
@@ -1034,6 +1136,12 @@
     };
     check(false);
     if (generation === outcomeGeneration) for (const ms of [100, 400, 1200, 2500]) woTimeout(() => check(ms === 2500), ms);
+    /* A page still starting up can miss the press, so the same button is pressed again if it is still there. */
+    if (refusal && early) for (const ms of [700, 1800]) woTimeout(() => {
+      if ((active || limited) && generation === outcomeGeneration && consentSurfaceVisible(container, el) && !el.disabled) {
+        try { el.click(); } catch (_) {}
+      }
+    }, ms);
     if (refusal && !limited) for (const ms of [1800, 3600]) woTimeout(() => saveAfterRefusal(container, el, profile), ms);
     return true;
   }
@@ -1050,6 +1158,14 @@
       if (edge) return false;
     }
     return false;
+  }
+  /* After a refusal the settings are opened only if its banner is still there once it had time to close. Otherwise the
+     "you have rejected cookies" note that replaces it was pressed for its settings link. */
+  function settingsMustWait() {
+    if (choiceRetry || disabledWaiting) return true;
+    if (!lastRefusalAt) return false;
+    if (Date.now() - lastRefusalAt < REFUSAL_SETTLE_MS) return true;
+    return ![...handledSurfaces].some(([container, state]) => consentSurfaceVisible(container, state.control));
   }
   function tryKnownCmp(roots) {
     if (typeof WOConsentState === 'undefined') return false;
@@ -1074,8 +1190,9 @@
         if (save && choicesReadyToSave(container, changed) && (selectionSave || saveChoicesCandidate(save, container, true))
           && performChoice(save, container, profile)) return true;
         const settings = find(profile.settings);
-        if (!opened.has(container) && settings && !reopensChoice(settings, container) && settingsCandidate(settings, container)) {
+        if (!opened.has(container) && settings && !settingsMustWait() && !reopensChoice(settings, container) && settingsCandidate(settings, container)) {
           rememberConsentSurface(container, settings);
+          drawCurtain(container);
           if (!clickControl(settings)) continue;
           opened.add(container); openSettingsUntil = Date.now() + 900;
           reportOutcome('dispatched', 'settings', profile);
@@ -1293,6 +1410,7 @@
     }
 
     if (tryGenericReject(roots, noteCandidate)) return;
+    if (settingsMustWait()) return;
     /* Keep polling hidden candidates for CSS-only reveals; DOM arrivals wake the observer. */
     needsTimedScan = possibleSurface;
 
@@ -1315,6 +1433,7 @@
       const settings = getControls(container).find((el) => !reopensChoice(el, container) && settingsCandidate(el, container));
       if (settings) {
         rememberConsentSurface(container, settings);
+        drawCurtain(container);
         if (!clickControl(settings)) continue;
         opened.add(container);
         openSettingsUntil = Date.now() + 900;
@@ -1374,9 +1493,19 @@
     } catch (_) { woTimeout(run, 0); }
   }
 
+  let paintSeen = false;
+  function pagePainted() {
+    if (!paintSeen) {
+      try { paintSeen = performance.getEntriesByName('first-contentful-paint').length > 0; } catch (_) { paintSeen = true; }
+    }
+    return paintSeen;
+  }
+
   function queueScan(throttled) {
     if (scanQueued || !active || woAbort.signal.aborted) return;
     if (throttled !== true && !needsTimedScan) return;
+    /* Before the settings arrive, wait until the page is parsed, as its buttons do nothing sooner, and painted. */
+    if (!settled && (document.readyState === 'loading' || !pagePainted())) return;
     if (throttled === true) {
       const since = Date.now() - lastScanAt;
       if (since < SCAN_MIN_GAP_MS) {
@@ -1388,7 +1517,8 @@
     }
     scanQueued = true;
     lastScanAt = Date.now();
-    try { requestAnimationFrame(scan); } catch (_) { woTimeout(scan, 40); }
+    /* A scan forces layout, so inside the frame it would hold back the page's first paint. */
+    try { requestAnimationFrame(pagePainted() ? scan : () => woTimeout(scan, 0)); } catch (_) { woTimeout(scan, 40); }
   }
 
   // Wake the full scanner only for nodes with plausible consent identity, wording or controls.
@@ -1518,6 +1648,8 @@
         if (container.isConnected === false || state.control.isConnected === false) state.hidden = true;
       }
       if (scanQueued || scanDeferred) return;
+      /* A timed first scan is already on its way and reads the whole page. */
+      if (!firstScanAt && needsTimedScan) return;
       const relevant = mutationsMayAffectConsent(records);
       if (!relevant) return;
       refreshHandledSurfaces();
@@ -1538,8 +1670,10 @@
   function start() {
     if (started) return;
     started = true;
-    loadConfig(() => {
-      if (!active) return;
+    let begun = false;
+    const begin = () => {
+      if (begun || !active) return;
+      begun = true;
       startObserver();
       // Short startup polling catches controls fading into visibility without mutations. Sparse follow-ups cover late
       // banners.
@@ -1552,6 +1686,22 @@
         queueScan();
       }, 95);
       [3000, 4500, 7000, 11000].forEach((ms) => woTimeout(() => queueScan(ms === 4500), ms));
+    };
+    /* consent-ready.js: the worker already vouches for this site, so there is nothing to wait for. */
+    window.__wardenOneConsentArm = () => {
+      if (settled || woAbort.signal.aborted) return;
+      updateActive();
+      if (active && !begun) woTimeout(() => curtainWhileWaiting(40), 100);
+      begin();
+    };
+    if (window.__wardenOneConsentReady) window.__wardenOneConsentArm();
+    const early = () => { if (!settled) queueScan(true); };
+    woOn(document, 'DOMContentLoaded', early, { once: true });
+    try { woHold(new PerformanceObserver(early)).observe({ type: 'paint', buffered: true }); } catch (_) {}
+    loadConfig(() => {
+      settled = true;
+      if (!active) { liftCurtains(); return; }
+      if (begun) queueScan(true); else begin();
     });
   }
 

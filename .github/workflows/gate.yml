@@ -406,7 +406,7 @@ jobs:
       - name: Package the extension
         # Keep manifest.json at the archive root; GUI extractors already add a wrapper directory.
         # .gitattributes export-ignore excludes development-only files.
-        run: git archive --format=zip -o WardenOne-latest.zip HEAD
+        run: git archive --format=zip -9 -o WardenOne-latest.zip HEAD
 
       - name: Verify release archive inventory
         run: node tools/check-package-archive.js WardenOne-latest.zip

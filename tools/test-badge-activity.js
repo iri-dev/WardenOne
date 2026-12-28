@@ -10,7 +10,7 @@ assert.ok(from >= 0 && until > from);
 function report() {
   return { ok: true, web: true, host: 'source.example', since: 1800000000000,
     url: 'https://user:SECRET@source.example/private?token=SECRET',
-    network: { available: true, byCategory: { trackers: 7, ads: 5, security: 3 }, sources: [{ name: 'AdShield', count: 5 }] },
+    network: { available: true, byCategory: { trackers: 7, ads: 5, security: 3 }, sources: [{ name: 'EasyPrivacy', category: 'trackers', count: 4 }, { name: 'AdShield', category: 'ads', count: 5 }, { name: 'Tracker list', category: 'trackers', count: 3 }] },
     page: { typeCounts: { blocked_popup: 2, detected_beacon: 1 }, events: [{ detail: { token: 'SECRET' } }] },
     recent: { day: { 'net:trackers': 41, 'net:ads': 39, 'net:other': 10, detected_beacon: 1 },
       week: { 'net:trackers': 177, 'net:ads': 265, 'net:other': 37 } } };
@@ -44,6 +44,7 @@ async function check(name, run) { await run(); passed++; console.log('[ok] ' + n
     assert.equal(value.since, 1800000000000, 'document timestamps must not be clamped like event counts');
     assert.equal(value.recent, undefined, 'site history stays in the extension Activity page');
     assert.equal(value.sources, undefined);
+    assert.deepEqual(value.network, [{ category: 'trackers', count: 7, sources: ['EasyPrivacy', 'Tracker list'] }, { category: 'ads', count: 5, sources: ['AdShield'] }]);
     assert.equal(value.events.find(entry => entry.type === 'detected_beacon').kind, 'noticed');
     assert.ok(!JSON.stringify(value).includes('SECRET'));
     assert.ok(!JSON.stringify(value).includes('https://'));

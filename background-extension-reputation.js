@@ -437,11 +437,11 @@ function extensionReputationRecordDigest(record, capabilityProfile) {
 
 function reputationLabel(status) {
   return ({
-    known_harmful: 'Known harmful — exact ID match',
-    reported_harmful: 'Reported harmful — exact ID match',
-    historical_incident: 'Historical security incident — exact ID match',
-    recognized_identity: 'Recognized identity — exact ID match',
-    cataloged_listing: 'Cataloged Chrome Web Store listing — exact ID match',
+    known_harmful: 'Known harmful, exact ID match',
+    reported_harmful: 'Reported harmful, exact ID match',
+    historical_incident: 'Historical security incident, exact ID match',
+    recognized_identity: 'Recognized identity, exact ID match',
+    cataloged_listing: 'Cataloged Chrome Web Store listing, exact ID match',
     database_unavailable: 'Local reputation database unavailable',
     no_record: 'No local reputation record',
   })[status] || 'No local reputation record';

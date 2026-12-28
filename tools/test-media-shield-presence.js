@@ -136,7 +136,7 @@ async function run() {
       check('nobody at the page, no standing permission: the microphone is refused', !!err && err.name === 'NotAllowedError' && /blocked by WardenOne/.test(err.message), err && err.message);
       check('...and the browser was never asked', w.calls.gum.length === 0);
       check('...and Chrome\'s record was consulted, through the reference taken at start', w.calls.query.includes('microphone'), w.calls.query);
-      check('...and it is recorded as a block with the reason', w.last().type === 'blocked_media_capture' && /no recent user action/.test(w.last().detail.why), w.logs);
+      check('...and it is recorded as a block with the reason', w.last().type === 'blocked_media_capture' && /Nothing on this page was pressed first/.test(w.last().detail.why), w.logs);
     } finally { w.restore(); }
   }
   {
@@ -149,7 +149,7 @@ async function run() {
       check('...without a permissions round trip', w.calls.query.length === 0, w.calls.query);
       const stream = await p.catch(() => null);
       check('...and the page gets Chrome\'s stream', !!stream && typeof stream.getTracks === 'function');
-      check('...recorded as a request, with the reason', w.last().type === 'warned_media_capture' && /recent user action/.test(w.last().detail.why) && w.last().detail.audio && w.last().detail.video, w.logs);
+      check('...recorded as a request, with the reason', w.last().type === 'warned_media_capture' && /You pressed something on this page just before/.test(w.last().detail.why) && w.last().detail.audio && w.last().detail.video, w.logs);
       check('...and the active-capture notice still goes out for Memory Shield', w.calls.posted.some((m) => m && m.source === 'wardenone-media' && m.active === true), w.calls.posted);
     } finally { w.restore(); }
   }

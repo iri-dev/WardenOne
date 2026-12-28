@@ -51,7 +51,7 @@ const FEATURES_PAGE = ['Features', '108 protections.', 'Every one', 'explained.'
 const t = (...parts) => parts.join('');
 const PLUS = String.fromCharCode(43);
 const PHONE = () => t('1-8', '44-555-', '0199');
-const HOME_CLICKFIX = () => t('A scam instruction gets interrupted, not quietly logged.', NL, NL,
+const HOME_CLICKFIX = () => t('WardenOne warns you before you paste the command.', NL, NL,
   'A fake “verify you\'re human” page tells you to press Win', PLUS, 'R and paste a command. ',
   'WardenOne recognizes the ClickFix trick and explains it before you follow the steps.');
 const REAL_SCAM = () => t('Windows Defender Security Center', NL, 'Access to this PC ', 'has been blocked for security reasons.',

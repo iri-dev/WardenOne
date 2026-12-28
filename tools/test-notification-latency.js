@@ -20,9 +20,11 @@ function toastRuntime() {
     TOAST_INFO: new Proxy({}, { get: (_object, type) => ({ why: String(type), severity: 'Notice', action: 'Fixture' }) }),
     notificationPreference: () => ({ mode: 'toast' }), shouldQuietToast: () => false,
     OWNED_TOAST_TYPES: new Set(JSON.parse(/OWNED_TOAST_TYPES=new Set\((\[[^\]]+\])\)/.exec(source)[1])),
+    openAnywayTarget: () => '',
     ACTIVE_BLOCK_TOAST_TYPES: new Set(['blocked_popup', 'blocked_gestureless_nav', 'blocked_meta_refresh', 'blocked_redirect_chain']),
     __woEmit() {}, __woBackgroundRequest() {}, __woSignedRequest: value => value,
     setTimeout: (fn, delay) => { timers.push({ fn, at: now + delay, delay }); return timers.length; },
+    ownCard: () => null,
     renderToast: type => { rendered.push({ type, at: now }); },
   };
   vm.createContext(box);

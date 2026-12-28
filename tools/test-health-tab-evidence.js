@@ -93,11 +93,13 @@ const TAB = (over) => Object.assign({ id: 7, url: 'https://shop.example/cart', d
   }
   {
     const e = await evidenceRunner({ bridge: null }).evidence(TAB(), CFG);
-    check('no bridge to answer is unknown, not failed', e.state === 'unknown' && /not been checked yet/.test(e.summary) && /Verify & Repair/.test(e.text), JSON.stringify(e));
+    check('no bridge to answer is unknown, not failed', e.state === 'unknown' && e.reason === 'no-answer' && /Reload this page/.test(e.summary) && /Verify & Repair/.test(e.text), JSON.stringify(e));
   }
   {
     const e = await evidenceRunner({ bridge: 'hang', timeoutMs: 30 }).evidence(TAB(), CFG);
-    check('a page that never calls back times out into unknown', e.state === 'unknown', JSON.stringify(e));
+    check('a page that never calls back times out into unknown', e.state === 'unknown' && e.reason === 'timeout', JSON.stringify(e));
+    const loading = await evidenceRunner({ bridge: null }).evidence(TAB({ status: 'loading' }), CFG);
+    check('a page still loading is not called broken', loading.reason === 'loading' && /not been checked yet/.test(loading.summary), JSON.stringify(loading));
   }
   {
     const e = await evidenceRunner({ bridge: 'throw' }).evidence(TAB(), CFG);
@@ -107,7 +109,7 @@ const TAB = (over) => Object.assign({ id: 7, url: 'https://shop.example/cart', d
     const e = await evidenceRunner({ bridge: { ok: true, alive: false, seen: false, fresh: false } }).evidence(TAB(), CFG);
     check('a bridge that arrived after the page ran cannot vouch: unknown, with the reload advice', e.state === 'unknown' && /Reload this page/.test(e.summary), JSON.stringify(e));
   }
-  for (const url of ['chrome://newtab/', 'chrome-extension://abc/popup.html', 'about:blank', 'file:///C:/x.html', '']) {
+  for (const url of ['chrome://newtab/', 'chrome-extension://abc/popup.html', 'about:blank', 'file:///C:/x.html', 'https://chromewebstore.google.com/detail/x', 'https://microsoftedge.microsoft.com/addons/detail/x', '']) {
     const r = evidenceRunner({ bridge: { ok: true, alive: true } });
     const e = await r.evidence(TAB({ url }), CFG);
     check('a page Chrome keeps extensions out of is restricted and never asked: ' + (url || '(empty)'),
@@ -155,12 +157,14 @@ const TAB = (over) => Object.assign({ id: 7, url: 'https://shop.example/cart', d
   const pendingEvidence = await evidenceRunner({ bridge: null }).evidence(TAB(), CFG);
   const pending = decide({ enabled: true }, [], pendingEvidence, count);
   check('the closed card gives an unconfirmed page one short, plain sentence',
-    pending.status === 'Protections on' && pending.detail === pendingEvidence.summary
+    pending.status === 'Not running here' && pending.detail === pendingEvidence.summary
       && pending.detail.length < 60 && !/engine|safe/i.test(pending.detail), JSON.stringify(pending));
   for (const state of STATES) {
     const r = decide({ enabled: true }, [], evidenceFor(state), count);
     if (state === 'verified') {
       check('a verified page with no issue is "You\'re safe"', r.status === "You're safe" && /running on this page/.test(r.detail), JSON.stringify(r));
+    } else if (state === 'paused') {
+      check('a paused site says it is off here, never "Protections on"', r.status === 'Off on this site' && r.detail === 'Reason for paused.', JSON.stringify(r));
     } else {
       check('with no issue found, ' + state + ' is "Protections on" and says why the page could not be vouched for',
         r.status === 'Protections on' && r.detail === 'Reason for ' + state + '.' && r.highest === 'ok', JSON.stringify(r));

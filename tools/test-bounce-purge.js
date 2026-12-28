@@ -129,6 +129,22 @@ check('the walk stops one short of the end',
     'a domain WardenOne would not refuse a request to is one the reader may have an '
     + 'account with; "it redirected me" is not evidence of anything');
 }
+{
+  /* An unlisted cross-site hop carrying an explicit redirect destination parameter
+     (?to=https://...) is a bounce-tracker redirect and must be purged, while auth/payment still stay excluded. */
+  const s = makeSelector({});
+  const chain = {
+    hops: [
+      { to: 'https://sync.unlisted-bounce.example/go/bounce?s=0&to=https%3A%2F%2Fshop.example%2Fplain', host: 'sync.unlisted-bounce.example', at: 1 },
+      { to: 'https://shop.example/plain', host: 'shop.example', at: 2 },
+    ],
+    domains: ['news.example', 'unlisted-bounce.example', 'shop.example'],
+    flagged: false,
+  };
+  const got = s.pick(chain, 'https://shop.example/plain', {});
+  check('an unlisted bounce hop with an explicit target URL param is purged', got.join(',') === 'unlisted-bounce.example',
+    'got [' + got.join(',') + ']');
+}
 for (const [what, chainHops, blocked] of [
   ['an SSO handoff', ['accounts.google.com', 'app.example'], ['accounts.google.com']],
   ['an OAuth callback further down the chain', ['ads.example', 'login.microsoftonline.com', 'app.example'], ['ads.example']],

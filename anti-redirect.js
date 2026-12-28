@@ -229,12 +229,21 @@
   let queuedEvents = [];
   let redirectChainStopped = false;
   let redirectChainEventSeq = 0;
+  let noticeEventSeq = 0;
   woOn(document, 'wo-event', event => {
     try {
       const d = event && event.detail;
-      if (!woKey || !d || d.token !== token || d.src !== 'engine') return;
-      const type = d.type, seq = d.eseq, detail = d.detail, mac = d.emac;
-      if (type !== 'blocked_redirect_chain' && type !== 'allowed_redirect_chain') return;
+      if (!woKey || !d || d.token !== token || (d.src !== 'engine' && d.src !== 'deferred')) return;
+      const src = d.src, type = d.type, seq = d.eseq, detail = d.detail, mac = d.emac;
+      /* Notices are drawn by the deferred engine, which signs under its own name and count. */
+      if (type === 'allowed_app_link') {
+        if (src !== 'deferred' || !Number.isSafeInteger(seq) || seq <= noticeEventSeq
+            || !__woAuth.same(mac, __woAuth.hmac(woKey, __woAuth.eventText(src, seq, type, detail)))) return;
+        noticeEventSeq = seq;
+        openRefusedAppLink();
+        return;
+      }
+      if (src !== 'engine' || (type !== 'blocked_redirect_chain' && type !== 'allowed_redirect_chain')) return;
       if (!Number.isSafeInteger(seq) || seq <= redirectChainEventSeq
           || !__woAuth.same(mac, __woAuth.hmac(woKey, __woAuth.eventText('engine', seq, type, detail)))) return;
       redirectChainEventSeq = seq;
@@ -248,6 +257,7 @@
     blockForcedPopups: true,
     strictPopupShield: true,
     blockPopupTricks: true,
+    riskyAppLinks: true,
     blockTokenExfil: true,
     detectSkimmers: true,
     paymentCardGuard: true,
@@ -271,19 +281,15 @@
   // retry bursts without permanently breaking a site's later legitimate UI.
   let pageHostileUntil = 0;
   let downloadPageNeedsReview = false;
-  // Sticky, unlike pageHostileUntil: this document has tried to spend a press on its
-  // video player for an advert (an ad layer was confirmed, or a popup or redirect
-  // that followed a press on the player was stopped). Read by the empty-trap sweep
-  // and by the guard that keeps presses on the player's controls for the player.
+  // Sticky: this document has tried to turn a press on its player into an advert. Read by the empty-trap sweep and the
+  // guard that keeps player controls for the player.
   let playerAdEvidence = false;
   // When the reader last pressed a player in this document: the video itself, or in
   // a page, whatever sat over a player frame. Published read-only below, for the
   // copies of this script in the frames around this one.
   let lastPlayerPressAt = 0;
-  // A press over the player that landed on a visible control of the site's own -- a
-  // server list, a mirror switch -- rather than on the video or the player's media
-  // controls: { at, control, hosts }. And whether that control's click is being
-  // dispatched right now.
+  // A press over the player that landed on the site's own visible control, such as a server list: { at, control, hosts },
+  // and whether its click is being dispatched now.
   let lastPressSiteControl = null;
   let siteControlClickActive = false;
   // Snapshot the pressed link before a page can retarget the click; the worker
@@ -322,11 +328,8 @@
       return false;
     }
   }());
-  // Discord's server onboarding is drawn as short, floating dialogs with affirmative
-  // controls. Removing those React-owned nodes can strand the reader before they can
-  // choose roles or pronouns. Skip only the DOM confirm-bait remover on Discord's app
-  // origins; navigation and real window.open checks still run. A third-party frame
-  // keeps its own hostname and is still inspected.
+  // Discord's onboarding dialogs are React-owned; removing them strands the reader. Skip only the confirm-bait remover on
+  // Discord's own hosts.
   const DISCORD_APP_HOST = (function () {
     try { return /^(?:discord\.com|discordapp\.com|canary\.discord\.com|ptb\.discord\.com)$/i.test(location.hostname); }
     catch (_) { return false; }
@@ -386,7 +389,7 @@
   // explicit authorization evidence to the worker, excluding clicks harvested by destinationless overlays.
   function gestureOnOverlay(target) {
     try {
-      for (let el = target, depth = 0; el && el.nodeType === 1 && depth < 10; el = el.parentElement, depth++) {
+      for (let el = target, depth = 0; el && el.nodeType === 1 && el !== document.body && el !== document.documentElement && depth < 10; el = el.parentElement, depth++) {
         const cs = getComputedStyle(el);
         if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
         const z = parseInt(cs.zIndex, 10);
@@ -398,11 +401,8 @@
     return null;
   }
 
-  // A dialog that asks you to confirm without ever saying what. Real confirmations
-  // name the thing: an amount, a file, an account, a site. "Attention / Please
-  // confirm to continue" names nothing because there is nothing -- the click IS the
-  // product. Kept deliberately narrow, and it only ever warns.
-  // A generic action with no object. Not "Download report.pdf" -- just "DOWNLOAD".
+  // A dialog that asks you to confirm without naming an amount, file, account or site. Kept narrow, and it only warns.
+  // "Download report.pdf" is not bait; a bare "DOWNLOAD" is.
   const BAIT_CONTROL = /^(?:continue|ok|okay|confirm|proceed|yes|allow|start|go|next|watch|play|download|install|get|open|view|claim|unlock|access|resume|stream|free|enter|i\s*am|i['\u2019]m)\b/i;
 
   // Hard exclusions protect transactions, credentials and deletion in every frame.
@@ -608,11 +608,8 @@
       if (parked) { try { window.scrollTo(0, parked); } catch (_) {} }
     } catch (_) {}
   }
-  /* One pending sweep at a time. Both schedulers below fire from a
-     MutationObserver, and neither checked whether a sweep was already queued --
-     so a page whose DOM churns (dragging a video timeline churns it constantly)
-     queued a fresh timer per mutation batch, tens per second, each running the
-     whole sweep. Coalescing means the churn costs one sweep, not one per batch. */
+  /* One pending sweep at a time: both schedulers fire from a MutationObserver, and a busy page would queue tens of sweeps a
+     second. */
   let baitSweepTimer = 0;
   function scheduleConfirmBaitSweep(delay) {
     if (baitSweepTimer) return;
@@ -674,10 +671,7 @@
       if (r.width < 160 || r.height < 80) return false;
       const cs = getComputedStyle(el);
       if (cs.position === 'fixed' || cs.position === 'absolute' || cs.position === 'sticky') return true;
-      // Inside a frame the FRAME is the thing sitting over the page, so the box in
-      // it has no reason to be positioned at all -- and requiring it to be was the
-      // second half of why this never fired. A box filling most of a small frame is
-      // what that frame is for.
+      // In a frame, the frame itself sits over the page, so the box inside it need not be positioned.
       if (!TOP_FRAME) {
         const w = window.innerWidth || 0;
         const h = window.innerHeight || 0;
@@ -788,10 +782,8 @@
     return out;
   }
 
-  /* Until the full config arrives, the popup switches the bridge hands over first decide, as they
-     do for the popup guards. Measured on a slow runner, a press on a player frame a moment after
-     it loaded was counted as a press on the player, and the frame was still sent to the advert
-     half a second later: these guards were waiting for the full config. */
+  /* Until the full config arrives, the popup switches handed over first decide, so a press just after a frame loads is
+     still guarded. */
   function frameTopRedirectEnabled() {
     if (configReady()) return masterEnabled() && cfg().blockPopupTricks !== false;
     const c = popupBootstrapConfig;
@@ -847,6 +839,44 @@
   }
   function strictPopupPolicyApplies() {
     return strictPopupEnabled() || settingsNotYetKnown();
+  }
+
+  // Links that open a File Explorer search or a Windows app install. Network rules never see these
+  // schemes, so the page is the only place to stop them. Every other app link is left alone.
+  const RISKY_APP_SCHEMES = { 'search-ms:': 'search', 'search:': 'search', 'ms-appinstaller:': 'install' };
+  function riskyAppLinksEnabled() {
+    if (configReady()) return masterEnabled() && cfg().riskyAppLinks !== false;
+    const c = popupBootstrapConfig;
+    if (!c) return settingsNotYetKnown();
+    return c.enabled !== false && !hostAllowedByUser(c) && c.riskyAppLinks !== false;
+  }
+  let refusedAppLink = '';
+  let appLinkPass = '';
+  function refuseAppLink(raw, how) {
+    try {
+      const url = new URL(String(raw), document.baseURI || location.href);
+      if (appLinkPass && url.href === appLinkPass) return false;
+      const kind = Object.prototype.hasOwnProperty.call(RISKY_APP_SCHEMES, url.protocol) ? RISKY_APP_SCHEMES[url.protocol] : '';
+      if (!kind || !riskyAppLinksEnabled()) return false;
+      if (TOP_FRAME) refusedAppLink = url.href;
+      emit('blocked_app_link', { kind, how, scheme: url.protocol.slice(0, -1), target: url.protocol.slice(0, -1), open: TOP_FRAME });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  // The reader pressed Open anyway: that one address goes through once, and the browser still asks.
+  function openRefusedAppLink() {
+    if (!TOP_FRAME || !refusedAppLink) return;
+    appLinkPass = refusedAppLink;
+    refusedAppLink = '';
+    /* A link, not a script jump, so the redirect guards do not judge it on a hostile page. */
+    try {
+      const a = document.createElement('a');
+      a.href = appLinkPass;
+      a.click();
+    } catch (_) {}
+    woTimeout(() => { appLinkPass = ''; }, 0);
   }
 
   function playerDocument() {
@@ -1123,10 +1153,8 @@
     return !s || /^about:(blank|srcdoc)(?:[?#]|$)/i.test(s);
   }
 
-  // A non-reserved target can name an iframe/frame that already belongs to the
-  // current document. Navigating that browsing context is not a popup: video
-  // sites commonly use it to switch streaming providers. Keep the lookup
-  // bounded and attribute-based so unusual target names never become selectors.
+  // A named target can be a frame this document already has, which video sites use to switch providers. Attribute lookup
+  // only, so odd names never become selectors.
   function existingNamedFrameTarget(rawName) {
     const name = String(rawName == null ? '' : rawName).trim();
     if (!name || /^_(?:blank|self|parent|top)$/i.test(name)) return false;
@@ -1168,25 +1196,31 @@
       .test(String(host || ''));
   }
 
+  // Fake file pages that change address and brand; background.js explains and holds the same test.
+  function fakeFileLander(rawTarget) {
+    try {
+      const target = new URL(String(rawTarget || ''), location.href);
+      return /^https?:$/.test(target.protocol) && (/(?:^|\.)(?:whuw8g\.site|s5486y\.store|s9m1u1\.site|ascvedc\.info|vryuipkdes\.cfd|dadesdr\.sbs)\.*$/.test(target.hostname)
+        || /^https?:\/\/[^/?]+\/(?:\?[0-9a-f]{7}=[0-9a-f]{8}&(?:data|tag)=|\?[A-Za-z0-9]{25,}=\d+&[A-Za-z0-9]{24}|[A-Za-z0-9]{8}(?::|%3a)C\d{1,2}(?::|%3a)eyJ)/i.test(target.href));
+    } catch (_) { return false; }
+  }
+
   function suspiciousRedirectTarget(rawTarget) {
     const targetHost = hostOf(rawTarget);
     if (!targetHost) return false;
-    if (targetHost === 'whuw8g.site' || targetHost.endsWith('.whuw8g.site')) return true;
+    if (fakeFileLander(rawTarget)) return true;
     const raw = String(rawTarget || '');
     /* A bare public address is how throwaway ad and malware servers show up. This computer and the home
        network are not: an ad network cannot serve from them, and they are where local apps and routers live. */
     if (/^xn--/i.test(targetHost)
       || (/^\d{1,3}(\.\d{1,3}){3}$/.test(targetHost) && !/^(?:127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(targetHost))) return true;
-    // Abuse-prone TLD set -- kept a SUPERSET of the download-guard throwaway list (background.js)
-    // and content.min.js's chain heuristic so the outer popup/redirect shield never lags behind
-    // the inner layers. .zip/.mov are filename-confusable; the rest are bulk-registered malvertising/
-    // malware TLDs.
+    // Keep this a superset of the throwaway lists in background.js and content.min.js, so the outer shield never lags
+    // behind. .zip and .mov look like file names.
     if (/\.(zip|mov|cfd|sbs|top|xyz|click|link|rest|quest|cyou|icu|gq|cf|ml|ga|tk|work|monster|lol|mom|hair|tattoo|skin|beauty|makeup|bond|autos|boats|christmas)$/i.test(targetHost)) return true;
     if (/(^|\.)(popads|popcash|propellerads|adsterra|hilltopads|exoclick|juicyads|trafficjunky|mgid|revcontent|adcash|clickadu|ad-maven|admaven|onclickads|onclicka|popmyads|adnxs|popunder[a-z]*|bidvertiser|clickaine|adskeeper|galaksion|coinzilla|adexchangeprime|hookgate|adventurefeeds|tsyndicate|trafficstars)\.[a-z.]+$/i.test(targetHost)) return true;
-    // A redirect that carries its real destination as a parameter arrives percent-
-    // encoded, so "utm_source%3Dads" never matched "utm_source=ad" and neither did
-    // an encoded aff_id or clickid. That is the ORDINARY shape of an ad hop, not an
-    // edge case, so the decoded form has to be tested as well as the raw one.
+    // Ad machines met on real pages; background.js and rules-download-landings.json name them too.
+    if (/(^|\.)(?:analyytics\.com|analxytics\.com|cloudfroze\.com|tolvira\.one|405kk\.com|vaultlogic\.co\.in|pritronstallyse\.co\.in|duskishwinrace\.com|osetutrix\.cfd|farnuq73xy\.com|proadblocker\.pro|ardance\.org)$/i.test(targetHost)) return true;
+    // Ad hops usually carry their destination percent-encoded, so test the decoded form as well.
     let decoded = raw;
     try { decoded = decodeURIComponent(raw); } catch (_) { decoded = raw; }
     // utm_campaign tags ordinary links everywhere; an ad hop names its campaign as a field of its own.
@@ -1241,10 +1275,8 @@
     return null;
   }
 
-  // Is this viewport point inside a rendered media/player surface? Runs only on
-  // pointer gestures (never keystrokes). Prefer the actual hit stack and only
-  // fall back to native media/embed rectangles; class names such as "player"
-  // and "stream" are far too broad to authorize canceling a real click.
+  // Is this point inside a rendered player? Pointer gestures only. Uses the hit stack, then media rectangles; class names
+  // are too broad to cancel a click on.
   function pointOnVideo(x, y) {
     try {
       if (typeof document.elementsFromPoint === 'function') {
@@ -1524,17 +1556,12 @@
       siteControlClickActive = true;
       try { woTimeout(() => { siteControlClickActive = false; }, 0); } catch (_) { siteControlClickActive = false; }
     }
-    // Only when the click landed on a player AND targeted no URL of its own. A
-    // thumbnail that is genuinely a link around an iframe sets intentWasExplicit,
-    // so it never raises this -- which is the whole reason the worker can act on
-    // it without canceling ordinary navigation.
+    // Only when the click landed on a player and had no URL of its own. A real link around an iframe sets intentWasExplicit
+    // and never raises this.
     if (frameTopRedirectEnabled()) {
       if (lastGestureTainted && !intentWasExplicit) signal('player-gesture');
-      // The worker closes a blank window opened from a press on a confirmed ad layer
-      // (maybeCloseOverlaySpawnedPopup). Once the layer is disarmed before anyone
-      // presses it, the press reaches the player instead and the page opens the same
-      // popunder from there -- so in a document that has shown its layer, a press on
-      // the player carries the same beacon.
+      // Once an ad layer is disarmed, a press reaches the player and the page may open the same popunder, so that press
+      // carries the beacon too.
       if (isPress && clickLayerConfirmed && lastGestureTainted && !intentWasExplicit
           && Date.now() - lastPopupOverlayBeacon > 500) {
         lastPopupOverlayBeacon = Date.now();
@@ -1574,11 +1601,8 @@
         el && el.id,
         el && typeof el.className === 'string' ? el.className : '',
       ].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 240);
-      // Structural login intent covers icon-only controls that carry no login
-      // text: a control inside a form with a password field, or an OAuth
-      // "sign in with X" button recognizable from its OWN attributes (never the
-      // destination URL). Icon-only login buttons were the remaining same-tab
-      // SSO false-positive after the federationUrlShape widening.
+      // Covers icon-only login controls: inside a form with a password field, or a provider button recognizable from its
+      // own attributes. Never the destination URL.
       const form = el && el.closest ? el.closest('form') : null;
       if (form && form.querySelector('input[type="password"]')) {
         lastIntentStructural = true;
@@ -1611,10 +1635,8 @@
       || /^(?:Google|Apple|Microsoft|GitHub|Facebook|Discord)\s*で(?:ログイン|続行)$/iu.test(label));
   }
 
-  // Did the user click a control that clearly reads as a login/checkout action?
-  // Matches the clicked element's own text/labels or login STRUCTURE (password
-  // form / OAuth provider button) -- NEVER the target URL (ad URLs literally
-  // contain words like "redirect"/"continue").
+  // Did the user press a login or checkout control? Uses its own text or structure, never the target URL, since ad URLs
+  // contain words like "continue".
   function intentTextAllows() {
     return lastIntentStructural
       || /\b(log[ -]?in|sign[ -]?in|sign[ -]?up|register|oauth|sso|account|verify|verification|checkout|pay|payment|billing|subscribe|donate|authorize|continue)\b/i.test(lastIntentText);
@@ -1747,7 +1769,7 @@
     const silent = !gestured || !sameTabKind || lastGestureTainted || suspiciousRedirectTarget(rawTarget);
     emit('blocked_gestureless_nav', {
       kind,
-      url: String(rawTarget || '').slice(0, 500),
+      url: String(rawTarget || '').slice(0, 2048),
       matched: targetHost,
       why: gestured
         ? (intentWasExplicit ? 'click did not target this site' : 'forced redirect after a click')
@@ -1803,6 +1825,42 @@
     }
     return false;
   }
+
+  /* Google's sign in popup on other sites, drawn by the browser when a page asks for it by itself. The page gets the
+     answer Chrome gives when nobody is signed in. Nothing is wrapped until the switch is on, so passkeys never pass
+     through here otherwise, and pressing a sign in control lets the popup show. */
+  const hideGooglePrompt = (() => {
+    const SIGN_IN = /\b(?:google|sign ?in|log ?in|sign ?up|register|join|account|continue|anmelden|connexion|iniciar|accedi|entrar)\b/i;
+    let wanted = 0;
+    let installed = false;
+    const on = () => configReady() && masterEnabled() && cfg().hideGooglePrompt === true;
+    const byItself = (options) => {
+      const identity = options && options.identity;
+      if (!identity || options.mediation === 'silent') return false;
+      if (/^(?:active|button)$/.test(String(identity.mode || options.mode || ''))) return false;
+      const providers = Array.from(identity.providers || []);
+      return providers.length > 0 && providers.every((one) => new URL(one.configURL, location.href).hostname === 'accounts.google.com');
+    };
+    return () => {
+      if (installed || !on() || typeof CredentialsContainer !== 'function') return;
+      const original = CredentialsContainer.prototype.get;
+      if (typeof original !== 'function') return;
+      installed = true;
+      woOn(document, 'click', (event) => {
+        const control = event.isTrusted && event.target && event.target.closest ? event.target.closest('button,a,[role="button"],input') : null;
+        if (control && SIGN_IN.test(String(control.getAttribute('aria-label') || control.textContent || control.value || '').slice(0, 120))) wanted = Date.now();
+      }, true);
+      let told = false;
+      const wrapped = { get(...args) {
+        let hide = false;
+        try { hide = on() && Date.now() - wanted > 10000 && byItself(args[0]); } catch (_) {}
+        if (!hide) return Reflect.apply(original, this, args);
+        if (!told) { told = true; emit('blocked_google_prompt', {}); }
+        return new Promise((_resolve, reject) => { woTimeout(() => reject(new DOMException('Error retrieving a token.', 'NetworkError')), 600); });
+      } }.get;
+      try { CredentialsContainer.prototype.get = wrapped; } catch (_) {}
+    };
+  })();
 
   /* A press in Google's sign in button frame focuses that frame and activates this page, with no click here. Only that
      press may open Google's sign in window, or its account picker, for the same client and this page's origin. */
@@ -1969,7 +2027,7 @@
     if (match) noteHijackedDownload(popupHost);
     emit('blocked_popup', {
       kind: 'open',
-      url: String(rawTarget || '').slice(0, 500),
+      url: String(rawTarget || '').slice(0, 2048),
       matched: popupHost,
       why: (match && match.reason) || 'popup policy',
       matcher: match && match.id,
@@ -2183,7 +2241,7 @@
       try { raw = String((link && (link.href || link.getAttribute('href'))) || ''); } catch (_) {}
       emit('blocked_popup', {
         kind: 'click-layer',
-        url: raw.slice(0, 500),
+        url: raw.slice(0, 2048),
         matched: hostOf(raw),
         why: 'an invisible advertising link covered the video player',
         silent: true,
@@ -2466,10 +2524,8 @@
     }
   }
 
-  // Some ad scripts place a nearly transparent, page-sized link and an anonymous
-  // fixed-position square over a real player, then consume mousedown before a
-  // click reaches the link guard. Remove only this layered shape when a real
-  // player control is underneath; leave normal controls and media UI untouched.
+  // Some ads put a nearly transparent page-sized link and a fixed square over a player and take mousedown. Remove only that
+  // layered shape, over a real player control.
   let layeredPlayerClick = null;
   function guardLayeredPlayerPopup(event) {
     if (!strictPopupEnabled() || !event || event.isTrusted === false) return;
@@ -2560,6 +2616,57 @@
     try { event.preventDefault(); event.stopImmediatePropagation(); } catch (_) {}
   }, true); } catch (_) {}
 
+  /* An ad can lay an unseen box over a page's links, so a press opens the ad and the link does nothing. Once a popup
+     has been stopped here, bridge.js, which can see into closed shadow roots, judges the box and lets presses
+     through; this press then goes to the link under it. */
+  let coveredPress = null;
+  const linkUnder = (el) => (el && el.closest ? el.closest('a[href],area[href]') || downloadButtonOf(el) : null);
+  function noteCoveredPress(event) {
+    if (event.isTrusted === false) return;
+    const el = gestureTarget;
+    const pt = coordsOf(event);
+    const plain = event.button === 0 && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+    coveredPress = plain && pt && el && el !== document.body && el !== document.documentElement
+      && !(el.closest && el.closest(GESTURE_CONTROL)) ? { at: Date.now(), pt, clicks: [] } : null;
+  }
+  function serveCoveredPress(press) {
+    if (coveredPress !== press || !pageHostile() || !strictPopupEnabled() || Date.now() - press.at > 2000) return;
+    // Settings can arrive after the page during a list update; bridge.js answers only once they have.
+    if (!token || !woKey) { woTimeout(() => { try { serveCoveredPress(press); } catch (_) {} }, 200); return; }
+    coveredPress = null;
+    if (press.clicks.some((click) => !click.defaultPrevented)) return;
+    if (lastPopupLetThrough && lastPopupLetThrough.at >= press.at) return;
+    const at = () => { try { return document.elementFromPoint(press.pt.x, press.pt.y); } catch (_) { return null; } };
+    let link = linkUnder(at());
+    for (let i = 0; !link && i < 3; i++) {
+      const cover = at();
+      if (!cover) return;
+      signal('covered-press', { x: press.pt.x, y: press.pt.y });
+      if (at() === cover) return;
+      link = linkUnder(at());
+    }
+    const url = downloadControlUrl(link);
+    if (!url || !/^https?:$/.test(new URL(url).protocol)) return;
+    pressedControl = link;
+    pressedControlUrl = url;
+    pressedControlHost = intendedHost = hostOf(url);
+    pressedControlAt = Date.now();
+    intentWasExplicit = true;
+    lastGestureTainted = false;
+    link.click();
+  }
+  if (TOP_FRAME) {
+    try { woOn(window, 'pointerdown', noteCoveredPress, true); } catch (_) {}
+    try { woOn(window, 'click', (event) => {
+      const press = coveredPress;
+      if (!press) return;
+      if (event.isTrusted === false) { if (linkUnder(event.target)) press.clicks.push(event); return; }
+      const pt = coordsOf(event);
+      if (!pt || Math.abs(pt.x - press.pt.x) > 24 || Math.abs(pt.y - press.pt.y) > 24) { coveredPress = null; return; }
+      woTimeout(() => { try { serveCoveredPress(press); } catch (_) {} }, 0);
+    }, true); } catch (_) {}
+  }
+
   function pressedLinkTargetChanged(anchor, raw, host) {
     return pressedControl && anchor === pressedControl && pressedControlHost && host !== pressedControlHost
       && !sameParty(host, pressedControlHost)
@@ -2622,15 +2729,12 @@
       lastGestureTainted = true;
       intentWasExplicit = false;
       intendedHost = regHost(location.hostname);
-      /* The same link pointing somewhere else at click time than at press time was swapped by the page.
-         This click is canceled, so nothing else will open what the reader pressed. Opening it here, inside
-         their click, is the one place the browser still counts it as theirs: the download arrives with the
-         referrer and Sec-Fetch-User of a click, in its own tab, and this page stays. Only if that is refused
-         does the worker reopen it. */
+      /* The page swapped the link between press and click. This click is canceled, so open the pressed link here, where the
+         browser still counts it as a click. The worker reopens it only if refused. */
       if ((popupClick || recoverableDownloadPress) && a === pressedControl && !openPressedDownloadHere()) noteHijackedDownload(host);
       emit(popupClick ? 'blocked_popup' : 'blocked_gestureless_nav', {
         kind: 'click',
-        url: raw.slice(0, 500),
+        url: raw.slice(0, 2048),
         matched: host,
         why,
         silent: !!silent,
@@ -2764,6 +2868,7 @@
     try {
       const a = el && el.nodeType === 1 && el.closest ? el.closest('a[href],area[href]') : null;
       if (!a || a.isConnected) return false;
+      if (refuseAppLink(a.href, 'link')) return true;
       const targetName = String((a.getAttribute && a.getAttribute('target')) || a.target || '').trim();
       const t = targetName.toLowerCase();
       if (!t || t === '_self' || t === '_top' || t === '_parent' || existingNamedFrameTarget(targetName)) return false;
@@ -2885,7 +2990,7 @@
       if (!openPressedDownloadHere()) noteHijackedDownload(host);
       emit('blocked_gestureless_nav', {
         kind: 'download-click',
-        url: url.slice(0, 500),
+        url: url.slice(0, 2048),
         matched: host,
         why: 'a script tried to send this tab somewhere other than the download link you pressed',
         silent: true,
@@ -2932,7 +3037,7 @@
       markHostile();
       emit('blocked_gestureless_nav', {
         kind: 'frame',
-        url: url.slice(0, 500),
+        url: url.slice(0, 2048),
         matched: host,
         why: 'a script tried to replace the video player with another site',
         silent: true,
@@ -2945,11 +3050,8 @@
       if (nav && typeof nav.addEventListener === 'function') woOn(nav, 'navigate', guardPlayerFrameNavigation);
     } catch (_) {}
   }
-  // The press, published for the copies of this script in the frames around this
-  // one, which cannot see clicks outside their own document. A getter on a
-  // non-configurable property: the page can read it but not replace it. A page that
-  // fakes one in a frame of its own can only make these guards stop more of its own
-  // redirects.
+  // Shares the press with copies of this script in nearby frames. A getter on a non-configurable property; a page that
+  // fakes one only stops more of its own redirects.
   if (!MEDIA_APP_HOST) {
     try {
       Object.defineProperty(window, '__wardenOnePlayerPressAt', {
@@ -2989,7 +3091,7 @@
       markHostile();
       emit('blocked_gestureless_nav', {
         kind: 'frame-top',
-        url: url.slice(0, 500),
+        url: url.slice(0, 2048),
         matched: host,
         why: 'an embedded player tried to send the whole tab to another site',
         silent: true,
@@ -3002,6 +3104,56 @@
       if (nav && typeof nav.addEventListener === 'function') woOn(nav, 'navigate', guardTopFromPlayerFrame);
     } catch (_) {}
   }
+
+  function guardAppLinkClick(event) {
+    try {
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+      const el = path[0] && path[0].nodeType === 1 ? path[0] : event.target;
+      const a = el && el.closest ? el.closest('a[href],area[href]') : null;
+      if (!a || !refuseAppLink(a.href, 'link')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    } catch (_) {}
+  }
+  function guardAppLinkNavigation(event) {
+    try {
+      if (event.cancelable && event.destination && refuseAppLink(event.destination.url, 'page')) event.preventDefault();
+    } catch (_) {}
+  }
+  // A frame asks the browser the moment its address is set, before any event, so check it first.
+  // These sit on the iframe prototype only; other elements keep the native methods.
+  try {
+    const frameProto = HTMLIFrameElement.prototype;
+    const src = Object.getOwnPropertyDescriptor(frameProto, 'src');
+    if (src && src.set && src.configurable) {
+      Object.defineProperty(frameProto, 'src', Object.assign({}, src, {
+        set(value) { if (!refuseAppLink(value, 'frame')) src.set.call(this, value); },
+      }));
+    }
+    const setAttribute = Element.prototype.setAttribute;
+    Object.defineProperty(frameProto, 'setAttribute', {
+      configurable: true, enumerable: false, writable: true,
+      value: function (name, value) {
+        if (String(name).toLowerCase() === 'src' && refuseAppLink(value, 'frame')) return undefined;
+        return setAttribute.apply(this, arguments);
+      },
+    });
+  } catch (_) {}
+  // A frame written straight into the HTML asks first. The page loses focus to the browser's question,
+  // so that is when to say what it is.
+  function explainAppLinkQuestion() {
+    try {
+      if (!riskyAppLinksEnabled()) return;
+      const asking = Object.keys(RISKY_APP_SCHEMES).map((scheme) => 'iframe[src^="' + scheme + '" i]').join();
+      if (document.querySelector(asking)) emit('warned_app_link', { target: 'frame' });
+    } catch (_) {}
+  }
+  try { woOn(window, 'blur', explainAppLinkQuestion); } catch (_) {}
+  try { woOn(window, 'click', guardAppLinkClick, true); } catch (_) {}
+  try { woOn(window, 'auxclick', guardAppLinkClick, true); } catch (_) {}
+  try {
+    if (window.navigation && typeof window.navigation.addEventListener === 'function') woOn(window.navigation, 'navigate', guardAppLinkNavigation);
+  } catch (_) {}
 
   // Use the cancelable navigate event: script Location writes can bypass these hooks.
   // Refuse tab-unders only with recent popup/open-refusal evidence, excluding same-site, sign-in
@@ -3044,10 +3196,8 @@
       if (!opened && !refused) return;
       const host = hostOf(url);
       if (!host || tabUnderDestinationNamed(url, host)) return;
-      // The copy is the tab-under's own mark. Otherwise -- a popup to some other site, or one
-      // refused -- the jump has to be one the press could not have asked for: a press on plain
-      // page, on a link to somewhere else, or a destination shaped like an advert. A download
-      // button that opens an ad and then goes to its file host keeps working.
+      // A copy of this page is a tab-under. Otherwise the jump must be one the press could not have asked for, so a
+      // download button that opens an ad still reaches its file.
       const adShaped = suspiciousRedirectTarget(url) || popupAuctionPayload(url);
       if (!(opened && opened.copy) && !adShaped && !intentWasExplicit && !gestureOnPageBackground()) return;
       event.preventDefault();
@@ -3061,7 +3211,7 @@
       lastPopupLetThrough = null;
       emit('blocked_gestureless_nav', {
         kind: 'tab-under',
-        url: url.slice(0, 500),
+        url: url.slice(0, 2048),
         matched: host,
         why: opened
           ? 'the page opened a new tab and tried to send this one to another site'
@@ -3070,10 +3220,45 @@
       });
     } catch (_) {}
   }
+  // A jump to another site that nobody pressed for, on a page full of its own content: the reader stays, and the
+  // notice has Open anyway. Sign ins, payments, invites, file downloads, a brand's other site and thin "taking you
+  // there" pages are left to the worker, which judges them after the jump.
+  const JUMP_LEFT_ALONE = /(?:^|[./_-])(?:log-?(?:in|out)|sign-?(?:in|out|up)|sso|o?auth2?|saml|idp|adfs|accounts?|consent|callback|verif[a-z]*|pay(?:ment)?s?|checkout|3ds2?|secure|downloads?|dl|get|files?|cdn|releases?|invite|join|discord|telegram|t\.me)(?:[./_-]|$)/i;
+  function guardForcedJump(event) {
+    try {
+      if (!event || event.defaultPrevented || !event.cancelable || event.userInitiated || event.hashChange || event.downloadRequest || event.formData) return;
+      if (event.navigationType === 'reload' || event.navigationType === 'traverse') return;
+      const destination = event.destination;
+      if (!destination || destination.sameDocument) return;
+      const url = String(destination.url || '');
+      if (!/^https?:/i.test(url) || sameSiteTarget(url)) return;
+      if (!settingsNotYetKnown() && (!frameTopRedirectEnabled() || (configReady() && !navigationEnabled()))) return;
+      if (Date.now() - lastGestureAt < 5000 || (navigator.userActivation && navigator.userActivation.isActive)) return;
+      const host = hostOf(url);
+      if (!host || !(document.links && document.links.length >= 12)) return;
+      if (isTrustedHost(host) || federationUrlShape(url) || federationUrlShape(location.href)) return;
+      if (regHost(host).split('.')[0] === regHost(location.hostname).split('.')[0]) return;
+      if (!suspiciousRedirectTarget(url)) {
+        const target = new URL(url);
+        // An idle sign out, or a "leaving this site" page that names where it goes.
+        if (Date.now() - guardStartedAt > 60000 || redirectWrapperPointsAt(location.href, url)) return;
+        for (let i = 0; i < Math.min(document.links.length, 1500); i++) if (document.links[i].href === target.href) return;
+        if (JUMP_LEFT_ALONE.test(target.hostname + target.pathname) || JUMP_LEFT_ALONE.test(location.hostname + location.pathname)
+            || /\.(?!html?$|php\d?$|aspx?$|jsp$)[a-z0-9]{2,5}$/i.test(target.pathname)) return;
+      }
+      event.preventDefault();
+      markHostile();
+      emit('blocked_gestureless_nav', { kind: 'forced-jump', url: url.slice(0, 2048), matched: host,
+        why: 'This page tried to send you to another site by itself.', silent: true });
+    } catch (_) {}
+  }
   if (TOP_FRAME && !MEDIA_APP_HOST) {
     try {
       const nav = window.navigation;
-      if (nav && typeof nav.addEventListener === 'function') woOn(nav, 'navigate', guardTabUnder);
+      if (nav && typeof nav.addEventListener === 'function') {
+        woOn(nav, 'navigate', guardTabUnder);
+        woOn(nav, 'navigate', guardForcedJump);
+      }
     } catch (_) {}
   }
 
@@ -3082,6 +3267,7 @@
     const name = args[1];
     const features = args[2];
     const rawTarget = url || 'about:blank';
+    if (refuseAppLink(rawTarget, 'window')) return null;
     if (existingNamedFrameTarget(name) && !openerIsolationRequested(features)) {
       return realOpenFn.apply(self, args);
     }
@@ -3746,10 +3932,8 @@
     return { sameParty: true, url: String(url || ''), body: credentialFrameDataText(body).slice(0, 65536) };
   }
 
-  /* The frame's own reads are watched, not re-read: the response's text()/json() (and
-     arrayBuffer() for a textual type, the way Shaka reads a manifest) note what they
-     return before the page gets it, so a link is known before the page can act on it
-     and nothing is decoded twice. Event streams and media bodies are left alone. */
+  /* Notes what the frame's own reads return before the page gets it, so nothing is decoded twice. Event streams and media
+     bodies are left alone. */
   function credentialFrameWatchResponse(response, url, body) {
     try {
       if (!response || typeof response.text !== 'function' || !/^https?:/i.test(String(response.url || ''))) return;
@@ -4172,10 +4356,8 @@
     } catch (_) {}
   }
 
-  // Installed at document_start so it beats the frame's own scripts. Config
-  // arrives later over postMessage, so the decision is made per access rather
-  // than at install time -- before config lands, and whenever the feature is
-  // off, both accessors fall straight through to the real cookie jar.
+  // Installed at document_start to beat the frame's scripts. Decided per access: before config lands, or with the feature
+  // off, the real cookie jar answers.
   if (isTrackerFrame()) {
     try {
       const native = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie');
@@ -4213,11 +4395,8 @@
     try { return window.innerWidth <= 2 || window.innerHeight <= 2; } catch (_) { return false; }
   }
 
-  // Chrome's storage-access heuristics grant without ever prompting when the
-  // embedded site was used first-party recently, so "the user must have seen a
-  // prompt" is not true. A request with no transient activation behind it is the
-  // interesting case, not the normal one. Absent API means no opinion, not
-  // suspicion -- guessing wrong here produces a warning on every ordinary embed.
+  // Chrome can grant storage access with no prompt, so a request with no recent press is the interesting case. Absent API
+  // means no opinion.
   function hasTransientActivation() {
     try {
       const ua = navigator.userActivation;
@@ -4328,12 +4507,13 @@
     /\bcurl\b[\s\S]{0,1200}?\|\s*(bash|sh|zsh)\b/i,
     /\bwget\b[\s\S]{0,1200}?\|\s*(bash|sh|zsh)\b/i,
     /\b(?:curl|wget)\b[^\r\n]{0,800}(?:-o|--output)\b[^\r\n]{0,300}(?:&&|;|\n)\s*(?:chmod\s+\+x\s+)?(?:\.\/|bash\b|sh\b|zsh\b|cmd(?:\.exe)?\b|powershell(?:\.exe)?\b|pwsh(?:\.exe)?\b)/i,
-    /\bmshta\b\s+https?:/i,
+    /\bmshta(?:\.exe)?["']?\s+https?:/i,
     /\bregsvr32\b.{0,1200}\/i:/i,
     /\bcertutil\b.{0,1200}-urlcache/i,
     /\bbitsadmin\b.{0,1200}\/transfer/i,
     /\b(rundll32|msiexec)\b.{0,1200}https?:/i,
-    /\b(?:powershell|pwsh)(?:\.exe)?\s+.{0,1200}(downloadstring|downloadfile|webclient|invoke-webrequest)/i
+    /\b(?:powershell|pwsh)(?:\.exe)?\s+.{0,1200}(downloadstring|downloadfile|webclient|invoke-webrequest)/i,
+    /\b(?:powershell|pwsh|cmd|conhost|mshta|msiexec|rundll32|wscript|cscript|forfiles|curl)(?:\.exe)?["']?\s[^\r\n]{0,1200}?(?:\s(?:#|::|&?\s?rem\s)[^\r\n]{0,60}?(?:[a-z]:\\|\\\\\w|captcha|not a robot|verification id|ray id)|\s{20}["']?(?:[a-z]:\\|\\\\\w))[^\r\n|<>]{2,260}\s*$/i
   ];
   const FRAME_CLICKFIX_DOC_HOST = /(^|\.)(developer\.mozilla\.org|developers\.google\.com|web\.dev|stackoverflow\.com|stackexchange\.com|github\.com|githubusercontent\.com|gitlab\.com|bitbucket\.org|codeberg\.org|sr\.ht|codepen\.io|codesandbox\.io|learn\.microsoft\.com|docs\.microsoft\.com|npmjs\.com|pypi\.org|crates\.io|pkg\.go\.dev|rubygems\.org|packagist\.org|nuget\.org|docs\.docker\.com|kubernetes\.io|go\.dev|rust-lang\.org|python\.org|nodejs\.org)$/i;
   function frameNormalizeClipboardText(text) {
@@ -4479,12 +4659,14 @@
         blockForcedPopups: true,
         strictPopupShield: true,
         blockPopupTricks: true,
+    riskyAppLinks: true,
         blockTokenExfil: true,
         detectSkimmers: true,
         paymentCardGuard: true,
         gestureWindowMs: DEFAULT_WINDOW_MS,
       }, verified.overrides, { __configReady: true });
       popupBootstrapConfig = null;
+      hideGooglePrompt();
       clearTrackerFrameStorage();
       sweepClickLayers();
     }

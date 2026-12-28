@@ -8,9 +8,16 @@ const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'tools/contracts/protection-contracts.json');
 const groups = {
   'search-junk.js': 'warnSearchResults',
-  'anti-redirect.js': 'storageAccessGuard blockAllStorageAccess blockPopupTricks',
+  'anti-redirect.js': 'storageAccessGuard blockAllStorageAccess blockPopupTricks riskyAppLinks hideGooglePrompt',
   'background-cname.js': 'blockCnameTrackers',
   'background-downloads.js': 'downloadReputation forcedDownloadProtection downloadDomainAge downloadSafeBrowsing downloadVirusTotal downloadVirusTotalHash',
+  'app-impostors.js': 'fakeDownloadSites',
+  'fake-documents.js': 'fakeDocuments',
+  'remote-control-apps.js': 'remoteControlApps',
+  'sign-in-codes.js': 'signInCodeGuard',
+  'new-shops.js': 'newShopWarning',
+  'free-trials.js': 'freeTrialWarning',
+  'countdown-timers.js': 'fakeCountdowns',
   'background-startup.js': 'startupCheck',
   'background-extension-watch.js': 'watchExtensionPermissions',
   'permission-chain.js': 'permissionChainGuard',
@@ -19,8 +26,8 @@ const groups = {
   'consent-reject.js': 'autoRejectConsent',
   'consent-wall.js': 'removeConsentWalls',
   'mail-shield.js': 'mailTrackingShield',
-  'src/content.js': 'capLeakyReferrer capabilityGuard deviceAccessGuard blockForcedPopups strictPopupShield blockGesturelessNav detectRedirectChains blockMetaRefresh blockWebRTCLeak sessionShield blockTokenExfil continuousTokenScan detectSkimmers paymentCardGuard insecureLoginGuard clipboardGuard clipboardSwapDetect scamLockGuard commandPasteGuard pasteProtection formTrapDetector fakeUpdateDetector riskySiteMode antiClickjacking mediaShield fullscreenGuard fakeWindowGuard notificationAbuseGuard blockCameraMic blockScreenCapture blockGeolocation blockAutoplayMedia adultHeuristics warnRedirectParams warnShorteners monitorLoggerApi detectPhishing blockHighConfidencePhishing behavioralScan xssBehaviorGuard removeOverlays autoSkipDownloadAds stripTrackingParams cleanCopyLinks socialWidgetGuard blockSupercookies antiFingerprintNoise fingerprintShield deAmp keystrokePressure honeytokenMode backTrapGuard fingerprintProbeDetection',
-  'background.js': 'unshimLinks logThirdPartyBeacons cryptominerCpuWatch scriptDriftGuard blockGrabberResources warnGrabberDomains certificateGuard blockTrackers adShield scriptletEngine sendPrivacySignals clientHintProtection capReferrer trackerCacheProtection blockFingerprintScripts blockFraudVendorScripts blockThirdPartyCookies blockFirstPartyTrackers forceHttps loginAgeCheck urlHaus abuseIpDb openPhish phishTank whoisXml whoisXmlReputation whoisXmlThreatIntel intranetProtection intranetNetworkRules dnsRebindGuard gateAdultSites blockMalwareSites blockCryptominers autoUpdateLists trackerLearner clearCookiesOnLeave clearServiceWorkersOnLeave blockAllCookies breachCheck safeSearch',
+  'src/content.js': 'readyTickedExtras capLeakyReferrer capabilityGuard deviceAccessGuard blockForcedPopups strictPopupShield blockGesturelessNav detectRedirectChains blockMetaRefresh blockWebRTCLeak sessionShield blockTokenExfil continuousTokenScan detectSkimmers paymentCardGuard insecureLoginGuard clipboardGuard clipboardSwapDetect scamLockGuard commandPasteGuard pasteProtection formTrapDetector fakeUpdateDetector riskySiteMode antiClickjacking mediaShield fullscreenGuard fakeWindowGuard notificationAbuseGuard blockCameraMic blockScreenCapture blockGeolocation blockAutoplayMedia adultHeuristics warnRedirectParams warnShorteners monitorLoggerApi detectPhishing blockHighConfidencePhishing behavioralScan xssBehaviorGuard removeOverlays autoSkipDownloadAds stripTrackingParams cleanCopyLinks socialWidgetGuard blockSupercookies antiFingerprintNoise fingerprintShield deAmp keystrokePressure honeytokenMode backTrapGuard fingerprintProbeDetection',
+  'background.js': 'unshimLinks logThirdPartyBeacons cryptominerCpuWatch scriptDriftGuard blockGrabberResources warnGrabberDomains certificateGuard blockTrackers adShield scriptletEngine sendPrivacySignals clientHintProtection capReferrer trackerCacheProtection blockFingerprintScripts blockFraudVendorScripts blockThirdPartyCookies blockFirstPartyTrackers forceHttps loginAgeCheck urlHaus abuseIpDb openPhish phishTank whoisXml whoisXmlReputation whoisXmlThreatIntel intranetProtection intranetNetworkRules dnsRebindGuard gateAdultSites blockMalwareSites blockCryptominers autoUpdateLists trackerLearner clearCookiesOnLeave clearServiceWorkersOnLeave resetPermissionsOnLeave blockAllCookies breachCheck safeSearch',
 };
 function generate() {
   const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -47,7 +54,8 @@ function generate() {
   const constants = {};
   for (const match of worker.matchAll(/const ([A-Z][A-Z_0-9]+) = ([^;]+);/g)) {
     if (!/^[\d\s+*()\-A-Z_0-9]+$/.test(match[2])) continue;
-    try { const value = vm.runInNewContext(match[2], {...constants}, {timeout: 100}); if (Number.isSafeInteger(value)) constants[match[1]] = value; } catch (_) {}
+    /* A busy computer can need over 400 ms for this, and a constant skipped here changes the contract. */
+    try { const value = vm.runInNewContext(match[2], {...constants}, {timeout: 10000}); if (Number.isSafeInteger(value)) constants[match[1]] = value; } catch (_) {}
   }
   const rules = Object.entries(constants).filter(([name]) => /RULE_(?:BASE|ID)$|RULES?_BUDGET$|RULE_MAX$|MAX_DYNAMIC$|OPTION_RULES_MAX$|TOTAL_.*BUDGET$/.test(name)).map(([name, value]) => ({name, value}));
   const logs = [];

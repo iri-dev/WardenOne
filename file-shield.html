@@ -34,8 +34,7 @@
   .fs-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
   @media (max-width: 880px) { .fs-grid { grid-template-columns: minmax(0, 1fr); } }
   .fs-card { border: 1px solid var(--guide-line); border-radius: 14px; background: var(--guide-paper); padding: 16px 18px; }
-  .fs-card h3 { margin: 0 0 12px; font: 800 12px/1 var(--body); letter-spacing: .07em;
-    text-transform: uppercase; color: var(--guide-faint); }
+  .fs-card h3 { margin: 0 0 12px; font: 700 12px/1 var(--body); color: var(--guide-faint); }
 
   .fs-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 16px; margin: 0; }
   .fs-facts dt { font-size: 12px; color: var(--guide-faint); }
@@ -50,8 +49,7 @@
   .fs-finding.is-caution { border-left-color: var(--guide-warning); }
   .fs-finding.is-info { border-left-color: var(--guide-violet); }
 
-  .fs-caps-head { margin: 16px 0 8px; font: 800 12px/1 var(--body); letter-spacing: .07em;
-    text-transform: uppercase; color: var(--guide-faint); }
+  .fs-caps-head { margin: 16px 0 8px; font: 700 12px/1 var(--body); color: var(--guide-faint); }
   .fs-caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
   .fs-cap { border: 1px solid var(--guide-line); border-radius: 10px; padding: 8px 11px; background: var(--guide-mist); }
   .fs-cap-label { font: 800 12.5px/1.35 var(--body); color: var(--guide-ink); }
@@ -71,15 +69,14 @@
   .fs-sig-label { font: 800 13px/1.4 var(--body); color: var(--guide-danger); }
   .fs-sig-line { margin-top: 3px; font-size: 11px; color: var(--guide-soft); white-space: pre-wrap;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; }
-  .fs-source-head { margin: 16px 0 8px; font: 800 12px/1 var(--body); letter-spacing: .07em;
-    text-transform: uppercase; color: var(--guide-faint); }
+  .fs-source-head { margin: 16px 0 8px; font: 700 12px/1 var(--body); color: var(--guide-faint); }
   .fs-source { margin: 0; max-height: 340px; overflow: auto; padding: 12px 14px; border-radius: 10px;
     border: 1px solid var(--guide-line); background: var(--guide-mist); color: var(--guide-ink);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px;
     line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 
   .fs-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  .fs-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em;
+  .fs-table th { text-align: left; font-size: 12px;
     color: var(--guide-faint); font-weight: 700; padding: 6px 8px; border-bottom: 1px solid var(--guide-line-strong); }
   .fs-table td { padding: 5px 8px; border-bottom: 1px solid var(--guide-line); vertical-align: top; }
   .fs-table tr.is-risky td { background: var(--wo-danger-bg, #f3dbe5); }
@@ -102,7 +99,7 @@
         <a href="history.html">Activity</a>
         <a href="notifications.html">Notifications</a>
       </nav>
-      <div class="guide-credit">Developer <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
+      <div class="guide-credit">Made by <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
     </div>
   </div>
 </header>
@@ -111,27 +108,19 @@
   <section class="guide-hero">
     <div class="guide-wrap guide-hero-inner">
       <div>
-        <div class="guide-eyebrow">Advanced tool</div>
-        <h1>Check a file before you open it.</h1>
-        <p class="guide-lead"><strong>Download Shield only sees files that arrive through the browser, and it cannot
-          read them off the disk &mdash; it fingerprints the URL instead.</strong> Pick a file here and WardenOne reads
-          the actual bytes: what it really is, whether the name matches, and what is inside it.</p>
+        <h1>Check a file before you open it</h1>
+        <p class="guide-lead">Pick a file and WardenOne reads what is really in it: what kind of file it is, whether the name matches,
+          and what is inside. Nothing is uploaded, opened or run.</p>
         <div class="guide-hero-actions">
           <a class="guide-btn primary" href="#scan">Scan a file</a>
           <a class="guide-btn" href="history.html">Activity center</a>
         </div>
-        <div class="guide-pills" aria-label="How File Shield behaves">
-          <span>Reads the real file</span>
-          <span>Nothing is uploaded</span>
-          <span>Nothing is opened or run</span>
-        </div>
       </div>
       <aside class="guide-summary" aria-label="What it checks">
         <div class="summary-label">What it reads</div>
-        <p class="summary-copy">The first bytes of the file, its tail, and &mdash; for archives &mdash; the index
-          listing what is inside. Archives are never extracted and programs are never run. For anything from
-          Discord, a USB stick, an email or another computer, this is the only part of WardenOne that can look
-          at it at all.</p>
+        <p class="summary-copy">The start and end of the file, and the list of contents if it is an archive.
+          It works on files from anywhere, like Discord, a USB stick or an email. Download Shield judges a download by its
+          link and name, because Chrome cannot read the saved bytes. This page can.</p>
       </aside>
     </div>
   </section>
@@ -139,14 +128,14 @@
   <section class="guide-section" id="scan">
     <div class="guide-wrap">
       <div class="guide-section-head">
-        <div><div class="guide-kicker">Local scan</div><h2>What it is, not what it is called.</h2></div>
-        <p>Everything on this page happens on your computer. The one step that talks to the internet is the
-          VirusTotal lookup at the bottom, which is a button, and it sends a hash rather than the file.</p>
+        <div><h2>Scan a file</h2></div>
+        <p>This all happens on your computer. Only the VirusTotal button at the bottom goes online, and it sends
+          a hash, never the file.</p>
       </div>
 
       <div class="fs-drop" id="drop">
         <h3>Drop a file here</h3>
-        <p>Or pick one. Nothing is uploaded, opened or run &mdash; WardenOne only reads it.</p>
+        <p>Or pick one. WardenOne only reads it.</p>
         <button class="guide-btn primary" id="pick" type="button">Choose files</button>
         <input type="file" id="picker" multiple hidden>
         <div class="fs-progress" id="progress" hidden></div>
@@ -187,7 +176,7 @@
           <div class="fs-caps" id="pe-caps"></div>
           <p class="fs-note" id="pe-caps-empty" hidden>It imports nothing that stands out. That is unusual for a real
             program, and can mean the code is packed so its imports are hidden until it runs.</p>
-          <p class="fs-note" style="margin-top:12px;">Taken from the functions the program imports &mdash; what it
+          <p class="fs-note" style="margin-top:12px;">Taken from the functions the program imports. This is what it
             <strong>can</strong> do, not what it will. Installers legitimately need several of these. The gap worth
             noticing is between what a file claims to be and what it is equipped for.</p>
         </div>
@@ -196,7 +185,7 @@
           <h3 id="script-title">Script</h3>
           <div id="script-signals"></div>
           <p class="fs-note" id="script-clean" hidden>Nothing in it matched what WardenOne looks for. Read it
-            anyway &mdash; it is instructions for your computer, and it is short enough.</p>
+            anyway, since it is instructions for your computer.</p>
           <div class="fs-source-head">The file, as written</div>
           <pre class="fs-source" id="script-source"></pre>
         </div>
@@ -205,7 +194,7 @@
           <h3>What this shortcut actually runs</h3>
           <dl class="fs-facts" id="lnk-facts"></dl>
           <p class="fs-note" style="margin-top:12px;">A Windows shortcut stores a target and a command line. This is
-            read straight out of the file &mdash; it is what a double-click would run.</p>
+            read straight out of the file and is what opening it would run.</p>
         </div>
 
         <div class="fs-card" id="zip-box" style="margin-top:20px;" hidden>
@@ -222,7 +211,7 @@
         <div class="fs-card" id="vt-box" style="margin-top:20px;" hidden>
           <h3>Ask VirusTotal about this file</h3>
           <p class="fs-note">This is the only part of the page that uses the network. It sends
-            <strong>this hash and nothing else</strong> &mdash; not the file, not its name:</p>
+            <strong>this hash and nothing else</strong>, not the file and not its name:</p>
           <code class="fs-hash" id="vt-hash"></code>
           <p class="fs-note" style="margin-bottom:12px;">A hash identifies a file exactly. For something rare or
             personal, sending it tells VirusTotal that someone has that exact file. That is why this is a button
@@ -234,7 +223,7 @@
 
       <p class="fs-note" style="margin-top:22px;">File Shield reads structure, not behavior. It can tell you a file
         is disguised, carries code, or would write outside the folder you extract it into. It cannot tell you a file
-        is safe, and it is not antivirus &mdash; it does not watch your filesystem, quarantine anything, or replace
+        is safe, and it is not antivirus. It does not watch your filesystem, quarantine anything, or replace
         the protection already on this computer.</p>
     </div>
   </section>

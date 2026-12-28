@@ -301,7 +301,7 @@ async function checkSlowExtensionReadiness() {
   const id = 'a'.repeat(32);
   let clock = 0;
   let available = true;
-  const context = { Date: { now: () => clock }, sleep: async ms => { clock += ms; } };
+  const context = { Date: { now: () => clock }, sleep: async ms => { clock += ms; }, setTimeout: (fn, ms) => setTimeout(fn, ms / 100), clearTimeout };
   vm.runInNewContext(SRC.slice(from, to) + '\nthis.ready=extensionReady;', context);
   const cdp = { send: async method => {
     if (method === 'Target.getTargets') return { targetInfos: available && clock >= 25000
@@ -312,6 +312,13 @@ async function checkSlowExtensionReadiness() {
   } };
   const ready = await context.ready(cdp, 0, 'fixture');
   check('slow worker registration is awaited without restarting the browser', ready.workerTargetId === 'late-worker' && clock === 25000);
+  /* One worker never answers, as during a restart; the one that replaces it does. */
+  let asked = 0;
+  const answering = cdp.send;
+  cdp.send = async (method, ...rest) => method === 'Target.attachToTarget' && ++asked === 1 ? new Promise(() => {}) : answering(method, ...rest);
+  const again = await context.ready(cdp, 0, 'fixture');
+  check('a worker that goes silent is given up on and asked again', again.workerTargetId === 'late-worker' && asked === 2);
+  cdp.send = answering;
   available = false;
   clock = 0;
   let error = '';

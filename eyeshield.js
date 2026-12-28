@@ -158,10 +158,8 @@
     return GITHUB_HOST_RE.test(String(location.hostname || '').toLowerCase());
   }
 
-  /* GitHub's own pages carry data-color-mode on <html> and are themed by switching it (see
-     applyGitHubNativeTheme). A page on a GitHub host without it is not one of those pages, so it
-     gets the generic remap like any other site rather than a profile written for pages it does
-     not resemble. The attribute is parsed with the <html> tag, before this script can ask. */
+  /* GitHub's own pages carry data-color-mode on <html> and switch by it. A page on a GitHub host without it gets the
+     generic remap. */
   function isGitHubThemedPage() {
     try {
       return isGitHubHost() && !!document.documentElement
@@ -231,10 +229,8 @@
     return !!managedThemeHostName();
   }
 
-  /* YouTube Music in light: its shared YouTube colors switch natively (the `dark` attribute),
-     but its own stylesheets hard-code white text and icons for a dark app. Those -- and only
-     those -- are rewritten from its own sheets, so it needs the var-role scan and the watch for
-     late stylesheets that the generic remap has. */
+  /* YouTube Music in light: shared colors switch by the `dark` attribute, but its own sheets hard-code white text. Only
+     those are rewritten. */
   function managedRemapsOwnText(mode) {
     return mode === 'light' && managedThemeHostName() === 'youtubemusic';
   }
@@ -291,10 +287,8 @@
     /* A tab in the background draws no frames; let go anyway. */
     woTimeout(release, 400);
   }
-  /* The site theme switches answer a site's own write inside the same mutation callback, so the
-     page never paints the theme it is leaving. A site that writes its theme back every time would
-     then bounce with us without ever yielding, and the tab locks up blank. After a burst, answer
-     on a short timer instead, which always yields. */
+  /* Site theme switches answer inside the same mutation callback. A site that keeps writing its theme back would lock the
+     tab, so after a burst answer on a timer. */
   function themeWriteGuard(apply) {
     let windowStart = 0;
     let writes = 0;
@@ -424,11 +418,8 @@
     let h = hsl[0];
     let s = hsl[1];
     if (role === 'bg' && mode !== 'light') {
-      /* Near-neutral surfaces (white, and the faintly warm or cool grays design systems use for
-         panels and rows) take the theme's own base tone. Kept as they were, a tint too faint to
-         see on white came out as a visible brown or blue at this lightness, so neighboring panels
-         ended up different colors: Fluent UI's #faf9f8 and #f3f2f1 rows striped brown on a
-         blue-gray page. White is the page itself, so it becomes the page base exactly. */
+      /* Near-neutral surfaces take the theme's own base tone: a tint too faint to see on white turns visibly brown or blue
+         here. White becomes the page base exactly. */
       if (s * (1 - Math.abs(2 * l0 - 1)) < 0.05) {
         const base = baseSurfaceHsl(mode);
         h = base[0];
@@ -673,11 +664,8 @@
     const used = usageRole(name);
     if (used) return used;
     if (/(^|[-_])(bg|background|surface|fill|backdrop|paper|canvas|elevation|scrim|overlay|shadow)([0-9-_]|$)/i.test(name)) return 'bg';
-    // NB: "color" is deliberately NOT a foreground signal. Design systems prefix
-    // EVERY color token with it (Twitch & GitHub `--color-*`, Material
-    // `--color-background-*`, etc.), so treating "color" as foreground routed whole
-    // dark palettes — surfaces, black scrims, color ramps — down the bright path
-    // and washed their surfaces out to light gray.
+    // "color" is not a foreground signal: design systems prefix every token with it, and treating it as text washed whole
+    // dark palettes out to gray.
     if (/(^|[-_])(text|fg|foreground|ink|label|content|heading|title|link|icon|on)([0-9-_]|$)/i.test(name)) return 'fg';
     if (/(border|outline|divider|stroke|separator|rule)/i.test(name)) return 'border';
     const c = clean(parseFunc(value)) || clean(hexToRgb((value.match(HEX) || [])[0] || ''));
@@ -738,10 +726,7 @@
     return css;
   }
 
-  // Walk style rules, preserving each @media condition (incl. prefers-color-scheme)
-  // so conditional colors stay conditional. We transform colors in place and keep
-  // the wrapper — skipping prefers-color-scheme blocks would drop exactly the
-  // colors a site serves to the OS theme that is currently active.
+  // Walks style rules and keeps each @media wrapper, prefers-color-scheme included, so conditional colors stay conditional.
   function eachStyleRule(rules, cond, cb) {
     for (let i = 0; i < rules.length; i++) {
       const r = rules[i], t = r.type;
@@ -778,10 +763,8 @@
     return out.length ? out.join('\n') + '\n' : '';
   }
 
-  /* CSS-in-JS libraries (Fluent UI, emotion, styled-components) add rules with insertRule as
-     components mount. No style text changes and no style element arrives, so the observer never
-     hears of them: the panels they paint stayed light, and the computed fallback boxed each one in.
-     Rules the last full theme did not see are themed into a sheet of their own. */
+  /* CSS-in-JS libraries add rules with insertRule, which no observer reports. Rules the last full theme did not see go into
+     a sheet of their own. */
   let seenPageRules = new WeakSet();
   let pageRuleCounts = new WeakMap();
   let lateThemeEl = null;
@@ -979,11 +962,8 @@
      and incorrectly repaint white controls against the assumed page background. */
   const EW_PLAYER_CHROME = '#movie_player,.html5-video-player,.ytp-chrome-top,.ytp-chrome-bottom,'
     + '.video-player,.persistent-player,[data-a-target="video-player"],[data-a-target="player-controls"]';
-  /* Resolved once per run rather than asked per element. `closest()` with this
-     list cost 8.4ms of every guard run on a YouTube watch page -- 5401 elements
-     interrogated to spare the 67 that are actually in the player. Against the
-     handful of roots `contains()` is a native tree test, and on a page with no
-     player at all the list is empty and the check costs nothing. */
+  /* Resolved once per run: `closest()` per element cost 8.4 ms on a YouTube watch page, while `contains()` on a few roots
+     is nearly free. */
   function ewPlayerRoots() {
     try { return Array.prototype.slice.call(document.querySelectorAll(EW_PLAYER_CHROME)); }
     catch (_) { return []; }
@@ -1014,10 +994,8 @@
       else el.style.removeProperty(prop);
     } catch (_) {}
   }
-  /* A surface is not always a background-color. Mozilla's cards, Google's AI panels and plenty of
-     marketing pages paint theirs with a gradient, which the color-only walk below reads straight
-     through: it then assumes the theme's dark base, decides white text is fine, and leaves it sitting
-     on a pale card. Take the most opaque stop, preferring the last, since that is where a fade ends. */
+  /* Some surfaces are painted with a gradient and no background-color. Take the most opaque stop, preferring the last,
+     where a fade ends. */
   function ewBgImageColor(cs) {
     const img = cs && cs.backgroundImage;
     if (!img || img === 'none' || img.indexOf('gradient') < 0) return null;
@@ -1211,10 +1189,8 @@
       const el = nodes[i];
       if (!el || !el.isConnected || el.id === THEME_ID || el.id === SCRIM_ID || el.matches(mediaSel)) continue;
       if (el.matches(nativeGoogleSel)) continue;
-      // Leave the search box + autocomplete dropdown entirely to googleSearchBoxCSS.
-      // This JS pass writes inline styles with !important (setTrackedInline), which
-      // beat the panel stylesheet and repaint the dropdown's layers gray/transparent
-      // -> the "light dropdown looks wrong / dingy" bug. Skip the whole subtree.
+      // The search box and its dropdown belong to googleSearchBoxCSS. Inline !important styles from this pass would beat
+      // it, so skip the subtree.
       if (el.closest && el.closest('.UUbT9,form[role="search"],#searchform')) continue;
       let cs;
       try { cs = getComputedStyle(el); } catch (e) { continue; }
@@ -1433,10 +1409,7 @@
       rebuildTimer = 0;
       if (!activeRemap || hasOwnThemePath()) return;
       if (pendingSheet) {
-        // a new stylesheet appeared -> full re-theme across all roots, but
-        // THROTTLED: if we did a full re-theme recently, defer (keep pendingSheet
-        // set and re-arm) so lazy stylesheet bursts coalesce into one walk instead
-        // of one-per-250ms. This is what stops Reddit (etc.) from spinning.
+        // A new stylesheet means a full re-theme, throttled so bursts of lazy stylesheets become one walk.
         if (Date.now() - lastFullTheme < FULL_THEME_MIN_MS) { scheduleRebuild(); return; }
         lastFullTheme = Date.now();
         pendingSheet = false; pendingNodes = [];
@@ -1505,10 +1478,8 @@
     }
     return out;
   }
-  // A foreign rule's color-bearing shorthand can carry a RELATIVE url()
-  // (e.g. `background:#222 url(sprite.png)`). Emitted in our own <style> it would
-  // resolve against the PAGE origin, not the CDN sheet -> broken image. Resolve any
-  // relative url() against the sheet's own href so the image still loads.
+  // A foreign rule's relative url() would resolve against the page in our own <style>, so resolve it against its sheet's
+  // href.
   function absolutizeForeignUrls(css, base) {
     if (!css || css.indexOf('url(') < 0 || !base) return css;
     return css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (m, q, u) => {
@@ -1696,11 +1667,7 @@
       text: '#111318',
       muted: '#555c68',
       link: '#1558c0',
-      // Which of these have you already opened? Every mode forces one color
-      // onto every link, and a forced link color silently takes :visited with
-      // it -- so a page of search results all looked equally unread. This is
-      // the one piece of state the browser keeps FOR the reader, and it is the
-      // difference between a results page and a list.
+      // Keeps visited links distinct: one forced link color would make every result look unread.
       visited: '#681da8',
       focus: '#4b7bec',
       selection: '#285fbd',
@@ -1760,10 +1727,8 @@
     const p = paletteFor(mode);
     const isGH = /(^|\.)github\.com$/i.test(String(location.hostname || '').toLowerCase());
     const isXSite = /(^|\.)(x|twitter)\.com$/i.test(String(location.hostname || '').toLowerCase());
-    /* X is dark already and colors its own controls, so this repair only undid work the site had got
-       right: dim composer icons turned white, the flat row under a post gained a pill behind every
-       reply, repost and like, and its own text area became a filled box. Leave the site alone in the
-       dark modes. Light has nothing native to fall back on, so it keeps the X block further down. */
+    /* X is dark already and colors its own controls, so leave it alone in the dark modes. Light keeps the X block further
+       down. */
     if (isXSite && mode !== 'light') return '';
     const root = inShadow ? ':host' : ':root,html,body';
     const app = inShadow
@@ -1771,12 +1736,8 @@
       : 'html,body,#root,#__next,#app,#application,.app,.application,[data-reactroot],main,[role="main"]';
     const shell = ':where(header,nav,aside,footer,[role="banner"],[role="navigation"],[role="complementary"],[role="contentinfo"],[role="toolbar"],[role="menubar"],[class*="navbar" i],[class*="topbar" i],[class*="toolbar" i],[class*="sidebar" i],[class*="sidenav" i],[class*="header" i],[class*="footer" i])';
     const surface = ':where(section,article,table,thead,tbody,tfoot,tr,[role="region"],[role="tabpanel"],[role="tablist"],[role="status"],[role="alert"],[role="log"],[role="feed"],[class*="card" i],[class*="panel" i],[class*="pane" i],[class*="surface" i],[class*="paper" i],[class*="sheet" i],[class*="tile" i],[class*="badge" i],[class*="chip" i],[class*="tag" i],[class*="pill" i],[class*="chat" i],[class*="message" i],[class*="comment" i])';
-    /* An overlay known only by its class name. The same names sit on the in-page pieces that open
-       or hold one, and those are not raised: on the Marketplace, Fluent UI's ms-TooltipHost wrappers,
-       the cellTooltip layer over every column header, a contextmenu-wrapper and a menu-item-icon
-       each became a gray box. A tooltip is matched by its role alone, which every library that
-       draws one sets, because "tooltip" in a class name nearly always marks the thing it explains.
-       Wrapped in :where so the exclusions add no weight to the rule. */
+    /* Overlays known only by class name. The in-page pieces that open or hold one are excluded, and a tooltip matches by
+       role alone. :where keeps the exclusions weightless. */
     const raisedByClass = ':where(:where([class*="modal" i],[class*="dialog" i],[class*="drawer" i],[class*="popover" i],[class*="dropdown" i],[class*="menu" i],[class*="toast" i],[class*="flyout" i])'
       + ':not([class*="host" i],[class*="wrapper" i],[class*="container" i],[class*="trigger" i],[class*="toggle" i],[class*="icon" i],[class*="button" i],[class*="btn" i],[class*="item" i],[class*="menubar" i],[class*="menu-bar" i]))';
     const raised = ':where(dialog,[popover],[open][role="dialog"],[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="tooltip"]),' + raisedByClass;
@@ -1784,10 +1745,8 @@
     const muted = ':where([class*="muted" i],[class*="secondary" i],[class*="subtle" i],[class*="meta" i],[class*="timestamp" i],[aria-disabled="true"],[disabled])';
     const field = ':where(input:not([type="image"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]),textarea,select,[contenteditable="true"],[role="textbox"])';
     const button = ':where(button,input[type="button"],input[type="submit"],input[type="reset"],summary,[role="button"],a[class*="button" i],.btn,[class~="button" i],[class$="-button" i])';
-    /* Not every role="button" is a button the page fills in. Tabs, the entries of a menu or command
-       bar, a column header's title and its resize handle sit flat on the bar that holds them, and
-       Fluent UI's action, command and icon buttons are transparent by design. Filled in, a table
-       header became a row of mismatched boxes. Wrapped in :where so the exclusions add no weight. */
+    /* Tabs, menu entries, column headers and Fluent UI's flat buttons are not filled in, or a header becomes a row of
+       boxes. :where keeps the exclusions weightless. */
     const buttonFlat = ':not(:where([role="tab"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="columnheader"] *,[class*="sizer" i],[class*="resize" i],.ms-Button--action,.ms-Button--command,.ms-Button--icon))';
     const buttonSafe = button + ':not(.ytp-button):not([class*="player" i]):not([class*="video" i]):not([class*="media" i])' + buttonFlat;
     const selectedControl = ':where(button,[role="button"],.btn,[class~="button" i],[class$="-button" i],[role="tab"]):where([aria-pressed="true"],[aria-selected="true"],[aria-current="page"],.active,.selected,.is-active,[data-active="true"])';
@@ -2175,10 +2134,7 @@
   function isXHost() { return X_HOST_RE.test(String(location.hostname || '').toLowerCase()); }
   // ---------- main ----------
   let lastAppliedMode = null;
-  // ---------- Discord: drive its NATIVE theme (it ships polished light + dark themes via
-  // <html> classes theme-dark/theme-darker/images-dark). Remapping a dark-built app to light
-  // produced the broken half-dark/half-light look, so for Discord we just flip its own
-  // theme classes per mode and skip the generic remap entirely.
+  // Discord ships its own light and dark themes on <html> classes, so switch those per mode and skip the generic remap.
   const DISCORD_HOST_RE = /(^|\.)discord\.com$/i;
   function isDiscordHost() { return DISCORD_HOST_RE.test(String(location.hostname || '').toLowerCase()); }
   // Spotify web is a DARK-NATIVE app. The generic remap strips its panel backgrounds and
@@ -2186,10 +2142,8 @@
   // plus explicit shell repairs instead of the generic stylesheet remap.
   const SPOTIFY_HOST_RE = /(^|\.)spotify\.com$/i;
   function isSpotifyHost() { return SPOTIFY_HOST_RE.test(String(location.hostname || '').toLowerCase()); }
-  // Spotify web themes itself entirely through its Encore CSS variables. Drive THOSE per mode
-  // (instead of the generic remap, which strips its panel backgrounds and blanks the main view).
-  // Brand/semantic colors (green/blue/red/orange) are left untouched. !important + the encore
-  // class selectors override Spotify's own theme rule; our <style> is appended last so it wins.
+  // Spotify themes itself through Encore CSS variables, so drive those per mode. Brand colors stay. Our <style> is last and
+  // !important, so it wins.
   function spotifyThemeCSS(mode) {
     var p;
     if (mode === 'light') p = {
@@ -2311,10 +2265,8 @@
           + 'html body [data-testid="home-page"] :is([class*="background" i],[class*="gradient" i]):not(img):not(picture):not(video):not(canvas):not(svg):not(path){background:' + p.elev + ' !important;background-image:none !important;}'
           + 'html body :is(.Root__nav-bar,[data-testid="left-sidebar"],.Root__right-sidebar,[data-testid="right-sidebar"],.Root__now-playing-bar,[data-testid="now-playing-bar"])::before,html body :is(.Root__nav-bar,[data-testid="left-sidebar"],.Root__right-sidebar,[data-testid="right-sidebar"],.Root__now-playing-bar,[data-testid="now-playing-bar"])::after{background:' + p.elev + ' !important;background-image:none !important;}'
         : '')
-      // Spotify is dark-built: a lot of its text is HARDCODED white (rgba(255,255,255,.x)),
-      // not driven by --text-base — so on a light background it's invisible (the "empty" center).
-      // In LIGHT mode only, force content text dark. Encore wraps text in [data-encore-id="text"/"type"];
-      // also cover raw text in the main view, sidebars, top nav, and player bar. Album art is untouched.
+      // Much of Spotify's text is hard-coded white, invisible on light. In light mode only, force content text dark. Album
+      // art is untouched.
       + (mode === 'light'
         /* Text follows the color of the scope it is in: dark on the page, white in the parts left as
            Spotify draws them. Text Spotify marks as muted takes the scope's muted color. Both are set
@@ -2379,10 +2331,8 @@
     try { (document.head || document.documentElement).appendChild(sst); themeEls.push(sst); } catch (e) {}
     keepSpotifyThemeLast();
   }
-  /* Spotify can drop our style element while it hydrates, and the page stayed dark until a timer
-     put it back. Put it back the moment it goes. The style is all !important, so where it sits does
-     not matter, and moving it about to stay last only fought Spotify and pinned the page. Capped so
-     a page that keeps removing it cannot keep us busy. */
+  /* Spotify can drop our style while it hydrates, so put it back at once. Order does not matter, as it is all !important.
+     Capped in case a page keeps removing it. */
   let spotifyHeadObserver = null;
   let spotifyThemeReturns = 0;
   function keepSpotifyThemeLast() {
@@ -3173,11 +3123,8 @@
       return;
     }
 
-    // Only rebuild the color theme when the MODE actually changes (or it isn't
-    // applied yet). Brightness / contrast / saturation slider tweaks keep the same
-    // mode, so we skip the expensive remove+rebuild that was flashing the page on
-    // every drag step. The remap is absolute by role, so re-running it is a no-op
-    // for an unchanged mode anyway.
+    // Rebuild the colors only when the mode changes. Brightness, contrast and saturation keep the mode, and rebuilding
+    // flashed the page on every drag.
     if (lastAppliedMode && mode !== lastAppliedMode) holdTransitionsForSwitch();
     if (mode !== lastAppliedMode || !themeEls.length || (themeBuiltWithoutSites && eyeSites())) {
       restoreInline();
@@ -3240,10 +3187,8 @@
     } catch (_) {}
   }
 
-  /* The settings snapshot, asked for through the bridge when it has run here (MV3-04). The
-     isolated bridge owns acquisition: it retries when the worker dies mid-reply and answers from
-     the snapshot it already holds when only the switches are needed, so this makes a one-shot
-     request of its own only when no bridge is present in this frame. */
+  /* Settings come through the bridge when it runs here, because it retries when the worker dies (MV3-04). Ask directly only
+     when no bridge is present. */
   function askContentConfig(need, cb) {
     try {
       const viaBridge = window.__wardenOneContentConfigRequest;

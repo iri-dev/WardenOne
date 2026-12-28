@@ -363,8 +363,9 @@ function assess(id, overrides, reviews, alerts, db) {
   check("the card no longer fills itself with the warning wash",
     card.indexOf("--wo-warning-bg") < 0 && card.indexOf("--wo-danger-bg") < 0,
     "a saturated background is back");
-  check("severity is carried by an accent edge instead", /border-left:3px solid/.test(card));
-  check('the card sits on the ordinary popup surface', card.indexOf('background:var(--wo-surface)') >= 0);
+  check("severity is carried by the border color instead", /border:1px solid ' \+ accent/.test(card));
+  check('the card has no fill of its own', !/background:/.test(card.slice(card.indexOf('card.style.cssText'), card.indexOf(';', card.indexOf('margin-bottom:6px')))));
+  check('only a real danger colors the card', /dangerous \? 'var\(--wo-danger\)' : 'var\(--wo-line\)'/.test(card));
   check('the badge is not shouted in capitals', card.indexOf('.toLowerCase()') >= 0);
   check("a long extension name cannot break the row", /text-overflow:ellipsis/.test(card));
   check("the evidence line is skipped when the advice already said it",
@@ -503,11 +504,7 @@ function assess(id, overrides, reviews, alerts, db) {
      part of the title instead of a label about it. */
   check("the LOCAL tag is no longer brand-purple heading text",
     !/>LOCAL</.test(POPUP_HTML) || POPUP_HTML.indexOf('letter-spacing:.05em;">LOCAL') < 0);
-  /* Plain text, not a pill. A one-word aside does not need a border and a
-     radius to announce itself as an aside; it needs to stop competing with the
-     heading beside it. */
-  check("it is plain soft text rather than styled furniture",
-    POPUP_HTML.indexOf('font-weight:400;color:var(--wo-text-soft);">Local<') >= 0);
+  check("the Extension alerts heading carries no tag at all", /<div class="name"[^>]*>Extension alerts<\/div>/.test(POPUP_HTML));
   check("it no longer inherits the heading weight",
     POPUP_HTML.indexOf('letter-spacing:.05em;">LOCAL') < 0);
 }());
@@ -556,7 +553,7 @@ function assess(id, overrides, reviews, alerts, db) {
   const PAGE = fs.readFileSync(path.join(ROOT, "extensions.js"), "utf8");
   const HTML = fs.readFileSync(path.join(ROOT, "extensions.html"), "utf8");
   check("recognized-and-expected extensions collapse into one row",
-    PAGE.indexOf("quiet-fold") >= 0 && PAGE.indexOf("publisher-verified, expected access") >= 0);
+    PAGE.indexOf("quiet-fold") >= 0 && PAGE.indexOf("publisher verified, expected access") >= 0);
   /* An extension that changed is not quiet, however well recognized it is. */
   check("an unreviewed change keeps an extension out of the fold",
     PAGE.indexOf("!(item.latestChange && !item.latestChange.reviewed)") >= 0);

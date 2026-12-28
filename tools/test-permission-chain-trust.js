@@ -71,6 +71,26 @@ function runSignal(options) {
 }
 
 // ---------------------------------------------------------------------------
+// 0. The real verdict: a tool the person pressed for is not a chain, whatever else the site holds.
+// ---------------------------------------------------------------------------
+{
+  const cut = (start, end) => { const a = BACKGROUND.indexOf(start), b = BACKGROUND.indexOf(end, a); if (a < 0 || b <= a) throw new Error(start + ' not found'); return BACKGROUND.slice(a, b); };
+  const box = vm.createContext({ messageCleanHost: (h) => String(h || '') });
+  vm.runInContext(cut('const PERMISSION_CHAIN_DEFS = {', '\nfunction cleanPermissionChainKey') + cut('function permissionChainLabels', '\nfunction permissionChainActionLabel')
+    + cut('function permissionChainTrustedAppHost', '\nasync function recordPermissionChainSignal'), box);
+  const risk = (events, granted, host) => box.evaluatePermissionChain(events.map(([permission, action, userGesture]) => ({ permission, action, userGesture })), granted || [], host || 'chat.example').risk;
+  const old = ['microphone', 'automatic-downloads'];
+  check('dictating on a site that also holds an old permission stays quiet', risk([['microphone', 'request', true], ['microphone', 'granted', true]], old) === 'Low');
+  check('...even when the prompt is answered long after the press', risk([['microphone', 'request', true], ['microphone', 'granted', false]], old) === 'Low');
+  check('...and when a Copy button is pressed too', risk([['microphone', 'request', true], ['clipboard-write', 'used', true]], old) === 'Low');
+  check('joining a call with camera and microphone stays quiet', risk([['camera', 'request', true], ['microphone', 'request', true]], old) === 'Low');
+  check('a microphone turned on without a press still warns', risk([['microphone', 'request', false], ['microphone', 'granted', false]], old) === 'Medium');
+  check('one press does not excuse a later request without one', risk([['microphone', 'request', true], ['microphone', 'request', false]], old) === 'Medium');
+  check('pressing for several different tools still warns', risk([['microphone', 'request', true], ['location', 'request', true], ['notifications', 'request', true]], old) !== 'Low');
+  check('screen sharing with clipboard reading stays high', risk([['screen', 'request', true], ['clipboard-read', 'request', true]], ['clipboard-read']) === 'High');
+}
+
+// ---------------------------------------------------------------------------
 // 1. The forgery. A page holds the token, invents a chain, and holds no real permissions.
 // ---------------------------------------------------------------------------
 {

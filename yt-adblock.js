@@ -14,11 +14,13 @@
   window.__wardenOneYouTubeVersion = YT_MODULE_VERSION;
 
   var realFetch = self.fetch;
+  var realRequest = typeof Request === "function" ? Request : null;
   var realParse = JSON.parse;
   var realStringify = JSON.stringify;
   var woMasterEnabled = true;
   var woYoutubeEnabled = true;
   var woYoutubeConfigured = false;
+  var woYoutubeAssumedOn = false;
   var woYoutubePassthroughStarted = false;
   var cosmeticStyle = null;
   var installSsapPushCapture = function () {};
@@ -256,9 +258,12 @@
       var overrides = configReceiver.read(event, window);
       if (overrides) {
         /* Player bootstraps and requests must use one feature state until the requested reload. */
-        if (!woYoutubeConfigured && typeof overrides.scriptletEngine === "boolean") {
-          woYoutubeEnabled = overrides.scriptletEngine;
+        if ((!woYoutubeConfigured || woYoutubeAssumedOn) && typeof overrides.scriptletEngine === "boolean") {
+          /* The bridge leaves only this page's own host in the list, so any entry means "allowed". */
+          var allowed = Array.isArray(overrides.allowlist) && overrides.allowlist.length > 0;
+          woYoutubeEnabled = overrides.scriptletEngine && !allowed;
           woYoutubeConfigured = true;
+          woYoutubeAssumedOn = false;
         }
         setMasterEnabled(typeof overrides.enabled === "boolean" ? overrides.enabled : woMasterEnabled);
         recoverFromLatePassthrough();
@@ -266,11 +271,9 @@
     });
   } catch (_) {}
 
-  /* A tab the browser restores at start-up loads before its registered scripts exist, so the arm
-     below never reaches it, and the worker's settings land after YouTube has read its player data.
-     The page is then left as YouTube served it, ads included, until it is reloaded. Reload it once:
-     by then the arm is there. Only a fresh page nobody has touched, and never one that is itself a
-     reload, so this cannot loop or interrupt anything. */
+  /* Only a page that waited for its settings can miss its first player data: one opened just after
+     YouTube was switched back on, while the pause below was still registered. Reload it once, only
+     while fresh and untouched, and never after a reload, so this cannot loop. */
   var woYoutubeRecoveryTried = false;
   var woYoutubeRecoveryDeferred = false;
   function recoverFromLatePassthrough() {
@@ -280,8 +283,6 @@
       if (!nav || nav.type === "reload") { woYoutubeRecoveryTried = true; return; }
       if (navigator.userActivation && navigator.userActivation.hasBeenActive) { woYoutubeRecoveryTried = true; return; }
       if (document.prerendering) return;
-      /* A restored tab sitting in the background can stay hidden past the 30s window before
-         the reader focuses it; defer the one-shot reload until it first becomes visible. */
       if (document.visibilityState === "hidden") {
         if (!woYoutubeRecoveryDeferred) {
           woYoutubeRecoveryDeferred = true;
@@ -304,35 +305,48 @@
     } catch (_) { woYoutubeRecoveryTried = true; }
   }
 
-  /* yt-adblock-arm.js arrives with the browser's own injection, not a worker reply, so a busy or
-     sleeping worker can no longer let the page read its player data first and latch AdShield off
-     for the visit. Static and registered scripts may run in either order, hence both paths.
-     Refused once a page script could have run, exactly as the key hand-off is. */
-  function acceptArm() {
-    if (woYoutubeConfigured || __woAuth.pageCouldHaveRun(document)) return;
+  function parsedElementCount() {
+    try { return document.getElementsByTagName("*").length; } catch (_) { return NaN; }
+  }
+  var elementsAtStart = parsedElementCount();
+  /* Protection starts on, so a busy or sleeping worker can never leave a page unprotected. A copy
+     put into a page that is already open waits for signed settings instead. */
+  function assumeOn() {
+    try { if (document.readyState !== "loading" || document.body) return; } catch (_) { return; }
     woYoutubeEnabled = true;
     woYoutubeConfigured = true;
+    woYoutubeAssumedOn = true;
+  }
+  /* yt-adblock-pause.js is registered only where YouTube is switched off, paused or allowed, and
+     sends this copy back to waiting for signed settings. Refused once the page has parsed anything,
+     so a page script cannot use it. */
+  function acceptPause() {
+    if (!woYoutubeAssumedOn) return;
+    if (parsedElementCount() !== elementsAtStart && __woAuth.pageCouldHaveRun(document)) return;
+    woYoutubeConfigured = false;
+    woYoutubeAssumedOn = false;
     setMasterEnabled(woMasterEnabled);
   }
-  /* The slot is only needed until document_start ends; leaving it would be one more marker. */
-  var armSlotLive = false;
-  function dropArmSlot() {
-    if (!armSlotLive) return;
-    armSlotLive = false;
-    try { delete window.__wardenOneYouTubeArm; } catch (_) {}
+  var pauseSlotLive = false;
+  function dropPauseSlot() {
+    if (!pauseSlotLive) return;
+    pauseSlotLive = false;
+    try { delete window.__wardenOneYouTubePause; } catch (_) {}
   }
   try {
-    if (Object.prototype.hasOwnProperty.call(window, "__wardenOneYouTubeArm")) {
-      delete window.__wardenOneYouTubeArm;
-      acceptArm();
+    assumeOn();
+    /* Static and registered scripts may run in either order. */
+    if (Object.prototype.hasOwnProperty.call(window, "__wardenOneYouTubePause")) {
+      delete window.__wardenOneYouTubePause;
+      acceptPause();
     } else {
-      Object.defineProperty(window, "__wardenOneYouTubeArm", {
+      Object.defineProperty(window, "__wardenOneYouTubePause", {
         configurable: true, enumerable: false,
         get: function () { return undefined; },
-        set: function () { acceptArm(); dropArmSlot(); },
+        set: function () { acceptPause(); dropPauseSlot(); },
       });
-      armSlotLive = true;
-      document.addEventListener("DOMContentLoaded", dropArmSlot, { once: true });
+      pauseSlotLive = true;
+      document.addEventListener("DOMContentLoaded", dropPauseSlot, { once: true });
     }
   } catch (_) {}
 
@@ -346,19 +360,14 @@
 
   var PLAYER_RESPONSE_RE = /playlist\?list=|\/player(?!.*get_drm_license)|player\?|watch\?[tv]=|get_watch\?|get_video_info/i;
   var PLAYER_REQUEST_RE = /\/youtubei\/v1\/player(?:[?/]|$)|\/player\?/i;
+  var RETRY_REQUEST_RE = /\/youtubei\/v1\/(?:player|get_watch)(?:\?|$)/i;
   var INITPLAYBACK_RE = /googlevideo\.com\/initplayback\?[^#]*source=youtube(?=[^#]*\bc=TVHTML5\b)(?=[^#]*\boad\b)/i;
 
-  var MODE_PYV = "pyv";
-  var MODE_PARAM_FIRST = "param_first";
-  var MODE_PARAM_SECOND = "param_second";
-  var MODE_CLIENT_SCREEN = "client_screen";
-  var MODE_AD_TYPE = "ad_type";
-  var MODE_NONE = "none";
-  var modes = [MODE_PARAM_FIRST, MODE_PARAM_SECOND, MODE_PYV, MODE_CLIENT_SCREEN, MODE_AD_TYPE, MODE_NONE];
-  var mode = MODE_PARAM_FIRST;
-  var modeVideoId = "";
-  var failedModes = {};
-  var lastFetchRotatedText = "";
+  /* Both forms ask for the video without its ads. YouTube refuses one or the other at times. */
+  var AD_FREE_PARAMS = ["eAFgAQ", "oAEBogYBLg"];
+  var AS_WRITTEN = "";
+  var preferredParams = AD_FREE_PARAMS[0];
+  var writtenRequests = [];
   var visibilityDescriptor = null;
 
   try {
@@ -389,28 +398,6 @@
       href.indexOf("/shorts/") === -1 &&
       href.indexOf("youtube.com/tv") === -1 &&
       href.indexOf("youtube.com/embed/") === -1;
-  }
-
-  function resetModeForVideo(videoId) {
-    if (!videoId || videoId === modeVideoId) return;
-    modeVideoId = videoId;
-    mode = MODE_PARAM_FIRST;
-    failedModes = {};
-    lastFetchRotatedText = "";
-  }
-
-  function advanceMode(videoId, reason) {
-    if (videoId) resetModeForVideo(videoId);
-    var key = (modeVideoId || "") + "|" + mode + "|" + (reason || "");
-    if (failedModes[key]) return false;
-    failedModes[key] = true;
-    var idx = modes.indexOf(mode);
-    if (idx < 0 || idx >= modes.length - 1) {
-      mode = MODE_NONE;
-      return false;
-    }
-    mode = modes[idx + 1];
-    return mode !== MODE_NONE;
   }
 
   var everVisible = true;
@@ -481,73 +468,73 @@
     }
   }
 
-  function applyAdGuardMode(body, forcedMode) {
+  function isAdFreeParams(params) {
+    return AD_FREE_PARAMS.indexOf(params) !== -1;
+  }
+
+  function requestVideoId(body) {
+    return String(body.videoId || (body.playerRequest && body.playerRequest.videoId) || "");
+  }
+
+  function paramHolders(body) {
+    return [body, body.playerRequest, body.playbackContext];
+  }
+
+  /* YouTube shapes a draft first and copies it into the request it sends, so the values it wrote
+     itself are only seen on the draft. Kept per video, for putting back if the request is refused. */
+  function rememberWritten(body) {
+    if (isAdFreeParams(body.params)) return;
+    var videoId = requestVideoId(body);
+    writtenRequests = writtenRequests.filter(function (entry) { return entry.videoId !== videoId; }).slice(-7);
+    writtenRequests[writtenRequests.length] = { videoId: videoId, screen: body.context.client.clientScreen,
+      params: paramHolders(body).map(function (part) {
+        return isObject(part) && typeof part.params === "string" ? part.params : "";
+      }) };
+  }
+
+  function writtenRequest(body) {
+    var videoId = requestVideoId(body);
+    return writtenRequests.filter(function (entry) { return entry.videoId === videoId; })[0] || { params: [] };
+  }
+
+  function restoreWrittenParams(body) {
+    var written = writtenRequest(body);
+    paramHolders(body).forEach(function (part, i) {
+      if (!isObject(part) || !isAdFreeParams(part.params)) return;
+      if (written.params[i]) part.params = written.params[i];
+      else delete part.params;
+    });
+  }
+
+  /* Another blocker in the browser, such as Brave's own, may set this screen on top of our params,
+     and YouTube refuses the two together. We never shape a request that already had it. */
+  function restoreWrittenScreen(body) {
+    var client = body.context && body.context.client;
+    if (!client || client.clientScreen !== "CHANNEL") return;
+    var written = writtenRequest(body);
+    if (written.screen) client.clientScreen = written.screen;
+    else delete client.clientScreen;
+  }
+
+  function shapePlayerRequest(body) {
     try {
       if (!playerShapingAllowed() || !isObject(body) || Array.isArray(body)) return false;
       if (!body.context || !body.context.client) return false;
-      var client = body.context.client;
       var contexts = playbackContexts(body);
       if (!contexts.length) return false;
-      var watchId = watchVideoId();
-      var videoId = body.videoId || (body.playerRequest && body.playerRequest.videoId);
-      var isCurrentVideo = !watchId || !videoId || watchId === videoId;
-      if (isCurrentVideo) resetModeForVideo(watchId || videoId);
-      var activeMode = forcedMode || (isCurrentVideo ? mode : MODE_PARAM_FIRST);
       var status = currentPlayerStatus();
-      if (status === "LOGIN_REQUIRED" || status === "CONTENT_CHECK_REQUIRED") activeMode = MODE_NONE;
-      var stamp = String(Date.now());
-      var changed = false;
-      var i;
-
-      function touch() {
-        for (i = 0; i < contexts.length; i++) {
-          ensureContentPlayback(contexts[i]).lactMilliseconds = stamp;
-        }
-        stripAppInstallData(body);
-        changed = true;
-      }
-
-      if (activeMode === MODE_PARAM_FIRST) {
-        if (client.clientScreen === "CHANNEL" || String(body.params || "").indexOf("YAHI") === 0) return false;
-        setParams(body, "eAFgAQ");
-        touch();
-        forceVisible();
-        return changed;
-      }
-
-      if (activeMode === MODE_PARAM_SECOND) {
-        if (client.clientScreen === "CHANNEL" || String(body.params || "").indexOf("YAHI") === 0) return false;
-        setParams(body, "8AUB");
-        if (!body.playlistId) client.clientScreen = "CHANNEL";
-        touch();
-        forceVisible();
-        return changed;
-      }
-
-      if (activeMode === MODE_PYV) {
-        for (i = 0; i < contexts.length; i++) contexts[i].adPlaybackContext = { pyv: true };
-        touch();
-        return changed;
-      }
-
-      if (activeMode === MODE_CLIENT_SCREEN) {
-        if (client.clientName === "WEB") client.clientScreen = "CHANNEL";
-        touch();
-        forceVisible();
-        return changed;
-      }
-
-      if (activeMode === MODE_AD_TYPE) {
-        for (i = 0; i < contexts.length; i++) contexts[i].adPlaybackContext = { adType: "AD_TYPE_INSTREAM" };
-        touch();
-        forceVisible();
-        return changed;
-      }
-
-      if (activeMode === MODE_NONE) {
-        for (i = 0; i < contexts.length; i++) delete contexts[i].adPlaybackContext;
+      if (status === "LOGIN_REQUIRED" || status === "CONTENT_CHECK_REQUIRED") {
         restoreVisibility();
+        return false;
       }
+      if (body.context.client.clientScreen === "CHANNEL" || String(body.params || "").indexOf("YAHI") === 0) return false;
+      rememberWritten(body);
+      setParams(body, preferredParams);
+      var stamp = String(Date.now());
+      for (var i = 0; i < contexts.length; i++) ensureContentPlayback(contexts[i]).lactMilliseconds = stamp;
+      stripAppInstallData(body);
+      forceVisible();
+      return true;
     } catch (_) {}
     return false;
   }
@@ -559,7 +546,7 @@
       if (text.indexOf("\"contentPlaybackContext\"") === -1 && text.indexOf("\"adSignalsInfo\"") === -1) return null;
       var body = realParse(text);
       if (!body || !body.context || !body.context.client) return null;
-      return applyAdGuardMode(body) ? realStringify(body) : null;
+      return shapePlayerRequest(body) ? realStringify(body) : null;
     } catch (_) {
       return null;
     }
@@ -631,8 +618,44 @@
     "playerResponse.messages.[].youThereRenderer",
   ];
 
+  /* A bare number: YouTube's own code for a passing fault. */
+  function numericFault(status) {
+    if (!isObject(status) || status.status !== "ERROR") return false;
+    var renderer = status.errorScreen && status.errorScreen.playerErrorMessageRenderer;
+    return /^[0-9]{6,}$/.test(subreasonText(renderer && renderer.subreason));
+  }
+
+  /* YouTube's page compares the details with a signature made while the ads were in them. When they differ it
+     writes a numbered error over details that play. Only that write is refused; every other status lands. */
+  function keepWorkingStatus(obj) {
+    var status = obj.playabilityStatus, details = obj.videoDetails, refused = false;
+    if (!isObject(status) || status.status !== "OK" || !isObject(details)) return;
+    var held = Object.getOwnPropertyDescriptor(obj, "playabilityStatus");
+    var heldDetails = Object.getOwnPropertyDescriptor(obj, "videoDetails");
+    if (!held || held.get || !held.configurable || !heldDetails || !heldDetails.configurable) return;
+    Object.defineProperty(obj, "playabilityStatus", {
+      configurable: true,
+      enumerable: true,
+      get: function () { return status; },
+      set: function (value) {
+        refused = masterEnabled() && isObject(status) && status.status === "OK" && numericFault(value);
+        if (!refused) status = value;
+      },
+    });
+    Object.defineProperty(obj, "videoDetails", {
+      configurable: true,
+      enumerable: true,
+      get: function () { return details; },
+      set: function (value) {
+        if (refused && value === undefined) refused = false;
+        else details = value;
+      },
+    });
+  }
+
   function fixPlayerObject(obj) {
     if (!isObject(obj)) return;
+    try { keepWorkingStatus(obj); } catch (_) {}
     try {
       if (obj.responseContext || obj.playabilityStatus) {
         delete obj.adSlots;
@@ -645,12 +668,6 @@
       if (shouldFixMute) {
         delete audio.muteOnStart;
         if (obj.messages && obj.messages[0]) delete obj.messages[0].youThereRenderer;
-      }
-      if (mode === MODE_AD_TYPE &&
-          obj.playerConfig &&
-          obj.playerConfig.granularVariableSpeedConfig) {
-        obj.playerConfig.granularVariableSpeedConfig.maximumPlaybackRate = 200;
-        obj.playerConfig.granularVariableSpeedConfig.minimumPlaybackRate = 25;
       }
       if (obj.auxiliaryUi && obj.auxiliaryUi.messageRenderers) {
         delete obj.auxiliaryUi.messageRenderers.bkaEnforcementMessageViewModel;
@@ -712,25 +729,28 @@
     return "";
   }
 
-  function responseLooksRecoverableError(status) {
-    if (!status || (status.status !== "ERROR" && status.status !== "UNPLAYABLE")) return false;
-    var renderer = status.errorScreen && status.errorScreen.playerErrorMessageRenderer;
-    if (renderer && renderer.subreason) {
-      var sub = subreasonText(renderer.subreason);
-      if (!sub || !/^(?:(?:Playback ID:\s*)?[A-Za-z0-9_-]{6,32}|Learn more)$/i.test(sub)) return false;
+  function playerStatus(obj) {
+    if (!isObject(obj)) return null;
+    if (isObject(obj.playabilityStatus)) return obj.playabilityStatus;
+    if (isObject(obj.playerResponse)) return playerStatus(obj.playerResponse);
+    if (Array.isArray(obj)) {
+      for (var i = 0; i < obj.length; i++) {
+        if (isObject(obj[i]) && isObject(obj[i].playerResponse)) return playerStatus(obj[i].playerResponse);
+      }
     }
-    var reason = status.reason || (renderer && renderer.reason && renderer.reason.simpleText);
-    if (!reason) return !status.errorScreen;
-    return /^(?:Something went wrong(?:\. (?:Refresh or try|Please try) again later)?|This content isn't available, try again later)\.?$/i.test(reason);
+    return null;
   }
 
-  function rotateFromResponse(obj, source) {
-    var player = obj && (obj.playabilityStatus ? obj : obj.playerResponse);
-    if (!player || !responseLooksRecoverableError(player.playabilityStatus) || !playerShapingAllowed()) return false;
-    var videoId = responseVideoId(player);
-    if (!videoId || videoId !== watchVideoId()) return false;
-    if (source && source === lastFetchRotatedText) return false;
-    return advanceMode(videoId, "parse");
+  /* Judged by status, never by wording, which YouTube translates and changes. */
+  function replyRefused(obj, resp) {
+    if (resp && (resp.status === 400 || resp.status === 403)) return true;
+    var status = playerStatus(obj);
+    return !!status && (status.status === "ERROR" || status.status === "UNPLAYABLE");
+  }
+
+  function replyPlayable(obj) {
+    var status = playerStatus(obj);
+    return !!status && (status.status === "OK" || status.status === "LIVE_STREAM_OFFLINE");
   }
 
   function definePlain(name, value) {
@@ -748,8 +768,7 @@
     try {
       var existing = window[name];
       if (existing !== undefined) {
-        noteUnconfiguredPlayer(existing);
-        definePlain(name, pruneAdGuard(existing));
+        settleInitial(name, existing);
         return;
       }
       var pendingValue, assigned = false;
@@ -757,11 +776,7 @@
         configurable: true,
         enumerable: true,
         get: function () {
-          if (!assigned) return undefined;
-          noteUnconfiguredPlayer(pendingValue);
-          var value = pruneAdGuard(pendingValue);
-          definePlain(name, value);
-          return value;
+          return assigned ? settleInitial(name, pendingValue) : undefined;
         },
         set: function (value) { pendingValue = value; assigned = true; },
       });
@@ -772,6 +787,158 @@
     if (woYoutubeConfigured || !isObject(value)) return;
     if (value.playabilityStatus || value.streamingData || value.playerResponse && value.playerResponse.playabilityStatus)
       woYoutubePassthroughStarted = true;
+  }
+
+  /* "90", "90s" or "1h2m3s"; undefined leaves the start to YouTube, which may resume the video. */
+  function startSeconds() {
+    var m = /^(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s?)?$/.exec(new URLSearchParams(location.search).get("t") || "");
+    return m && m[0] ? (Number(m[1]) || 0) * 3600 + (Number(m[2]) || 0) * 60 + (Number(m[3]) || 0) : undefined;
+  }
+
+  function startVideoInPlace(videoId) {
+    var seconds = startSeconds();
+    var end = Date.now() + 10000;
+    var tick = function () {
+      var player = document.querySelector("#movie_player");
+      if (player && typeof player.loadVideoById === "function") {
+        try { if (watchVideoId() === videoId) player.loadVideoById(videoId, seconds); } catch (_) {}
+      } else if (Date.now() <= end) setTimeout(tick, 200);
+    };
+    tick();
+  }
+
+  /* YouTube marks a passing fault with a bare number, unlike a removed or private video. */
+  function passingFault(value) {
+    if (!masterEnabled() || !playerShapingAllowed()) return false;
+    try {
+      var status = playerStatus(value);
+      return location.pathname === "/watch" && !!watchVideoId() && numericFault(status);
+    } catch (_) { return false; }
+  }
+
+  /* Every form was refused, so the error is on screen. The same video is asked for again with a fresh
+     request, a few times and further apart, for as long as that error is what the player shows. */
+  var FAULT_WAITS = [1500, 6000, 20000];
+  var faultVideo = "";
+  var faultTries = 0;
+  function askAgainAfterFault(videoId) {
+    if (faultVideo !== videoId) { faultVideo = videoId; faultTries = 0; }
+    if (faultTries >= FAULT_WAITS.length) return;
+    setTimeout(function () {
+      try {
+        var player = document.getElementById("movie_player");
+        if (!videoId || watchVideoId() !== videoId || !passingFault(player.getPlayerResponse())) return;
+        player.loadVideoById(videoId, player.getCurrentTime() || startSeconds());
+      } catch (_) {}
+    }, FAULT_WAITS[faultTries++]);
+  }
+
+  function tabHidden() {
+    return (visibilityDescriptor && visibilityDescriptor.get ? visibilityDescriptor.get.call(document) : document.visibilityState) === "hidden";
+  }
+
+  /* The page draws its error screen from the faulty details, so they are held back, and its player is
+     asked for the same video once, when the tab is in view. The page itself is never reloaded. */
+  function askAgainInPlace() {
+    var videoId = watchVideoId();
+    var start = function () {
+      if (document.readyState !== "complete" || tabHidden()) return;
+      window.removeEventListener("load", start);
+      document.removeEventListener("visibilitychange", start);
+      startVideoInPlace(videoId);
+    };
+    window.addEventListener("load", start);
+    document.addEventListener("visibilitychange", start);
+  }
+
+  var STREAM_RE = /^https:\/\/[^\/]+\.googlevideo\.com\/videoplayback\?/;
+  var CHECKS_RE = /\/youtubei\/v1\/att\/log\b/;
+  var checksSent = false;
+  var firstStream = null;
+
+  function expectFirstStream(details) {
+    if (!isObject(details) || !playerShapingAllowed() || location.pathname !== "/watch" || !watchVideoId()) return;
+    var from = details.playerConfig && details.playerConfig.playbackStartConfig;
+    firstStream = {
+      videoId: watchVideoId(),
+      seconds: from && Number(from.startSeconds) || undefined,
+      details: details,
+      asked: false
+    };
+  }
+
+  function askPastWait(first) {
+    var began = Date.now();
+    var end = began + 15000;
+    var ask = function () {
+      try {
+        if (!masterEnabled() || watchVideoId() !== first.videoId || Date.now() > end) return;
+        if (tabHidden()) {
+          document.addEventListener("visibilitychange", ask, { once: true });
+          return;
+        }
+        var player = document.getElementById("movie_player");
+        var video = player && player.querySelector("video");
+        if (!video || video.readyState > 0 || typeof player.loadVideoById !== "function") return;
+        var state = player.getPlayerState();
+        var loading = state === 3 || (state === -1 && !video.paused);
+        /* Far into a video, YouTube can refuse a request made before its own page checks are done. */
+        var tooSoon = first.seconds > 45 && !checksSent && Date.now() - began < 3000;
+        if (!loading || tooSoon) {
+          setTimeout(ask, 50);
+          return;
+        }
+        first.asked = true;
+        firstStream = first;
+        player.loadVideoById(first.videoId, first.seconds);
+      } catch (_) {}
+    };
+    ask();
+  }
+
+  /* A refused request stays refused, but the page's own details still work once their wait is over. */
+  function returnToOwnDetails(first) {
+    try {
+      var player = document.getElementById("movie_player");
+      if (!masterEnabled() || watchVideoId() !== first.videoId || player.querySelector("video").readyState > 0) return;
+      player.loadVideoByPlayerVars({ video_id: first.videoId, start: first.seconds, raw_player_response: first.details });
+    } catch (_) {}
+  }
+
+  /* Details made with an ad in them get a first stream reply with no video, only an order to wait for
+     as long as the ad would last. Asking the player once more gets a stream without that wait. The
+     reply's size is read from the browser's own timing list, so the stream itself is never touched. */
+  function readFirstStream(url, resp) {
+    var first = firstStream;
+    if (!first || !resp || !resp.ok) return;
+    var end = Date.now() + 3000;
+    var look = function () {
+      if (firstStream !== first) return;
+      var entry = performance.getEntriesByName(url).pop();
+      if (!entry) {
+        if (Date.now() < end) setTimeout(look, 10);
+        else firstStream = null;
+      } else if (entry.encodedBodySize > 4096 || !entry.encodedBodySize) firstStream = null;
+      else if (entry.encodedBodySize <= 512) {
+        firstStream = null;
+        if (first.asked) returnToOwnDetails(first);
+        else askPastWait(first);
+      }
+    };
+    look();
+  }
+
+  function settleInitial(name, value) {
+    noteUnconfiguredPlayer(value);
+    if (name === "ytInitialPlayerResponse") {
+      try { expectFirstStream(value); } catch (_) {}
+    }
+    /* The first video's details arrive inside the page, where the retry in fetch cannot see them. */
+    var fault = name === "ytInitialPlayerResponse" && passingFault(value);
+    if (fault) askAgainInPlace();
+    var settled = fault ? undefined : pruneAdGuard(value);
+    definePlain(name, settled);
+    return settled;
   }
 
   trapInitial("ytInitialPlayerResponse");
@@ -801,6 +968,77 @@
     });
   }
 
+  /* A copy of the outgoing player request, in case YouTube refuses it. */
+  function spareRequest(url, args) {
+    try {
+      if (!realRequest || !RETRY_REQUEST_RE.test(url) || !playerShapingAllowed()) return null;
+      var input = args[0], init = args[1];
+      if (init && init.body && typeof init.body.getReader === "function") return null;
+      var copy = input && typeof input.clone === "function" ? input.clone() : input;
+      return init || copy === input ? new realRequest(copy, init) : copy;
+    } catch (_) { return null; }
+  }
+
+  function throughStream(data, stream) {
+    return new Response(new Blob([data]).stream().pipeThrough(stream));
+  }
+
+  /* YouTube gzips the body before it builds the request. */
+  function readRequest(request) {
+    return request.arrayBuffer().then(function (buffer) {
+      var head = new Uint8Array(buffer, 0, Math.min(2, buffer.byteLength));
+      var zipped = head[0] === 0x1f && head[1] === 0x8b;
+      return (zipped ? throughStream(buffer, new DecompressionStream("gzip")) : new Response(buffer)).text()
+        .then(function (text) { return { text: text, zipped: zipped }; });
+    });
+  }
+
+  /* Another blocker may have wrapped JSON.stringify before us and would edit a retry again, so the
+     objects are written out here and only single values go through it. */
+  function plainJson(value) {
+    if (Array.isArray(value)) return "[" + value.map(plainJson).join(",") + "]";
+    if (!isObject(value)) return realStringify(value);
+    return "{" + Object.keys(value).map(function (key) { return realStringify(key) + ":" + plainJson(value[key]); }).join(",") + "}";
+  }
+
+  function packBody(text, zipped) {
+    return zipped ? throughStream(text, new CompressionStream("gzip")).arrayBuffer() : Promise.resolve(text);
+  }
+
+  /* YouTube asks once and shows whatever comes back, so a refusal has to be answered before the
+     player sees it: the same request in the other ad free form, then with YouTube's own params. */
+  function retryRefused(spare, send) {
+    return readRequest(spare).then(function (sent) {
+      var first = realParse(sent.text);
+      if (!isObject(first)) return null;
+      /* Another blocker may have marked the request before us, and YouTube can refuse that mark too. */
+      var marked = location.pathname === "/watch" && first.context && first.context.client && first.context.client.clientScreen === "CHANNEL";
+      if (!isAdFreeParams(first.params) && !marked) return null;
+      var forms = AD_FREE_PARAMS.filter(function (params) { return params !== first.params; }).concat(AS_WRITTEN);
+      var tryNext = function () {
+        if (!forms.length || !masterEnabled()) return null;
+        var params = forms.shift();
+        var body = realParse(sent.text);
+        restoreWrittenScreen(body);
+        if (params !== AS_WRITTEN) setParams(body, params);
+        else restoreWrittenParams(body);
+        return packBody(plainJson(body), sent.zipped).then(function (packed) {
+          return send(new realRequest(spare, { method: "POST", headers: spare.headers, body: packed }));
+        }).then(function (resp) {
+          return resp.text().then(function (reply) {
+            var obj = realParse(reply);
+            if (params !== AS_WRITTEN) {
+              if (!replyPlayable(obj)) return tryNext();
+              preferredParams = params;
+            } else if (!playerStatus(obj) || passingFault(obj)) return null;
+            return responseFromText(realStringify(pruneAdGuard(obj)), resp);
+          });
+        });
+      };
+      return tryNext();
+    }).catch(function () { return null; });
+  }
+
   self.fetch = new Proxy(realFetch, {
     get: function (target, prop, receiver) {
       if (prop === "name") return "fetch";
@@ -826,7 +1064,10 @@
         }
       } catch (_) {}
 
+      var spare = spareRequest(url, args);
       var promise = Reflect.apply(target, thisArg, args);
+      if (!checksSent && CHECKS_RE.test(url)) checksSent = true;
+      if (firstStream && STREAM_RE.test(url)) promise.then(function (resp) { readFirstStream(url, resp); }).catch(function () {});
       if (!url || !shouldPruneUrl(url)) return promise;
       return promise.then(function (resp) {
         if (!masterEnabled()) return resp;
@@ -835,12 +1076,19 @@
           return resp.clone().text().then(function (text) {
             if (!masterEnabled()) return resp;
             try {
-              var obj = realParse(text);
-              pruneAdGuard(obj);
-              var rotated = rotateFromResponse(obj);
-              var outText = realStringify(obj);
-              if (rotated) lastFetchRotatedText = outText;
-              return responseFromText(outText, resp);
+              var obj = null;
+              try { obj = realParse(text); } catch (_) {}
+              var answer = function () {
+                return isObject(obj) ? responseFromText(realStringify(pruneAdGuard(obj)), resp) : resp;
+              };
+              if (!spare || !replyRefused(obj, resp)) return answer();
+              return retryRefused(spare, function (request) {
+                return Reflect.apply(target, thisArg, [request]);
+              }).then(function (better) {
+                if (better) return better;
+                if (passingFault(obj)) askAgainAfterFault(responseVideoId(obj) || watchVideoId());
+                return answer();
+              });
             } catch (_) {
               return resp;
             }
@@ -888,8 +1136,7 @@
   } catch (_) {}
 
   try {
-    if (typeof Request === "function") {
-      var realRequest = Request;
+    if (realRequest) {
       Request = new Proxy(realRequest, {
         construct: function (target, args, newTarget) {
           if (!masterEnabled()) return Reflect.construct(target, args, newTarget);
@@ -937,7 +1184,7 @@
       try {
         var value = args && args[0];
         if (isObject(value)) {
-          if (applyAdGuardMode(value) || stampMobileBody(value)) {
+          if (shapePlayerRequest(value) || stampMobileBody(value)) {
             args = args.slice();
             args[0] = value;
           }
@@ -954,7 +1201,6 @@
       try {
         if (masterEnabled()) {
           if (mightContainPlayerAds(obj)) pruneAdGuard(obj);
-          rotateFromResponse(obj, args && args[0]);
         }
       } catch (_) {}
       return obj;
@@ -1169,84 +1415,6 @@
   } catch (_) {}
 
   try {
-    var realCall = Function.prototype.call;
-    var sawSnapshot = false;
-    var backoffDetected = false;
-    var restoredCall = false;
-    var restoreCall = function () {
-      try {
-        if (!restoredCall) {
-          Function.prototype.call = realCall;
-          restoredCall = true;
-        }
-      } catch (_) {}
-    };
-    var hasBackoffTime = function (root) {
-      if (!isObject(root)) return false;
-      var stack = [{ obj: root, depth: 0 }];
-      var seen = new WeakSet();
-      while (stack.length) {
-        var entry = stack.pop();
-        var obj = entry.obj;
-        if (!isObject(obj) || seen.has(obj) || entry.depth > 5) continue;
-        seen.add(obj);
-        if (own(obj, "backoffTimeMs")) return obj.backoffTimeMs !== undefined;
-        for (var key in obj) {
-          if (!own(obj, key)) continue;
-          var value = obj[key];
-          if (isObject(value) && !seen.has(value)) stack.push({ obj: value, depth: entry.depth + 1 });
-        }
-      }
-      return false;
-    };
-    Function.prototype.call = new Proxy(realCall, {
-      apply: function (target, thisArg, args) {
-        if (!masterEnabled()) return Reflect.apply(target, thisArg, args);
-        try {
-          var first = args && args[0];
-          if (first && first.requestNumber && first.snapshot) {
-            sawSnapshot = true;
-            backoffDetected = hasBackoffTime(first);
-            if (backoffDetected) restoreCall();
-          }
-        } catch (_) {}
-        return Reflect.apply(target, thisArg, args);
-      },
-    });
-    window.addEventListener("load", function () {
-      restoreCall();
-      if (!masterEnabled()) return;
-      // Reloading is a last-resort recovery for an observed transport backoff.
-      // If YouTube changed the snapshot shape (or no snapshot was seen), a
-      // speculative reload only restarts healthy playback and adds delay.
-      if (!backoffDetected) return;
-      try {
-        var query = window.location.search;
-        var videoId = new URLSearchParams(query).get("v");
-        if (!videoId) return;
-        var waitUntilPlayer = function (selector, interval, timeout) {
-          return new Promise(function (resolve) {
-            var end = Date.now() + timeout;
-            var tick = function () {
-              var found = document.querySelector(selector);
-              if (found || Date.now() > end) resolve(found || null);
-              else setTimeout(tick, interval);
-            };
-            tick();
-          });
-        };
-        waitUntilPlayer("#movie_player", 200, 10000).then(function (mp) {
-          if (!mp || typeof mp.loadVideoById !== "function") return;
-          var t = new URLSearchParams(query).get("t") || "0";
-          try {
-            mp.loadVideoById(videoId, parseInt(t, 10));
-          } catch (_) {}
-        });
-      } catch (_) {}
-    });
-  } catch (_) {}
-
-  try {
     var flagTimer = setInterval(function () {
       try {
         if (!woYoutubeConfigured) return;
@@ -1263,8 +1431,92 @@
     setTimeout(function () { try { clearInterval(flagTimer); } catch (_) {} }, 5000);
   } catch (_) {}
 
+  var AD_CARD_PARTS = ":is(ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-display-ad-renderer,ytd-promoted-sparkles-web-renderer,ytd-promoted-video-renderer)";
+  /* YouTube serves two home cards: the ad directly inside the card, or inside its #content. */
+  var AD_CARD = "ytd-rich-item-renderer:has(> " + AD_CARD_PARTS + ",> #content > " + AD_CARD_PARTS + ")";
+
+  /* YouTube's own adverts for Premium and the like, drawn across the whole page. */
+  var OWN_PROMO = ":is(ytd-brand-video-singleton-renderer,ytd-statement-banner-renderer)";
+
+  /* YouTube counts an ad card towards a full row, so a shelf right after it leaves a hole. Work out the
+     flex order that lets the next videos fill that row first; nothing in the page is moved or removed. */
+  function homeCardOrder(kinds, perRow) {
+    var out = [], waiting = [], count = 0, order = [], group = 0, last = -1;
+    var later = kinds.filter(function (kind) { return kind === "video"; }).length;
+    kinds.forEach(function (kind, i) {
+      order.push(0);
+      if (kind === "skip") return;
+      if (kind === "video") {
+        out.push(i); count++; later--;
+        if (count % perRow === 0) { out = out.concat(waiting); waiting = []; }
+      } else if (kind === "shelf" && count % perRow && later >= perRow - count % perRow) {
+        waiting.push(i);
+      } else {
+        out = out.concat(waiting, i); waiting = [];
+        if (kind === "shelf") count = 0;
+      }
+    });
+    out.concat(waiting).forEach(function (i) {
+      if (i < last) group++;
+      last = i;
+      order[i] = group;
+    });
+    return order;
+  }
+
+  var homeGrid = null, homeGridSize = null, homeGridTimer = 0, homeCardsSeen = null;
+  function fillHomeRows() {
+    homeGridTimer = 0;
+    try {
+      if (!homeGrid || !cosmeticStyle) return;
+      var cards = Array.from(homeGrid.children);
+      /* Observing a card twice would report it again and never settle. */
+      cards.forEach(function (card) {
+        if (!homeCardsSeen.has(card)) { homeCardsSeen.add(card); homeGridSize.observe(card); }
+      });
+      var perRow = parseInt(getComputedStyle(homeGrid.parentElement).getPropertyValue("--ytd-rich-grid-items-per-row"), 10);
+      var kinds = cards.map(function (card) {
+        if (card.hidden || card.matches(AD_CARD) || card.querySelector(OWN_PROMO)) return "skip";
+        return card.localName === "ytd-rich-item-renderer" ? "video" : card.localName === "ytd-rich-section-renderer" ? "shelf" : "other";
+      });
+      var order = perRow > 1 && cards.some(function (card) { return card.matches(AD_CARD); }) ? homeCardOrder(kinds, perRow) : [];
+      cards.forEach(function (card, i) {
+        var value = order[i] ? String(order[i]) : "";
+        if (card.style.order !== value) card.style.order = value;
+      });
+    } catch (_) {}
+  }
+
+  function releaseHomeGrid() {
+    if (homeGridSize) homeGridSize.disconnect();
+    if (homeGridTimer) clearTimeout(homeGridTimer);
+    if (homeGrid) Array.from(homeGrid.children).forEach(function (card) { if (card.style.order) card.style.order = ""; });
+    homeGrid = homeGridSize = null;
+    homeGridTimer = 0;
+  }
+
+  /* Sizes are all that is watched: the grid grows when cards load, and an ad card shrinks to nothing
+     when it is hidden, even if the grid's height ends up the same. */
+  function watchHomeGrid(triesLeft) {
+    try {
+      if (!cosmeticStyle || location.pathname !== "/") { releaseHomeGrid(); return; }
+      var grid = document.querySelector('ytd-browse[page-subtype="home"] ytd-rich-grid-renderer > #contents');
+      if (!grid) { if (triesLeft > 0) setTimeout(watchHomeGrid, 500, triesLeft - 1); return; }
+      if (grid === homeGrid) return;
+      releaseHomeGrid();
+      homeGrid = grid;
+      homeCardsSeen = new WeakSet();
+      homeGridSize = new ResizeObserver(function () {
+        if (!homeGridTimer) homeGridTimer = setTimeout(fillHomeRows, 150);
+      });
+      homeGridSize.observe(grid);
+    } catch (_) {}
+  }
+  try { document.addEventListener("yt-navigate-finish", function () { watchHomeGrid(10); }); } catch (_) {}
+
   function removeCosmetics() {
     try {
+      releaseHomeGrid();
       if (cosmeticStyle && cosmeticStyle.parentNode) cosmeticStyle.parentNode.removeChild(cosmeticStyle);
       cosmeticStyle = null;
     } catch (_) {}
@@ -1275,9 +1527,9 @@
     try {
     var css =
       /* An ad card can keep a menu beside its hidden ad renderer; collapse the card too. */
-      "ytd-rich-item-renderer:has(> #content > :is(ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-display-ad-renderer,ytd-promoted-sparkles-web-renderer,ytd-promoted-video-renderer))," +
+      AD_CARD + "," +
       /* YouTube's membership promo is full-width; hiding only its content leaves a split row and a large blank shelf. */
-      "ytd-rich-section-renderer:has(ytd-brand-video-singleton-renderer),ytd-brand-video-singleton-renderer," +
+      "ytd-rich-section-renderer:has(" + OWN_PROMO + ")," + OWN_PROMO + "," +
       "ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-display-ad-renderer," +
       "ytd-promoted-sparkles-web-renderer,ytd-promoted-video-renderer," +
       "ytd-companion-slot-renderer,ytd-action-companion-ad-renderer," +
@@ -1288,10 +1540,12 @@
     style.textContent = css;
     (document.head || document.documentElement).appendChild(style);
       cosmeticStyle = style;
+      watchHomeGrid(10);
     } catch (_) {}
   }
 
   applyCosmetics();
+  elementsAtStart = parsedElementCount();
   window.__wardenOneYouTubeReadyVersion = YT_MODULE_VERSION;
   try { document.dispatchEvent(new CustomEvent("wo-bridge-replay")); } catch (_) {}
 })();

@@ -14,11 +14,17 @@ conditions still apply: attribution, share alike terms, and OpenPhish's request 
 downloaded directly from GitHub. None of these permissions grant access to anyone's API, and none
 of them allow mirroring a raw feed.
 
-## An open question about one source
+## Phishing Army
 
-The inventory records PA-1 for data that Phishing Army and flinteger derive from urlscan. Those
-feeds stay configured. Until that question about scope is settled, the store submission stays
-blocked; every other permission and condition on record remains in force.
+PhishStats and urlscan gave written permission for the free extension to use their contributions
+through the Phishing Army feed for local blocking. The [README](../README.md) includes the
+linked credit PhishStats asked for. The inventory records when to contact each provider again.
+
+## An open question about flinteger
+
+flinteger includes Phishing Army in its own combined feed. The urlscan reply covers the use of
+the Phishing Army feed described in my request. The inventory keeps PA-1 open for the separate
+flinteger feed, so the store rights check still blocks submission.
 
 ## Rebuilding the inventory
 

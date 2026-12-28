@@ -64,7 +64,13 @@ const base = {
 };
 context.summary = base;
 vm.runInContext('renderSiteDashboard(summary)', context);
-assert.equal(nodes['site-dash-label'].textContent, 'no WardenOne actions recorded');
+assert.equal(nodes['site-dash-label'].textContent, 'No WardenOne actions recorded');
+assert.equal(nodes['site-dash-since'].textContent, 'Counting since this tab loaded the site at 12:00');
+context.summary = Object.assign({}, base, { countedFrom: base.since + 3600000 });
+vm.runInContext('renderSiteDashboard(summary)', context);
+assert.equal(nodes['site-dash-since'].textContent, 'Counting since 12:00. Refresh the page to count everything.');
+context.summary = base;
+vm.runInContext('renderSiteDashboard(summary)', context);
 assert.equal(nodes['site-dash-cats'].hidden, true);
 assert.equal(nodes['site-dash-cats-title'].hidden, true);
 assert.equal(nodes['site-dash-sources'].hidden, true);

@@ -157,7 +157,13 @@
     } catch (_) { watchedBases = []; }
   }
 
+  let dirtyWhileHidden = false;
+
   function onMutations(records) {
+    if (document.hidden) {
+      dirtyWhileHidden = true;
+      return;
+    }
     checkBase();
     let lastTarget = null;
     let addedTrees = null;
@@ -180,6 +186,14 @@
     if (baseSeen || watchedBases.some((base) => base.isConnected === false)) watchBase();
   }
 
+  function onVisibilityChange() {
+    if (document.hidden || !dirtyWhileHidden || !observer) return;
+    dirtyWhileHidden = false;
+    checkBase();
+    inspectTree(document);
+    watchBase();
+  }
+
   function sync() {
     let state = null;
     try { state = window.__wardenOneFrameGrabberConfig && window.__wardenOneFrameGrabberConfig(); } catch (_) {}
@@ -187,6 +201,8 @@
       if (observer) observer.disconnect();
       if (baseObserver) baseObserver.disconnect();
       watchedBases = [];
+      dirtyWhileHidden = false;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (settleListening) {
         document.removeEventListener('load', onImageSettled, true);
         document.removeEventListener('error', onImageSettled, true);
@@ -206,8 +222,13 @@
     if (observer) return;
     activeBase = document.baseURI || location.href;
     baseHint = possibleGrabberUrl.test(activeBase);
-    inspectTree(document);
-    watchBase();
+    if (!document.hidden) {
+      inspectTree(document);
+      watchBase();
+    } else {
+      dirtyWhileHidden = true;
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange);
     observer = new MutationObserver(onMutations);
     observer.observe(document, { childList: true, subtree: true,
       attributes: true, attributeFilter: ['src', 'srcset'] });

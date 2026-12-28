@@ -98,6 +98,7 @@ const familyDestinations = [
   ['www.tiktok.com', 'mon.tiktokv.com'],
   /* Bleacher Report's sports data API and its owner's video platform (Round 5 false warning). */
   ['bleacherreport.com', 'fed-api.sportsplatform.io'],
+  ['balsamiq.cloud', 'bas20.balsamiq.com'],
   ['bleacherreport.com', 'atlas.ngtv.io'],
   ['discord.com', 'cdn.discordapp.net'],
   ['discordapp.com', 'discord.gg'],
@@ -377,7 +378,7 @@ siteChecks += platformChecks;
 
 /* The family covers Bleacher Report only, and its owner's data platform stays untrusted. */
 for (const [page, target] of [['bleacherreport.com', 'receive.wmcdp.io'], ['news.example', 'fed-api.sportsplatform.io'],
-  ['news.example', 'atlas.ngtv.io'], ['bleacherreport.com', 'sportsplatform.io.attacker.test']]) {
+  ['news.example', 'atlas.ngtv.io'], ['balsamiq.cloud', 'e.balsamiq.com'], ['news.example', 'bas20.balsamiq.com'], ['bleacherreport.com', 'sportsplatform.io.attacker.test']]) {
   assert.strictEqual(isTrustedDestination(page, target), false, `${page} must not trust ${target}`);
   siteChecks++;
 }

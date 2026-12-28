@@ -287,8 +287,8 @@ function buildDispose() {
   // dialog() that did not exist there -- the surrounding try/catch swallowed the TypeError and took
   // mount() down with it, which read as a harness problem and was actually divergence between two
   // copies of the same code. Re-lifting fixed it, so the copies must not drift again.
-  check('oauth-guard opts its consent warning in too',
-    (OAUTH.match(/\.dialog\(\{/g) || []).length === 1);
+  check('oauth-guard opts its consent warning and its sign in code question in too',
+    (OAUTH.match(/\.dialog\(\{/g) || []).length === 2);
   check('both lifted copies of the helper still carry dialog()',
     OAUTH.includes('dialog(opts)') && BRIDGE.includes('dialog(opts)'),
     'the copies have diverged again');
@@ -303,8 +303,8 @@ function buildDispose() {
     BRIDGE.includes('!n.disabled && !n.hidden') && OAUTH.includes('!n.disabled && !n.hidden')
       && BRIDGE.includes('let dialogFocus = null;') && OAUTH.includes('let dialogFocus = null;'));
   check('the indicator uses an outline, which forced-colors mode honors',
-    /setProperty\('outline', '3px solid currentColor', 'important'\)/.test(BRIDGE)
-    && /setProperty\('outline', '3px solid currentColor', 'important'\)/.test(OAUTH));
+    /setProperty\('outline', '3px solid ' \+ color, 'important'\)/.test(BRIDGE)
+    && /setProperty\('outline', '3px solid ' \+ color, 'important'\)/.test(OAUTH));
 
   // The dead-stylesheet version must not come back anywhere, in any of the three copies. It looked
   // right in review and in a DOM fake, and drew nothing in a browser.
@@ -312,7 +312,7 @@ function buildDispose() {
     !/WO_FOCUS_STYLE/.test(BRIDGE) && !/WO_FOCUS_STYLE/.test(OAUTH) && !/focus-visible\{/.test(ENGINE),
     'a :focus-visible rule loses to the elements\' own important style attribute');
   check('every wired dialog is given a name rather than relying on its contents',
-    (BRIDGE.match(/label: 'WardenOne/g) || []).length === 7);
+    (BRIDGE.match(/label: 'WardenOne/g) || []).length === 8);
 }
 
 // ---------------------------------------------------------------------------
@@ -363,7 +363,7 @@ function buildEngine() {
 
   const release = sandbox.__dialog(host, card, {
     label: 'WardenOne phishing warning',
-    description: 'This address imitates a well-known brand.',
+    description: 'This address imitates a well known brand.',
   });
 
   check('the engine blocker is exposed as an alertdialog', card.getAttribute('role') === 'alertdialog');
@@ -371,7 +371,7 @@ function buildEngine() {
   check('the engine blocker carries an accessible name',
     /phishing warning/.test(card.getAttribute('aria-label') || ''));
   check('the engine blocker carries a description',
-    /imitates a well-known brand/.test(card.getAttribute('aria-description') || ''));
+    /imitates a well known brand/.test(card.getAttribute('aria-description') || ''));
 
   // Same ring, same reason it has to be inline: oBtn resets every button with `all:unset!important`
   // in its style attribute, which no stylesheet rule of ours can outrank.

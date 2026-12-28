@@ -24,7 +24,7 @@ function check(name, cond, extra) {
 }
 
 const start = BG.indexOf('const FRAME_ACTION_NOTICE_TYPES = new Set([');
-const end = BG.indexOf('function notifyBlockedPopup(tabId, detail) {', start);
+const end = BG.indexOf('/* Record confirmed client blocks for observed', start);
 if (start < 0 || end < start) throw new Error('the page notice block was not found in background.js');
 
 function worker() {
@@ -36,7 +36,7 @@ function worker() {
     chrome: { runtime: { lastError: null }, tabs: { sendMessage: (tabId, message, options) => { sent.push({ tabId, message, options }); } } },
   };
   vm.createContext(sandbox);
-  vm.runInContext(BG.slice(start, end) + '\nthis.api = { notifyBlockedAction, noteRecentPageNotice, carryPageNoticeOnCommit, deliverCarriedPageNotice, forgetPageNotices };', sandbox);
+  vm.runInContext(BG.slice(start, end) + '\nthis.api = { notifyBlockedAction, noteRecentPageNotice, carryPageNoticeOnCommit, deliverCarriedPageNotice, forgetPageNotices, relayFrameBlockNotice };', sandbox);
   return Object.assign(sandbox.api, { sent, advance(ms) { now += ms; } });
 }
 const top = (tabId) => ({ tabId, frameId: 0 });
@@ -61,6 +61,15 @@ console.log('a block the top page reported, then a new page');
   w.carryPageNoticeOnCommit(top(7));
   w.deliverCarriedPageNotice(top(7));
   check('and the redrawn card is not carried again to the page after that', w.sent.length === 1, w.sent);
+}
+
+console.log('the address behind Open anyway');
+{
+  const w = worker();
+  w.notifyBlockedAction(7, 'blocked_popup', { why: 'x', matched: 'shop.example', url: 'https://shop.example/a' });
+  check('the page that opened the popup gets its address back', w.sent[0].message.detail.url === 'https://shop.example/a', w.sent);
+  w.relayFrameBlockNotice(7, 3, { type: 'blocked_popup', detail: { why: 'x', matched: 'shop.example', url: 'https://shop.example/secret' } });
+  check('a frame\'s address is never shown to the page around it', w.sent.length === 2 && w.sent[1].message.detail.url === undefined, w.sent);
 }
 
 console.log('slow navigation still carries within the window');

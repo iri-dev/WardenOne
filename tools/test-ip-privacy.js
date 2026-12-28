@@ -319,7 +319,7 @@ function runUnpromptedPeerConnection(hostname) {
     }
   }
   check('native hardening stays off on a fresh install', configSandbox.buildConfig(null).blockSuspiciousWebRTC === false);
-  check('the README describes both levels', /\*\*IP lookup blocking\*\* \(on by default\)/.test(README) && /\*\*Harden WebRTC\*\* \(off by default\)/.test(README));
+  check('the README describes both levels', /\*\*Block IP address lookups\*\* \(on by default\)/.test(README) && /\*\*Harden WebRTC\*\* \(off by default\)/.test(README));
 
   console.log('');
   console.log(pass + ' passed, ' + fail + ' failed');

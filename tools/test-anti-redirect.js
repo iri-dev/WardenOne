@@ -240,6 +240,7 @@ function build(opts) {
   sandbox.location = loc;
   sandbox.document = {
     readyState: 'loading',
+    links: Object.assign(Array.from({ length: opts.links || 0 }, () => ({ href: 'https://www.games.example/post' })), opts.linkTo ? { 3: { href: opts.linkTo } } : {}),
     body: opts.bodyChildren || opts.htmlChildren ? { nodeType: 1, tagName: 'BODY', children: opts.bodyChildren || [] } : undefined,
     documentElement: opts.bodyChildren || opts.htmlChildren ? { nodeType: 1, tagName: 'HTML', children: opts.htmlChildren || [] } : undefined,
     activeElement: null,
@@ -333,10 +334,10 @@ function build(opts) {
     setHref(u) { loc.href = u; },
     submit(form) { sandbox.HTMLFormElement.prototype.submit.call(form); },
     lastEmit() { return state.emits[state.emits.length - 1] || null; },
-    engineEvent(type, seq, overrides, deliver = true) {
+    engineEvent(type, seq, overrides, deliver = true, src = 'engine') {
       const authRegion = SRC.slice(SRC.indexOf('/* AUTH-BEGIN'), SRC.indexOf('/* AUTH-END'));
       const auth = vm.runInNewContext('(function(){' + authRegion + ';return __woAuth;})()');
-      const d = { token: api.link.token, src: 'engine', type, eseq: seq, detail: { action: 'resume' } };
+      const d = { token: api.link.token, src, type, eseq: seq, detail: { action: 'resume' } };
       d.emac = auth.hmac(auth.key(api.link.key), auth.eventText(d.src, seq, type, d.detail));
       Object.assign(d, overrides);
       if (deliver) dispatchDoc('wo-event', d);
@@ -1254,7 +1255,7 @@ const MONETAG = 'https://dadgah.org/4/52106d0b?refer=https%3A%2F%2Fplaymogo.com%
      sends the frame to another site (dd.gillyspencie.com -> newsboydurance.cfd on Playmogo). */
   const HOP = 'https://newsboydurance.cfd/iHLdjudwSFBYBrucp/70849/?scontext_r=Gi&nrb=1&param_3=nortb_fallback';
   const t = build({ framed: true, fakeClock: true, hostname: 'playmogo.com', pathname: '/e/7qftyd95nnrj', videoRects: [VIDEO_RECT] });
-  check('T13o the guard listens for navigations of a child frame', t.navListeners.length === 1, t.navListeners.length);
+  check('T13o the guard listens for navigations of a child frame', t.navListeners.some((fn) => fn.name === 'guardPlayerFrameNavigation'), t.navListeners.length);
   t.userClick(t.videos[0], 500, 280);
   t.advanceTime(800);
   const ev = t.navigate(HOP);
@@ -1332,7 +1333,7 @@ const MONETAG = 'https://dadgah.org/4/52106d0b?refer=https%3A%2F%2Fplaymogo.com%
   off.userClick(off.videos[0], 500, 280);
   check('T13p it follows "Block popup and redirect tricks"', off.navigate(HOP).defaultPrevented === false);
   const yt = build({ framed: true, hostname: 'www.youtube.com', pathname: '/embed/abc', videoRects: [VIDEO_RECT] });
-  check('T13p media apps are not wired in at all', yt.navListeners.length === 0, yt.navListeners.length);
+  check('T13p media apps only get the app link guard', yt.navListeners.map((fn) => fn.name).join() === 'guardAppLinkNavigation', yt.navListeners.length);
   const old = build({ framed: true, hostname: 'playmogo.com', videoRects: [VIDEO_RECT], navigationApi: false });
   old.userClick(old.videos[0], 500, 280);
   check('T13p a browser without the Navigation API keeps every other guard', old.navListeners.length === 0 && typeof old.open === 'function');
@@ -2223,6 +2224,43 @@ const auctionUrl = (host, fields, payload) => 'https://' + host + '/odtafx?'
   check('T44c and the samples exercise both answers', verdicts.some(([a]) => a) && verdicts.some(([a]) => !a), verdicts);
 }
 
+// T44d: a page full of its own links throws the tab at another site by itself. The reader stays, with a notice in the corner.
+{
+  const PAGE = { hostname: 'www.games.example', href: 'https://www.games.example/', links: 60, browserActivation: false };
+  const t = build(PAGE);
+  check('T44d a jump nobody pressed for is canceled', t.navigate('https://a1b2.robot-check.example/x/?lp_key=1').defaultPrevented === true);
+  const e = t.lastEmit();
+  check('T44d and shows the corner notice, not a whole page', !!e && e.type === 'blocked_gestureless_nav' && e.detail.kind === 'forced-jump' && e.detail.silent === true
+    && e.detail.url === 'https://a1b2.robot-check.example/x/?lp_key=1', e);
+  check('T44d a known ad machine is canceled whatever its path says', build(PAGE).navigate('https://x.vaultlogic.co.in/verify/').defaultPrevented === true);
+  const pressed = build(PAGE);
+  pressed.userClick(onPage({ tag: 'button', text: 'Shop' }), 50, 50);
+  check('T44d a jump right after a press is left to the other guards', pressed.navigate('https://partner.example/offer').defaultPrevented === false);
+  const idle = build(Object.assign({ fakeClock: true }, PAGE));
+  idle.advanceTime(61000);
+  check('T44d a page open for over a minute may sign you out elsewhere', idle.navigate('https://partner.example/bye').defaultPrevented === false);
+  check('T44d but not into a known ad machine', idle.navigate('https://x.vaultlogic.co.in/x/').defaultPrevented === true);
+  for (const [name, opts, url, extra] of [
+    ['a thin page taking you onward', { links: 2 }, 'https://partner.example/offer'],
+    ['a leaving page that names the address', { href: 'https://www.games.example/away?to=https%3A%2F%2Fpartner.example%2Foffer' }, 'https://partner.example/offer'],
+    ['a page with a plain link there, in case nothing happens', { linkTo: 'https://partner.example/offer' }, 'https://partner.example/offer'],
+    ['a press only the browser saw', { browserActivation: true }, 'https://partner.example/offer'],
+    ['its own site', {}, 'https://shop.games.example/offer'],
+    ['the same brand in another country', {}, 'https://www.games.co.uk/'],
+    ['a sign in', {}, 'https://login.partner.example/start'],
+    ['a sign in path', {}, 'https://partner.example/sso/start'],
+    ['a payment page', {}, 'https://partner.example/checkout/pay'],
+    ['a chat invite', {}, 'https://discord.gg/AbCdEf'],
+    ['a file', {}, 'https://mirror.partner.example/app-1.2.zip'],
+    ['a file host', {}, 'https://dl.partner.example/x1'],
+    ['a download page that starts the file itself', { href: 'https://www.games.example/download/thanks', pathname: '/download/thanks' }, 'https://partner.example/x1'],
+    ['a link the browser says was pressed', {}, 'https://partner.example/offer', { userInitiated: true }],
+    ['a reload or going back', {}, 'https://partner.example/offer', { navigationType: 'traverse' }],
+    ['redirect protection switched off', { config: { blockPopupTricks: false } }, 'https://partner.example/offer'],
+    ['WardenOne switched off', { config: { enabled: false } }, 'https://partner.example/offer'],
+  ]) check('T44d left alone: ' + name, build(Object.assign({}, PAGE, opts)).navigate(url, extra).defaultPrevented === false);
+}
+
 // T45: the tab-under (pawchive.pw, 2026-10-15: "it still redirected me and sent me back"). The page
 // opens a copy of itself or the pressed post in a new tab and sends THIS tab to an advert from
 // script, which the unforgeable Location members never show the hooks; the navigate event does.
@@ -2638,6 +2676,68 @@ for (const setting of ['enabled', 'detectRedirectChains']) {
   const secondBlank = t.sandbox.open('', '_blank');
   check('T52c staged auth button allows only one blank popup per gesture',
     firstBlank !== null && firstBlank.closed !== true && (secondBlank === null || secondBlank.closed === true));
+}
+
+{
+  /* Risky app links: a File Explorer search or a Windows app install never opens; other apps do. */
+  const SEARCH = 'search-ms:query=invoice&crumb=location:%5C%5Cfiles.example%5Cshare';
+  const INSTALL = 'ms-appinstaller:?source=https://files.example/app.msix';
+  const told = (t) => t.state.emits.filter((e) => e.type === 'blocked_app_link');
+  const link = (href, extra) => Object.assign(makeEl({ tag: 'a', href, attrs: { href } }), { isConnected: true }, extra || {});
+  for (const [name, url, kind] of [['search', SEARCH, 'search'], ['older search', 'search:query=x', 'search'],
+    ['install', INSTALL, 'install'], ['capital letters', 'SEARCH-MS:query=x', 'search'], ['a hidden tab character', 'sea\trch-ms:query=x', 'search']]) {
+    const t = build({ hostname: 'example-news.com' });
+    const press = t.userClick(link(url), 50, 50);
+    check('T53 a pressed ' + name + ' link is stopped', press.defaultPrevented && press.immediatePropagationStopped);
+    check('T53 a page jump to ' + name + ' is stopped', t.navigate(url).defaultPrevented === true);
+    check('T53 a new tab for ' + name + ' is stopped', t.open(url) === null && t.state.opened.length === 0);
+    check('T53 a link that was never on the page is stopped for ' + name,
+      (t.scriptClick(link(url, { isConnected: false })), told(t).length === 4), told(t).length);
+    check('T53 the notice says which kind and never carries the address',
+      told(t).every((e) => e.detail.kind === kind && !/example|query/.test(JSON.stringify(e.detail))), JSON.stringify(told(t)[0]));
+  }
+  for (const url of ['zoommtg://zoom.us/join?confno=1', 'discord://-/channels/1', 'steam://run/1', 'mailto:a@b.example', 'tel:123',
+    'ms-word:ofe|u|https://files.example/a.docx', 'ms-settings:display', 'https://example-news.com/search-ms:query', '/search?q=search-ms:x', '#search-ms:']) {
+    const t = build({ hostname: 'example-news.com' });
+    const press = t.userClick(link(url), 50, 50);
+    check('T53 left alone: ' + url, !press.defaultPrevented && !t.navigate(url).defaultPrevented && told(t).length === 0);
+  }
+  for (const [name, config] of [['its own switch', { riskyAppLinks: false }], ['the master switch', { enabled: false }], ['the allowlist', { allowlist: ['example-news.com'] }]]) {
+    const t = build({ hostname: 'example-news.com', config });
+    check('T53 off with ' + name, !t.userClick(link(SEARCH), 50, 50).defaultPrevented && !t.navigate(SEARCH).defaultPrevented && told(t).length === 0);
+  }
+  {
+    /* "Open anyway" on the notice: one address, once, and only on a signed word from the notice itself. */
+    const t = build({ hostname: 'example-news.com', timers: true });
+    const made = [];
+    t.sandbox.document.createElement = () => { const a = { href: '', click() { made.push(this.href); } }; return a; };
+    const sent = () => made.filter((u) => u === SEARCH).length;
+    t.userClick(link(SEARCH), 50, 50);
+    t.engineEvent('allowed_app_link', 1, { emac: '0'.repeat(64), src: 'deferred' });
+    t.engineEvent('allowed_app_link', 1);
+    check('T53 a forged Open anyway opens nothing', sent() === 0);
+    const signed = (seq) => t.engineEvent('allowed_app_link', seq, null, true, 'deferred');
+    signed(1);
+    check('T53 Open anyway sends the stopped address on', sent() === 1 && t.navigate(SEARCH).defaultPrevented === false);
+    t.runTimers();
+    check('T53 and only that once', t.navigate(SEARCH).defaultPrevented === true);
+    t.userClick(link(SEARCH), 50, 50);
+    signed(1);
+    check('T53 a replayed Open anyway opens nothing', sent() === 1);
+    const frame = build({ framed: true, hostname: 'ads.example' });
+    frame.userClick(link(SEARCH), 50, 50);
+    check('T53 a frame never offers it', told(frame)[0].detail.open === false && told(t)[0].detail.open === true);
+  }
+  const asked = build({ hostname: 'example-news.com' });
+  asked.fire('blur');
+  check('T53 losing focus for any other reason says nothing', asked.state.emits.every((e) => e.type !== 'warned_app_link'));
+  asked.sandbox.document.querySelector = (selector) => (/search-ms:/.test(selector) ? {} : null);
+  asked.fire('blur');
+  check('T53 a frame already in the HTML gets the warning to choose Cancel', asked.state.emits.filter((e) => e.type === 'warned_app_link').length === 1);
+  const framed = build({ framed: true, hostname: 'ads.example' });
+  check('T53 a frame is held to the same rule', framed.navigate(SEARCH).defaultPrevented === true);
+  check('T53 a jump the browser will not let a page stop is not claimed as stopped',
+    framed.navigate(SEARCH, { cancelable: false }).defaultPrevented === false && told(framed).length === 1);
 }
 
 console.log('');

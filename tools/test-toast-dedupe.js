@@ -220,7 +220,7 @@ function check(name, condition, extra) {
     /if\(WO_TOP\)\{const TOAST_INFO=/.test(MIN)
       && /!WO\.enabled\|\|!WO\.showToasts\|\|shouldQuietToast/.test(MIN));
   check('action blocks leave page deduplication after thirty seconds',
-    /ACTIVE_BLOCK_TOAST_TYPES\.has\(type\)\)setTimeout\(\(\)=>toastSeen\.delete\(key\),3e4\)/.test(MIN));
+    /ACTIVE_BLOCK_TOAST_TYPES\.has\(type\)\)setTimeout\(\(\)=>toastSeen\.delete\(key\),openAnywayTarget\(type,detail\)&&\("click"===detail\.kind\|\|"link"===detail\.how\)\?6e3:3e4\)/.test(MIN));
   check('the suppression is in the shipped build', /ALREADY_BLOCKED_TRACKERS/.test(MIN));
   check('suppression respects the tracker-blocking toggle',
     /!1!==WO\.blockTrackers&&ALREADY_BLOCKED_TRACKERS/.test(MIN),

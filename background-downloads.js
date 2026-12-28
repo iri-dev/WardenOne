@@ -900,7 +900,7 @@ function shouldReviewDownload(rep) {
   if (rep.blocklisted || rep.critical || rep.payloadUrlListed || rep.flaggedBlock) return true;
   const evidence = rep.reviewEvidence || {};
   if (evidence.flaggedPage) return true;
-  if (evidence.unexpectedDownload || evidence.frameDelivered) return true;
+  if (evidence.unexpectedDownload || evidence.frameDelivered || evidence.fakeFile || evidence.remoteApp) return true;
   if (evidence.browserWarning || evidence.malwareDetection) return true;
   if (!evidence.activeContent) return false;
   if (evidence.lure) return true;
@@ -1988,10 +1988,16 @@ async function closeDownloadReviewTabs(id) {
 
 /* Reviews normally lapse when a download moves on. Removal notices, including failures, stay
    until answered so cleanup cannot hide an unresolved intervention. */
+/* A tiny file can finish although Chrome accepted the pause. Anything later was resumed outside the review. */
+function resumedOutsideReview(review, item) {
+  if (!review || !review.paused || item.paused === true) return false;
+  return !(Date.parse(item.endTime) - review.createdAt < 3000);
+}
+
 function downloadReviewSuperseded(review, item) {
   if (review && (review.removed || review.autoBlocked || review.interventionFailed)) return false;
   if (!item || item.state === 'interrupted') return true;
-  return item.state === 'complete' && !!(review && review.paused);
+  return item.state === 'complete' && resumedOutsideReview(review, item);
 }
 
 async function cleanupDownloadReviews(closeTabs) {
@@ -2245,6 +2251,9 @@ function buildDownloadReview(item, rep, pauseResult, finishedBeforeStop) {
     /* A name built to pass a program off as a document has no honest use, so it is removed, not offered. */
     blockRequired: !!rep.blocklisted || !!rep.flaggedBlock,
     reviewEvidence: rep.reviewEvidence,
+    appImpostor: rep.appImpostor || null,
+    fakeDocument: rep.fakeDocument || null,
+    remoteApp: rep.remoteApp || null,
     intentReason: rep.intentReason || '',
     intentSourceHost: rep.intentSourceHost || '',
     reasons: rep.reasons.slice(0, 8),
@@ -2322,6 +2331,8 @@ async function handleDownloadDecision(id, decision, sender) {
     return { ok: false, error: 'Download review decisions must come from the WardenOne review window.' };
   }
   const grade = String(review.grade || '').toUpperCase();
+  const stopAsking = decision === 'continue-quiet' && review.remoteApp;
+  if (stopAsking) decision = 'continue';
   if (decision === 'continue' || decision === 'keep' || decision === 'trust-continue') {
     if (review.blockRequired === true || (review.blockRequired !== false && grade === 'F')) {
       return { ok: false, error: 'Critical downloads cannot be continued through Download Shield.' };
@@ -2364,6 +2375,7 @@ async function handleDownloadDecision(id, decision, sender) {
     }
     const label = (decision === 'trust-continue' ? 'trusted and ' : '')
       + (review.heldAside ? 'downloaded again' : review.finishedBeforeStop ? 'kept' : 'continued');
+    if (stopAsking) await stopAskingAboutRemoteApp(review.remoteApp.app).catch(() => {});
     logDownloadDecision(review, label);
     await removePendingDownload(id);
     await rememberHandledDownload(review.downloadId || id, label);
@@ -2538,7 +2550,7 @@ function scoreDownload(finalUrl, referrer, filename, mime, trustedSites, chromeD
     score += W.noExtension; reasons.push('File has no extension (can hide what it really is)');
     if (binaryMime) { score += W.noExtensionBinary; reasons.push('No extension but served as a program/binary'); }
   } else if (name && !knownType) {
-    score += W.uncommonType; reasons.push('Uncommon file type — confirm you trust the source');
+    score += W.uncommonType; reasons.push('Uncommon file type. Confirm you trust the source');
   }
 
   if (httpInsecure) {
@@ -2636,15 +2648,9 @@ function scoreDownload(finalUrl, referrer, filename, mime, trustedSites, chromeD
   }
 
   // ---- grading refinements (reduce false positives, sharpen true risk) ----
-  // A clean, version-numbered installer name from HTTPS is a normal-software pattern
-  // (e.g. "VSCodeSetup-x64-1.89.1.exe", "node-v20.11.0-x64.msi"). Slightly lower the
-  // generic "executable" anxiety when the name looks like a real release artifact and
-  // nothing else is wrong.
+  // A versioned installer name ("node-v20.11.0-x64.msi") slightly lowers the plain program charge.
   const looksVersionedRelease = /[-_ ]v?\d+\.\d+(\.\d+)?([-_.](x64|x86|win|win32|win64|amd64|arm64|setup|installer|stable|release))*\.(exe|msi|dmg|pkg|deb|rpm|appimage|zip)$/i.test(name);
-  // Only corroborate a versioned-release name when the SOURCE is already trusted (user
-  // trust list or known publisher). An attacker on an unknown/throwaway host can name a
-  // payload "app-v2.1.0-x64.exe" for free; granting that a score discount nudged it below
-  // the review threshold (D->C). On a trusted source the name is genuine corroboration.
+  // Only on a trusted source: anyone can name a payload "app-v2.1.0-x64.exe".
   if (looksVersionedRelease && !httpInsecure && !lureName && score > 0 && score <= 3
     && (trustMatch || isKnownPublisherDomain(host))) {
     score -= W.versionedReleaseRebate; reasons.push('Filename looks like a normal versioned software release');
@@ -2700,10 +2706,7 @@ function scoreDownload(finalUrl, referrer, filename, mime, trustedSites, chromeD
     if (privateHost) lanNoise += W.rawIpInsecure;
   }
 
-  // Archives/disk-images hide their contents until opened (the Qakbot/IcedID "exe inside
-  // a zip/iso" pattern). We do NOT review every archive (most are benign), but legit
-  // software essentially never ships an archive from a raw IP -- that combination is a
-  // strong drive-by-drop signal that would otherwise sit silent at grade B.
+  // Most archives are benign, but software is essentially never handed out as one from a raw IP.
   if ((isArchive || isContainer) && rawIp) {
     score += W.rawIpExecutable; reasons.push('Archive/disk-image served directly from a raw IP address (contents hidden until opened)');
     if (privateHost) lanNoise += W.rawIpExecutable;
@@ -2746,12 +2749,9 @@ function scoreDownload(finalUrl, referrer, filename, mime, trustedSites, chromeD
     && !reviewEvidence.browserWarning && !reviewEvidence.lure);
   if (trustedEligible) {
     if (knownPublisher && !trustMatch && isMultiTenantPublisherHost(host)) {
-      // github.com / sourceforge.net host arbitrary third-party binaries; being on the
-      // platform is not an endorsement of THIS file. Soften with the trusted-site rebate
-      // instead of full silent trust so a suspicious-named payload (installer/crack/lure
-      // wording, throwaway signals) from a random repo/project still surfaces for review.
+      // Anyone can publish on github.com or sourceforge.net, so the platform earns a rebate, not silence.
       score = Math.max(0, score - W.trustedSiteRebate);
-      reasons.unshift('Hosted on a known but multi-tenant publisher — limited trust (file not endorsed by the platform)');
+      reasons.unshift('Hosted on a known but multi-tenant publisher, limited trust (file not endorsed by the platform)');
     } else if (knownPublisher && !trustMatch) {
       // zero out ordinary risk for a clean file from a known publisher so it's silent
       score = 0;
@@ -3162,8 +3162,7 @@ async function runDownloadGuardScan(id, hint, reason) {
     if (item.state === 'complete' && pending && !pending.interventionFailed) {
       /* A finished file cannot change, so its review stands until answered. */
       if (pending.finishedBeforeStop) return;
-      /* Paused by WardenOne and finished anyway: it was resumed outside the review. */
-      if (pending.paused) {
+      if (resumedOutsideReview(pending, item)) {
         await removePendingDownload(key);
         await rememberHandledDownload(key, 'completed');
         await closeDownloadReviewTabs(key);
@@ -3188,7 +3187,8 @@ async function runDownloadGuardScan(id, hint, reason) {
     const intentSourceHost = (FORCED_DOWNLOAD_CONTEXT.get(key) || {}).host || (pending && pending.intentSourceHost) || '';
     const intentWhy = forcedDownloadSettingApplies(cfg, intentSourceHost)
       ? FORCED_DOWNLOAD_REASONS.get(key) || (pending && pending.reviewEvidence && pending.reviewEvidence.unexpectedDownload && pending.intentReason) : '';
-    if (cfg.enabled === false || (cfg.downloadReputation === false && !intentWhy)) {
+    const fake = typeof fakeFileFor === 'function' ? await fakeFileFor(item, cfg, pending) : null;
+    if (cfg.enabled === false || (cfg.downloadReputation === false && !intentWhy && !fake)) {
       // Guard is off -> never leave a file stuck in the onCreated early-pause.
       if (EARLY_PAUSED.has(key)) { Promise.resolve(downloadApiCall('resume', item.id)).catch(() => {}); EARLY_PAUSED.delete(key); }
       return;
@@ -3212,6 +3212,7 @@ async function runDownloadGuardScan(id, hint, reason) {
     applyForcedDownloadEvidence(rep, intentWhy);
     applyFlaggedPageEvidence(rep, item);
     applyFrameDeliveredEvidence(rep, item);
+    if (fake) applyFakeFileEvidence(rep, fake);
     /* Checked before the pause decision: a listed address must not finish while lookups run. */
     if (cfg.downloadReputation !== false) rep = await enrichDownloadWithPayloadUrlFeed(rep, [item.url, item.finalUrl]);
     let pauseResult = await pauseDownloadForReview(item, rep, null);
@@ -3228,6 +3229,7 @@ async function runDownloadGuardScan(id, hint, reason) {
     applyForcedDownloadEvidence(rep, intentWhy);
     applyFlaggedPageEvidence(rep, item);
     applyFrameDeliveredEvidence(rep, item);
+    if (fake) applyFakeFileEvidence(rep, fake);
 
     if (!shouldReviewDownload(rep)) {
       // Resume if WE paused it -- either the scan's own pause, or the onCreated early-pause.
@@ -3328,7 +3330,7 @@ function scheduleDownloadGuardScan(id, hint, reason, delayMs) {
 /* Pause actionable evidence before the scheduled scan; ordinary file types keep downloading. */
 function handleDownloadCreated(item) {
   if (!item || item.id == null) return;
-  const intentCheck = checkForcedDownload(item);
+  const intentCheck = Promise.all([checkForcedDownload(item), typeof checkFakeFile === 'function' && checkFakeFile(item)]);
   let sourceCheck = null;
   try {
     // Skip the early-pause when the cached config already says the guard is off (avoids a
@@ -3366,7 +3368,7 @@ try {
     let finished = false;
     const release = () => { if (!finished) { finished = true; clearTimeout(timer); suggest(); } };
     const timer = setTimeout(release, 1000);
-    Promise.all([holdRiskyBeforeName(item), checkForcedDownload(item)]).then(release, release);
+    Promise.all([holdRiskyBeforeName(item), checkForcedDownload(item), typeof checkFakeFile === 'function' && checkFakeFile(item)]).then(release, release);
     return true;
   });
 } catch (_) {}
@@ -3378,7 +3380,7 @@ async function recoverStrandedPausedDownloads() {
   try {
     const cfgStore = await localGet('wardenone_config');
     const cfg = (cfgStore && cfgStore.wardenone_config) || {};
-    if (cfg.enabled === false || (cfg.downloadReputation === false && cfg.forcedDownloadProtection === false)) return 0;
+    if (cfg.enabled === false || (cfg.downloadReputation === false && cfg.forcedDownloadProtection === false && cfg.fakeDownloadSites === false && cfg.fakeDocuments === false && cfg.remoteControlApps === false)) return 0;
     const items = await downloadSearch({ state: 'in_progress', paused: true });
     if (!Array.isArray(items) || !items.length) return 0;
     await downloadSessionMarkReady;

@@ -95,6 +95,7 @@ SHIMS.__woWarn = 'var __woWarn={seen:new Map(),up(id){var el=this.seen.get(id);r
 // fragment only needs the binding to exist. Null is the honest starting value: before anything
 // is painted there is no overlay, and a suite that paints supplies its own node.
 SHIMS.__woLastOverlay = 'var __woLastOverlay=null;';
+SHIMS.__woPhishBar = 'var __woPhishBar=null;';
 
 // __woConfigStore holds the engine's live config. A lifted fragment reading it is asking "what is
 // configured", so the honest shim is an empty object: the suite fills in whatever keys its own

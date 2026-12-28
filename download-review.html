@@ -17,6 +17,8 @@
     --green: #2e9e5b;
     --orange: #bd7a2a;
     --red: #c0392b;
+    --red-text: var(--red);
+    --green-text: var(--green);
     --critical: #7f1d1d;
     --display: "Quicksand", "Nunito", "Segoe UI Rounded", system-ui, sans-serif;
     --body: "Nunito", -apple-system, "Segoe UI", system-ui, sans-serif;
@@ -24,6 +26,7 @@
   * { box-sizing: border-box; }
   body {
     margin: 0;
+    min-height: 100vh;
     background:
       radial-gradient(110% 75% at 0% 0%, #e3cdf4 0%, transparent 56%),
       radial-gradient(110% 75% at 100% 0%, #f2cee4 0%, transparent 52%),
@@ -45,21 +48,14 @@
   .shield {
     width: 42px;
     height: 42px;
-    border-radius: 13px;
-    display: grid;
-    place-items: center;
-    background: linear-gradient(150deg, #b06fd6 0%, #e07aae 100%);
-    box-shadow: 0 5px 16px rgba(139, 63, 176, 0.32);
     flex: none;
   }
-  .shield svg { width: 25px; height: 25px; }
+  .shield svg { display: block; width: 100%; height: 100%; }
   .kicker {
     font-family: var(--display);
     color: var(--purple);
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: .04em;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 700;
   }
   h1 {
     margin: 2px 0 0;
@@ -117,10 +113,8 @@
   .detail-row:last-child { border-bottom: 0; }
   .label {
     color: var(--faint);
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: .04em;
+    font-size: 12px;
+    font-weight: 700;
   }
   .value {
     min-width: 0;
@@ -140,8 +134,6 @@
     font-family: var(--display);
     font-size: 12px;
     color: var(--purple);
-    text-transform: uppercase;
-    letter-spacing: .05em;
   }
   ul {
     margin: 0;
@@ -161,6 +153,30 @@
     line-height: 1.45;
     margin-top: 7px;
   }
+  .ask {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 11px;
+    cursor: pointer;
+  }
+  .ask[hidden] { display: none; }
+  .ask input {
+    appearance: none;
+    flex: none;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    width: 17px;
+    height: 17px;
+    border: 1.5px solid var(--faint);
+    border-radius: 5px;
+    background: var(--panel-2);
+    cursor: pointer;
+  }
+  .ask input:checked { border-color: var(--purple); background: var(--purple); }
+  .ask input:checked::after { content: ''; width: 8px; height: 4px; margin-top: -2px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+  .ask input:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
   .actions {
     display: flex;
     justify-content: flex-end;
@@ -248,9 +264,10 @@
   <main class="wrap">
     <header>
       <div class="shield" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M12 2.5c2.6 1.4 5 1.8 7 1.9.3 4.9-.6 11.3-7 15.1C5.6 15.7 4.7 9.3 5 4.4c2 0 4.4-.5 7-1.9z" fill="#fff" fill-opacity=".22"/>
-          <path d="M8.3 12.2l2.6 2.6 5-5.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <svg viewBox="0 0 128 128" fill="none" aria-hidden="true" focusable="false">
+          <defs><linearGradient id="logo-fill" x1="0" y1="0" x2=".35" y2="1"><stop stop-color="#a866d8"/><stop offset="1" stop-color="#d968a8"/></linearGradient></defs>
+          <path d="M64 5C79 15 97 19.5 113 20c4 .2 6.5 2.5 6.5 6.5V60c0 31-22.5 52.5-55.5 64C31 112.5 8.5 91 8.5 60V26.5c0-4 2.5-6.3 6.5-6.5C31 19.5 49 15 64 5Z" fill="url(#logo-fill)"/>
+          <path d="M37 65l19 19 36-39" stroke="#fff" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
       <div>
@@ -259,7 +276,7 @@
       </div>
     </header>
 
-    <section class="grade-band">
+    <section class="grade-band" id="grade-band">
       <div class="grade" id="grade">?</div>
       <div>
         <div class="status" id="status" role="status" aria-live="polite" aria-atomic="true">Checking...</div>
@@ -304,19 +321,21 @@
     </section>
 
     <section class="panel">
-      <h2>Recommendation</h2>
+      <h2 id="advice-title">Recommendation</h2>
       <div class="recommendation" id="recommendation"></div>
+      <label class="ask" id="stop-asking-row" hidden><input type="checkbox" id="stop-asking"><span id="stop-asking-text"></span></label>
       <div class="note" id="pause-note"></div>
       <div class="note" id="keys-nudge">
         <strong>Want a deeper answer than this?</strong> WardenOne graded this file from what it can
         see on your own machine. Adding a couple of free API keys lets it scan the file against
-        around 70 antivirus engines and check the site against live threat feeds &mdash; so a safe
+        around 70 antivirus engines and check the site against live threat feeds, so a safe
         file can be confirmed safe, not just left unknown.
         <a href="api-keys.html" target="_blank" rel="noopener">How to get your API keys</a>
       </div>
     </section>
 
     <div class="actions">
+      <button class="primary" id="real-site" hidden>Go to the real site</button>
       <button class="danger" id="cancel">Cancel Download</button>
       <button class="trust" id="trust-continue" hidden>Trust Site &amp; Continue</button>
       <button class="primary" id="continue">Continue Download</button>

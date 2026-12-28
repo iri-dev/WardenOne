@@ -375,7 +375,7 @@ section('same-origin child adopts synchronously', () => {
   const rects = new c.Element().getClientRects();
   check('getClientRects retains its native collection contract', Array.isArray(rects) && rects.length === 0
     && Object.getPrototypeOf(rects) === Object.getPrototypeOf(c.__native.getClientRects.call(new c.Element())) && rects.item === undefined);
-  check('core count and memory are reported in common buckets', c.navigator.hardwareConcurrency === 8 && c.navigator.deviceMemory === 8);
+  check('core count and memory are reported in common buckets', c.navigator.hardwareConcurrency === 4 && c.navigator.deviceMemory === 4);
   check('workers still show the real values, the known gap the switch copy names',
     c.workerNavigator.hardwareConcurrency === 20 && c.workerNavigator.deviceMemory === 32);
   check('the hardware getters are replaced on the prototype, never on navigator itself',
@@ -408,7 +408,7 @@ section('realms sharing a seed agree', () => {
   const b = run(realm({ parent, top: parent, rand: 0x2222 }));
   check('both frames report the same core count and memory buckets',
     a.navigator.hardwareConcurrency === b.navigator.hardwareConcurrency && a.navigator.deviceMemory === b.navigator.deviceMemory
-      && a.navigator.hardwareConcurrency === 8 && a.navigator.deviceMemory === 8);
+      && a.navigator.hardwareConcurrency === 4 && a.navigator.deviceMemory === 4);
   const pa = draw(a), pb = draw(b);
   check('and identical canvas exports despite different local randomness', pa === pb);
   check('an export never writes to the visible canvas', pa === 'data:clean:' + Array.from(FIXTURE_PIXELS).join(','));

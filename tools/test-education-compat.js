@@ -96,7 +96,7 @@ check('and is partly run elsewhere, which is why', partly.every((k) => fs.readFi
 const popupHost = /function siteDashIsEducation\(host\) \{\s*return (\/[^\n]+\/i)\.test/.exec(POPUP);
 check('the popup recognizes university sites with the engine\'s own test', !!popupHost && popupHost[1] === HOST.toString(),
   popupHost ? popupHost[1] + ' vs ' + HOST : 'not found');
-check('the popup says why', /Paused' \+ ' here so sign-in and classes work'|here so sign-in and classes work/.test(POPUP));
+check('the popup says why', /here so sign in and classes work/.test(POPUP));
 
 /* ---- the manifest: the engine runs there, the fingerprint realm does not -------- */
 const SUFFIX_PATTERNS = HOST.source.replace(/^\(\^\|\\\.\)\(|\)\$$/g, '').split('|').map((s) => 'https://*.' + s.replace(/\\\./g, '.') + '/*');

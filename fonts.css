@@ -1,0 +1,293 @@
+/* WardenOne — Copyright (C) 2026 iri
+   Licensed under the GNU General Public License v3 or later. See LICENSE.
+   Locally bundled open-source (SIL OFL 1.1) fonts & accessibility tokens — zero external requests. */
+
+/* Default cross-platform Segoe UI twin (Microsoft Selawik, SIL OFL 1.1) */
+@font-face {
+  font-family: "WardenOne Selawik";
+  src: url("fonts/selawik-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WardenOne Selawik";
+  src: url("fonts/selawik-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WardenOne Selawik";
+  src: url("fonts/selawik-700.woff2") format("woff2");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Optional 1: Security Tool — Space Grotesk + IBM Plex Mono */
+@font-face {
+  font-family: "WardenOne Space Grotesk";
+  src: url("fonts/space-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WardenOne IBM Plex Mono";
+  src: url("fonts/ibm-plex-mono-500.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WardenOne IBM Plex Mono";
+  src: url("fonts/ibm-plex-mono-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WardenOne IBM Plex Mono";
+  src: url("fonts/ibm-plex-mono-700.woff2") format("woff2");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Optional 2: Modern Geometric — Outfit + JetBrains Mono */
+@font-face {
+  font-family: "WardenOne Outfit";
+  src: url("fonts/outfit.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WardenOne JetBrains Mono";
+  src: url("fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Optional 3: Soft Rounded — Quicksand + Rubik */
+@font-face {
+  font-family: "WardenOne Quicksand";
+  src: url("fonts/quicksand.woff2") format("woff2");
+  font-weight: 500 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WardenOne Rubik";
+  src: url("fonts/rubik.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Optional 4: Dyslexia-friendly — OpenDyslexic (SIL OFL) */
+@font-face {
+  font-family: "WardenOne OpenDyslexic";
+  src: url("fonts/opendyslexic-400.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WardenOne OpenDyslexic";
+  src: url("fonts/opendyslexic-700.woff2") format("woff2");
+  font-weight: 600 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Optional 5: High legibility — Atkinson Hyperlegible (Braille Institute, SIL OFL 1.1) */
+@font-face {
+  font-family: "WardenOne Atkinson";
+  src: url("fonts/atkinson-400.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WardenOne Atkinson";
+  src: url("fonts/atkinson-700.woff2") format("woff2");
+  font-weight: 600 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Default font across every machine: Segoe UI on Windows, metric-compatible Selawik elsewhere. */
+:root,
+:root[data-wardenone-font="default"] {
+  --display: "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --body: "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-wardenone-font="security"] {
+  --display: "WardenOne Space Grotesk", "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --body: "WardenOne Space Grotesk", "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --mono: "WardenOne IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-wardenone-font="geometric"] {
+  --display: "WardenOne Outfit", "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --body: "WardenOne Outfit", "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --mono: "WardenOne JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-wardenone-font="rounded"] {
+  --display: "WardenOne Quicksand", "WardenOne Rubik", "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --body: "WardenOne Rubik", "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-wardenone-font="dyslexic"] {
+  --display: "WardenOne OpenDyslexic", "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --body: "WardenOne OpenDyslexic", "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --mono: "WardenOne OpenDyslexic", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-wardenone-font="hyperlegible"] {
+  --display: "WardenOne Atkinson", "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --body: "WardenOne Atkinson", "Segoe UI", "WardenOne Selawik", system-ui, sans-serif;
+  --mono: "WardenOne Atkinson", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Apply paired monospace font to counters, domains, and code in technical font modes. */
+:root[data-wardenone-font="security"] code,
+:root[data-wardenone-font="security"] kbd,
+:root[data-wardenone-font="security"] .adv-textarea,
+:root[data-wardenone-font="security"] .adv-input,
+:root[data-wardenone-font="security"] .stat-num,
+:root[data-wardenone-font="security"] .tile-num,
+:root[data-wardenone-font="security"] .metric-val,
+:root[data-wardenone-font="security"] .site-host,
+:root[data-wardenone-font="geometric"] code,
+:root[data-wardenone-font="geometric"] kbd,
+:root[data-wardenone-font="geometric"] .adv-textarea,
+:root[data-wardenone-font="geometric"] .adv-input,
+:root[data-wardenone-font="geometric"] .stat-num,
+:root[data-wardenone-font="geometric"] .tile-num,
+:root[data-wardenone-font="geometric"] .metric-val,
+:root[data-wardenone-font="geometric"] .site-host {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Accessibility: Text size ---------- */
+:root[data-wardenone-text-scale="large"] body {
+  zoom: 1.1;
+}
+:root[data-wardenone-text-scale="xlarge"] body {
+  zoom: 1.22;
+}
+
+/* ---------- Accessibility: Reading spacing (dyslexia & readability) ---------- */
+:root[data-wardenone-spacing="relaxed"] body {
+  letter-spacing: 0.035em;
+  word-spacing: 0.14em;
+  line-height: 1.65;
+}
+:root[data-wardenone-spacing="relaxed"] p,
+:root[data-wardenone-spacing="relaxed"] .r-desc,
+:root[data-wardenone-spacing="relaxed"] .desc,
+:root[data-wardenone-spacing="relaxed"] .sub {
+  line-height: 1.65;
+}
+
+/* ---------- Accessibility: Colorblind-safe palette (Okabe-Ito inspired) ----------
+   Replaces red/green status semantics with blue (safe), amber (warning), and
+   vermilion-magenta (danger) across Light and Dark modes. */
+:root[data-wardenone-contrast="colorblind"] {
+  --wo-success: #005b96;
+  --wo-success-solid: #0066a8;
+  --wo-success-bg: #dbeeff;
+  --wo-success-line: #5da3d6;
+  --wo-warning: #8a4b00;
+  --wo-warning-solid: #a35a00;
+  --wo-warning-bg: #fff0d4;
+  --wo-warning-line: #d4943a;
+  --wo-danger: #a61c5b;
+  --wo-danger-solid: #b01e60;
+  --wo-danger-bg: #fce0ec;
+  --wo-danger-line: #d97aa5;
+  --ok: #005b96;
+  --ok-bg: #dbeeff;
+  --warn: #8a4b00;
+  --warn-bg: #fff0d4;
+  --bad: #a61c5b;
+  --bad-bg: #fce0ec;
+  --green: #005b96;
+  --amber: #8a4b00;
+  --red: #a61c5b;
+  --danger: #a61c5b;
+}
+
+:root[data-wardenone-contrast="colorblind"][data-wardenone-theme-resolved="dark"],
+:root[data-wardenone-contrast="colorblind"][data-theme="dark"] {
+  --wo-success: #6bc4ff;
+  --wo-success-solid: #2f8fd4;
+  --wo-success-bg: #122d44;
+  --wo-success-line: #3e8bc2;
+  --wo-warning: #ffcb6b;
+  --wo-warning-solid: #c97d10;
+  --wo-warning-bg: #3d2c12;
+  --wo-warning-line: #a87528;
+  --wo-danger: #ff8dc4;
+  --wo-danger-solid: #c43d7b;
+  --wo-danger-bg: #451930;
+  --wo-danger-line: #a84978;
+  --ok: #6bc4ff;
+  --ok-bg: #122d44;
+  --warn: #ffcb6b;
+  --warn-bg: #3d2c12;
+  --bad: #ff8dc4;
+  --bad-bg: #451930;
+  --green: #6bc4ff;
+  --amber: #ffcb6b;
+  --red: #ff8dc4;
+  --danger: #ff8dc4;
+}
+
+/* ---------- Accessibility: High contrast ---------- */
+:root[data-wardenone-contrast="high"] {
+  --ink: #140a1f;
+  --ink-soft: #261638;
+  --ink-faint: #3b2652;
+  --wo-text: #140a1f;
+  --wo-text-soft: #261638;
+  --wo-text-faint: #3b2652;
+  --line: #9a7cb8;
+  --line-2: #6f4c94;
+  --wo-line: #9a7cb8;
+  --wo-line-strong: #6f4c94;
+  --plum: #591d7a;
+  --wo-brand-text: #591d7a;
+}
+
+:root[data-wardenone-contrast="high"][data-wardenone-theme-resolved="dark"],
+:root[data-wardenone-contrast="high"][data-theme="dark"] {
+  --bg: #0a050f;
+  --surface: #140b1c;
+  --raised: #1e1229;
+  --band: #1a0f24;
+  --wo-bg: #0a050f;
+  --wo-surface: #140b1c;
+  --wo-surface-raised: #1e1229;
+  --ink: #ffffff;
+  --ink-soft: #f0e4fa;
+  --ink-faint: #d8c2eb;
+  --wo-text: #ffffff;
+  --wo-text-soft: #f0e4fa;
+  --wo-text-faint: #d8c2eb;
+  --line: #7a5496;
+  --line-2: #a57cc4;
+  --wo-line: #7a5496;
+  --wo-line-strong: #a57cc4;
+  --plum: #f0c9ff;
+  --wo-brand-text: #f0c9ff;
+}

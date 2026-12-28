@@ -264,7 +264,7 @@ const automaticCard = SITE_PRIVACY.indexOf('<h3>Automatic maintenance</h3>');
 const optionalCard = SITE_PRIVACY.indexOf('<h3>Optional lookups</h3>');
 check('and names the automatic browser-release check beside the opt-in lookups',
   automaticCard !== -1 && optionalCard > automaticCard
-    && /When the popup opens, a browser-release check and, when needed, a WardenOne build check/.test(SITE_PRIVACY)
+    && /When the popup opens, a browser release check and, when needed, a WardenOne build check/.test(SITE_PRIVACY)
     && /so they are off by default/.test(SITE_PRIVACY.slice(optionalCard)));
 
 /* 8. Require the Permissions page to disclose every discovered provider, feed and probe host, and distinguish automatic
@@ -272,8 +272,8 @@ check('and names the automatic browser-release check beside the opt-in lookups',
 const PERMS_HTML = fs.readFileSync(path.join(ROOT, 'permissions.html'), 'utf8');
 const servicesAt = PERMS_HTML.indexOf('id="services"');
 const servicesSection = servicesAt >= 0 ? PERMS_HTML.slice(servicesAt, PERMS_HTML.indexOf('</section>', servicesAt)) : '';
-check('the Permissions page still has its "What can leave the browser" section',
-  /What can leave the browser/.test(servicesSection));
+check('the Permissions page still has its "What can leave your browser" section',
+  /What can leave your browser/.test(servicesSection));
 const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/;
 function hostlineHosts(html) {
   const out = new Set();
@@ -294,7 +294,7 @@ const unexplained = [...pageHosts].filter((h) => !mustBeOnPage.includes(h)).sort
 check('and names nothing the code does not reach', unexplained.length === 0,
   unexplained.join(', ') + ' -- a host line for a request that no longer exists');
 
-const optInAt = servicesSection.indexOf('<span>Opt-in checks</span>');
+const optInAt = servicesSection.indexOf('<span>Optional checks</span>');
 const automatic = optInAt >= 0 ? servicesSection.slice(0, optInAt) : '';
 check('the page separates automatic traffic from opt-in checks',
   optInAt > 0 && /<span>Automatic<\/span>/.test(automatic),
@@ -310,7 +310,7 @@ check('Script Drift is still on by default and still re-fetches scripts',
   /\n\s*scriptDriftGuard: true,/.test(DEFAULTS) && /async function fetchScriptForDrift\(/.test(BGJS),
   'if either changed, the page\'s "automatic" row has to change with it');
 check('and the page lists it with the automatic traffic, by the name the popup uses',
-  /Script Drift Guard/.test(automatic) && /<strong>Script drift guard<\/strong>/.test(automatic));
+  /<span>Warn when a site's scripts change<\/span>/.test(automatic) && /<strong>Warn when a site's scripts change<\/strong>/.test(automatic));
 
 /* 9. A published document may only link to something published beside it. SUPPORT.md linked
       to README.md and PRIVACY.md to docs/source-inventory.json, both relative -- fine on

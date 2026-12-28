@@ -39,11 +39,11 @@
         },
         {
           "question": "Will it interfere with video or music?",
-          "answer": "Media players are sensitive to blocking. WardenOne has dedicated handling for YouTube, Twitch and Spotify, plus compatibility exemptions and fail-open behavior in selected cases. If playback fails, pause the relevant protection for that site and report the details."
+          "answer": "Media players are sensitive to blocking. WardenOne has dedicated handling for YouTube, Twitch and Spotify, plus compatibility exemptions and fail open behavior in selected cases. If playback fails, pause the relevant protection for that site and report the details."
         },
         {
           "question": "Can I control protection for one site?",
-          "answer": "Yes. The popup and Settings provide site-level exceptions, and Site Firewall offers advanced per-domain rules. Advanced rules can break a page, so review what you changed and undo the rule if needed."
+          "answer": "Yes. The popup and Settings provide site level exceptions, and Site Firewall offers advanced per domain rules. Advanced rules can break a page, so review what you changed and undo the rule if needed."
         }
       ]
     },
@@ -58,7 +58,7 @@
         },
         {
           "question": "Does it send my browsing history to the developer?",
-          "answer": "No. WardenOne has no developer-run telemetry service. Some automatic maintenance requests and optional provider lookups still reach outside services; <a href=\"{{root}}privacy/\">the privacy overview</a> explains the difference, and the <a href=\"{{root}}PRIVACY\">full policy</a> lists every detail."
+          "answer": "No. WardenOne has no developer run telemetry service. Some automatic maintenance requests and optional provider lookups still reach outside services; <a href=\"{{root}}privacy/\">the privacy overview</a> explains the difference, and the <a href=\"{{root}}PRIVACY\">full policy</a> lists every detail."
         },
         {
           "question": "What do optional reputation checks share?",
@@ -66,7 +66,7 @@
         },
         {
           "question": "Is WardenOne open source?",
-          "answer": "Yes. WardenOne’s code, website source and tests are published in the <a href=\"https://github.com/iri-dev/WardenOne\">official repository</a> under the GNU GPL v3 or later. Third-party list material retains its applicable terms, including Creative Commons licenses for some bundled rule data. See <a href=\"{{root}}CREDITS\">Credits</a> and the <a href=\"{{root}}THIRD_PARTY_NOTICES.html\">source notices</a>."
+          "answer": "Yes. WardenOne’s code, website source and tests are published in the <a href=\"https://github.com/iri-dev/WardenOne\">official repository</a> under the GNU GPL v3 or later. Third party list material retains its applicable terms, including Creative Commons licenses for some bundled rule data. See <a href=\"{{root}}CREDITS\">Credits</a> and the <a href=\"{{root}}THIRD_PARTY_NOTICES.html\">source notices</a>."
         },
         {
           "question": "How can I tell a fake download from the real one?",

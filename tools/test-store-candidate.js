@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const assert = require('assert');
 const { spawnSync } = require('child_process');
+const { indexTree } = require('./index-tree.js');
 const { createCandidate, verifyCandidate } = require('./build-store-candidate.js');
 const { loadProfile, storeOmitted } = require('./build-store-package.js');
 
@@ -14,21 +15,14 @@ try {
   /* The gate runs before a commit. Build a temporary, unreachable commit from the staged tree
      so the candidate under test is exactly what would be committed. No branch or tag moves. */
   const cwd = path.resolve(__dirname, '..');
-  /* write-tree takes index.lock, and the Store profile suite starts at the same moment: retry a lock. */
-  let tree = null;
-  for (let attempt = 0; attempt < 8; attempt++) {
-    tree = spawnSync('git', ['write-tree'], { cwd, encoding: 'utf8' });
-    if (tree.status === 0 || !/index\.lock/.test(String(tree.stderr || ''))) break;
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
-  }
-  assert.strictEqual(tree.status, 0, tree.stderr);
+  const tree = indexTree(cwd);
   const parent = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' });
   assert.strictEqual(parent.status, 0, parent.stderr);
   const identity = {
     GIT_AUTHOR_NAME: 'iri', GIT_AUTHOR_EMAIL: '294003935+iri-dev@users.noreply.github.com',
     GIT_COMMITTER_NAME: 'iri', GIT_COMMITTER_EMAIL: '294003935+iri-dev@users.noreply.github.com',
   };
-  const testObject = spawnSync('git', ['commit-tree', tree.stdout.trim(), '-p', parent.stdout.trim()],
+  const testObject = spawnSync('git', ['commit-tree', tree, '-p', parent.stdout.trim()],
     { cwd, encoding: 'utf8', input: 'Store candidate test\n', env: { ...process.env, ...identity } });
   assert.strictEqual(testObject.status, 0, testObject.stderr);
   const testCommit = testObject.stdout.trim();

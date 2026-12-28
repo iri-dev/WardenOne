@@ -84,6 +84,11 @@ var WARDEN_NOTIFICATION_RULES = {
     description: 'Forced navigation, popup tricks and trapped-page behavior',
     icon: 'redirect', severity: 'warning', enabled: true, mode: 'toast', duration: '10000', sound: 'warning',
   },
+  shopping_tricks: {
+    section: 'security', label: 'Shopping tricks',
+    description: 'Paid extras and marketing emails a shop ticked for you',
+    icon: 'tick', severity: 'info', enabled: true, mode: 'toast', duration: '15000', sound: 'none',
+  },
   tracker_blocked: {
     section: 'privacy', label: 'Tracker or beacon blocked',
     description: 'Routine tracker, beacon, cookie and social-widget activity',
@@ -127,6 +132,11 @@ var WARDEN_NOTIFICATION_RULES = {
     section: 'wardenone', label: 'Result of a check you asked for',
     description: 'Answers from Check this link, Check this text and Check this frame',
     icon: 'search', severity: 'info', enabled: true, mode: 'toast', duration: '10000', sound: 'none',
+  },
+  subscription_reminder: {
+    section: 'wardenone', label: 'Subscription reminder',
+    description: 'The ones you set with Remind me before I\'m charged',
+    icon: 'settings', severity: 'info', enabled: true, mode: 'toast', duration: 'default', sound: 'notification',
   },
   system_message: {
     section: 'wardenone', label: 'WardenOne system message',
@@ -229,6 +239,7 @@ function sanitizeWardenNotificationSettings(raw) {
 function wardenNotificationRuleForType(type) {
   var value = String(type || '').toLowerCase();
   if (Object.prototype.hasOwnProperty.call(WARDEN_NOTIFICATION_RULES, value)) return value;
+  if (/ready_ticked|new_shop|countdown|free_trial/.test(value)) return 'shopping_tricks';
   if (/download/.test(value)) return 'suspicious_download';
   if (/extension|permission_change/.test(value)) return 'extension_changed';
   /* List-integrity failures retain the last good list, so classify them as refused updates rather than persistent
@@ -241,10 +252,10 @@ function wardenNotificationRuleForType(type) {
   /* Map these security events explicitly; the system fallback is history-only and would suppress their notices. */
   if (/password|credential|token|skimmer|payment|honeytoken|insecure_login|new_domain_login|login_thirdparty/.test(value)) return 'password_exposure';
   if (/safe_browsing_(link|form|paste)|dangerous_link|url_reputation|shortener/.test(value)) return 'dangerous_link';
-  if (/phish|malware|cryptominer|techsupport|fake_update|fake_window|fullscreen_spoof|notification_scam|abuseipdb|form_trap|xss|behavioral_risk|certificate|http_only/.test(value)) return 'dangerous_site';
+  if (/phish|malware|cryptominer|techsupport|fake_update|fake_window|fullscreen_spoof|notification_scam|abuseipdb|form_trap|xss|hidden_script|sign_in_code|behavioral_risk|certificate|http_only/.test(value)) return 'dangerous_site';
   /* blocked_hidden_media is spelled out: a bare hidden_media would also swallow
      warned_hidden_media_capture, which belongs to the privacy rule below. */
-  if (/popup|redirect|meta_refresh|back_trap|confirm_bait|reload_loop|overlay_ad_frame|frame_top|gestureless_nav|app_install|notification_bait|autoplay_media|blocked_hidden_media/.test(value)) return 'suspicious_redirect';
+  if (/popup|redirect|meta_refresh|back_trap|confirm_bait|reload_loop|overlay_ad_frame|frame_top|gestureless_nav|app_install|app_link|notification_bait|autoplay_media|blocked_hidden_media/.test(value)) return 'suspicious_redirect';
   if (/fingerprint/.test(value)) return 'fingerprinting_prevented';
   if (/grabber|ip_lookup|webrtc|geolocation|media_capture|screen_capture|speech_capture|device_|file_|service_worker/.test(value)) return 'ip_privacy';
   if (/tracker|ad_resource|beacon|cookie|social_widget|supercookie|storage_access|logger_api|idle_watch|keystroke/.test(value)) return 'tracker_blocked';

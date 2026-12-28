@@ -215,13 +215,13 @@
    "id": "login-compat-filters",
    "where": "background.js LOGIN_COMPAT_FILTERS",
    "relaxes": "Allow rules above ad and tracker blocks (priority 1900) for sign in, bot check and CAPTCHA endpoints.",
-   "reason": "Sign in, reCAPTCHA, Turnstile and similar checks must load or the reader cannot log in or get past a check. News UK's toadmash.net bot check is allowed only on the sites it was seen on.",
+   "reason": "Sign in, reCAPTCHA, Turnstile and similar checks must load or the reader cannot log in or get past a check. News UK's toadmash.net bot check is allowed only on the sites it was seen on. Autodesk's sign in page asks LaunchDarkly whether to show hCaptcha, and refuses every sign in without it, so that one lookup is allowed on that page only.",
    "tests": [
     "tools/test-site-compatibility.js",
     "tools/test-infrastructure-threat-precedence.js",
     "tools/test-badger-trained.js"
    ],
-   "reviewed": "2026-11-20",
+   "reviewed": "2026-12-25",
    "value": [
     "||accounts.google.com",
     "||accounts.google.co.uk",
@@ -307,6 +307,15 @@
       "the-sun.com",
       "thesun.co.uk",
       "thetimes.com"
+     ]
+    },
+    {
+     "requestDomains": [
+      "app.launchdarkly.com"
+     ],
+     "urlFilter": "||app.launchdarkly.com/sdk/evalx/",
+     "initiatorDomains": [
+      "signin.autodesk.com"
      ]
     }
    ]
@@ -777,14 +786,19 @@
   },
   {
    "id": "download-return-host",
-   "where": "background.js downloadSiteBlockedUrl",
-   "relaxes": "When a download site sends the reader to this blocked host, WardenOne takes them back to the page they came from.",
-   "reason": "A download host bounces through it; returning beats leaving the reader on a blocked page.",
+   "where": "background.js fakeFileLander",
+   "relaxes": "When a download site sends the reader to one of these blocked hosts, WardenOne takes them back to the page they came from.",
+   "reason": "A download page bounces through them; returning beats leaving the reader on a blocked page.",
    "tests": [
     "tools/test-download-site-return.js"
    ],
-   "reviewed": "2026-11-20",
+   "reviewed": "2026-12-26",
    "value": [
+    "ascvedc.info",
+    "dadesdr.sbs",
+    "s5486y.store",
+    "s9m1u1.site",
+    "vryuipkdes.cfd",
     "whuw8g.site"
    ]
   },
@@ -1124,6 +1138,15 @@
        "tiktokv.com",
        "tiktokv.eu",
        "tiktokw.eu"
+      ]
+     },
+     {
+      "pages": [
+       "balsamiq.cloud"
+      ],
+      "destinations": [
+       "bas20.balsamiq.com",
+       "rte.balsamiq.com"
       ]
      },
      {

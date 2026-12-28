@@ -174,7 +174,7 @@ async function refresh(r) {
       && main.includes(adguardTracking) && ![...distinct].some((u) => new URL(u).hostname === 'filters.adtidy.org'));
     console.log('  [info] ' + asked + ' reads of ' + distinct.size + ' addresses; ' + r.state.calls.length + ' requests, peak ' + r.state.peak + ' in flight');
     check('a default refresh reads ' + asked + ' sources across three pipelines, of which ' + distinct.size + ' are distinct',
-      asked === 46 && distinct.size === 43 && distinct.size <= unique.size, asked + ' / ' + distinct.size);
+      asked === 48 && distinct.size === 45 && distinct.size <= unique.size, asked + ' / ' + distinct.size);
     check('ThreatView is read once by the malware pipeline',
       main.includes('https://threatview.io/Downloads/DOMAIN-High-Confidence-Feed.txt')
       && r.state.calls.filter(url => url === 'https://threatview.io/Downloads/DOMAIN-High-Confidence-Feed.txt').length === 1);
@@ -264,7 +264,7 @@ async function refresh(r) {
   check('the cosmetic pipeline holds it for as long as it runs', /async function refreshAdShieldCosmetics\(disabled, selection\) \{\s*LIST_BROKER\.retain\(\);/.test(cosmeticRefresh) && /finally \{\s*LIST_BROKER\.release\(\);\s*\}\s*\}/.test(cosmeticRefresh));
   {
     const core = BG.slice(BG.indexOf('async function updateRemoteListsCore'), BG.indexOf('async function updateRemoteLists(reason, selection)'));
-    const loop = core.indexOf('fetchListSource(url, reason, integrity)');
+    const loop = core.indexOf('fetchListSource(sources[i + ahead.length], reason, integrity)');
     const cosmetic = core.indexOf('updateAdShieldCosmetics(disabled, selection)');
     check('the cosmetic pipeline starts after the network batch, not beside it', loop >= 0 && cosmetic > loop, 'cosmetic at ' + cosmetic + ', loop at ' + loop);
     check('and still before the refresh can return early', cosmetic < core.indexOf('if (sources.length && (!anySucceeded || !merged.size)) {'));

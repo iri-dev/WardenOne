@@ -244,7 +244,7 @@ const STORE = 'https://store-finder.net/';
       check('an empty host has no patterns', r.api.patterns('').length === 0);
     }
     check('the applier is still the one serialized owner of the location setting; no second applier was added', /'applyGlobalLocationBlock',/.test(BG) && !/^(?:async )?function apply\w*Location\w*\(/m.test(BG.replace('function applyGlobalLocationBlock(', '').replace('function applyLocationPrivacyHeaderRule(', '')));
-    check('the popup says a pause hands location back to Chrome\'s prompt and never grants it', /hands that site back to Chrome&rsquo;s own location prompt/.test(POPUP_HTML) && /never grants location by itself/.test(POPUP_HTML));
+    check('the popup says a pause hands location back to Chrome\'s prompt and never grants it', /Pausing WardenOne on a site, or turning this off there, goes back to Chrome's own prompt/.test(POPUP_HTML));
     check('...and says so on the pause control too', /location goes back to Chrome&rsquo;s own prompt, never to automatic access/.test(POPUP_HTML));
     check('this suite is wired into the gate', /test-location-site-exceptions\.js/.test(GATE));
   } catch (e) { check('patterns, and what is never written', false, 'could not run: ' + (e && e.message || e)); }

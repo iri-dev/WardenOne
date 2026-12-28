@@ -105,7 +105,7 @@ section('shared helper', () => {
   check('a newly added suffix separates its tenants at once', synthetic.sameSiteIdentity('one.newplatform.example', 'two.newplatform.example') === false);
   /* And the mutation the card asks for: take a rule away and its tenants collapse again, which
      is what proves the data is deciding and not a coincidence of the curated table. */
-  const without = domainApi(PSL ? PSL.match(/^  '([^']+)',$/gm).map((l) => l.slice(3, -2)).filter((r) => r !== 'webflow.io') : []);
+  const without = domainApi(PSL ? PSL.match(/^'([^']+)',$/gm).map((l) => l.slice(1, -2)).filter((r) => r !== 'webflow.io') : []);
   check('remove webflow.io from the data and the pair collapses (the data decides)', without.sameSiteIdentity(VICTIM, ATTACKER) === true);
 
   /* Every private rule, swept: the tenant is a suffix of its host, the identity is never shorter

@@ -2,6 +2,110 @@
 
 ## 1.0.4 — 2026-12-02
 
+- Copies of Google's sign in page are now caught on any address, even when the address looks harmless. You get the warning before you type your password. Sites with an ordinary "Continue with Google" button stay quiet.
+- Warnings now show on time while the block lists update. Before, a page you opened while the new lists were being saved could show its warning about ten seconds late.
+- Two new block lists. ScamSniffer adds about 317,000 addresses of crypto wallet scams, and FMHY adds unsafe download sites, such as fake copies of popular game and software pages. Both name some real sites by mistake, so I leave those out.
+- When one of the block lists can't be reached, or is held back because it changed too much at once, WardenOne now keeps that list's last good copy for up to 7 days. Before, its addresses were dropped until the list worked again. The popup tells you when an older copy is still on.
+- A fake sign in on a suspicious address shows one warning instead of a card and a bar together.
+- One warning, one box. Serious warnings used to show twice, because WardenOne keeps a protected copy in case a page deletes the first. That copy now waits out of sight and steps in only if the page removes, hides or rewrites the warning.
+- The big warnings have a new look and plainer words. Each one says what the page did and what to do next, in a calmer card with bigger text.
+- Small notices about dangerous pages could go missing on a slow page, and their protected copy had stopped working. Both are fixed.
+- The copy and paste scam warning now covers the File Explorer version of the trick, where a page gives you a "file path" that is really a command. The copy is stopped before it reaches your clipboard, and ordinary guides that tell you to paste a folder path stay quiet.
+- YouTube's own Premium banners across the home page are hidden with the other ads, without leaving a gap.
+- Notices about a blocked popup, redirect or risky app link now have an Open anyway button. If I stopped a link you wanted, it opens that one link, once. Before, you could only hide the notice.
+- Warn about injected code now also stops scripts that a page hides inside its styling, so they never run. I found one on a real game download site: it loaded a popup ad machine that nobody looking at the page could see. This works from the page's first line, before anything on it can run.
+- Download buttons with an invisible ad layer over them work on the first press. When a page has already tried something like that, WardenOne finds the hidden layer over the link you pressed and lets your press through to the real link. Layers you can see are left alone.
+- Fake file pages are stopped by how their addresses are built, not only by name. They say things like "Download ready" and "Malware Scanned", copy the title of whatever you were looking for, and move to a new address all the time.
+- Some game sites load a popup ad script from a new made up domain on every page, so a list of names is always late. I now know that script by the shape of its address and stop it before it runs.
+- When a page tries to send you to another site by itself, you now stay where you are and get a small notice in the corner with an Open anyway button. Before, a jump like that could take you to a full warning page, and some were missed. Sign ins, payments, downloads and "you are leaving this site" pages work as before.
+- When a page throws your tab at a scam page, WardenOne now also clears what that page left running in the background, unless you use that site yourself.
+- Pressing a Telegram or Discord invite that goes through the site's own join page no longer gets a false redirect warning.
+- There's a new protection, Warn before a free trial charges you. When you press to start a trial, WardenOne tells you what it will cost and from which day, and asks if you want it saved so you remember to cancel. It starts on.
+- There's a new tool, Remind me before I'm charged. Pick when a free trial ends and WardenOne reminds you two days before. You can add the price too: pick your currency from a small menu and it's remembered for next time. When you open the tool, it looks at the page you're on and fills in the name, price and date if the page says them clearly. If the page lists several, like an account page, you can tick the ones you want and add them together. You can keep more than one for the same site, and add things that have no website, like a gym. My subscriptions lists what you saved, with a link to each site so you can cancel. It all stays on your computer.
+- There's a new switch, Hide Google's sign in popup. It keeps away the "Sign in with Google" box that sites open by themselves. Pressing a sign in button still works. It starts off.
+- There's a new switch, Fade fake countdown timers. If a sale timer starts again when you come back, WardenOne fades it and shows you both times. It starts off and sends nothing anywhere.
+- There's a new switch, Warn about brand new shops. When you add something to a basket or open a checkout, it tells you if the shop's address was registered in the last six months. It starts off, because it asks rdap.org for the date.
+- There's a new switch, Warn about sign in code scams, and it's on from the start. Scammers give people a code to type on the real Microsoft, Google or GitHub page, which signs the scammer in. WardenOne now asks if you started it yourself, and says which website sent you there.
+- There's a new switch, Point out ready ticked extras, and it's on from the start. When a shop has already ticked insurance, a donation or marketing emails for you, or picked a tip, WardenOne turns it off and tells you what it took off, with a button to put it back. If you'd rather decide each time, turn off Untick those extras for me and you get the notice with a button instead.
+- There's a new switch, Stop risky app links, and it's on from the start. Some scam pages use a link that opens File Explorer with a stranger's files in it, or one that starts a Windows app install. WardenOne stops those two and tells you. Zoom, Discord, Steam and mail links work as before.
+- There's a new switch, Ask before remote control apps, and it's on from the start. Scammers who pretend to be tech support or your bank get people to install AnyDesk, TeamViewer and similar apps. WardenOne pauses the download and asks if someone told you to get it. If you picked it yourself, one click carries on, and you can stop the question for that app.
+- There's a new switch, Stop fake documents, and it's on from the start. Scam emails often carry a file called something like Invoice.html or Voicemail.svg that opens a fake sign in page. WardenOne looks inside, pauses the ones that ask for your password, take you elsewhere or hide what they do, and tells you what the file really is. Harmless invoices, icons and pages you save yourself are left alone.
+- There's a new switch, Stop fake download sites, and it's on from the start. Some scam sites copy the home page of an app you know, like VLC, OBS or WinRAR, and give you their own installer. WardenOne pauses that file, tells you where the app really comes from, and gives you a button to the real site. Ordinary download portals and mirrors are left alone.
+- A tiny file that finished downloading in the instant WardenOne paused it could close its own warning. The warning now stays, and tells you the file is already saved.
+- YouTube no longer covers a video that's playing with "Something went wrong" a few seconds after you load or reload the page. YouTube's own page was putting that error over a working video because the ads were gone from its details. Real messages, like a removed or private video, still show.
+- The popup no longer says Running and Not running here about the same page. Both lines now settle on the same answer.
+- YouTube recovers by itself from "Something went wrong" with code 282054944. Brave's own ad blocker can change the request for a video before WardenOne sees it, and when YouTube refused that one, WardenOne left the error on screen. Now it asks again, and keeps trying for half a minute if YouTube still says no.
+- There's a new switch, Reset site permissions when you leave. Camera, microphone, location and clipboard go back to asking once you leave a site, and your next Allow lasts for that whole visit. Sign ins, cookies and images stay as they are. It's off until you turn it on.
+- Pressing the microphone on a site like ChatGPT no longer brings up the big "This site is asking for a lot of power" warning. You asked for it, so you only get the small notice in the corner. The big warning is still there when a site turns on your microphone or camera without a press, or asks for several different things.
+- The popup no longer calls an ad request on Twitch a threat. Everything from a downloaded list was counted as one, even the ad and tracker lists. Now each goes under Ads, Trackers or Risky requests.
+- Updating the block lists takes a lot less time. On my laptop, a full update went from about 70 seconds to under 50. Most of the wait was WardenOne reading the lists, not downloading them. The lists and the safety checks are the same.
+- On this site lately only shows the 7 day column once there's something older than 24 hours to put in it.
+- The popup is calmer. The colored button is back to meaning the main action, so it's no longer on every tool.
+- The login token check is one line now, with the rest under Details. It looks at the site first: if it's on a scam list, copies a known brand or was only just registered, it says so before anything else. It also warns when a password box sends what you type to another site.
+- It no longer calls sites like YouTube a medium risk, or says anything is safe just because a sign in is stored well.
+- Privacy cleaner sits right below My filters now. Near the bottom of the popup, Interface comes first, then Security Center, What WardenOne watches, Settings backup and Browser health.
+- Many switches have plainer names that say what they do. For example, Payment card guard is now Protect card details at checkout, Command paste guard is Warn about copy and paste scams, and Tech support scam guard is Warn about fake tech support. Your choices are kept, and Settings still finds the old names.
+- If WardenOne restarts while a page is open, the popup now says that's why it isn't running there and offers a reload.
+- AdShield, SessionShield and Accounts and passwords sit higher in the popup now. If you've arranged your own order, it stays yours.
+- Block scripts everywhere now warns you before it turns on, because most sites need scripts to work.
+- Opening the badge while a page is still loading shows its counts right away now. It used to wait for the page to finish loading first. Once the page is ready, it counts one more time so the number is complete.
+- Every tile in the Compact popup is the same size now.
+- Memory Shield shows your tabs in one tidy list. Free RAM now is called Sleep unused tabs, because that's what it does.
+- Download Shield, Memory Shield, My filters and Security Center have fewer big buttons, and extension reviews only turn red when something is dangerous.
+- The Phishing.Database list works again. It moved to a new address, so I now download it from phish.co.za.
+- The badge moves out of the way of small round buttons it used to miss, like the chat button on X.
+- I rebuilt Twitch ad blocking from scratch. Ads were getting through again when you opened a stream, in the middle of it and in the small player, and sometimes it spun for ages or stopped with Error #2000 or #3000. Now when Twitch puts an ad into a stream, WardenOne plays another copy of that stream in its place, or the channel's own live recording. If Twitch has neither without the ad, the picture waits until it's over. When there's no ad, your stream goes through untouched with no delay added. The Twitch notes further down describe the version this replaces.
+
+- The first Twitch page after you start your browser is covered too. WardenOne's settings can take several seconds to reach a page then, and until they did, an ad could get through. WardenOne now starts the way it was on your last visit to Twitch, and follows your settings as soon as they arrive.
+
+- Twitch stops less often even without ads, and for less time. Every few minutes one of the connections the video comes through stands still for a few seconds, and WardenOne now gets the same piece over a second one. Twitch's player also waits longer after every stop, up to 10 seconds, and on a bad connection it could spin for good. WardenOne keeps that wait at 4 seconds or less and gets the picture moving again. After your PC slept or your connection dropped, the stream comes back close to live instead of staying half a minute behind the chat. And if Twitch's player does stop with an error, WardenOne presses its reload button for you.
+
+- WardenOne has a new logo: a simple shield with a tick. When you turn WardenOne off, the shield in the toolbar and in the popup shows a keyhole instead, so you can tell at a glance.
+
+- The site card at the top of the popup now asks the open page whether WardenOne is really running there. It used to say Protected from your settings alone, even when nothing was running. If WardenOne isn't running, the card says so and gives you a button to reload the page.
+
+- The count for a site no longer drops while a page stays open. It said it was counting since the page loaded, but it only looked at the last five minutes of blocked requests, so a video you had open for a while could show 0. If WardenOne itself restarted in between, the page now says when the counting really began.
+
+- The list behind the badge now adds up. It said 10 blocked and then showed 4, because the requests stopped by the block lists were counted but never listed. They have their own rows now, and things WardenOne only noticed sit apart from what it blocked.
+
+- The badge no longer asks you to reload a page just because WardenOne was slow to answer. It waits and asks again by itself. Block also works for every beacon in the list now, not just the newest five.
+- The small notice after WardenOne hides an overlay now looks like the badge, with one X, and leaves after 3.5 seconds instead of 8. Rest your mouse on it and it waits for you. If I hid something you wanted, turn that protection off for the site in the popup and it comes back.
+- Balsamiq Cloud projects load again. I was stopping the page from talking to Balsamiq's own server.
+- A notice that only says "subscribe" once, like an expired trial message, is no longer hidden as an advert.
+- The popup has two new sections in place of the untitled pile after Interface. "Tools for this site" sits near the top with the site permission scanner, the login token check, the domain age check and Element Zapper. "Accounts and passwords" sits after SessionShield with the password check, breach history and emergency logout.
+
+- Blocking something no longer puts a big red number on the toolbar icon. It covered the logo and looked like a warning. The badge on the page and the popup still show the count. Red is now only for real warnings.
+
+- Sites where you turned WardenOne off are now listed right under the Allowlist button in the popup, newest first. You can turn any of them back on from there. A new Allowed & blocked button near the bottom opens one page with every site you allowed or blocked, a search box when the list gets long, and an Undo if you press the wrong one. The popup can now block the site you are on too, and unblock it again. The Activity page is just your history now. Settings lists the sites you blocked by right clicking, which it used to leave out.
+
+- You can now choose how the popup looks. Full scroll is the long list you already know and stays the default. Compact shows a tile for each section, tells you how many switches are on, and shortens the long descriptions with a More button. Pick one during setup, or swap any time under Interface in the popup or Look & reading in Settings.
+
+- The master switch in the popup stays visible while you search. When you press it, the status card says what is happening right away instead of showing the old state for a few seconds.
+
+- The lines in the privacy test results fill their row and match the rest of WardenOne. They were plain gray buttons before.
+
+- I fixed the empty boxes on the YouTube home page where an ad used to be. YouTube changed how it builds those boxes, so the ad was hidden but its space stayed. The space closes now, and the next video moves up to fill the row.
+
+- Cookie banners are rejected much sooner, usually before you notice them. WardenOne used to wait for your settings on every page before it pressed anything, and now it already knows which sites you switched it off for. Pop up banners also stay out of sight while they are being answered, and come back if the site will not take no for an answer.
+
+- I fixed Pinterest's cookie window staying open. WardenOne was pressing the window itself instead of the Reject all button inside it. Pausing WardenOne on a site for a while now pauses cookie rejecting there too.
+
+- I fixed signing in to Autodesk with Google, Apple, Microsoft or Facebook, which ended in "Request error". Autodesk asks another company, LaunchDarkly, whether to show its human check, and WardenOne was blocking the question. That one lookup is now allowed on Autodesk's sign in page only.
+
+- On YouTube, the badge no longer jumps or stops working. Hovering over a video starts a small preview, and the badge used to dodge it and then stay stuck. The same happened after leaving full screen. It now stays where it belongs, and it cannot be seen or pressed while a video is full screen.
+
+- On X, the badge now stays above the Grok and chat buttons on long timelines. It used to look at only the first 400 buttons on the page, so once your timeline got long it missed them and sat on top of the chat button.
+
+- Page titles now say what the page is for, and small labels use normal lettering instead of tiny capitals. The colors, the big banners and the light effect are the same as before.
+
+- I removed the green dots beside my name and beside the small page labels. They looked like a status light but never meant anything. The badge shows a small shield instead of a dot, and it turns into an exclamation mark when something needs you.
+
+- I fixed some things that looked broken. The download review page is readable in dark mode, text in the popup no longer touches the switches, the block a site box in Activity fits its panel, the welcome screen no longer has a line across it, and the redirect warning no longer shows a tick. The keyboard focus ring is easy to see on light warnings, and the page you see when a tracking link cannot be opened safely has a proper design now.
+
+- The full page phishing and IP logger warnings now look like the rest of WardenOne instead of plain dark red.
+
+- I rewrote a lot of the text in the pages and warnings so it is plainer and easier to read. Fifteen settings have clearer names too, like Block redirects you did not ask for instead of Block gestureless redirects, and the longest descriptions are much shorter.
+
 - Pages start drawing sooner and use less CPU while they load. The overlay cleaner, notices, badge and a couple of post load checks now load after the page starts drawing instead of before, and the background tracker checks skip ordinary first party requests earlier so the worker stays quieter.
 
 - I fixed pages using Amazon's browser check, like Trustpilot, getting stuck on "Verifying your connection" with Smart Script Shield on. Its check script at awswaf.com is no longer stopped by Smart Script Shield, while tracker and security rules still apply to it.
@@ -38,6 +142,12 @@
 - Some sites, like dell.com, only let you change your cookie answer through OneTrust's little floating button, and since I answer for you without loading OneTrust, that button never shows up. On those sites the popup now has Open this site's cookie settings under This site, which opens the site's real OneTrust panel so you can change your mind. A page can't press it for you.
 
 - I fixed a YouTube playback stall by leaving the browser's memory, CPU count and screen work area alone on YouTube.
+
+- YouTube protection is now on from the very first moment a page opens. It used to wait for a signal from the rest of WardenOne, and when your browser was busy starting up, YouTube could get there first and show its ads for that whole visit. Nothing has to arrive first anymore, and no reload is needed. If you have paused WardenOne or allowed YouTube, it still stays out of the way from the start, and allowing YouTube now really does leave it alone.
+
+- I fixed YouTube videos stopping on "Something went wrong" (282054944) or "This content isn't available". YouTube sometimes turns down the ad free way of asking for a video, and in Brave it does so when Brave's own blocker changes the same request. WardenOne now asks again in another way before the player sees the error, so the video simply plays. I also took out four older ways of asking that YouTube always refuses.
+
+- The first YouTube video you open now starts in a few seconds instead of making you wait up to 13. YouTube was holding the video back for as long as the ad would have played, even though the ad was already gone, and WardenOne now gets past that. It works for links that jump far into a video and for videos you pick up where you left off too. If YouTube ever says no, the video simply starts the way it did before.
 
 - I fixed a YouTube playback fallback that could carry over to a different video after an error.
 
@@ -84,6 +194,8 @@
 
 - On pages with video, I made AdShield check groups of ad hiding rules together and wait until the browser has read the page before measuring the player. This cuts down on layout work while the page loads.
 
+- Pages with a lot of text, like Wikipedia articles, show up a little sooner. My cookie banner check used to run right when the page was about to appear, and now it waits until just after.
+- Busy pages like CNN show up a little sooner too. The browser was reading most of my page engine twice while the page loaded, and now it reads it once.
 - I made the page engine about 22 KB smaller by removing old copies of the Twitch and cookie banner code. It also skips searching inside page elements that have no child elements.
 
 - Changing your avatar on Reddit works again. Reddit sends your picture straight to its own Amazon storage with a temporary upload key, and WardenOne took that key for a password leaving the page, so Reddit said something went wrong. Now that key may go to Amazon when the upload form Reddit signed names that exact storage space. Everything else in the form is still checked, and the same key sent anywhere else is still blocked. Other sites that upload files to Amazon the same way work again too.

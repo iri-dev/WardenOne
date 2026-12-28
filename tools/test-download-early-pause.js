@@ -335,10 +335,32 @@ async function main() {
     sandbox.downloadItems.push(held);
     await guard.runDownloadGuardScan(341, held, 'created');
     assert.equal(pending(sandbox, 341).paused, true);
-    held.state = 'complete';
+    Object.assign(held, { state: 'complete', paused: false });
     await guard.runDownloadGuardScan(341, { id: 341 }, 'changed');
     assert(!pending(sandbox, 341), 'a download resumed outside the review and finished is settled');
     console.log('  [ok] a paused download resumed outside the review still withdraws it');
+  }
+
+  /* ---- a tiny file can finish although Chrome accepted the pause ---- */
+  {
+    const { guard, sandbox } = world();
+    const tiny = download(342, 'https://smallvendor.example/files/%00/tool.exe');
+    sandbox.downloadItems.push(tiny);
+    await guard.runDownloadGuardScan(342, tiny, 'created');
+    assert.equal(pending(sandbox, 342).paused, true);
+    Object.assign(tiny, { state: 'complete', paused: true });
+    await guard.runDownloadGuardScan(342, { id: 342 }, 'changed');
+    assert(pending(sandbox, 342), 'nobody resumed it, so its review stays');
+    assert.equal(pending(sandbox, 342).finishedBeforeStop, true, 'and says the file is already saved');
+    for (const [id, wait, stays] of [[343, 400, true], [344, 60000, false]]) {
+      const file = download(id, 'https://smallvendor.example/files/%00/tool.exe');
+      sandbox.downloadItems.push(file);
+      await guard.runDownloadGuardScan(id, file, 'created');
+      Object.assign(file, { state: 'complete', paused: false, endTime: new Date(Date.now() + wait).toISOString() });
+      await guard.runDownloadGuardScan(id, { id }, 'changed');
+      assert.equal(!!pending(sandbox, id), stays, 'finished ' + wait + ' ms after the review with the pause gone');
+    }
+    console.log('  [ok] a tiny file that finished while paused keeps its review');
   }
 
   /* ---- critical files: blocked in flight versus deleted after finishing ---- */

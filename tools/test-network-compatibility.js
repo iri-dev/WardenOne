@@ -166,6 +166,8 @@ function loadRemoteListCommitGuard(options = {}) {
   const sandbox = {
     localGet: async () => ({ wardenone_config: Object.assign({}, state.config) }),
     removeWardenOneDynamicRules: async () => { state.removeAllCalls += 1; },
+    sharedContentConfigSnapshot: async () => { if (options.onPrepare) options.onPrepare(state); return {}; },
+    heldHiddenElements: async () => ({}),
     writeDynamicRules: async (update) => {
       state.updates.push(update);
       if (typeof options.onUpdate === 'function') await options.onUpdate(state);
@@ -616,6 +618,11 @@ test('remote-list commit cannot reinstall DNR rules after the master switch turn
   assert.strictEqual(duringCommit.state.updates.length, 1);
   assert.strictEqual(duringCommit.state.removeAllCalls, 1,
     'post-commit master check did not remove rules from a commit-boundary race');
+
+  const preparing = loadRemoteListCommitGuard({ onPrepare: (state) => { state.config.enabled = false; } });
+  const stopped = await preparing.commit([], [{ id: 10001 }]);
+  assert.strictEqual(stopped.disabled, true);
+  assert.strictEqual(preparing.state.updates.length, 0, 'a switch off while settings load must stop the save');
 
   const unchanged = loadRemoteListCommitGuard();
   const stable = await unchanged.commit([10002], [{ id: 10002 }], true);

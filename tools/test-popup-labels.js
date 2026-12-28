@@ -111,8 +111,8 @@ check('most toggles also have a description to expose', withDesc >= toggles.leng
   withDesc + ' of ' + toggles.length);
 
 check('Tab Limit copy makes conditional safety switches explicit',
-  html.includes('Pinned, audio, unsaved-form, and login/payment tabs follow the Safety switches above.')
-  && html.includes('Active tabs and camera/mic sessions are always protected.'));
+  html.includes('Pinned, audio, unsaved form, and login/payment tabs follow the Safety switches above.')
+  && html.includes('Active tabs, camera/mic sessions, and allowlisted tabs are always protected.'));
 check('Tab Limit copy does not promise conditional protections are unconditional',
   !html.includes('Active, pinned, audio, and unsaved-form tabs are never touched.'));
 check('Memory Shield explains its unconditional video and camera/mic protections',

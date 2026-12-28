@@ -77,12 +77,13 @@ if (!antiAdblockInjection.includes('antiAdblockShieldOn(cfg)')
     || !antiAdblockInjection.includes("js: ['anti-adblock-shield.js']")) {
   throw new Error('the Anti-Adblock Shield injection no longer reads its switch');
 }
-for (const f of ['background.js', 'background-cname.js', 'background-downloads.js', 'background-startup.js', 'background-memory.js', 'background-extension-watch.js']) {
+for (const f of ['background.js', 'background-cname.js', 'background-downloads.js', 'app-impostors.js', 'fake-documents.js', 'remote-control-apps.js', 'sign-in-codes.js', 'new-shops.js', 'countdown-timers.js', 'free-trials.js', 'background-startup.js', 'background-memory.js', 'background-extension-watch.js']) {
   try {
     let source = read(f);
     collect(workerReads, source, /\b(?:cfg|config|merged|repairCfg|c)\.([A-Za-z0-9_]+)/g);
     /* Diagnostic snapshots report page choices; they do not enforce a worker feature. */
-    if (f === 'background.js') source = source.replace(grabFn(source, 'privacyTestSettings'), '');
+    /* The same goes for telling a page, before it runs, that a page shield is off there. */
+    if (f === 'background.js') for (const fn of ['privacyTestSettings', 'fingerprintEarlyRegistrations']) source = source.replace(grabFn(source, fn), '');
     collect(workerEnforcementReads, source, /\b(?:cfg|config|merged|repairCfg|c)\.([A-Za-z0-9_]+)/g);
   } catch (_) {}
 }
@@ -212,7 +213,7 @@ check('Download Shield and Memory Shield are not offered', ['downloadDomainAge',
 /* ---- what the reader sees --------------------------------------------------------- */
 check('the picker draws from the registry', /\.filter\(\(key\) => typeof DEFAULTS\[key\] === 'boolean' && SITE_OVERRIDE_KEYS\.has\(key\)\)/.test(POPUP));
 check('and marks the mixed ones', /SITE_OVERRIDE_MIXED\.has\(key\) \? ' \(page part only\)' : ''/.test(POPUP));
-check('the list of what is off says it too', /' — page part off here \(network part still on\)'/.test(POPUP));
+check('the list of what is off says it too', /', page part off here \(network part still on\)'/.test(POPUP));
 check('the panel explains the marking', /one marked <em>page part only<\/em> also has a network part that keeps working here/.test(POPUP_HTML));
 check('the one-time note has a place', /id="site-off-stale"/.test(POPUP_HTML) && /Removed ' \+ stale\.length \+ ' earlier setting/.test(POPUP));
 

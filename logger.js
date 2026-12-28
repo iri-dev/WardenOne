@@ -86,7 +86,7 @@ function captureStateText() {
          and they need different advice. */
       return everConnected
         ? 'Capture stopped and could not restart. Reload this page to try again.'
-        : 'Could not start capture. WardenOne may have been reloaded — reload this page.';
+        : 'Could not start capture. WardenOne may have been reloaded, so reload this page.';
     }
     return everConnected
       ? 'Reconnecting to capture… requests during this gap are not recorded.'
@@ -95,7 +95,7 @@ function captureStateText() {
   if (captureGaps) {
     return 'Recording. Capture restarted ' + captureGaps + ' time'
       + (captureGaps === 1 ? '' : 's') + ' after the background worker restarted'
-      + ' — requests during those gaps were not recorded. Capture stops when you close this tab.';
+      + '. Requests during those gaps were not recorded. Capture stops when you close this tab.';
   }
   return 'Recording. Capture stops when you close this tab.';
 }
@@ -272,7 +272,7 @@ function render() {
     const c1 = document.createElement('td'); c1.appendChild(badge(e));
     const c2 = document.createElement('td'); c2.className = 'log-dim'; c2.textContent = TYPE_LABEL[e.type] || e.type;
     const c3 = document.createElement('td'); c3.className = 'log-dim';
-    c3.textContent = e.party === 'third' ? '3rd' : e.party === 'first' ? '1st' : '—';
+    c3.textContent = e.party === 'third' ? '3rd' : e.party === 'first' ? '1st' : 'Unknown';
     const c4 = document.createElement('td');
     const host = document.createElement('div'); host.textContent = e.host || '(no host)';
     const url = document.createElement('div'); url.className = 'log-url log-dim';

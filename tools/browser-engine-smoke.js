@@ -213,10 +213,18 @@ async function run() {
       }
     } finally {
       /* The worker may rewrite its header rules meanwhile (its settings load does), so restore only the missing ones. */
-      await evaluate(worker, `chrome.declarativeNetRequest.getSessionRules().then((now) => {
-        const have = new Set(now.map((r) => r.id));
-        return chrome.declarativeNetRequest.updateSessionRules({ addRules: ${JSON.stringify(headerRules)}.filter((r) => !have.has(r.id)) });
-      }).then(() => true)`);
+      await evaluate(worker, `(async () => {
+        for (let attempt = 1; ; attempt += 1) {
+          const have = new Set((await chrome.declarativeNetRequest.getSessionRules()).map((r) => r.id));
+          try {
+            await chrome.declarativeNetRequest.updateSessionRules({ addRules: ${JSON.stringify(headerRules)}.filter((r) => !have.has(r.id)) });
+            return true;
+          } catch (error) {
+            /* The worker added one between the two calls: look again. */
+            if (attempt === 5 || !/unique ID/.test(String(error))) throw error;
+          }
+        }
+      })()`);
     }
 
     /* 2b. The config the engine acts on is the one the bridge delivers, not its built-in defaults:

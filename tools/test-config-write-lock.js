@@ -125,7 +125,7 @@ const byFile = (name) => found.filter((w) => w.file === name).length;
 /* The writers there are today, so a scanner that stopped seeing them fails instead of passing
    empty. The worker writes through updateStoredConfig and reset; config-lock.js repairs old saves
    after an erase and saves written over by a private window. */
-for (const [file, count] of [['background.js', 2], ['config-lock.js', 2], ['settings.js', 1], ['popup.js', 1], ['history.js', 1], ['notifications.js', 1], ['onboarding.js', 1]]) {
+for (const [file, count] of [['background.js', 2], ['config-lock.js', 2], ['settings.js', 1], ['popup.js', 1], ['allowlist.js', 1], ['notifications.js', 1], ['onboarding.js', 1]]) {
   check(file + ' has its ' + count + ' config write(s) found, not ' + byFile(file), byFile(file) === count);
 }
 const updates = ['background.js', 'background-memory.js']
@@ -144,7 +144,7 @@ check('every write stores its save record in the same set(): '
   + (unstamped.map((w) => w.file + ':' + w.line).join(', ') || 'all do'), unstamped.length === 0);
 check('only the partial reset writes without a save record, straight after clearing the store',
   found.filter((w) => w.afterClear).map((w) => w.file).join() === 'background.js');
-for (const file of ['background.js', 'settings.js', 'popup.js', 'history.js', 'notifications.js', 'onboarding.js']) {
+for (const file of ['background.js', 'settings.js', 'popup.js', 'allowlist.js', 'notifications.js', 'onboarding.js']) {
   const src = fs.readFileSync(path.join(root, file), 'utf8');
   const asks = (codeOnly(src).match(/\bconfirmConfigWrite\(/g) || []).length;
   check(file + ' checks back after its writes (' + asks + ')', asks >= 1);
@@ -371,7 +371,7 @@ for (const file of ['background.js', 'settings.js', 'popup.js', 'history.js', 'n
   });
 }
 
-const pages = ['settings.html', 'popup.html', 'history.html', 'notifications.html', 'onboarding.html'];
+const pages = ['settings.html', 'popup.html', 'allowlist.html', 'notifications.html', 'onboarding.html'];
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   const scripts = Array.from(html.matchAll(/<script src="([^"]+)"/g)).map((m) => m[1]);

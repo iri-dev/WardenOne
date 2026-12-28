@@ -84,20 +84,20 @@ check('it never blocks the sign-in, only warns',
    did not recognize as local. The way through must exist AND must say plainly
    that it is a bad idea. */
 check('there is always a way to continue', /Continue anyway/.test(block));
-check('continuing is labeled as not recommended', /Continue anyway\s+-\s+not recommended/.test(block),
+check('continuing is labeled as not recommended', /Continue anyway \(not recommended\)/.test(block),
   'the escape hatch must not read as a neutral choice');
 check('the secure option is the primary button, not the escape hatch',
   /mkBtn\("Try the secure version",\s*!0\)/.test(block)
-    && /mkBtn\("Continue anyway\s+-\s+not recommended",\s*!1\)/.test(block));
+    && /mkBtn\("Continue anyway \(not recommended\)",\s*!1\)/.test(block));
 check('it says what to do if they continue anyway',
-  /avoid reusing this password anywhere else/.test(block));
+  /use a password you don.t use anywhere else/.test(block));
 check('it is recorded in the activity log', /log\("warned_insecure_login"/.test(block));
 
 /* ---- wiring ---- */
 check('defaults ON in background', /insecureLoginGuard: true/.test(BG));
 check('defaults ON in popup', /insecureLoginGuard: true/.test(POPUP_JS));
 check('the popup exposes a toggle', /data-key="insecureLoginGuard"/.test(POPUP_HTML));
-check('the popup says local logins are exempt', /local-network logins are left alone/i.test(POPUP_HTML));
+check('the popup says local logins are exempt', /local network logins are left alone/i.test(POPUP_HTML));
 check('it counts toward the protection health score',
   /'insecureLoginGuard'/.test(BG.slice(BG.indexOf('HEALTH_SHIELD_KEYS'))));
 check('the activity log has a label for it', /warned_insecure_login:/.test(HISTORY));

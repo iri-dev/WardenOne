@@ -60,9 +60,7 @@
   }
   .eyebrow {
     color: rgba(255,255,255,.82);
-    font: 900 11px/1 var(--display);
-    letter-spacing: .08em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
   }
   h1 {
     max-width: 620px;
@@ -88,12 +86,10 @@
   .label {
     margin-bottom: 7px;
     color: var(--plum);
-    font: 900 11px/1 var(--display);
-    letter-spacing: .08em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
   }
-  .host { font: 900 18px/1.25 var(--display); color: var(--ink); word-break: break-word; }
-  .url { margin-top: 6px; color: var(--ink-soft); font-size: 12px; word-break: break-all; }
+  .host { font: 900 18px/1.25 var(--display); color: var(--ink); overflow-wrap: anywhere; }
+  .url { margin-top: 6px; color: var(--ink-soft); font-size: 12px; overflow-wrap: anywhere; }
   .reason {
     border: 1px solid rgba(214,95,154,.24);
     border-radius: 18px;
@@ -133,10 +129,10 @@
   <main class="panel">
     <section class="hero">
       <div class="brand">
-        <div class="mark" id="warning-mark">✓</div>
+        <div class="mark" id="warning-mark">!</div>
         <div>
           <div class="eyebrow" id="warning-eyebrow">WardenOne redirect check</div>
-          <h1 id="warning-title">This site tried to send you somewhere else.</h1>
+          <h1 id="warning-title">This site tried to send you somewhere else</h1>
         </div>
       </div>
       <p class="lead" id="warning-lead">A click or script tried to jump to a different domain than WardenOne expected. Continue only if you trust the destination.</p>
@@ -159,7 +155,7 @@
         <button class="primary" id="back">Go back</button>
         <button class="continue" id="continue">Continue to destination</button>
       </div>
-      <p class="fineprint" id="warning-note">WardenOne shows this for unexpected cross-site jumps, like a search icon opening an unrelated ad or download page.</p>
+      <p class="fineprint" id="warning-note">WardenOne shows this for unexpected cross site jumps, like a search icon opening an unrelated ad or download page.</p>
     </section>
   </main>
   <script src="redirect-warning.js"></script>

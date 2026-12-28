@@ -395,6 +395,7 @@ async function showWardenSystemNotification(id, options, type) {
     extension_change: ['Extension change', 'An extension change needs review in WardenOne.'],
     manual_check: ['WardenOne check', 'Your requested site check has finished.'],
     warning_integrity: ['WardenOne warning', 'A page obscured a security warning. Open WardenOne to review.'],
+    subscription_reminder: ['Subscription reminder', 'You asked to be reminded before a charge. Click to see which one.'],
     startup_review: ['WardenOne startup check', 'Items need review in WardenOne.'],
     privacy_cleaning: ['Privacy Cleaner', 'Automatic cleaning finished. Open WardenOne to review the result.'],
   }[String(type || '')] || ['WardenOne notice', 'Open WardenOne to review this notice.'];

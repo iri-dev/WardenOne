@@ -87,7 +87,7 @@
   /* search-loggers.js supplies generated whole-domain block entries before this script runs, so known logger warnings need
      no worker wake or storage read. */
   var loggerHosts = Object.create(null);
-  var LOGGER_LABEL = 'IP logger \u2014 opening it reveals your address';
+  var LOGGER_LABEL = 'IP logger: opening it reveals your address';
   function addPackagedLoggers(list) {
     for (var i = 0; i < (Array.isArray(list) ? list.length : 0); i++) {
       var v = String(list[i] || '').trim().toLowerCase();

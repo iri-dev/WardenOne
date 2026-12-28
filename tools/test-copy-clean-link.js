@@ -238,7 +238,7 @@ const TAB = { id: 1, url: 'https://example.com/page' };
      intercept "ordinary Ctrl+C", which is wrong (selected-text Ctrl+C IS
      cleaned) and made a working feature look broken. */
   check('the popup is honest about the address-bar / Copy-link-address limit',
-    /the address bar are browser-level/.test(POPUP)
+    /the address bar are browser level/.test(POPUP)
       && /Copy link address/.test(POPUP),
     'the description should name what it cannot do, not overclaim');
   check('and does not repeat the inaccurate "ordinary Ctrl+C" claim',

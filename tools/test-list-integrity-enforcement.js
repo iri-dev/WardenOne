@@ -120,6 +120,9 @@ check('a refused feed is set aside before it can give a domain or a baseline, an
   assert(refused > 0 && skip > refused && skip < body.indexOf('acceptedIntegrityRecords[result.url] = result.integrityRecord'),
     'a refused copy is skipped before its record could be accepted');
   assert(skip < body.indexOf('merged.add(d)'), 'and before any of its domains could be');
+  const swap = body.indexOf('result = kept;', skip);
+  assert(swap > skip && swap < body.indexOf('acceptedIntegrityRecords[result.url] = result.integrityRecord'),
+    'only its last good copy goes on, which carries no record');
 });
 
 check('a refused page list keeps its previous copy while the others update', () => {

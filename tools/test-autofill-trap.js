@@ -73,6 +73,7 @@ function score(field, opts) {
     onGrabberList: () => false,
     isOverlay: () => false,
     brandClaimMismatch: () => '',
+    googleCopyClaim: () => !!o.googleCopy,
     injectedForms: { has: () => !!o.injected },
     WO: { __pageRisk: null },
   };

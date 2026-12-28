@@ -34,7 +34,8 @@ const REC = Object.assign({}, DATA.defaults, ID_DEFAULTS, DATA.recommended);
 const MAX = Object.assign({}, REC, DATA.maxAdds);
 const DEFAULT_OF = Object.assign({}, DATA.defaults, ID_DEFAULTS, { __master: true });
 const state = Object.assign({}, REC, { __master: true });
-const choices = { theme: 'Light', density: 'Compact', siteCard: 'One line', eyeshield: 'Normal', range: 'Everything' };
+const choices = { theme: 'Light', font: 'Default', contrast: 'Default', textScale: 'Default', spacing: 'Standard', listSchedule: 'Daily', density: 'Compact', siteCard: 'One line', popupLayout: 'Full scroll', eyeshield: 'Normal', range: 'Everything' };
+let incognitoAllowed = null;
 
 /* ---------- The saved settings ----------
    Every switch here reads and writes the same config the popup does. Until it has been read the
@@ -138,34 +139,41 @@ const ask = (message) => new Promise((resolve) => {
 /* Privacy is the one page with hand-shortened names and lines; everything else uses the popup's own words. */
 const COPY = {
   blockTrackers: ['Block trackers & ad analytics', 'rec', 'Blocks known analytics and tracking networks before they load.'],
-  blockFirstPartyTrackers: ['First-party trackers', 'risk', 'Catches known analytics paths served from a site’s own domain.'],
-  blockCnameTrackers: ['Block CNAME-cloaked trackers', 'risk', 'On by default. Blocks over 100,000 known disguised tracker addresses from a packaged list, and strips cookies from the few that sign-in or site tools rely on; can be turned off for one site.'],
-  trackerLearner: ['Local tracker learner', '', 'Learns from repeated third-party activity across your sites. Choose its learning mode below. Observations stay on this device; known tracker blocking works separately.'],
+  blockFirstPartyTrackers: ['First party trackers', 'risk', 'Catches known analytics paths served from a site’s own domain.'],
+  blockCnameTrackers: ['Block CNAME cloaked trackers', 'risk', 'On by default. Blocks over 100,000 known disguised tracker addresses from a packaged list, and strips cookies from the few that sign-in or site tools rely on; can be turned off for one site.'],
+  trackerLearner: ['Learn new trackers', '', 'Learns from repeated third party activity across your sites. Choose its learning mode below. Observations stay on this device; known tracker blocking works separately.'],
   trackerLearnerAuto: ['Learning mode', '', 'Automatic by default: learns from browser evidence and blocks learned trackers until you unblock them. Switching to review stops new automatic decisions; saved blocks stay. Open Learned trackers to search your history, review evidence or unblock a domain.'],
   socialWidgetGuard: ['Click to load social embeds', '', 'Facebook, X, Instagram and TikTok embeds wait for your click.'],
-  trackerCacheProtection: ['Block cache-tag tracking', '', 'On by default. Stops known trackers rebuilding an ID from your browser cache. Repeated tracker responses can use more bandwidth.'],
+  trackerCacheProtection: ['Block cache tag tracking', '', 'On by default. Stops known trackers rebuilding an ID from your browser cache. Repeated tracker responses can use more bandwidth.'],
   stripTrackingParams: ['Strip tracking from addresses', 'rec', 'Removes utm, fbclid and friends before the site receives them, when you open a link or a site rewrites its address.'],
   cleanCopyLinks: ['Clean links you copy', '', 'Copies links without their tracking codes, so pastes come out clean.'],
-  unshimLinks: ['Remove click-tracking pings', '', 'Stops links reporting your click to another address.'],
+  unshimLinks: ['Remove click tracking pings', '', 'Stops links reporting your click to another address.'],
   deAmp: ['Skip AMP pages', '', 'Opens the real article instead of the AMP copy.'],
-  capLeakyReferrer: ['Referrer cap', 'rec', 'A page asking to send its full address to other sites sends only its name.'],
+  capLeakyReferrer: ['Hide full page addresses from other sites', 'rec', 'A page asking to send its full address to other sites sends only its name.'],
   capReferrer: ['Strict referrer protection', 'risk', 'Other sites stop seeing which page sent you there.'],
-  blockThirdPartyCookies: ['Block third-party cookies', 'rec', 'Removes cookie headers for known trackers, confirmed tracking aliases and reviewed Google, Stripe, Spotify and Facebook resources. Supported protected frames also lose cookie API access before their scripts run. Direct visits, first-party service use, media workarounds and immediate site exceptions remain supported.'],
+  blockThirdPartyCookies: ['Block third party cookies', 'rec', 'Removes cookie headers for known trackers, confirmed tracking aliases and reviewed Google, Stripe, Spotify and Facebook resources. Supported protected frames also lose cookie API access before their scripts run. Direct visits, first party service use, media workarounds and immediate site exceptions remain supported.'],
   blockSupercookies: ['Clear tracker supercookies', '', 'Wipes the storage trackers use to come back after a cookie clear.'],
+  fakeCountdowns: ['Fade fake countdown timers', '', 'Fades a sale timer that starts again when you come back.'],
+  freeTrialWarning: ['Warn before a free trial charges you', '', 'Tells you what a trial will cost when you start it, and offers to remind you to cancel.'],
+  newShopWarning: ['Warn about brand new shops', '', 'Looks up when a shop’s address was registered. Sends that address to rdap.org.'],
+  signInCodeGuard: ['Warn about sign in code scams', 'rec', 'Asks if you started it before you type a code that signs something in.'],
+  readyTickedExtras: ['Point out ready ticked extras', 'rec', 'Names insurance, donations and marketing emails a shop ticked for you.'],
+  untickReadyTicked: ['Untick those extras for me', 'rec', 'Turns them off as they show up. You can put them back.'],
   autoRejectConsent: ['Reject cookie banners', 'rec', 'Picks “reject” for you and never clicks Accept.'],
   removeConsentWalls: ['Lift cookie walls', '', 'Removes walls with no way to say no, without consenting to anything.'],
   clearCookiesOnLeave: ['Forget cookies you accepted', '', 'If you accept a banner, those cookies go once you leave the site.'],
   clearServiceWorkersOnLeave: ['Remove service workers on leave', '', 'Nothing a site installed keeps running after you close it.'],
+  resetPermissionsOnLeave: ['Reset site permissions when you leave', '', 'Camera, mic, location and clipboard ask again on your next visit.'],
   blockAllCookies: ['No persistent cookies', 'risk', 'Every cookie is wiped when the browser closes, so you sign in again.'],
   blockFingerprintScripts: ['Block fingerprinting scripts', 'rec', 'Known fingerprinting vendors don’t load.'],
   fingerprintProbeDetection: ['Notice fingerprint probes', '', 'Spots canvas, audio and font probing without changing anything.'],
   clientHintProtection: ['Reduce Client Hints', '', 'Third parties stop getting your exact OS, version and device.'],
   fingerprintShield: ['Fingerprint shield', 'rec', 'Each site and visit gets a slightly different canvas and audio reading, and common hardware values.'],
   antiFingerprintNoise: ['Add fingerprint noise', 'adv', 'Stronger changes to graphics, text, screen and browser details.'],
-  blockFraudVendorScripts: ['Block bot-check scripts', 'risk', 'Banks and shops may ask you to verify more often.'],
+  blockFraudVendorScripts: ['Block bot check scripts', 'risk', 'Banks and shops may ask you to verify more often.'],
   sendPrivacySignals: ['Send privacy signals', '', 'Tells sites you opt out (Do Not Track, Global Privacy Control).'],
   mailTrackingShield: ['Stop email tracking pixels', 'rec', 'Senders can’t tell when you opened their email.'],
-  loginCompatibility: ['Keep logins working', 'rec', 'Sign-in, CAPTCHA and payment pages are allowed to finish.']
+  loginCompatibility: ['Keep logins working', 'rec', 'Sign in, CAPTCHA and payment pages are allowed to finish.']
 };
 const BADGES = { rec: 'Recommended', risk: 'May break sites', adv: 'Advanced', max: 'Max privacy', new: 'New' };
 
@@ -186,7 +194,7 @@ const flag = (id, label, line, read, write, more) => Object.assign({ type: 'flag
 const tagged = (item, feature) => Object.assign(item, { feature });
 /* STORE-OMIT-TWITCH-BEGIN */
 const TWITCH_REPLAY = {
-  sub: 'Pre-rolls, steadier playback and rewind.',
+  sub: 'Pre rolls, steadier playback and rewind.',
   items: sw('twitchVodRewind', 'twitchRewind').concat(num('twitchRewindMinutes', 'Rewind length', 'How far back Twitch Rewind can go. A longer buffer uses more RAM and CPU.', 1, 30, 1, 'minutes', 'twitchRewind'))
 };
 /* STORE-OMIT-TWITCH-END */
@@ -198,7 +206,7 @@ const carriedItem = (it) => !(it.feature && OMITTED_FEATURES.has(it.feature))
   && !(it.type === 'switch' && OMITTED_KEYS.has(FIELD_OF[it.key] || it.key));
 const RANGE_MS = { 'Everything': 0, 'Last hour': 3600000, 'Last 24 hours': 86400000, 'Last 7 days': 604800000, 'Last 30 days': 2592000000 };
 /* The worker's field for each kind of browsing data, and the name shown for it. */
-const CLEAN_TYPES = [['cache', 'Cache'], ['consentCookies', 'Consent banners & tracking cookies'], ['cookies', 'All cookies & sign-ins'], ['history', 'Browsing history'], ['downloads', 'Download history'], ['storage', 'Local storage & IndexedDB'], ['serviceWorkers', 'Service workers'], ['formData', 'Saved form data'], ['sitePermissions', 'Camera, mic & location permissions']];
+const CLEAN_TYPES = [['cache', 'Cache'], ['consentCookies', 'Consent banners & tracking cookies'], ['cookies', 'All cookies & sign ins'], ['history', 'Browsing history'], ['downloads', 'Download history'], ['storage', 'Local storage & IndexedDB'], ['serviceWorkers', 'Service workers'], ['formData', 'Saved form data'], ['sitePermissions', 'Camera, mic & location permissions']];
 const PROVIDERS = [
   { id: 'safeBrowsing', label: 'Google Safe Browsing', field: 'downloadSafeBrowsingKey', switches: ['downloadSafeBrowsing'], test: (key) => ({ kind: 'test-safe-browsing-key', key }), use: 'Checks addresses against Google’s list of dangerous sites.' },
   { id: 'virusTotal', label: 'VirusTotal', field: 'downloadVirusTotalKey', switches: ['downloadVirusTotal', 'downloadVirusTotalHash'], test: (key) => ({ kind: 'test-virustotal-key', key }), use: 'Asks about addresses, and about downloaded files by their fingerprint.' },
@@ -230,21 +238,37 @@ function neverSleepGroup() {
   const rows = pending ? [{ type: 'note', label: pending }] : siteRows(siteState.neverSleep, 'No sites kept awake.');
   return G('i-moon-tab', 'Tabs that never sleep', 'Memory Shield never puts tabs from these sites to sleep.', [adder('neversleep')].concat(rows));
 }
+const SITE_FILTER_FROM = 8;
+let siteFilter = '';
+/* Hides rows in place, so typing never redraws the box being typed in. */
+function applySiteFilter() {
+  const box = $('#pane [data-site-filter]');
+  if (!box) { siteFilter = ''; return; }
+  const wanted = siteFilter.trim().toLowerCase();
+  let shown = 0;
+  const rows = $$('#pane [data-site-action][data-site-source="paused"]').map((button) => button.closest('.row'));
+  rows.forEach((row) => {
+    const match = $('.r-label', row).textContent.toLowerCase().includes(wanted);
+    row.style.display = match ? '' : 'none';
+    if (match) shown++;
+  });
+  $('#pane [data-site-filter-count]').textContent = !wanted ? rows.length + ' sites' : shown ? shown + ' of ' + rows.length : 'No match';
+}
 function sitesGroups() {
   const pending = siteState.loading ? 'Loading saved sites…' : siteState.error ? siteState.error : '';
   const items = (rows, empty) => pending ? [{ type: 'note', label: pending }] : siteRows(rows, empty);
   const groups = [
-    G('i-shield', 'Paused sites', 'WardenOne stays off on these sites. A timed pause ends by itself.', [adder('paused')].concat(items(siteState.paused, 'No sites paused.'))),
+    G('i-shield', 'Allowlist and paused sites', 'WardenOne stays off on these sites. A timed pause ends by itself.', [adder('paused')].concat(siteState.paused.length > SITE_FILTER_FROM ? [{ type: 'site-filter' }] : [], items(siteState.paused, 'No sites paused.'))),
     G('i-sliders', 'Protections off on one site', 'One protection off for one site; everything else keeps running there.', [adder('override')].concat(items(siteState.overrides, 'No protection is turned off for any one site.'))),
     G('i-ban', 'Blocked sites', 'Sites or addresses you blocked yourself.', [adder('blocked')].concat(items(siteState.blocked, 'No sites blocked by you.'))),
     G('i-code', 'Trusted script sites', 'Script Shield’s Smart level lets these sites’ script files run.', [adder('trusted')].concat(items(siteState.trusted, 'No trusted script sites saved.'))),
-    G('i-download', 'Trusted download sites', 'Files from these sites are graded more gently. Critical filename tricks and known-bad sources still get a review.', [adder('downloads')].concat(items(siteState.downloads, 'No trusted download sites saved.'))),
+    G('i-download', 'Trusted download sites', 'Files from these sites are graded more gently. Critical filename tricks and known bad sources still get a review.', [adder('downloads')].concat(items(siteState.downloads, 'No trusted download sites saved.'))),
     G('i-eye-off', 'Hidden elements', 'Parts of pages you hid with the Element Zapper, by site.', items(siteState.hidden, 'Nothing hidden on any site.').concat(
       action('Every hidden element', 'See each one on its own and bring back just that one.', [{ label: 'Open', icon: 'i-external', act: 'open-hidden' }]))),
     neverSleepGroup(),
     G('i-gauge', 'WebGL disabled sites', 'Used when Disable WebGL is set to On selected sites.', [adder('webglblock')].concat(items(siteState.webglBlocked, 'No sites have WebGL disabled.'))),
     G('i-gauge', 'WebGL allowed sites', 'Exceptions used when Disable WebGL is set to Everywhere.', [adder('webglallow')].concat(items(siteState.webglAllowed, 'No WebGL exceptions saved.'))),
-    G('i-sliders', 'Site firewall', 'Your per-site request rules.', [adder('firewall')].concat(items(siteState.firewall, 'No per-site firewall rules saved.')))
+    G('i-sliders', 'Site firewall', 'Your per site request rules.', [adder('firewall')].concat(items(siteState.firewall, 'No per site firewall rules saved.')))
   ];
   /* As in the popup: a package without Memory Shield has no never-sleep list to show. */
   return OMITTED_FEATURES.has('memoryShield') ? groups.filter((g) => g.title !== 'Tabs that never sleep') : groups;
@@ -289,40 +313,40 @@ const PAGES = [
   { id: 'compat', title: 'May affect compatibility', icon: 'i-alert', nav: 0, kind: 'list', hidden: true, parent: 'overview', desc: 'These are on and can stop some sites from working. Pausing WardenOne on one site is often better than turning a protection off everywhere.' },
   { id: 'security', title: 'Security', icon: 'i-shield', nav: 1, desc: 'Phishing, scam pages, risky scripts and the tricks pages use to get past your browser.', groups: [
     G('i-code', 'Script Shield', 'Decide which scripts may run.', ['js-global', 'js-smart']),
-    G('i-radar', 'Phishing & scam pages', 'Catches rotating and look-alike domains a list can’t keep up with.', ['detectPhishing', 'blockHighConfidencePhishing', 'loginAgeCheck', 'warnRedirectParams', 'warnShorteners', 'riskySiteMode']),
+    G('i-radar', 'Phishing & scam pages', 'Catches rotating and lookalike domains a list can’t keep up with.', ['detectPhishing', 'blockHighConfidencePhishing', 'loginAgeCheck', 'warnRedirectParams', 'warnShorteners', 'riskySiteMode']),
     G('i-eye', 'Page behavior', 'Watches what a page does, not just where it’s from.', ['behavioralScan', 'xssBehaviorGuard', 'scriptDriftGuard', 'antiClickjacking', 'monitorLoggerApi']),
     G('i-server', 'Local network & storage', 'Keeps websites away from your router and home devices.', ['intranetProtection', 'dnsRebindGuard', 'intranetNetworkRules', 'storageAccessGuard', 'blockAllStorageAccess']),
     G('i-puzzle', 'Extensions & startup', 'Keeps an eye on what else runs in your browser.', ['watchExtensionPermissions', 'startupCheck', 'permissionChainGuard']),
-    G('i-eye-off', 'Adult-site safety', 'Warnings and safe search.', ['gateAdultSites', 'adultHeuristics', 'safeSearch']) ] },
+    G('i-eye-off', 'Adult site safety', 'Warnings and safe search.', ['gateAdultSites', 'adultHeuristics', 'safeSearch']) ] },
   { id: 'privacy', title: 'Privacy', icon: 'i-lock', nav: 1, desc: 'Stops trackers, strips tracking out of links, and keeps sites from fingerprinting your browser.', groups: [
     G('i-eye-off', 'Tracking', 'Block trackers and limit how sites follow you around the web.', ['blockTrackers', 'blockFirstPartyTrackers', 'blockCnameTrackers', 'trackerLearner', 'trackerLearnerAuto', 'socialWidgetGuard', 'trackerCacheProtection']),
     G('i-link', 'Links', 'Keep shared links and navigation private.', ['stripTrackingParams', 'cleanCopyLinks', 'unshimLinks', 'deAmp', 'capLeakyReferrer', 'capReferrer']),
     G('i-cookie', 'Cookies & storage', 'Control what sites store on your device.', ['blockThirdPartyCookies', 'blockSupercookies', 'autoRejectConsent', 'removeConsentWalls', 'clearCookiesOnLeave', 'clearServiceWorkersOnLeave', 'blockAllCookies']),
     G('i-fingerprint', 'Fingerprinting', 'Make it harder for sites to recognize your browser or device.', ['blockFingerprintScripts', 'fingerprintShield', 'fingerprintProbeDetection', 'clientHintProtection', 'antiFingerprintNoise', 'blockFraudVendorScripts', 'sendPrivacySignals']),
-    G('i-mail', 'Email & sign-in', 'Private inboxes, and logins that still finish.', ['mailTrackingShield', 'loginCompatibility']) ] },
+    G('i-mail', 'Email & sign in', 'Private inboxes, and logins that still finish.', ['mailTrackingShield', 'loginCompatibility']) ] },
   { id: 'ads', title: 'Ads & clutter', icon: 'i-ban', nav: 1, desc: 'AdShield: ads on pages and in players, and the junk in search results.', groups: [
-    G('i-ban', 'Ads', 'Network blocking plus page-level fixes for sites that dodge it.', ['adShield', 'antiAdblockShield', 'scriptletEngine']),
-    G('i-twitch', 'Twitch', typeof TWITCH_REPLAY === 'object' ? TWITCH_REPLAY.sub : 'Pre-rolls and steadier playback.',
+    G('i-ban', 'Ads', 'Network blocking plus page level fixes for sites that dodge it.', ['adShield', 'antiAdblockShield', 'scriptletEngine']),
+    G('i-twitch', 'Twitch', typeof TWITCH_REPLAY === 'object' ? TWITCH_REPLAY.sub : 'Pre rolls and steadier playback.',
       sw('twitchAdBlock', 'twitchSteadyPlayback').concat(typeof TWITCH_REPLAY === 'object' ? TWITCH_REPLAY.items : [])),
     G('i-search-x', 'Search results', 'Sponsored results, AI answers and spam.', ['blockSponsoredSearchResults', 'blockSearchAiAnswers', 'googleWebResultsOnly', 'flagSearchJunk', 'warnSearchResults']) ] },
-  { id: 'popups', title: 'Pop-ups & redirects', icon: 'i-popup', nav: 1, desc: 'Stops windows you didn’t ask for and pages that send you somewhere else.', groups: [
-    G('i-popup', 'Pop-ups', 'New windows and overlays.', ['blockForcedPopups', 'strictPopupShield', 'blockPopupTricks', 'removeOverlays']),
+  { id: 'popups', title: 'Popups & redirects', icon: 'i-popup', nav: 1, desc: 'Stops windows you didn’t ask for and pages that send you somewhere else.', groups: [
+    G('i-popup', 'Pop-ups', 'New windows and overlays.', ['blockForcedPopups', 'strictPopupShield', 'blockPopupTricks', 'riskyAppLinks', 'removeOverlays', 'hideGooglePrompt']),
     G('i-refresh', 'Redirects', 'Pages that move you on without asking.', ['blockGesturelessNav', 'backTrapGuard', 'detectRedirectChains', 'blockMetaRefresh', 'autoSkipDownloadAds']) ] },
   { id: 'downloads', title: 'Downloads', icon: 'i-download', nav: 1, desc: 'Checks a file and where it came from before you open it.', groups: [
-    G('i-download', 'Download checks', 'File safety and unexpected downloads.', ['downloadReputation', 'forcedDownloadProtection', 'downloadDomainAge', 'downloadSafeBrowsing']),
+    G('i-download', 'Download checks', 'File safety and unexpected downloads.', ['downloadReputation', 'fakeDownloadSites', 'fakeDocuments', 'remoteControlApps', 'forcedDownloadProtection', 'downloadDomainAge', 'downloadSafeBrowsing']),
     G('i-key', 'Reputation services', 'Optional outside services. Some need an API key you add yourself.', ['downloadVirusTotal', 'downloadVirusTotalHash', 'urlHaus', 'abuseIpDb', 'openPhish', 'phishTank', 'whoisXml', 'whoisXmlReputation', 'whoisXmlThreatIntel']) ] },
-  { id: 'signin', title: 'Sign-in & sessions', icon: 'i-user', nav: 1, desc: 'SessionShield protects the tokens that keep you signed in, your card details and your clipboard.', groups: [
-    G('i-key', 'Sign-ins & tokens', 'Session theft and fake sign-in prompts.', ['sessionShield', 'blockTokenExfil', 'continuousTokenScan', 'oauthGuard', 'breachCheck', 'honeytokenMode']),
-    G('i-card', 'Payments & forms', 'Card skimmers and forms that aren’t what they seem.', ['detectSkimmers', 'paymentCardGuard', 'formTrapDetector', 'keystrokePressure']),
-    G('i-clipboard', 'Clipboard & scam pages', 'Swapped addresses, paste-this-command tricks and fake updates.', ['clipboardGuard', 'clipboardSwapDetect', 'commandPasteGuard', 'pasteProtection', 'scamLockGuard', 'fakeUpdateDetector']),
+  { id: 'signin', title: 'Sign in & sessions', icon: 'i-user', nav: 1, desc: 'SessionShield protects the tokens that keep you signed in, your card details and your clipboard.', groups: [
+    G('i-key', 'Sign ins & tokens', 'Session theft and fake sign in prompts.', ['sessionShield', 'blockTokenExfil', 'continuousTokenScan', 'oauthGuard', 'signInCodeGuard', 'breachCheck', 'honeytokenMode']),
+    G('i-card', 'Payments & forms', 'Card skimmers, forms that aren’t what they seem, and extras a shop ticked for you.', ['detectSkimmers', 'paymentCardGuard', 'formTrapDetector', 'readyTickedExtras', 'untickReadyTicked', 'freeTrialWarning', 'newShopWarning', 'fakeCountdowns', 'keystrokePressure']),
+    G('i-clipboard', 'Clipboard & scam pages', 'Swapped addresses, paste this command tricks and fake updates.', ['clipboardGuard', 'clipboardSwapDetect', 'commandPasteGuard', 'pasteProtection', 'scamLockGuard', 'fakeUpdateDetector']),
     G('i-history', 'Forget me', 'Sites forget you when you close them.', ['forget-enable', 'forget-history']) ] },
   { id: 'network', title: 'Network & IP', icon: 'i-globe', nav: 1, desc: 'Keeps your IP address and connections from leaking.', groups: [
     G('i-radar', 'IP loggers', 'Links and images that record your address.', ['blockGrabberResources', 'warnGrabberDomains']),
-    G('i-wifi', 'WebRTC', 'The video-call feature that can reveal your real IP.', ['blockWebRTCLeak', 'blockSuspiciousWebRTC']),
+    G('i-wifi', 'WebRTC', 'The video call feature that can reveal your real IP.', ['blockWebRTCLeak', 'blockSuspiciousWebRTC']),
     G('i-lock', 'Connections', 'HTTPS and certificates.', ['forceHttps', 'insecureLoginGuard', 'certificateGuard']) ] },
-  { id: 'media', title: 'Camera, mic & media', icon: 'i-camera', nav: 1, desc: 'Device access, screen capture, and media tricks like fake full-screen windows.', groups: [
-    G('i-mic', 'Camera, mic & location', 'Who gets to ask.', ['blockCameraMic', 'blockScreenCapture', 'blockGeolocation']),
-    G('i-play', 'Media Shield', 'Fake windows, full-screen traps and notification spam.', ['mediaShield', 'fullscreenGuard', 'fakeWindowGuard', 'notificationAbuseGuard', 'blockAutoplayMedia']) ] },
+  { id: 'media', title: 'Camera, mic & media', icon: 'i-camera', nav: 1, desc: 'Device access, screen capture, and media tricks like fake full screen windows.', groups: [
+    G('i-mic', 'Camera, mic & location', 'Who gets to ask.', ['blockCameraMic', 'blockScreenCapture', 'blockGeolocation', 'resetPermissionsOnLeave']),
+    G('i-play', 'Media Shield', 'Fake windows, full screen traps and notification spam.', ['mediaShield', 'fullscreenGuard', 'fakeWindowGuard', 'notificationAbuseGuard', 'blockAutoplayMedia']) ] },
   { id: 'speed', title: 'Speed & memory', icon: 'i-gauge', nav: 1, desc: 'Memory Shield: sleeping tabs, a tab limit, and lighter page loads.', groups: () => [
     G('i-moon-tab', 'Sleeping tabs', 'Unused tabs sleep and wake when you click them.', [
       ...sw('memoryShield'),
@@ -335,7 +359,7 @@ const PAGES = [
       num('tabLimitMinIdleMinutes', 'Minimum inactive time', 'Minutes a tab must be idle before it is put to sleep. Close mode is a hard cap and does not wait.', 0, 1440, 5, 'minutes', 'tabLimit') ]),
     G('i-bolt', 'Resource Saver', 'Optional controls for unnecessary page work.', [
       ...sw('blockAutoplay', 'throttleBackgroundTabs', 'killPrefetch', 'lazyLoadMedia', 'disableYouTubeAmbientMode', 'stopAnimatedVideoPreviews', 'pauseAnimatedImages'),
-      pick('webglSaverMode', 'Disable WebGL', 'Advanced. Stops hardware-accelerated 3D graphics and can break games, maps, 3D viewers and some web apps.',
+      pick('webglSaverMode', 'Disable WebGL', 'Advanced. Stops hardware accelerated 3D graphics and can break games, maps, 3D viewers and some web apps.',
         [['off', 'Off'], ['selected', 'On selected sites'], ['everywhere', 'Everywhere except allowed sites']],
         () => /^(?:selected|everywhere)$/.test(String(config.webglSaverMode || '')) ? config.webglSaverMode : 'off',
         (value) => writeConfig({ webglSaverMode: /^(?:selected|everywhere)$/.test(String(value || '')) ? value : 'off' })) ]) ] },
@@ -343,10 +367,12 @@ const PAGES = [
   { id: 'look', title: 'Look & reading', icon: 'i-palette', nav: 2, desc: 'Theme, notifications, and how WardenOne shows itself on pages.', groups: () => [
     G('i-palette', 'Appearance', 'Applies to the popup and every WardenOne page.', [
       choice('theme', 'Theme', 'Light by default; System follows your computer.', ['Light', 'Dark', 'System']),
+      action('Fonts & accessibility', 'Font, colorblind-safe colors, high contrast, text size and reading spacing.', [{ label: 'Open', go: 'accessibility' }]),
       choice('density', 'Settings density', 'Compact fits more on this page; Comfortable shows full descriptions. Remembered on this device.', ['Compact', 'Comfortable'], 'new'),
     ]),
     G('i-tabs', 'Popup', 'How the toolbar popup is laid out.', [
       action('Section order', 'Put the popup\u2019s sections in the order you use them. Only the order changes; every switch stays as it is.', [{ label: 'Arrange', go: 'arrange' }]),
+      choice('popupLayout', 'Popup layout', 'Full scroll shows every section in one long list. Compact shows a tile for each section, and you press one to open it.', ['Full scroll', 'Compact'], 'new'),
       choice('siteCard', 'Site card', 'The popup\u2019s card for the site you\u2019re on: one line, or three counts.', ['One line', 'Counts']) ]),
     G('i-bell', 'Notifications & badge', 'What WardenOne tells you while you browse.', [
       ...sw('showToasts', 'showBadge', 'silentMode'),
@@ -380,8 +406,15 @@ const PAGES = [
       tagged(custom('eye-adjust', 'eyeshield reset adjustments brightness contrast', eyeAdjustHTML), 'eyeShield'),
       tagged(custom('eye-sites', 'eyeshield site profile custom inherit off brightness contrast warmth', eyeSitesHTML), 'eyeShield') ]),
     G('i-cursor', 'Page tools', 'Tools you use on a page yourself.', ['elementZapper']) ] },
+  { id: 'accessibility', title: 'Fonts & accessibility', icon: 'i-eye', nav: 2, desc: 'Font, color vision, text size and spacing for the popup and every WardenOne page.', groups: () => [
+    G('i-palette', 'Font', 'Bundled locally inside WardenOne. Applies to the popup and every extension page.', [
+      custom('font-cards', 'font typography segoe selawik space grotesk outfit quicksand opendyslexic atkinson hyperlegible dyslexia', fontCardsHTML) ]),
+    G('i-eye', 'Vision & reading', 'Adjust status colors, contrast, text size and spacing across Light and Dark themes.', [
+      choice('contrast', 'Color vision & contrast', 'Colorblind-safe replaces red/green cues with blue, amber and magenta. High contrast strengthens borders and text.', ['Default', 'Colorblind-safe', 'High contrast'], 'new'),
+      choice('textScale', 'Text size', 'Scales WardenOne’s popup and settings pages.', ['Default', 'Large', 'Extra large'], 'new'),
+      choice('spacing', 'Reading spacing', 'Relaxed widens letter and word spacing and increases line height.', ['Standard', 'Relaxed'], 'new') ]) ] },
   { id: 'arrange', title: 'Arrange sections', icon: 'i-tabs', nav: 2, kind: 'arrange', desc: 'Put the popup sections in the order you use them.' },
-  { id: 'cleanup', title: 'Clean-up & backup', icon: 'i-archive', nav: 2, desc: 'Keep a copy of your settings, clear browsing data and WardenOne’s history, or start again.', groups: () => [
+  { id: 'cleanup', title: 'Clean up & backup', icon: 'i-archive', nav: 2, desc: 'Keep a copy of your settings, clear browsing data and WardenOne’s history, or start again.', groups: () => [
     G('i-archive', 'Backup', 'No account and no sync, so a file is how settings move between machines.', [
       action('Export settings', 'Saves your switches and paused sites to a file you keep. API keys are never included.', [{ label: 'Export to a file', icon: 'i-download', act: 'export' }]),
       custom('backup-lists', 'backup include site lists filters blocked trusted firewall hidden', backupListsHTML),
@@ -389,7 +422,7 @@ const PAGES = [
       custom('result-backup', '', () => resultHTML('backup')) ]),
     G('i-trash', 'Clear browsing data', 'Wipes the chosen data for every site on this device.', [
       { type: 'select', id: 'range', label: 'Time range', options: Object.keys(RANGE_MS) },
-      { type: 'chips', id: 'clean', label: 'What to clear', toggle: true, chips: CLEAN_TYPES.map((t) => t[1]), note: 'Consent banners & tracking cookies keeps you signed in. All cookies & sign-ins signs you out of every site.' },
+      { type: 'chips', id: 'clean', label: 'What to clear', toggle: true, chips: CLEAN_TYPES.map((t) => t[1]), note: 'Consent banners & tracking cookies keeps you signed in. All cookies & sign ins signs you out of every site.' },
       action('Clean now', 'Nothing is cleared until you press the button and confirm.', [{ label: 'Clean selected', primary: true, act: 'clean' }]),
       custom('result-clean', '', () => resultHTML('clean')) ]),
     G('i-pulse', 'History & diagnostics', 'Records kept on this device only.', [
@@ -428,6 +461,7 @@ const PAGES = [
   { id: 'lists', title: 'Blocklists & filters', icon: 'i-filter', nav: 2, desc: 'Where WardenOne’s lists come from, how fresh they are, and your own rules.', groups: () => [
     G('i-shield', 'Protection lists', 'The switches that use the lists.', ['blockMalwareSites', 'blockCryptominers', 'cryptominerCpuWatch', 'autoUpdateLists']),
     G('i-refresh', 'Update status', 'When WardenOne last refreshed its lists, and how that went.', [
+      choice('listSchedule', 'Update schedule', 'How often WardenOne refreshes protection lists in the background.', ['Daily', 'Every 3 days', 'Weekly', 'Manual only'], 'new'),
       custom('list-status', 'list update status last successful update fresh stale feeds', listStatusHTML),
       action('Update now', 'Fetches the sources you’ve turned on. The lists you already have stay in use if a source is down.', [{ label: 'Update now', icon: 'i-refresh', act: 'lists-update' }]),
       custom('result-lists', '', () => resultHTML('lists')) ]),
@@ -438,7 +472,7 @@ const PAGES = [
       action('Network logger', 'Every request and the rule that decided it. Open it when a site breaks.', [{ label: 'Open', icon: 'i-external', act: 'open-logger' }]),
       custom('my-rules', 'my filters own rules block hide element adblock syntax', myRulesHTML) ]) ] },
   { id: 'help', title: 'Help & feedback', icon: 'i-bulb', nav: 3, kind: 'help', desc: 'Report a problem, share an idea, or contact the project.' },
-  { id: 'about', title: 'About WardenOne', icon: 'i-shield', nav: 3, kind: 'about', desc: 'Version, project links, privacy, and open-source credits.' }
+  { id: 'about', title: 'About WardenOne', icon: 'i-shield', nav: 3, kind: 'about', desc: 'Version, project links, privacy, and open source credits.' }
 ];
 const NAV_LABELS = ['', 'Protection', 'Manage', 'Help'];
 
@@ -531,6 +565,9 @@ function itemHTML(it, opts) {
     return '<div class="row wide"><div class="r-name"><span class="fav">' + icon('i-globe') + '</span><span class="r-label">' + esc(it.host) + '</span></div><div class="r-desc">' + esc(it.line) + where + '</div>' +
       '<div class="r-act"><button class="btn" data-site-action="' + (it.source === 'firewall' ? 'edit' : 'remove') + '" data-site-source="' + esc(it.source) + '" data-site-id="' + esc(it.id) + '">' + esc(it.button || (it.source === 'firewall' ? 'Edit' : 'Remove')) + '</button></div>' + crumb + '</div>';
   }
+  if (it.type === 'site-filter') {
+    return '<div class="add-site"><input type="text" data-site-filter placeholder="Find a site in this list" aria-label="Find a site in the allowlist" spellcheck="false" autocomplete="off" value="' + esc(siteFilter) + '"><span class="r-desc" data-site-filter-count role="status"></span></div>';
+  }
   if (it.type === 'note') return '<div class="row block"><div class="r-desc">' + esc(it.label) + '</div></div>';
   if (it.type === 'chips') {
     const picked = (value, n) => (it.id === 'clean' ? cleanPicks.has(value) : (it.on || []).includes(n));
@@ -575,29 +612,41 @@ PAGES.forEach((p) => groupsOf(p).forEach((g) => g.items.forEach((it) => { if (it
 /* What the inspector adds on top of the popup's own explanation, where the explanation alone
    doesn't say it plainly. Everything here is taken from what the switch's text already states. */
 const DETAIL = {
+  fakeCountdowns: { does: ['Remembers when a sale timer said it would run out', 'Fades it if you come back sooner and it has moved later', 'Keeps that in memory only, until you close the browser'], doesnt: 'The first time you see a timer, since there is nothing to compare it with yet. Auctions, delivery cut offs and video players are left alone.' },
+  freeTrialWarning: { does: ['Reads the terms on the page when you press to start a free trial', 'Tells you the price and the day it starts', 'Saves it and reminds you two days before, if you say yes'], doesnt: 'Long contracts, or a page that doesn’t say the price and the length clearly. No warning doesn’t mean it stays free.' },
+  newShopWarning: { does: ['Checks when you add something to a basket or open a checkout', 'Tells you if the shop’s address was registered in the last six months', 'Remembers the answer on your device'], doesnt: 'Shops you only look at, well known shops, private windows, and shops on a shared address like myshopify.com. Some registries don’t share a date. No notice doesn’t mean a shop is safe.' },
+  signInCodeGuard: { does: ['Asks “Did you start this yourself?” on the real code pages of Microsoft, Google, GitHub, GitLab, Salesforce, AWS, Amazon and Facebook', 'Names the website that sent you there', 'Warns on a page that shows you a code to type there'], doesnt: 'Codes you read out over the phone, codes from a text message, and code pages of other companies.' },
+  readyTickedExtras: { does: ['Looks at basket, checkout, booking and sign up pages', 'Names insurance, cover, donations, tips, add ons and marketing emails that were ticked or picked before you got there'], doesnt: 'Boxes you ticked yourself, terms you have to accept, cookie choices, and payment forms that sit in a frame from another company.' },
+  untickReadyTicked: { does: ['Unticks those boxes, and picks the No answer where there is one', 'Tells you which ones, and the price when the page shows it', 'Puts them back if you press Put back'], doesnt: 'Boxes on a page you came back to or reloaded, because those may be your own choice. You still get the notice there.' },
+  hideGooglePrompt: { does: ['Hides the “Sign in with Google” box that opens by itself', 'Lets it show when you press a sign in button'], doesnt: 'Google’s own sites, sign in buttons, passkeys and saved passwords are left alone.' },
+  riskyAppLinks: { does: ['Stops links that open a File Explorer search (search-ms)', 'Stops links that start a Windows app install (ms-appinstaller)', 'Covers clicks, scripts, new tabs and hidden frames'], doesnt: 'Zoom, Discord, Steam, mail or any other app link.', breaks: 'A site that installs its Windows app this way. Press Open anyway on the notice, or switch it off for that site.' },
+  remoteControlApps: { does: ['Pauses the download and asks if someone told you to get it', 'Knows 28 apps, including AnyDesk, TeamViewer and ScreenConnect', 'Works even with Download Shield off'], doesnt: 'Apps already on your computer, or ones from the Microsoft Store such as Quick Assist.', breaks: 'Nothing. You can carry on with one click, or stop the question for an app you use.' },
+  fakeDocuments: { does: ['Looks inside web page and picture files that are named like a document', 'Pauses the ones that ask for a password, take you elsewhere or hide what they do', 'Works even with Download Shield off'], doesnt: 'PDF or Office files, or a fake inside a zip.', breaks: 'Some banks send locked statements as a web page. You can still continue with those.' },
+  fakeDownloadSites: { does: ['Compares the app with the site handing it out', 'Pauses the installer and tells you where the app really comes from', 'Works even with Download Shield off'], doesnt: 'Apps it doesn’t know. It knows about 70 that scammers like to copy.' },
   blockFirstPartyTrackers: { breaks: 'Sites that serve their own features from the same address as their analytics can lose those features. That’s why it’s off until you turn it on.' },
   blockCnameTrackers: { breaks: 'A listed address may also serve something the site needs. Turn this off for that site; the exception applies to subsequent requests immediately.' },
-  capReferrer: { breaks: 'Image hotlinking and some hand-off flows that expect to see where you came from. Sign-in, CAPTCHA and payment pages are already left out.' },
-  blockAllCookies: { breaks: 'You’ll be signed out of sites each time the browser starts again. Sign-ins still work while you browse.' },
-  blockFraudVendorScripts: { breaks: 'A sign-in can be refused or an order declined, and the site won’t say why. These scripts are what decides whether you get in.' },
+  capReferrer: { breaks: 'Image hotlinking and some handoff flows that expect to see where you came from. Sign in, CAPTCHA and payment pages are already left out.' },
+  blockAllCookies: { breaks: 'You’ll be signed out of sites each time the browser starts again. Sign ins still work while you browse.' },
+  blockFraudVendorScripts: { breaks: 'A sign in can be refused or an order declined, and the site won’t say why. These scripts are what decides whether you get in.' },
   antiFingerprintNoise: { breaks: 'Rare setups can end up more unique, not less. Web workers aren’t covered and can still show your real graphics.' },
-  trackerLearnerAuto: { breaks: 'A learned domain may also serve an embedded feature a site needs. Unblock it in Learned trackers if that feature stops working. Known sign-in and media hosts are excluded from automatic learning.' },
+  trackerLearnerAuto: { breaks: 'A learned domain may also serve an embedded feature a site needs. Unblock it in Learned trackers if that feature stops working. Known sign in and media hosts are excluded from automatic learning.' },
   trackerCacheProtection: { breaks: 'Repeated tracker responses can use a little more bandwidth. Normal browser caching is untouched.' },
+  resetPermissionsOnLeave: { does: ['Puts camera, microphone, location and clipboard back to asking', 'Keeps your Allow until you leave the site', 'Leaves sign ins, cookies, images and sound alone'], doesnt: 'Google Meet and the other apps WardenOne stays out of. They keep their permission.', breaks: 'A site you use for calls asks again on every visit.' },
   autoRejectConsent: { does: ['Says no whenever the banner offers a way to', 'Opens the banner’s choices if it has to', 'Turns off optional tracking', 'Never clicks Accept for you'], doesnt: 'Walls with no way to say no. Lift cookie walls handles those.' },
-  blockThirdPartyCookies: { doesnt: 'All cross-site cookies, all storage or every frame bypass. Early frame isolation needs an installed native policy and supported navigation timing; other frames use verified configuration. Unknown hosts retain existing policy. Direct visits, first-party service use, media workarounds and explicit site exceptions retain cookies.' },
-  cleanCopyLinks: { doesnt: 'Chrome’s own Copy link address and the address bar. Use the right-click Copy clean link for those.' },
+  blockThirdPartyCookies: { doesnt: 'All cross site cookies, all storage or every frame bypass. Early frame isolation needs an installed native policy and supported navigation timing; other frames use verified configuration. Unknown hosts retain existing policy. Direct visits, first-party service use, media workarounds and explicit site exceptions retain cookies.' },
+  cleanCopyLinks: { doesnt: 'Chrome’s own Copy link address and the address bar. Use the right click Copy clean link for those.' },
   removeConsentWalls: { doesnt: 'Walls kept on a separate domain, where nothing can reach them.' }
 };
 const TIPS = {
   overview: 'Everything here stays on this device. There’s no account, so a backup file is how your settings move to a new computer.',
-  security: 'Look-alike domains swap a single character, like paypa1.com. Detect fake / phishing sites compares every domain with the ones you already know.',
+  security: 'Lookalike domains swap a single character, like paypa1.com. Detect fake / phishing sites compares every domain with the ones you already know.',
   privacy: 'Removing tracking parameters from links stops sites from knowing where you came from, even when you share links with friends.',
-  ads: 'Twitch pre-roll ads are answered on the page itself, so the stream starts without them.',
-  popups: 'Some pages open a new tab on your first click anywhere. Forced pop-up blocking stops windows you didn’t ask for.',
+  ads: 'Twitch pre roll ads are answered on the page itself, so the stream starts without them.',
+  popups: 'Some pages open a new tab on your first click anywhere. Forced popup blocking stops windows you didn’t ask for.',
   downloads: 'A file name can lie: invoice.pdf.exe looks like a PDF when extensions are hidden. Download checks look at where a file came from before you open it.',
   signin: 'Malware can swap a crypto address on your clipboard for its own. Clipboard swap detection checks you paste what you copied.',
   network: 'WebRTC, the part of the browser behind video calls, can reveal your real IP address even behind a VPN.',
-  media: 'A page can draw a fake full-screen window that looks like your desktop. Media Shield watches for it.',
+  media: 'A page can draw a fake full screen window that looks like your desktop. Media Shield watches for it.',
   speed: 'A sleeping tab stays in the tab bar and gives its memory back. It reloads when you click it.',
   sites: 'Pausing one site is safer than turning a protection off: everything stays on everywhere else.',
   look: 'Silent mode keeps every protection running and only hides the notifications.',
@@ -681,7 +730,11 @@ const protectionName = (key) => (ROWS[key] ? info(key).name : key);
 /* Redraw the Sites page without losing a site half-typed into one of its add rows. */
 function keepTyping(draw) {
   const typed = $$('#pane [data-add-input], #pane [data-add-choice]').map((el) => [el.matches('[data-add-input]') ? 'input' : 'choice', el.dataset.addInput || el.dataset.addChoice, el.value, el === document.activeElement]);
+  const active = document.activeElement;
+  const caret = active && active.matches('[data-site-filter]') ? active.selectionStart : -1;
   keepFocus($('#pane'), draw);
+  const filter = caret >= 0 && $('#pane [data-site-filter]');
+  if (filter) { filter.focus({ preventScroll: true }); filter.setSelectionRange(caret, caret); }
   typed.forEach(([kind, id, value, focused]) => {
     const el = $('#pane [data-add-' + kind + '="' + id + '"]');
     if (!el) return;
@@ -693,11 +746,12 @@ async function loadSites() {
   if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
   const number = ++siteLoadNumber;
   try {
-    const [stored, blocks, trusted, downloads] = await Promise.all([
+    const [stored, blocks, trusted, downloads, learned] = await Promise.all([
       localRead(['wardenone_config', 'wardenone_firewall', 'wardenone_hidden_elements']),
       backgroundCall({ kind: 'blocklist-get' }),
       backgroundCall({ kind: 'script-trust-list' }),
-      backgroundCall({ kind: 'download-trust-list' })
+      backgroundCall({ kind: 'download-trust-list' }),
+      backgroundCall({ kind: 'list-learned' })
     ]);
     if (number !== siteLoadNumber) return;
     const config = stored.wardenone_config && typeof stored.wardenone_config === 'object' ? stored.wardenone_config : {};
@@ -725,7 +779,9 @@ async function loadSites() {
     }
     const blocked = (Array.isArray(blocks.items) ? blocks.items : []).slice(0, 1000)
       .filter((entry) => entry && typeof entry.id === 'string' && typeof entry.pattern === 'string')
-      .map((entry) => site(entry.pattern, entry.scope === 'session' ? 'Until browser restart' : entry.scope === 'tomorrow' ? 'Until tomorrow' : 'Always blocked', 'blocked', entry.id));
+      .map((entry) => site(entry.pattern, entry.scope === 'session' ? 'Until browser restart' : entry.scope === 'tomorrow' ? 'Until tomorrow' : 'Always blocked', 'blocked', entry.id))
+      .concat((Array.isArray(learned.items) ? learned.items : []).filter((entry) => entry && entry.userBlocked && savedHost(entry.domain))
+        .slice(0, 1000).map((entry) => site(entry.domain, 'Always blocked', 'blockedhere', entry.domain)));
     const scriptHosts = (Array.isArray(trusted.items) ? trusted.items : []).slice(0, 500)
       .filter(savedHost).map((host) => site(host, 'Allowed under Script Shield', 'trusted', host));
     const downloadHosts = (Array.isArray(downloads.items) ? downloads.items : []).slice(0, 1000)
@@ -767,6 +823,7 @@ async function siteAction(button) {
   if (source === 'hidden' && !confirm('Bring back everything you hid on ' + id + '?\n\nIt shows again the next time its pages load.')) return;
   try {
     if (source === 'blocked') await backgroundCall({ kind: 'blocklist-remove', id });
+    else if (source === 'blockedhere') await backgroundCall({ kind: 'remove-learned', domain: id });
     else if (source === 'trusted') await backgroundCall({ kind: 'script-trust-remove', host: id });
     else if (source === 'downloads') await backgroundCall({ kind: 'download-trust-remove', host: id });
     else if (source === 'hidden') await backgroundCall({ kind: 'hidden-clear', hostname: id });
@@ -863,7 +920,7 @@ async function addSite(id, button) {
       await writeConfig((before) => {
         const list = Array.isArray(before.memoryNeverSleepHosts) ? before.memoryNeverSleepHosts.filter((h) => typeof h === 'string') : [];
         if (list.includes(host)) return {};
-        if (list.length >= 300) throw new Error('your never-sleep list is full at 300 sites');
+        if (list.length >= 300) throw new Error('your never sleep list is full at 300 sites');
         return { memoryNeverSleepHosts: list.concat(host) };
       });
       said = 'Tabs from ' + host + ' are never put to sleep.';
@@ -947,10 +1004,14 @@ function paintNavCounts() {
 /* Manage and Help start folded so the sidebar leads with what people change most. A group holding
    the open page always shows; a folded group still surfaces attention counts on its label. */
 const NAV_COLLAPSE_KEY = 'wardenone_settings_nav';
-const navCollapsed = { 1: false, 2: true, 3: true };
+const navCollapsed = { 1: false, 2: false, 3: true };
 try {
   const saved = JSON.parse(localStorage.getItem(NAV_COLLAPSE_KEY) || 'null');
-  if (saved && typeof saved === 'object') for (const n of Object.keys(navCollapsed)) if (typeof saved[n] === 'boolean') navCollapsed[n] = saved[n];
+  if (saved && typeof saved === 'object') {
+    for (const n of Object.keys(navCollapsed)) {
+      if (typeof saved[n] === 'boolean' && (saved.v >= 2 || n !== '2')) navCollapsed[n] = saved[n];
+    }
+  }
 } catch (_) {}
 /* The side cards fold the same way and remember it per card; every card starts open. */
 const RAIL_FOLD_KEY = 'wardenone_settings_rail';
@@ -1012,6 +1073,7 @@ function renderPage() {
     if (p.id === 'cleanup') void loadListsBundle();
   }
   paint();
+  applySiteFilter();
   syncListUpdateButton();
   if (!q && current === 'learned-trackers') void loadTrackerHistory();
   if (!q && current === 'about' && typeof WO_BUILD_UPDATE !== 'undefined') void WO_BUILD_UPDATE.renderAbout();
@@ -1088,7 +1150,7 @@ function keepFocus(box, draw) {
 function paintOverviewRecent() {
   const box = $('#ov-recent');
   if (!box) return;
-  const entries = loaded ? listEntries('recent').slice(0, 5) : [];
+  const entries = loaded ? listEntries('recent').slice(0, 3) : [];
   keepFocus(box, () => {
     box.innerHTML = entries.length ? rowsHTML(entries) : '<div class="row block"><div class="r-desc">' + esc(loaded ? LIST_EMPTY.recent[1] : 'Reading your settings…') + '</div></div>';
   });
@@ -1152,15 +1214,42 @@ const SEARCH_ALIASES = {
   detectPhishing: 'phishing scams fake sites',
   blockMalwareSites: 'malware viruses',
   downloadReputation: 'virus downloads',
+  fakeCountdowns: 'countdown timer clock urgency hurry sale ends offer pressure restart',
+  freeTrialWarning: 'free trial subscription cancel charge renew fine print small print reminder',
+  newShopWarning: 'fake shop scam store domain age registered checkout buying whois rdap',
+  signInCodeGuard: 'device code devicelogin login code activate tv microsoft google github two step 2fa',
+  readyTickedExtras: 'checkbox pre ticked preticked checked insurance donation newsletter marketing checkout basket cart shop add on',
+  untickReadyTicked: 'uncheck checkbox preticked insurance donation newsletter checkout',
+  hideGooglePrompt: 'google one tap sign in with google popup account chooser login box fedcm',
+  riskyAppLinks: 'search-ms ms-appinstaller protocol file explorer windows program link',
+  remoteControlApps: 'anydesk teamviewer rustdesk remote access desktop tech support scam phone call screen sharing',
+  fakeDocuments: 'fake invoice voicemail payslip html svg attachment file email',
+  fakeDownloadSites: 'fake app installer vlc obs winrar 7zip impostor copycat real site',
   blockForcedPopups: 'popups pop-ups',
   loginCompatibility: 'logged in signed in sign in login problems',
   memoryShield: 'memory ram slow speed',
   blockGeolocation: 'location gps',
+  resetPermissionsOnLeave: 'permission camera microphone mic location clipboard forget ask again',
   blockCameraMic: 'camera webcam microphone mic',
   safeSearch: 'safe search kids family youtube restricted mode administrator',
   clipboardGuard: 'clipboard',
   eyeshield: 'dark mode night mode',
-  shortcuts: 'shortcuts hotkeys'
+  shortcuts: 'shortcuts hotkeys',
+  paymentCardGuard: 'payment card guard',
+  commandPasteGuard: 'command paste guard',
+  scamLockGuard: 'tech support scam guard',
+  fakeUpdateDetector: 'fake update detector',
+  honeytokenMode: 'fake secrets trap',
+  detectSkimmers: 'detect block form skimmers',
+  trackerLearner: 'local tracker learner',
+  antiFingerprintNoise: 'anti fingerprinting noise',
+  intranetProtection: 'intranet router protection',
+  fullscreenGuard: 'full screen address bar',
+  fakeWindowGuard: 'fake sign in windows',
+  loginAgeCheck: 'login page age check',
+  riskySiteMode: 'risky site mode',
+  forcedDownloadProtection: 'forced download protection',
+  strictPopupShield: 'strict popup shield',
 };
 function searchEventKeys(raw) {
   const value = String(raw || '').trim().toLowerCase();
@@ -1227,11 +1316,14 @@ function searchStrength(token, q) {
 }
 /* The query worked out once against every word the settings use: what each typed word may match,
    and which typed words were read as something else because they matched nothing as typed. */
-/* The words of a query, in order. A typed hyphen keeps the joined word ("pop-ups" is "popup"), and
-   two words that only mean something together are joined ("pop ups", "sign in"). */
+/* The words of a query, in order. A typed hyphen keeps the joined word when it is known ("pop-ups" is
+   "popup") and splits it when not ("third-party"), and two words that only mean something together are joined ("pop ups", "sign in"). */
 function searchQueryWords(query, vocab) {
-  const words = String(query || '').toLowerCase().split(/[^a-z0-9’'\-–]+/).map((chunk) => searchNorm(chunk.replace(/[-–’']/g, ''))).filter(Boolean);
   const known = (w) => vocab.has(w) || (w.length >= 4 && Array.from(vocab).some((t) => t.startsWith(w)));
+  const words = String(query || '').toLowerCase().split(/[^a-z0-9’'\-–]+/).flatMap((chunk) => {
+    const joined = searchNorm(chunk.replace(/[-–’']/g, ''));
+    return known(joined) ? [joined] : chunk.split(/[-–]+/).map((part) => searchNorm(part.replace(/[’']/g, '')));
+  }).filter(Boolean);
   const out = [];
   for (let i = 0; i < words.length; i++) {
     const joined = i + 1 < words.length ? searchNorm(words[i] + words[i + 1]) : '';
@@ -1357,12 +1449,12 @@ function renderSearch(raw) {
 }
 
 const CHECKS = [
-  ['blockMalwareSites', 'Known malicious sites are blocked', 'Malicious-site blocking is off'],
+  ['blockMalwareSites', 'Known malicious sites are blocked', 'Malicious site blocking is off'],
   ['blockTrackers', 'Known trackers are blocked', 'Tracker blocking is off'],
   ['adShield', 'Ads are removed', 'AdShield is off'],
-  ['blockForcedPopups', 'Forced pop-ups are stopped', 'Pop-up blocking is off'],
+  ['blockForcedPopups', 'Forced popups are stopped', 'Popup blocking is off'],
   ['downloadReputation', 'Downloads are checked', 'Download checks are off'],
-  ['sessionShield', 'Sign-ins are guarded', 'SessionShield is off'],
+  ['sessionShield', 'Sign ins are guarded', 'SessionShield is off'],
   ['stripTrackingParams', 'Tracking is stripped from links', 'Links keep their tracking codes'],
   ['blockThirdPartyCookies', 'Tracker and reviewed service cookies are isolated', 'Tracker cookie isolation is off'],
   ['fingerprintShield', 'Your fingerprint is shielded', 'Fingerprint shield is off'],
@@ -1375,8 +1467,8 @@ function renderOverview() {
   $('#pane').innerHTML = headHTML('Overview', 'How WardenOne is set up right now. Pick a category to change it.', { preset: true }) +
     '<ul class="facts" id="ov-facts"></ul>' +
     '<details class="sec" open id="ov-attention-sec" hidden><summary>' + icon('i-alert', 'g-ico') + '<span class="g-title">Needs attention</span><span class="g-sub">From WardenOne’s own health check, the same one the popup shows.</span>' + icon('i-chev-up', 'g-chev') + '</summary><div class="rows flat" id="ov-attention"></div></details>' +
-    '<details class="sec" open data-idx="r"><summary>' + icon('i-history', 'g-ico') + '<span class="g-title">Recently changed</span><span class="g-sub">Newest first, from every WardenOne page.</span><button class="link-btn" data-go="recent">See all ' + icon('i-chev-right') + '</button>' + icon('i-chev-up', 'g-chev') + '</summary><div class="rows flat" id="ov-recent"></div></details>' +
     '<details class="sec" open data-idx="0"><summary>' + icon('i-sliders', 'g-ico') + '<span class="g-title">Categories</span><span class="g-sub">How many switches are on in each, and how many differ from Recommended.</span>' + icon('i-chev-up', 'g-chev') + '</summary><div class="cats" id="cats"></div></details>' +
+    '<details class="sec" open data-idx="r"><summary>' + icon('i-history', 'g-ico') + '<span class="g-title">Recently changed</span><span class="g-sub">Latest changes across WardenOne.</span><button class="link-btn" data-go="recent">See all ' + icon('i-chev-right') + '</button>' + icon('i-chev-up', 'g-chev') + '</summary><div class="rows flat" id="ov-recent"></div></details>' +
     '<details class="sec" open data-idx="1"><summary>' + icon('i-check-circle', 'g-ico') + '<span class="g-title">What’s protected</span><span class="g-sub">Follows your switches.</span>' + icon('i-chev-up', 'g-chev') + '</summary><ul class="checks" id="checks"></ul></details>';
   paintOverviewRecent();
   paintAttention();
@@ -1398,12 +1490,12 @@ function paintOverviewFacts() {
   const where = !loaded ? '' : paused ? 'WardenOne is off on every site. Your choices are kept for when you turn it back on.'
     : sites ? 'Running everywhere except ' + plural(sites, 'site') + ' you paused.' : 'Running on every site you open.';
   const count = paused ? 'None of the ' + PROTECTION_TOTAL + ' protections are running while WardenOne is paused.' : on + ' of ' + PROTECTION_TOTAL + ' protections enabled.';
-  const how = SHIELD_KEYS.length + ' have a switch, and ' + WATCH_ONLY_KEYS.length + ' only watch and have none. Sleeping tabs, page clean-up, tools and how WardenOne looks are settings, not protections, so they aren’t counted.';
+  const how = SHIELD_KEYS.length + ' have a switch, and ' + WATCH_ONLY_KEYS.length + ' only watch and have none. Sleeping tabs, page cleanup, tools and how WardenOne looks are settings, not protections, so they aren’t counted.';
   const summary = '<li class="summary' + (paused || (loaded && !on) ? ' off' : '') + '"><span class="status-ico">' + icon('i-shield') + '</span><span class="fw">' +
     '<span class="sum-title" id="ov-title">' + esc(!loaded ? 'Reading your settings…' : paused ? 'Protection is paused.' : 'Protection is on.') + '</span>' +
     (loaded ? '<span class="sum-line"><span class="ft" title="' + esc(how) + '">' + esc(count) + '</span> <span id="ov-sub">' + esc(where) + '</span></span>' : '') + '</span>' +
     '<span class="btns"><button class="btn primary" id="ov-resume" data-act="resume"' + (paused ? '' : ' hidden') + '>Turn protection on</button><button class="btn" data-go="activity">' + icon('i-pulse') + 'Activity Center</button>' +
-    '<button class="btn" data-act="privacy-test">' + icon('i-check-circle') + 'Privacy self-test</button></span></li>';
+    '<button class="btn" data-act="privacy-test">' + icon('i-check-circle') + 'Privacy self test</button></span></li>';
   const changed = ALL_KEYS.filter(differs).length;
   const riskyKeysOn = ALL_KEYS.filter((k) => info(k).badge === 'risk' && state[k]);
   const risky = riskyKeysOn.length;
@@ -1421,9 +1513,13 @@ function paintOverviewFacts() {
   /* The list is redrawn when settings or health change; a focused button keeps its focus. */
   const focused = list.contains(document.activeElement) ? document.activeElement : null;
   const again = focused ? (focused.dataset.act ? '[data-act="' + focused.dataset.act + '"]' : focused.dataset.go ? '[data-go="' + focused.dataset.go + '"]' : '') : '';
+  const privateFact = incognitoAllowed === false
+    ? fact('warn', 'i-eye-off', 'Private windows: off.', 'act:open-extension-page', 'Allow in InPrivate / Incognito in extension details.')
+    : '';
   list.innerHTML = summary + (!loaded ? '' : [
     fact(changed ? '' : 'ok', 'i-sliders', changed ? plural(changed, 'setting') + ' changed from Recommended.' : 'Every setting matches Recommended.', changed ? 'changed' : ''),
     fact(risky ? 'warn' : 'ok', 'i-alert', risky ? risky + ' ' + riskyWord[risky === 1 ? 0 : 1] + ' may affect compatibility.' : 'Nothing that may affect compatibility is on.', risky ? 'compat' : ''),
+    privateFact,
     attention
   ].join(''));
   if (again && $(again, list)) $(again, list).focus({ preventScroll: true });
@@ -1468,7 +1564,7 @@ function previewCard() {
       '<button class="btn" data-preview-activity>Activity</button></div>' +
       (rows.length ? '<div class="live-note">WardenOne actions on this page</div>' + rows.map(([tone, symbol, label, n]) =>
         '<div class="stat"><span class="si ' + tone + '">' + icon(symbol) + '</span>' + esc(label) + '<b>' + esc(fmtCount(Number(n) || 0)) + '</b></div>').join('')
-        + (counts.networkAvailable ? '' : '<div class="live-note">Network-rule counts are unavailable; page actions are still included.</div>')
+        + (counts.networkAvailable ? '' : '<div class="live-note">Network rule counts are unavailable; page actions are still included.</div>')
         : '<div class="live-note">Site activity is unavailable for this tab.</div>') + '</div>';
   }
   return railCard('recent', 'i-eye', 'Recent site', 'Activity from the last website you used in this window.', body);
@@ -1543,7 +1639,7 @@ function idleCards(p, q) {
 function presetInspector() {
   const pr = presetOf();
   const card = (id, label, line) => '<button class="pcard" role="radio" data-preset="' + id + '" aria-checked="' + (pr.id === id) + '"><span class="dot"></span><span><b>' + label + '</b><span>' + line + '</span></span></button>';
-  return '<section class="rcard">' + cardHead('i-shield', 'Presets', 'Choose how much protection you want. You can fine-tune any setting afterwards.', { close: true }) +
+  return '<section class="rcard">' + cardHead('i-shield', 'Presets', 'Choose how much protection you want. You can fine tune any setting afterwards.', { close: true }) +
     card('rec', 'Recommended', 'A balanced setup that blocks trackers and threats while keeping sites working smoothly.') +
     card('max', 'Maximum privacy', 'Stronger protection. A few sites may need a pause.') +
     (pr.id === 'custom' ? '<div class="custom-note">Custom: ' + plural(pr.n, 'change') + ' from ' + pr.from + '<button class="link-btn" data-preset="rec">Reset</button></div>' : '') +
@@ -1690,6 +1786,7 @@ async function setSwitch(key, on) {
   }
   if ((key === 'js-global' || key === 'js-smart') && !state.__master) { toast('Turn protection on first.'); return; }
   if (key === 'js-smart' && on && scriptMode === 'lockdown') { toast('Lockdown is on. Turn off “' + info('js-global').name + '” first.'); return; }
+  if (key === 'js-global' && on && !confirm('Block scripts on every site?\n\nMost sites need scripts to work. Videos, menus, shopping carts and sign ins will often stop working until you allow each site yourself.\n\nTo stop scripts on one site only, press Cancel and use “Block scripts on this site” in the popup.')) return;
   if (key === 'forget-enable' && on && !confirm('Turn on “' + name + '”?\n\nWhen you close a site, WardenOne clears its cookies and stored data, so you’ll be signed out and it can’t recognize you next time. Sites you paused WardenOne on are left alone.')) return;
   /* The browser only shows its prompt for a request made inside the click, before anything waits. */
   const permission = key === 'forget-history' && on ? chrome.permissions.request({ permissions: ['history'] }) : null;
@@ -1805,7 +1902,7 @@ document.addEventListener('click', (e) => {
   if (navToggle) {
     const n = navToggle.dataset.navGroup, open = navToggle.getAttribute('aria-expanded') !== 'true';
     navCollapsed[n] = !open;
-    try { localStorage.setItem(NAV_COLLAPSE_KEY, JSON.stringify(navCollapsed)); } catch (_) {}
+    try { localStorage.setItem(NAV_COLLAPSE_KEY, JSON.stringify({ ...navCollapsed, v: 2 })); } catch (_) {}
     navToggle.setAttribute('aria-expanded', String(open));
     $('#nav-group-' + n).classList.toggle('closed', !open);
     paintNavGroupCounts();
@@ -1910,6 +2007,7 @@ document.addEventListener('change', (e) => {
 $('#q').addEventListener('input', () => { inspect = null; renderPage(); });
 document.addEventListener('input', (e) => {
   if (!e.target.matches) return;
+  if (e.target.matches('[data-site-filter]')) { siteFilter = e.target.value; applySiteFilter(); }
   if (e.target.matches('[data-rules-text]')) rules.dirty = true;
   if (e.target.matches('[data-slider]')) sliderMoved(e.target, false);
 });
@@ -1944,7 +2042,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-$('#q').placeholder = 'Search ' + ALL_KEYS.length + ' settings, e.g. “cookies” or “pop-ups”';
+$('#q').placeholder = 'Search ' + ALL_KEYS.length + ' settings, e.g. “cookies” or “popups”';
 const hash = new URLSearchParams(location.hash.slice(1));
 let savedPage = '';
 try { savedPage = localStorage.getItem(SETTINGS_PAGE_KEY) || ''; } catch (_) {}
@@ -1971,14 +2069,14 @@ function trackerHistoryResultsHTML() {
   const disabled = trackerHistoryState.loading ? ' disabled' : '';
   const counts = data.counts;
   const summary = '<p class="msg" role="status">' + counts.blocked + (data.enabled ? ' blocked' : ' saved blocks; learner paused') + ' · ' + counts.unblocked + ' unblocked by you</p>';
-  const capacity = data.capacityReached ? '<p class="msg warn">The ' + data.decisionLimit.toLocaleString() + ' saved-decision limit is full. Existing blocks and unblock choices are kept; new automatic decisions are paused.</p>' : '';
+  const capacity = data.capacityReached ? '<p class="msg warn">The ' + data.decisionLimit.toLocaleString() + ' saved decision limit is full. Existing blocks and unblock choices are kept; new automatic decisions are paused.</p>' : '';
   const rows = data.items.map((item) => {
     const blocked = item.state === 'learned', unblocked = item.state === 'unblocked';
     const label = unblocked ? 'Unblocked by you' : blocked ? (data.enabled ? 'Blocked' : 'Block paused') : 'Suggestion to review';
     const origin = item.automatic ? 'Automatically learned' : blocked || unblocked ? 'Approved by you' : String(item.confidence || 'unverified');
     const dates = item.learnedAt ? 'First learned ' + trackerDate(item.learnedAt) + (unblocked ? ' · Unblocked ' + trackerDate(item.unblockedAt) : '') : 'Suggested ' + trackerDate(item.proposedAt);
     return '<article class="tracker-history-entry"><div><strong>' + esc(item.domain) + '</strong><p>' + esc(label + ' · ' + origin) + '</p><p>' + esc(dates) + '</p>' +
-      (blocked ? '<p>' + (item.fullBlock ? 'All third-party resources' : 'Image, beacon and data requests') + '</p>' : '') +
+      (blocked ? '<p>' + (item.fullBlock ? 'All third party resources' : 'Image, beacon and data requests') + '</p>' : '') +
       '<details><summary>Review evidence</summary><p>' + (item.legacy ? 'Earlier unapproved rule; review before blocking. ' : '') + esc(item.reason) + '</p><p>' + esc(item.source) + '</p></details></div><div class="r-act">' +
       '<button class="btn" data-act="' + (blocked ? 'tracker-unblock' : 'tracker-reblock') + '" data-domain="' + esc(item.domain) + '"' + disabled + '>' + (blocked ? 'Unblock' : unblocked ? 'Block again' : 'Block requests') + '</button>' +
       (!blocked && !unblocked ? '<button class="btn" data-act="tracker-ignore" data-domain="' + esc(item.domain) + '"' + disabled + '>Ignore</button>' : '') + '</div></article>';
@@ -2100,7 +2198,9 @@ function runAction(act, el) {
   else if (act === 'eye-site-global') void changeEyeSiteState('inherit');
   else if (act === 'unmute') void unmute(el.dataset.type);
   else if (act === 'diag-prepare') void prepareReport();
+  else if (act === 'diag-copy') void copyReport();
   else if (act === 'diag-download') downloadReport();
+  else if (act === 'font-pick' && el.dataset.fontValue) saveFont(FONT_LABEL[el.dataset.fontValue] || 'Default');
   else if (act === 'rules-save') void saveRules(el);
   else if (/^sub-/.test(act)) void subscriptionAction(act, el);
   else if (provider && act === 'key-edit') editKey(provider);
@@ -2492,7 +2592,7 @@ async function runErase(button) {
   button.disabled = true;
   const answer = await ask({ kind: 'privacy-data-erase', mode: eraseMode });
   if (answer.ok) {
-    try { ['wardenone_theme', SETTINGS_PAGE_KEY, DENSITY_KEY, NAV_COLLAPSE_KEY, RAIL_FOLD_KEY].forEach((key) => localStorage.removeItem(key)); } catch (_) {}
+    try { ['wardenone_theme', 'wardenone_font', 'wardenone_contrast', 'wardenone_text_scale', 'wardenone_spacing', SETTINGS_PAGE_KEY, DENSITY_KEY, NAV_COLLAPSE_KEY, RAIL_FOLD_KEY].forEach((key) => localStorage.removeItem(key)); } catch (_) {}
     erasePlan = null;
     results.erase = { text: 'WardenOne was reset and is restarting. This tab will close.', tone: 'ok' };
   } else {
@@ -2539,7 +2639,7 @@ function permissionHTML(kind) {
     return s.history ? permRow(names.history, 'Allowed', '', 'Optional. Used only to remove a site from your history when Forget Me clears it.', '<button class="btn" data-act="revoke-history">Remove access</button>')
       : permRow(names.history, 'Not allowed', 'off', 'Optional. WardenOne asks for it only when you turn on “' + info('forget-history').name + '”.', '<button class="btn" data-reveal="forget-history">Go to the setting</button>');
   }
-  return permRow(names.install, plural(s.install || 0, 'permission'), 'chg', 'Blocking, warnings, download checks and clean-up rely on these. The guide explains what each one is for.', '<button class="btn" data-act="open-permissions">' + icon('i-external') + 'Permissions guide</button>');
+  return permRow(names.install, plural(s.install || 0, 'permission'), 'chg', 'Blocking, warnings, download checks and cleanup rely on these. The guide explains what each one is for.', '<button class="btn" data-act="open-permissions">' + icon('i-external') + 'Permissions guide</button>');
 }
 async function revokeHistory() {
   if (!confirm('Remove WardenOne’s access to your browser history?\n\nForget Me stops removing sites from your history. Everything else keeps working.')) return;
@@ -2686,7 +2786,7 @@ async function changeStockListSource(button, retry) {
   }
 }
 const fmtCount = (n) => Number(n || 0).toLocaleString();
-const stamp = (at) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const stamp = (at) => new Date(at).toLocaleString(/^en\b/.test(navigator.language) ? navigator.language : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function soon(at) {
   const minutes = Math.round((at - Date.now()) / 60000);
   if (minutes <= 1) return 'any moment now';
@@ -2724,7 +2824,7 @@ function listStatusHTML() {
   const aux = s.aux;
   if (aux && (Number(aux.updated) || Number(aux.lastAttempt))) {
     const failedLast = Number(aux.lastAttempt) > Number(aux.updated || 0) + 60000;
-    rows.push(['Page lists', esc(Number(aux.updated) ? 'Updated ' + ago(Number(aux.updated)) : 'Not updated yet') + (failedLast ? ' · the last try, ' + esc(ago(Number(aux.lastAttempt))) + ', didn’t finish' : '') + ' <em>· adult-site, IP-logger and payment-site lists</em>', failedLast ? 'warn' : '']);
+    rows.push(['Page lists', esc(Number(aux.updated) ? 'Updated ' + ago(Number(aux.updated)) : 'Not updated yet') + (failedLast ? ' · the last try, ' + esc(ago(Number(aux.lastAttempt))) + ', didn’t finish' : '') + ' <em>· adult site, IP logger and payment site lists</em>', failedLast ? 'warn' : '']);
   }
   const next = s.alarm && Number(s.alarm.scheduledTime);
   rows.push(['Automatic updates', state.autoUpdateLists ? 'On, once a day' + (next ? ' · next check ' + esc(soon(next)) : '') : esc('Off. Turn on “' + info('autoUpdateLists').name + '” above to keep the lists fresh.'), state.autoUpdateLists ? '' : 'warn']);
@@ -2750,7 +2850,7 @@ async function updateLists(button) {
     ? 'Updated. ' + fmtCount(coverage.coveredDomains) + ' feed hostnames covered.'
     : 'Updated.', 'ok');
   else if (res.skipped) setResult('lists', res.error === 'WardenOne is disabled' ? 'WardenOne is paused, so nothing was fetched.'
-    : res.error === 'Auto-update is disabled' ? 'Nothing was fetched because “' + info('autoUpdateLists').name + '” is off.' : res.error, 'warn');
+    : res.error === 'Auto update is disabled' ? 'Nothing was fetched because “' + info('autoUpdateLists').name + '” is off.' : res.error, 'warn');
   else setResult('lists', 'No new lists could be fetched' + (res.error ? ' (' + trimStop(res.error) + ')' : '') + '. The lists you already have stay in use.', 'err');
   void loadListStatus();
 }
@@ -2796,6 +2896,12 @@ function followStorage(changes, area) {
   if (['wardenone_config', 'wardenone_list_meta', 'wardenone_aux_list_meta', 'wardenone_ext_alerts', 'wardenone_ext_watch_status', 'wardenone_startup_report', 'wardenone_reconcile_degraded'].some((key) => changes[key])) scheduleHealth();
   if (changes.wardenone_history) void loadActivityCount();
   if (changes.wardenone_theme) { setTheme(THEME_LABEL[changes.wardenone_theme.newValue] || 'Light'); paintChoices(); }
+  if (changes.wardenone_font) { setFont(FONT_LABEL[changes.wardenone_font.newValue] || 'Default'); paintChoices(); refreshCustom(['font-cards']); }
+  if (changes.wardenone_contrast) { setA11y('contrast', CONTRAST_LABEL, 'data-wardenone-contrast', changes.wardenone_contrast.newValue, 'Default'); paintChoices(); }
+  if (changes.wardenone_text_scale) { setA11y('textScale', SCALE_LABEL, 'data-wardenone-text-scale', changes.wardenone_text_scale.newValue, 'Default'); paintChoices(); }
+  if (changes.wardenone_spacing) { setA11y('spacing', SPACING_LABEL, 'data-wardenone-spacing', changes.wardenone_spacing.newValue, 'Standard'); paintChoices(); }
+  if (changes.wardenone_list_update_schedule) { choices.listSchedule = LIST_SCHED_LABEL[changes.wardenone_list_update_schedule.newValue] || 'Daily'; paintChoices(); }
+  if (changes.wardenone_popup_layout) { choices.popupLayout = changes.wardenone_popup_layout.newValue === 'compact' ? 'Compact' : 'Full scroll'; paintChoices(); }
   if (changes.wardenone_site_card_layout) { choices.siteCard = changes.wardenone_site_card_layout.newValue === 'B' ? 'Counts' : 'One line'; paintChoices(); }
   if (changes.wardenone_user_rules || changes.wardenone_custom_lists) { void loadRules(); void loadSubscriptions(); }
   if (current === 'cleanup' && ['wardenone_blocklist', 'wardenone_script_trusted_hosts', 'wardenone_download_trusted_sites', 'wardenone_firewall', 'wardenone_hidden_elements',
@@ -2807,6 +2913,38 @@ function followStorage(changes, area) {
    mode is in the config. Density is this page's own, so it is remembered here and nowhere else. */
 const THEME_VALUE = { Light: 'light', Dark: 'dark', System: 'system' };
 const THEME_LABEL = { light: 'Light', dark: 'Dark', system: 'System' };
+const FONT_VALUE = { Default: 'default', Security: 'security', Modern: 'geometric', Rounded: 'rounded', 'Dyslexia-friendly': 'dyslexic', 'High legibility': 'hyperlegible' };
+const FONT_LABEL = { default: 'Default', security: 'Security', geometric: 'Modern', rounded: 'Rounded', dyslexic: 'Dyslexia-friendly', hyperlegible: 'High legibility' };
+const CONTRAST_VALUE = { Default: 'default', 'Colorblind-safe': 'colorblind', 'High contrast': 'high' };
+const CONTRAST_LABEL = { default: 'Default', colorblind: 'Colorblind-safe', high: 'High contrast' };
+const SCALE_VALUE = { Default: 'default', Large: 'large', 'Extra large': 'xlarge' };
+const SCALE_LABEL = { default: 'Default', large: 'Large', xlarge: 'Extra large' };
+const SPACING_VALUE = { Standard: 'standard', Relaxed: 'relaxed' };
+const SPACING_LABEL = { standard: 'Standard', relaxed: 'Relaxed' };
+const LIST_SCHED_VALUE = { Daily: 'daily', 'Every 3 days': '3days', Weekly: 'weekly', 'Manual only': 'manual' };
+const LIST_SCHED_LABEL = { daily: 'Daily', '3days': 'Every 3 days', weekly: 'Weekly', manual: 'Manual only' };
+const FONT_CARDS = [
+  { id: 'default', name: 'Default', pairing: 'Segoe UI / Selawik', sample: 'WardenOne protection is on.', sub: '12 trackers blocked · I l 1 · O 0', display: '"Segoe UI", "WardenOne Selawik", system-ui, sans-serif', body: '"Segoe UI", "WardenOne Selawik", system-ui, sans-serif' },
+  { id: 'security', name: 'Security', pairing: 'Space Grotesk + IBM Plex Mono', sample: 'WardenOne protection is on.', sub: '12 trackers blocked · I l 1 · O 0', display: '"WardenOne Space Grotesk", sans-serif', body: '"WardenOne IBM Plex Mono", monospace' },
+  { id: 'geometric', name: 'Modern', pairing: 'Outfit + JetBrains Mono', sample: 'WardenOne protection is on.', sub: '12 trackers blocked · I l 1 · O 0', display: '"WardenOne Outfit", sans-serif', body: '"WardenOne JetBrains Mono", monospace' },
+  { id: 'rounded', name: 'Rounded', pairing: 'Quicksand + Rubik', sample: 'WardenOne protection is on.', sub: '12 trackers blocked · I l 1 · O 0', display: '"WardenOne Quicksand", sans-serif', body: '"WardenOne Rubik", sans-serif' },
+  { id: 'dyslexic', name: 'Dyslexia-friendly', pairing: 'OpenDyslexic', sample: 'WardenOne protection is on.', sub: 'Weighted letter bottoms · I l 1 · O 0', display: '"WardenOne OpenDyslexic", sans-serif', body: '"WardenOne OpenDyslexic", sans-serif' },
+  { id: 'hyperlegible', name: 'High legibility', pairing: 'Atkinson Hyperlegible', sample: 'WardenOne protection is on.', sub: 'Distinct characters · I l 1 · O 0', display: '"WardenOne Atkinson", sans-serif', body: '"WardenOne Atkinson", sans-serif' }
+];
+function fontCardsHTML() {
+  const active = FONT_VALUE[choices.font] || 'default';
+  return '<div class="font-list">' + FONT_CARDS.map((f) => {
+    const isSel = f.id === active;
+    return '<button type="button" class="font-row" data-act="font-pick" data-font-value="' + f.id + '" aria-pressed="' + isSel + '">' +
+      '<span class="font-row-id"><span class="font-row-name">' + esc(f.name) + '</span><span class="font-row-pair">' + esc(f.pairing) + '</span></span>' +
+      '<span class="font-row-sample">' +
+        '<span class="font-row-sample-main" style="font-family:' + esc(f.display) + '">' + esc(f.sample) + '</span>' +
+        '<span class="font-row-sample-sub" style="font-family:' + esc(f.body) + '">' + esc(f.sub) + '</span>' +
+      '</span>' +
+      '<span class="font-row-state">' + (isSel ? 'Active' : 'Use') + '</span>' +
+    '</button>';
+  }).join('') + '</div>';
+}
 const LAYOUT_VALUE = { 'One line': 'A', Counts: 'B' };
 const EYE_MODE = { Normal: 'off', Light: 'light', Dark: 'dark', Ultra: 'ultra' };
 const EYE_LABEL = { off: 'Normal', light: 'Light', dark: 'Dark', ultra: 'Ultra' };
@@ -2827,6 +2965,32 @@ function saveTheme(label) {
   try { if (hasChrome) chrome.storage.local.set({ wardenone_theme: value }); } catch (_) {}
   paintChoices();
 }
+function setFont(label) {
+  const value = FONT_VALUE[label] || 'default';
+  choices.font = FONT_LABEL[value];
+  document.documentElement.setAttribute('data-wardenone-font', value);
+}
+function saveFont(label) {
+  const value = FONT_VALUE[label] || 'default';
+  setFont(FONT_LABEL[value]);
+  try { localStorage.setItem('wardenone_font', value); } catch (_) {}
+  try { if (hasChrome) chrome.storage.local.set({ wardenone_font: value }); } catch (_) {}
+  paintChoices();
+  refreshCustom(['font-cards']);
+}
+function setA11y(choiceKey, labelMap, attr, rawValue, fallbackLabel) {
+  const label = labelMap[rawValue] || fallbackLabel;
+  choices[choiceKey] = label;
+  const val = Object.keys(labelMap).find((k) => labelMap[k] === label) || Object.keys(labelMap)[0];
+  document.documentElement.setAttribute(attr, val);
+}
+function saveA11y(choiceKey, valueMap, labelMap, storageKey, attr, label) {
+  const value = valueMap[label] || Object.values(valueMap)[0];
+  setA11y(choiceKey, labelMap, attr, value, Object.values(labelMap)[0]);
+  try { localStorage.setItem(storageKey, value); } catch (_) {}
+  try { if (hasChrome) chrome.storage.local.set({ [storageKey]: value }); } catch (_) {}
+  paintChoices();
+}
 function useDensity(value) {
   const name = value === 'Comfortable' ? 'Comfortable' : 'Compact';
   choices.density = name;
@@ -2839,10 +3003,40 @@ function eyeResetPatch() {
 }
 async function applyChoice(id, value) {
   if (id === 'theme') { saveTheme(value); return; }
+  if (id === 'font') { saveFont(value); return; }
+  if (id === 'contrast') { saveA11y('contrast', CONTRAST_VALUE, CONTRAST_LABEL, 'wardenone_contrast', 'data-wardenone-contrast', value); return; }
+  if (id === 'textScale') { saveA11y('textScale', SCALE_VALUE, SCALE_LABEL, 'wardenone_text_scale', 'data-wardenone-text-scale', value); return; }
+  if (id === 'spacing') { saveA11y('spacing', SPACING_VALUE, SPACING_LABEL, 'wardenone_spacing', 'data-wardenone-spacing', value); return; }
+  if (id === 'listSchedule') {
+    const raw = LIST_SCHED_VALUE[value] || 'daily';
+    choices.listSchedule = LIST_SCHED_LABEL[raw];
+    paintChoices();
+    try {
+      await localWrite({ wardenone_list_update_schedule: raw });
+      toast(raw === 'manual' ? 'Automatic background list updates paused (manual only)' : 'List updates scheduled: ' + choices.listSchedule);
+    } catch (error) {
+      toast('Could not save update schedule: ' + error.message);
+    }
+    return;
+  }
   if (id === 'density') {
     useDensity(value);
     try { localStorage.setItem(DENSITY_KEY, choices.density.toLowerCase()); } catch (_) {}
     paintChoices();
+    return;
+  }
+  if (id === 'popupLayout') {
+    const before = choices.popupLayout;
+    choices.popupLayout = value;
+    paintChoices();
+    try {
+      await localWrite({ wardenone_popup_layout: value === 'Compact' ? 'compact' : 'scroll' });
+      toast('The popup now uses the ' + value + ' layout');
+    } catch (error) {
+      choices.popupLayout = before;
+      paintChoices();
+      toast('Could not save the popup layout: ' + error.message);
+    }
     return;
   }
   if (id === 'siteCard') {
@@ -3012,7 +3206,7 @@ function pageKeysHTML() {
   const rows = [
     ['/', 'Search settings'],
     ['Esc', 'Clear the search, or close the panel on the right'],
-    ['Enter', 'In an add-a-site, filter-list or API key box: add it or save it'],
+    ['Enter', 'In an add a site, filter list or API key box: add it or save it'],
     ['↑ ↓', 'On a section’s handle in Arrange sections: move it up or down']
   ];
   return '<div class="sub-list keys">' + rows.map(([keys, what]) => '<div class="sub-row"><span class="sub-main"><b>' + esc(what) + '</b></span><span class="sub-act keys">'
@@ -3181,6 +3375,8 @@ async function resetEyeAdjustments() {
 const TOAST_TITLES = DATA.toastTitles;
 function toastName(type) {
   const bar = String(type || '').indexOf('|');
+  if (String(type).startsWith('remote_app|')) return 'Remote control question: ' + type.slice(bar + 1);
+  if (String(type).startsWith('sign_in_code|')) return 'Sign in code question: ' + type.slice(bar + 1);
   if (bar > 0) return toastName(type.slice(0, bar)) + ' on ' + type.slice(bar + 1);
   if (Object.prototype.hasOwnProperty.call(TOAST_TITLES, type)) return TOAST_TITLES[type];
   const label = String(type || '').replace(/^(blocked|warned|detected|gated|cleaned)_/, '').replace(/_/g, ' ');
@@ -3226,8 +3422,18 @@ function diagnosticsHTML() {
   return '<div class="wide-in"><div class="r-name"><span class="r-label">Diagnostics report</span></div>' +
     '<div class="r-desc">Counts and states only: no addresses, site names, history, API keys or extension names. Read it before you share it.</div>' +
     '<div class="r-act"><button class="btn" data-act="diag-prepare"' + (diag.busy ? ' disabled' : '') + '>' + (diag.busy ? 'Preparing…' : 'Prepare report') + '</button>' +
+    '<button class="btn" data-act="diag-copy"' + (diag.report ? '' : ' disabled') + '>Copy</button>' +
     '<button class="btn" data-act="diag-download"' + (diag.report ? '' : ' disabled') + '>' + icon('i-download') + 'Download</button></div></div>' +
     (diag.report ? '<pre class="diag" tabindex="0" aria-label="Diagnostics report">' + esc(diag.report) + '</pre>' : '') + msgHTML(results.diag);
+}
+async function copyReport() {
+  if (!diag.report) return;
+  try {
+    await navigator.clipboard.writeText(diag.report);
+    toast('Diagnostics report copied to clipboard');
+  } catch (error) {
+    toast('Could not copy report: ' + error.message);
+  }
 }
 async function prepareReport() {
   if (typeof buildDiagnosticsReport !== 'function' || typeof diagnosticChromeCall !== 'function') {
@@ -3353,7 +3559,7 @@ function catalogHTML() {
     }).join('') + '</div>').join('');
   return '<details class="sub-catalog"><summary>Lists you can add (' + catalog.lists.length + ')</summary>'
     + '<p class="r-desc">None of these is fetched until you add one. Each is someone else’s list, kept on '
-    + 'this device, sharing one rule limit with your own — so add what you will actually use rather than '
+    + 'this device, sharing one rule limit with your own, so add what you will actually use rather than '
     + 'everything. You can still paste any other address above.</p>' + body + '</details>';
 }
 async function subscriptionAction(act, button) {
@@ -3851,14 +4057,33 @@ try {
    layout as it is saved. The theme's same-origin mirror is read first, so a dark choice never
    flashes light while storage answers. */
 try { const mirror = localStorage.getItem('wardenone_theme'); if (THEME_LABEL[mirror]) setTheme(THEME_LABEL[mirror]); } catch (_) {}
+try { const fontMirror = localStorage.getItem('wardenone_font'); setFont(FONT_LABEL[fontMirror] || 'Default'); } catch (_) {}
+try { setA11y('contrast', CONTRAST_LABEL, 'data-wardenone-contrast', localStorage.getItem('wardenone_contrast'), 'Default'); } catch (_) {}
+try { setA11y('textScale', SCALE_LABEL, 'data-wardenone-text-scale', localStorage.getItem('wardenone_text_scale'), 'Default'); } catch (_) {}
+try { setA11y('spacing', SPACING_LABEL, 'data-wardenone-spacing', localStorage.getItem('wardenone_spacing'), 'Standard'); } catch (_) {}
 try { useDensity(localStorage.getItem(DENSITY_KEY) === 'comfortable' ? 'Comfortable' : 'Compact'); } catch (_) {}
 try {
+  if (typeof chrome !== 'undefined' && chrome.extension && typeof chrome.extension.isAllowedIncognitoAccess === 'function') {
+    chrome.extension.isAllowedIncognitoAccess((allowed) => {
+      incognitoAllowed = !!allowed;
+      if (current === 'overview') paintOverviewFacts();
+    });
+  }
+} catch (_) {}
+try {
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-    chrome.storage.local.get(['wardenone_theme', 'wardenone_site_card_layout'], (res) => {
+    chrome.storage.local.get(['wardenone_theme', 'wardenone_font', 'wardenone_contrast', 'wardenone_text_scale', 'wardenone_spacing', 'wardenone_list_update_schedule', 'wardenone_site_card_layout', 'wardenone_popup_layout'], (res) => {
       const v = res && res.wardenone_theme;
       if (THEME_LABEL[v]) setTheme(THEME_LABEL[v]);
+      setFont(FONT_LABEL[res && res.wardenone_font] || 'Default');
+      setA11y('contrast', CONTRAST_LABEL, 'data-wardenone-contrast', res && res.wardenone_contrast, 'Default');
+      setA11y('textScale', SCALE_LABEL, 'data-wardenone-text-scale', res && res.wardenone_text_scale, 'Default');
+      setA11y('spacing', SPACING_LABEL, 'data-wardenone-spacing', res && res.wardenone_spacing, 'Standard');
+      choices.listSchedule = LIST_SCHED_LABEL[res && res.wardenone_list_update_schedule] || 'Daily';
+      choices.popupLayout = res && res.wardenone_popup_layout === 'compact' ? 'Compact' : 'Full scroll';
       choices.siteCard = res && res.wardenone_site_card_layout === 'B' ? 'Counts' : 'One line';
       paintChoices();
+      refreshCustom(['font-cards']);
     });
   }
 } catch (_) {}

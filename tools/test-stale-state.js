@@ -38,7 +38,7 @@ function sourceBetween(src, a, b) {
 // Do not recover counts from toolbar text, which may show the unrelated global unread count.
 function loadBadge(options) {
   const opts = options || {};
-  const written = [];
+  const written = [], text = [], colors = [];
   const session = Object.assign({}, opts.session || {});
   const reads = [];
   const sets = [];
@@ -53,8 +53,9 @@ function loadBadge(options) {
     chrome: {
       runtime: { lastError: null },
       action: {
-        setBadgeText: (o) => { written.push(o); },
-        setBadgeBackgroundColor() {},
+        setBadgeText: (o) => { text.push(o); },
+        setTitle: (o) => { written.push(o); },
+        setBadgeBackgroundColor(o) { colors.push(o.color); },
       },
       storage: {
         session: {
@@ -87,7 +88,7 @@ function loadBadge(options) {
     sandbox, { filename: 'background.js:badge' });
   return {
     sandbox,
-    written,
+    written, text, colors,
     session,
     begin: () => vm.runInContext('beginBadgeCountRecovery()', sandbox),
     bump: (tabId) => vm.runInContext('bumpBadge(' + tabId + ')', sandbox),
@@ -135,7 +136,7 @@ function loadBadge(options) {
   b.settle();
   check('once recovery answers, the queued block is applied', b.count(7) === 1,
     'counts[7]=' + b.count(7));
-  check('and the badge is painted', b.written.some((w) => w.tabId === 7 && w.text === '1'),
+  check('and the icon tooltip points to it', b.written.some((w) => w.tabId === 7 && /see what it did here/.test(w.title)),
     JSON.stringify(b.written));
 }
 
@@ -164,8 +165,7 @@ function loadBadge(options) {
 }
 
 {
-  // Zero writes null, not '': an empty string is a tab-scoped blank that masks
-  // the global unread badge, which is exactly what this model exists to keep separate.
+  // Blocks never reach the icon's text: a number there covered the logo and read as a problem.
   const b = loadBadge({ openTabs: [7] });
   b.begin();
   b.settle();
@@ -173,8 +173,12 @@ function loadBadge(options) {
   b.remove(7);
   vm.runInContext('setBadge(7)', b.sandbox);
   const last = b.written.filter((w) => w.tabId === 7).pop();
-  check('an emptied badge is cleared with null, not a blank string',
-    last && last.text === null, JSON.stringify(last));
+  check('an emptied count leaves the plain name', last && last.title === 'WardenOne', JSON.stringify(last));
+  check('a page count never writes text on the icon', b.text.length === 0, JSON.stringify(b.text));
+  vm.runInContext("setWardenNotificationBadgeState(3, true)", b.sandbox);
+  check('unread notifications are not painted as an alarm', b.text.pop().text === '3' && b.colors.pop() !== '#dc2626');
+  vm.runInContext("setWardenExtensionAttentionBadgeState('!')", b.sandbox);
+  check('a real warning is still red', b.text.pop().text === '!' && b.colors.pop() === '#dc2626');
 }
 
 for (const duringRecovery of [false, true]) {

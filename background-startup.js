@@ -149,6 +149,7 @@ function loginBrandTokens(profile) {
    A brand substring or an independent site’s /login path alone is not impersonation evidence. */
 function loginBrandRiskForHost(host, url) {
   const h = String(host || '').replace(/^www\./, '').toLowerCase();
+  if (/\.(gov|mil|edu|gov\.[a-z]{2}|gob\.[a-z]{2}|gouv\.[a-z]{2}|gv\.at|ac\.[a-z]{2}|edu\.[a-z]{2})$/i.test(h)) return null;
   const rd = (typeof registrableDomainBg === 'function' ? registrableDomainBg : regDomainBg)(h);
   if (!rd) return null;
   const core = rd.split('.')[0] || '';

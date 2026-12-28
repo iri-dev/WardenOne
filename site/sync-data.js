@@ -29,7 +29,7 @@ vm.runInContext(`${groupSource}\n;globalThis.featureGroups = onboardingFeatureGr
 const data = context.settingsData;
 const categories = [
   { id: 'security', title: 'Scams and threats', icon: 'shield', intro: 'Warnings and blocks for phishing, scams, malicious sites, redirects and risky extensions.',
-    groups: ['Site, script and network threat detection', 'Threat blocklists and cryptomining', 'Script Shield', 'Pop-ups, redirects and page clutter', 'Adult-site safety and SafeSearch', 'Extension and permission monitoring', 'Watch-only activity'] },
+    groups: ['Site, script and network threat detection', 'Threat blocklists and cryptomining', 'Script Shield', 'Popups, redirects and page clutter', 'Adult site safety and SafeSearch', 'Extension and permission monitoring', 'Watch only activity'] },
   { id: 'signin', title: 'Sign-ins and sessions', icon: 'key', intro: 'Guards for passwords, session tokens, payment forms, the clipboard and the login flows scams imitate.',
     groups: ['Sessions, forms, clipboard and scams', 'Forget Me and logins'] },
   { id: 'downloads', title: 'Downloads and files', icon: 'download', intro: 'A review before a suspicious download continues, a local file inspector, and optional reputation providers.',
@@ -102,9 +102,10 @@ fs.writeFileSync(path.join(__dirname, 'public', 'icons', 'icon128.png'), readByt
 const documents = ['PRIVACY.md', 'CREDITS.md', 'SUPPORT.md'];
 for (const name of documents) fs.writeFileSync(path.join(__dirname, 'public', name), readBytes(name));
 fs.rmSync(path.join(__dirname, 'public', 'CHANGELOG.md'), { force: true });
-for (const name of ['THIRD_PARTY_NOTICES.html', 'LICENSE']) {
-  fs.writeFileSync(path.join(__dirname, 'public', name), readBytes(name));
-}
+fs.writeFileSync(path.join(__dirname, 'public', 'LICENSE'), readBytes('LICENSE'));
+/* The extension carries the license texts as files; the web copy links to them on GitHub. */
+fs.writeFileSync(path.join(__dirname, 'public', 'THIRD_PARTY_NOTICES.html'), read('THIRD_PARTY_NOTICES.html')
+  .replace(/href="licenses\//g, 'href="https://github.com/iri-dev/WardenOne/blob/main/licenses/'));
 /* The web copy uses its embedded default theme and links home, without extension-only assets. */
 const permissionsPage = read('permissions.html')
   .replace(/<link[^>]+href="theme.css"[^>]*>\s*/, '')

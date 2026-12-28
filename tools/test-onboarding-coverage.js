@@ -70,14 +70,14 @@ assert(!/40\+|always-on protections|active guards, always on|Scores files before
 const note = html.match(/id="maxprivacy-note"[^>]*>([\s\S]*?)<\/div>/)[1];
 const maxCopy = {
   antiFingerprintNoise: /fingerprint noise/, blockFraudVendorScripts: /fraud and bot check script/,
-  blockFirstPartyTrackers: /first-party tracker/, breachCheck: /breach checks/,
+  blockFirstPartyTrackers: /first party tracker/, breachCheck: /breach checks/,
   clipboardGuard: /clipboard protection/, blockSuspiciousWebRTC: /WebRTC hardening/,
   clientHintProtection: /Client Hint/, capReferrer: /referrer protection/,
   trackerCacheProtection: /tracker cache protection/, deAmp: /De-AMP/,
 };
 for (const key of Object.keys(data.maxAdds)) assert(maxCopy[key]?.test(note), key + ' is disclosed in the preset note');
 assert(/calls, screen sharing/.test(note), 'WebRTC compatibility warning is explicit');
-assert(/sign-ins or purchases/.test(note), 'fraud-script blocking warning is explicit');
+assert(/sign ins or purchases/.test(note), 'fraud-script blocking warning is explicit');
 assert(/Recommended preserves advanced choices/.test(note), 'Recommended is not presented as undoing the stronger preset');
 
 class Element {

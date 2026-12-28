@@ -179,7 +179,7 @@ check('undo is on the page, not behind a menu',
   HTML.indexOf('Undo my rules here') > 0 && HTML.indexOf('Remove every firewall rule') > 0);
 check('the page says plainly that it can break a site',
   /This is the tool that can break a site/.test(HTML)
-    && /nothing here tries to stop you doing that/.test(HTML));
+    && /I won't stop you/.test(HTML));
 
 /* The page itself, in a minimal DOM. The per-site undo was disabled whenever the site had no
    stored decisions, so a site with only a temporary allowance had no way to undo it here. */

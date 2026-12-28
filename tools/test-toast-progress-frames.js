@@ -29,7 +29,7 @@ function check(name, cond, detail) {
 
 const start = CONTENT.indexOf('progress=oDiv(card,');
 assert(start > 0, 'the toast progress bar is not in the built engine');
-const end = CONTENT.indexOf(',dismiss=()=>', start);
+const end = CONTENT.indexOf(',dismiss=event=>', start);
 assert(end > start, 'paintProgress no longer sits before dismiss in the built engine');
 const segment = CONTENT.slice(start, end);
 const barStyle = /^progress=oDiv\(card,"([^"]*)"\)/.exec(segment);
@@ -117,8 +117,8 @@ const scaleOf = (v) => Number(/scaleX\(([\d.]+)\)/.exec(v)?.[1]);
 }
 
 /* dismiss ends the timer so a removed card stops stepping. */
-const dismissAt = CONTENT.indexOf(',dismiss=()=>{', start);
-check('dismiss stops the countdown', CONTENT.slice(dismissAt, dismissAt + 60).includes('stopProgress()'));
+const dismissAt = CONTENT.indexOf(',dismiss=event=>{', start);
+check('dismiss stops the countdown', CONTENT.slice(dismissAt, dismissAt + 140).includes('stopProgress()'));
 
 /* The same trap anywhere else in the toast: a long linear transition on an !important property. */
 const toastAt = CONTENT.indexOf('renderToast=(type,detail,info,detailWhy,severity,action,matched)=>{');

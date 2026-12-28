@@ -10,6 +10,7 @@
 'use strict';
 
 const fs = require('fs');
+const { indexTree } = require('./index-tree.js');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -65,9 +66,7 @@ function validateEntries(entries, expected = EXPECTED) {
 }
 
 function stagedZip() {
-  const tree = spawnSync('git', ['write-tree'], { cwd: ROOT, encoding: 'utf8' });
-  if (tree.status !== 0) throw new Error('git write-tree failed: ' + String(tree.stderr || '').trim());
-  const archive = spawnSync('git', ['archive', '--format=zip', tree.stdout.trim()], {
+  const archive = spawnSync('git', ['archive', '--format=zip', '-9', indexTree(ROOT)], {
     cwd: ROOT, encoding: 'buffer', maxBuffer: 256 * 1024 * 1024,
   });
   if (archive.status !== 0) throw new Error('git archive failed: ' + String(archive.stderr || '').trim());

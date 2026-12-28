@@ -37,6 +37,7 @@ Each popup section maps to the package purpose below.
 | Section | How it delivers the purpose |
 | --- | --- |
 | Script Shield | Decides which scripts a page may run and limits third-party script reach: blocking a threat before it acts. |
+| Tools for this site | Reminds the reader before a subscription charges, reviews what the current site may use, where it keeps login tokens and how old its domain is, and hides page parts the reader picks: control over the site being visited. |
 | Redirects & popups | Stops forced navigations, popup tricks and redirect chains the reader did not ask for. |
 | IP protection | Closes WebRTC address leaks and blocks IP-logger endpoints: privacy. |
 | Download Shield | Reviews a download's source and reputation before it is kept: threat protection. |
@@ -45,10 +46,11 @@ Each popup section maps to the package purpose below.
 | Memory Shield | Releases RAM held by eligible idle tabs, offers safeguards for active work and media, and includes Tab Limit as an optional resource control. Resource Saver rows limit background work. These functions are disclosed in the listing; their single-purpose fit remains a reviewer judgment. |
 | Forget Me & Logins | Clears a site's data when you leave it and warns about sign-ins on newly registered domains: privacy and threat protection. |
 | Media Shield | Refuses camera, microphone and screen capture a page starts without you, and hidden background media: protection against abuse of device access. |
-| Adult-site safety | Gates adult sites and enforces safe search: content protection chosen by the reader. |
+| Adult site safety | Gates adult sites and enforces safe search: content protection chosen by the reader. |
 | Advanced detection (catches rotating/custom domains) | Phishing, scam and fake-update heuristics that work without a list: threat protection. |
-| SessionShield — login & session protection | Stops tokens, passwords and card numbers leaving a page for a stranger, and watches for skimmers: protection of credentials. |
-| Blocklist (auto-updating) | The threat, tracker and ad lists the network layer enforces, and their update schedule. |
+| SessionShield: login & session protection | Stops tokens, passwords and card numbers leaving a page for a stranger, and watches for skimmers: protection of credentials. |
+| Accounts and passwords | Checks a password or a site against known breaches when asked, and clears sign in data in an emergency: protection of credentials. |
+| Blocklist (auto updating) | The threat, tracker and ad lists the network layer enforces, and their update schedule. |
 | EyeShield | Optional brightness, contrast, warmth, saturation and grayscale controls let readers adjust page presentation for readability and visual comfort. This is disclosed in the listing; the single-purpose fit remains a reviewer judgment. |
 | What WardenOne watches | The watch-only guards that record device-access and capability probes without changing a page: protection evidence. |
 | Interface | How WardenOne shows itself -- badge, toasts, silent mode. Presentation of the protection, not a feature of its own. |

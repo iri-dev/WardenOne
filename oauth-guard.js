@@ -4,11 +4,6 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
-/*
- * WardenOne OAuth Grant Guard (ISOLATED world)
- * Scores OAuth consent grants from major identity providers. The provider can be
- * legitimate while the requested grant is dangerous.
- */
 (function () {
   'use strict';
 
@@ -58,9 +53,6 @@
     }
   };
 
-  // ---- Shared DOM watcher ----
-  // Share one observer across independent subscribers; disconnect only when the last leaves.
-  // Allow later subscriptions to reconnect, and retain addedNodes for Script Drift.
   const domWatchers = new Set();
   let domObserver = null;
   let domWatchPending = false;
@@ -69,7 +61,6 @@
     if (domObserver || !domWatchers.size) return;
     const root = document.documentElement;
     if (!root) {
-      // A document whose element is not up yet at document_start. Try once more.
       if (domWatchPending) return;
       domWatchPending = true;
       try {
@@ -82,9 +73,6 @@
     }
     try {
       domObserver = woObserver((records) => {
-        // Snapshot the set: a subscriber may unsubscribe from inside its own
-        // callback (the login-age watcher does), and one throwing must not stop the
-        // rest from being told.
         for (const fn of Array.from(domWatchers)) {
           try { fn(records); } catch (_) {}
         }
@@ -101,7 +89,6 @@
     domObserver = null;
   }
 
-  // Returns an unsubscribe function. Safe to call more than once.
   function domWatch(fn) {
     if (typeof fn !== 'function') return function () {};
     domWatchers.add(fn);
@@ -114,15 +101,9 @@
       if (!domWatchers.size) domWatchStop();
     };
   }
-  // Own warning controls by node identity inside a closed shadow root. Page-controlled selectors
-  // and trusted clicks alone cannot authenticate a control. IDs/data attributes only label UI
-  // for cleaners and themes; they are not credentials.
   const WO_OWNED_HOST_STYLE = 'all:initial!important;position:fixed!important;inset:auto!important;'
     + 'z-index:2147483647!important;';
 
-  // Apply focus outlines inline: the buttons’ inline all:initial!important defeats stylesheet rules.
-  // Use currentColor for forced-colors mode. Bind inside the shadow root so focus targets
-  // are not retargeted to the host.
   function woFocusRing(scope) {
     let painted = null;
     const drop = () => {
@@ -136,14 +117,14 @@
     const paint = (el) => {
       drop();
       if (!el || !el.style) return;
+      let color = 'currentColor';
+      try { color = getComputedStyle(el.parentElement).color || color; } catch (_) {}
       try {
-        el.style.setProperty('outline', '3px solid currentColor', 'important');
+        el.style.setProperty('outline', '3px solid ' + color, 'important');
         el.style.setProperty('outline-offset', '2px', 'important');
         painted = el;
       } catch (_) {}
     };
-    // :focus-visible is the browser's own answer to "did a keyboard put focus here?", so ask it
-    // rather than reimplementing the heuristic. A mouse click should not leave a ring behind.
     const onIn = (e) => {
       const target = e && e.target;
       let visible = true;
@@ -187,9 +168,6 @@
         host.setAttribute('data-wo-ui', '1');
         host.setAttribute('style', WO_OWNED_HOST_STYLE);
       } catch (_) {}
-      // If attachShadow is unavailable or the page has broken it, fall back to rendering into
-      // the host directly. That is the old, weaker arrangement rather than no warning at all --
-      // for the interstitials, being removable beats being invisible.
       try {
         shadow = host.attachShadow({ mode: 'closed' });
       } catch (_) {
@@ -215,14 +193,10 @@
     }
 
     return {
-      // The shadow root to render into. Built on first use.
       root() { return shadow || build(); },
-      // The node identity check: only nodes we created live in our shadow root.
       owns(node) {
         if (!node || !shadow) return false;
         try {
-          // getRootNode() on a node inside a closed shadow root returns that root, and a page
-          // cannot obtain it -- so a decoy in the page's DOM can never satisfy this.
           return node.getRootNode() === shadow;
         } catch (_) {
           return false;
@@ -232,9 +206,6 @@
         if (gone) return false;
         if (!shadow) build();
         const placed = place();
-        // Self-healing. A page that removes the host gets it put straight back; the warning it
-        // is trying to delete is about that page. Re-placing is cheap because the node and its
-        // shadow tree are kept, so nothing is rebuilt.
         if (placed && !unwatch) {
           unwatch = domWatch(() => {
             if (gone || !host) return;
@@ -245,7 +216,6 @@
         }
         return placed;
       },
-      // M20: apply modal semantics and keyboard containment together, after the referenced heading exists.
       dialog(opts) {
         const o = opts || {};
         if (!shadow || !host) return false;
@@ -257,12 +227,8 @@
           if (o.label) box.setAttribute('aria-label', String(o.label));
           if (o.description) box.setAttribute('aria-description', String(o.description));
           box.setAttribute('style', 'all:initial!important;display:block!important;');
-          // Re-parent what the caller already rendered, so callers keep building their own markup
-          // and gain the semantics without knowing about them.
           while (shadow.firstChild) box.appendChild(shadow.firstChild);
           shadow.appendChild(box);
-          // The shadow root, not the host: focus events are retargeted as they leave a closed
-          // shadow tree, so a listener on the host only ever sees the host.
           focusRing = woFocusRing(shadow);
 
           const focusables = () => {
@@ -274,13 +240,8 @@
             } catch (_) { return []; }
           };
 
-          // Remember where focus was so it can be handed back. A warning that steals focus and
-          // never returns it leaves a keyboard user stranded on a page they were reading.
           try { restoreFocusTo = document.activeElement; } catch (_) { restoreFocusTo = null; }
 
-          // Focus the safest action if the caller named one, otherwise the container. Never the
-          // destructive action -- a warning that opens with "continue anyway" focused is a warning
-          // that can be dismissed by a reflexive Enter.
           try {
             host.setAttribute('tabindex', '-1');
             const list = focusables();
@@ -288,13 +249,9 @@
             const first = (chosen && list.includes(chosen) && chosen) || list[0] || box;
             dialogFocus = first;
             if (first && first.focus) first.focus();
-            // The dialog took focus without being asked to, so show where it went. From here on the
-            // ring follows :focus-visible, which is what keeps a mouse click from leaving one.
             if (first && first !== box) focusRing.paint(first);
           } catch (_) {}
 
-          // Contain Tab inside the dialog. Bound on the host, not the document, and removed in
-          // destroy() below -- a trap that outlives its dialog breaks the page it was warning about.
           trapHandler = (e) => {
             if (gone || !e || e.key !== 'Tab') return;
             const list = focusables();
@@ -320,9 +277,6 @@
       destroy() {
         gone = true;
         if (unwatch) { try { unwatch(); } catch (_) {} unwatch = null; }
-        // Before the host goes: release the keyboard and hand focus back. Both must happen on
-        // every close path, which is why they live here rather than in each caller's dismiss
-        // handler -- there are more close paths than dismiss buttons.
         if (trapHandler && host) {
           try { host.removeEventListener('keydown', trapHandler, true); } catch (_) {}
         }
@@ -337,7 +291,6 @@
         host = null;
         shadow = null;
       },
-      // Only for our own bookkeeping; conveys no trust.
       hostNode() { return host; },
     };
   }
@@ -353,14 +306,14 @@
 
   const WO_MODAL = {
     overlay: 'all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(61,42,82,.48)!important;color:#3d2a52!important;padding:24px!important;font-family:Nunito,system-ui,sans-serif!important;text-align:left!important;backdrop-filter:blur(10px) saturate(1.2)!important;-webkit-backdrop-filter:blur(10px) saturate(1.2)!important;',
-    panel: 'all:initial!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:13px!important;max-width:700px!important;width:min(700px,calc(100vw - 32px))!important;border:1px solid rgba(176,106,212,.34)!important;border-left:4px solid #9d54c9!important;border-radius:16px!important;background:linear-gradient(135deg,#faf2fe,#f4e9fb)!important;color:#3d2a52!important;padding:22px!important;box-shadow:0 24px 90px rgba(120,55,160,.32)!important;font-family:Nunito,system-ui,sans-serif!important;',
-    tag: (risk) => 'all:initial!important;align-self:flex-start!important;border-radius:999px!important;background:' + (/^high$/i.test(String(risk || '')) ? 'linear-gradient(135deg,#d868a2,#9d54c9)' : 'linear-gradient(135deg,#b06ad4,#e07ab0)') + '!important;color:#fff!important;padding:4px 9px!important;font:800 11px/1 Nunito,system-ui,sans-serif!important;box-shadow:0 6px 16px rgba(157,84,201,.22)!important;',
-    title: 'all:initial!important;color:#3d2a52!important;font:800 18px/1.25 Nunito,system-ui,sans-serif!important;',
+    panel: 'all:initial!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:13px!important;max-width:700px!important;width:min(700px,calc(100vw - 32px))!important;border:1px solid #cfa9e2!important;border-radius:16px!important;background:#faf2fe!important;color:#3d2a52!important;padding:22px!important;box-shadow:0 24px 90px rgba(120,55,160,.32)!important;font-family:Nunito,system-ui,sans-serif!important;',
+    tag: (risk) => 'all:initial!important;align-self:flex-start!important;border-radius:999px!important;background:' + (/^high$/i.test(String(risk || '')) ? '#b3261e' : '#783593') + '!important;color:#fff!important;padding:4px 9px!important;font:700 11px/1 Nunito,system-ui,sans-serif!important;',
+    title: 'all:initial!important;color:#3d2a52!important;font:700 18px/1.25 Nunito,system-ui,sans-serif!important;',
     body: 'all:initial!important;color:#5f456f!important;font:600 14px/1.5 Nunito,system-ui,sans-serif!important;',
     meta: 'all:initial!important;color:#7a5f93!important;font:700 12px/1.45 Nunito,system-ui,sans-serif!important;background:#ede1f8!important;border:1px solid rgba(176,106,212,.22)!important;border-radius:9px!important;padding:9px 10px!important;word-break:break-word!important;',
     status: 'all:initial!important;color:#7a5f93!important;font:700 12px/1.4 Nunito,system-ui,sans-serif!important;min-height:16px!important;',
     actions: 'all:initial!important;display:flex!important;gap:9px!important;justify-content:flex-end!important;flex-wrap:wrap!important;font-family:Nunito,system-ui,sans-serif!important;',
-    button: (primary) => 'all:initial!important;box-sizing:border-box!important;border:' + (primary ? 'none' : '1px solid rgba(176,106,212,.38)') + '!important;background:' + (primary ? 'linear-gradient(135deg,#b06ad4,#e07ab0)' : 'rgba(61,42,82,.06)') + '!important;color:' + (primary ? '#fff' : '#5f456f') + '!important;cursor:pointer!important;border-radius:9px!important;padding:10px 13px!important;font:800 12px/1 Nunito,system-ui,sans-serif!important;box-shadow:' + (primary ? '0 8px 20px rgba(157,84,201,.26)' : 'none') + '!important;',
+    button: (primary) => 'all:initial!important;box-sizing:border-box!important;border:' + (primary ? 'none' : '1px solid rgba(176,106,212,.38)') + '!important;background:' + (primary ? 'linear-gradient(135deg,#b06ad4,#e07ab0)' : 'rgba(61,42,82,.06)') + '!important;color:' + (primary ? '#fff' : '#5f456f') + '!important;cursor:pointer!important;border-radius:9px!important;padding:10px 13px!important;font:700 12px/1 Nunito,system-ui,sans-serif!important;box-shadow:' + (primary ? '0 8px 20px rgba(157,84,201,.26)' : 'none') + '!important;',
   };
 
   const PROVIDERS = [
@@ -474,10 +427,6 @@
     return configLoaded && config.silentMode === true;
   }
 
-  /* The settings snapshot, asked for through the bridge when it has run here (MV3-04). The
-     isolated bridge owns acquisition: it retries when the worker dies mid-reply and answers from
-     the snapshot it already holds when only the switches are needed, so this makes a one-shot
-     request of its own only when no bridge is present in this frame. */
   function askContentConfig(need, cb) {
     try {
       const viaBridge = window.__wardenOneContentConfigRequest;
@@ -589,16 +538,10 @@
       positive = provider.consent.test(text);
     }
 
-    /* Provider wording varies by locale. The provider-specific authorization
-       route and requested scopes keep translated permission text from turning
-       an ordinary localized sign-in page into a grant warning. */
     if (!positive && provider.likely(u) && requestedOAuthScopes(u).length) positive = permissionLanguage.test(text);
     if (!positive && /(?:^|\/)(?:consent|grant|permissions?)(?:\/|$)/i.test(u.pathname || '')) positive = permissionLanguage.test(text);
     if (!positive) return false;
 
-    // Account selection, credential entry and account recovery are not grant
-    // decisions. A strong consent phrase above wins only when the same rendered
-    // surface also has a grant action.
     const accountOnly = /choose an account|pick an account|select an account|use another account|enter (?:your )?(?:email|password)|forgot (?:email|password)|create (?:an )?account|verify it(?:'|’)s you|stay signed in/i.test(text);
     return !accountOnly || positive;
   }
@@ -610,16 +553,31 @@
   function appNameFromDom(provider) {
     try {
       const candidates = [];
-      document.querySelectorAll('h1,h2,h3,[role="heading"],title').forEach((el) => {
+      const skipRe = /^(?:authorize application|sign in|log in|uh oh!?|footer(?:\s+navigation)?|navigation|error|permissions?|confirm|verify|continue)$/i;
+      document.querySelectorAll('h1,h2,h3,[role="heading"]').forEach((el) => {
+        if (el.closest && el.closest('footer,header,nav,[hidden],[aria-hidden="true"]')) return;
+        if (typeof el.getClientRects === 'function' && el.getClientRects().length === 0) return;
         const txt = cleanText(el.textContent || '', 90);
-        if (txt) candidates.push(txt);
+        if (!txt || skipRe.test(txt)) return;
+        candidates.push(txt);
       });
-      const joined = candidates.join(' | ');
-      const cleaned = joined
+      for (const txt of candidates) {
+        const authMatch = txt.match(/^(?:authorize|connect|allow)\s+(.+?)(?:\s+to\s+access\b.*)?$/i);
+        if (authMatch && authMatch[1]) {
+          const picked = cleanText(authMatch[1].replace(new RegExp(provider.name, 'ig'), '').trim(), 80);
+          if (picked && !skipRe.test(picked)) return picked;
+        }
+        const wantsMatch = txt.match(/^(.+?)\s+wants to access\b/i);
+        if (wantsMatch && wantsMatch[1]) {
+          const picked = cleanText(wantsMatch[1].replace(new RegExp(provider.name, 'ig'), '').trim(), 80);
+          if (picked && !skipRe.test(picked)) return picked;
+        }
+      }
+      const first = candidates[0] || '';
+      const cleaned = first
         .replace(/wants to access your .*$/i, '')
         .replace(/sign in with .*$/i, '')
         .replace(new RegExp(provider.name, 'ig'), '')
-        .replace(/\s+\|\s+/g, ' ')
         .trim();
       return cleanText(cleaned, 80);
     } catch (_) {
@@ -638,9 +596,6 @@
     }
   }
 
-  // Suppress grants to a provider's own app when the redirect stays on its host
-  // or its provider-rendered publisher is an exact first-party match. Reject
-  // lookalike names; an omitted redirect_uri proves nothing.
   function isFirstPartyGrant(provider, u) {
     try {
       const redirect = redirectInfo(u);
@@ -650,11 +605,6 @@
       })) return true;
       const name = String(provider.name || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       if (!name) return false;
-      // Anchored to the sentence that asks for access, not loose in the page: a
-      // "powered by GitHub" footer on a third-party consent screen would
-      // otherwise exempt it. The tempered middle refuses a second "by", so an
-      // app NAMED "Something by GitHub" cannot borrow the publisher line either
-      // -- that renders as "Something by GitHub by evil-corp wants to access".
       const publisher = new RegExp(
         '\\bby\\s+' + name + '(?![\\w.-])(?:(?!\\bby\\b)[\\s\\S]){0,60}?\\s'
         + '(?:wants to access|would like permission|requesting access|would like to access)',
@@ -798,7 +748,8 @@
       score += 5;
       reasons.push('redirect URI is not HTTPS');
     }
-    if (redirect.host && (/^\d{1,3}(\.\d{1,3}){3}$/.test(redirect.host) || /^xn--/i.test(redirect.host))) {
+    const isLoopback = redirect.host === '127.0.0.1' || redirect.host === 'localhost' || redirect.host === '::1' || redirect.host === '[::1]';
+    if (redirect.host && !isLoopback && (/^\d{1,3}(\.\d{1,3}){3}$/.test(redirect.host) || /^xn--/i.test(redirect.host))) {
       score += 2;
       reasons.push('redirect host looks unusual');
     }
@@ -846,16 +797,11 @@
     lastGrantKey = key;
     lastWarnAt = now;
     try {
-      /* Replacing destroys the overlay this copy built. Looking the old one up by id would find
-         whatever the page happens to have under that id, which the page chooses. */
       if (oauthOverlay) { try { oauthOverlay.destroy(); } catch (_) {} oauthOverlay = null; }
       oauthOverlay = woOwnedOverlay('wo-oauth-guard');
-      /* Expose disconnect() to the shared teardown registry. destroy() releases its own DOM subscription, so registry
-         ordering is immaterial. */
       woHold({ disconnect() { try { if (oauthOverlay) oauthOverlay.destroy(); } catch (_) {} } });
       const shadow = oauthOverlay.root();
       if (!shadow) return;
-      /* The host carries the id and the fixed positioning; this is the backdrop inside it. */
       const wrap = document.createElement('div');
       wrap.setAttribute('style', WO_MODAL.overlay);
       const box = document.createElement('div');
@@ -884,9 +830,6 @@
         return btn;
       };
       const leave = mkBtn('Leave page', true);
-      /* isTrusted proves the click was the user's. owns() proves the thing they clicked is ours:
-         a page can build a button matching any description, so the gesture being genuine is not
-         enough on its own. Only nodes inside our closed shadow root satisfy this. */
       woOn(leave, 'click', (e) => {
         if (e && e.isTrusted === false) return;
         if (!oauthOverlay || !oauthOverlay.owns(leave)) return;
@@ -942,6 +885,83 @@
     showOAuthWarning(grant);
     reportGrant(grant);
   }
+
+  /* Pages where typing a code signs some other device or app in to this account. */
+  const CODE_PAGES = [
+    ['Microsoft', /^login\.microsoftonline\.(?:com|us)\/[^/]+\/oauth2\/(?:v2\.0\/)?deviceauth\b|^login\.live\.com\/oauth20_remoteconnect\.srf/i],
+    ['Google', /^accounts\.google\.com\/o\/oauth2\/device\/usercode\b/i],
+    ['GitHub', /^github\.com\/login\/device\/?(?:[?#]|$)/i],
+    ['GitLab', /^gitlab\.com\/oauth\/device\/?(?:[?#]|$)/i],
+    ['Salesforce', /^[a-z0-9.-]+\.salesforce\.com\/setup\/connect\b/i],
+    ['AWS', /^[a-z0-9-]+\.awsapps\.com\/start\/?[^#]*#\/device\b|^device\.sso\.[a-z0-9-]+\.amazonaws\.com\//i],
+    ['Amazon', /^www\.amazon\.(?:com|co\.uk|ca|de|fr|es|it|com\.au)\/a\/code\b/i],
+    ['Facebook', /^www\.facebook\.com\/device\/?(?:[?#]|$)/i],
+  ];
+  let codeOverlay = null;
+  let codeAskedFor = '';
+  woHold({ disconnect() { if (codeOverlay) codeOverlay.destroy(); } });
+
+  function sendCodeStep(message, done) {
+    try {
+      chrome.runtime.sendMessage(Object.assign({ kind: 'sign-in-code' }, message), (reply) => {
+        done(chrome.runtime.lastError ? null : reply);
+      });
+    } catch (_) { done(null); }
+  }
+
+  function showCodeQuestion(service, from) {
+    const overlay = woOwnedOverlay('wo-sign-in-code');
+    const shadow = overlay.root();
+    if (!shadow) return;
+    codeOverlay = overlay;
+    const add = (parent, name, style, text) => {
+      const node = document.createElement(name);
+      node.setAttribute('style', style);
+      if (text) node.textContent = text;
+      parent.appendChild(node);
+      return node;
+    };
+    const box = add(add(shadow, 'div', WO_MODAL.overlay), 'div', WO_MODAL.panel);
+    add(box, 'div', WO_MODAL.tag(from ? 'High' : 'Medium'), from ? 'Sent here by another site' : 'Sign in code');
+    add(box, 'div', WO_MODAL.title, 'Did you start this yourself?');
+    add(box, 'div', WO_MODAL.body, (from ? from + ' sent you here. ' : '') + 'A code typed here signs another device or app in to your ' + service
+      + ' account. Only go on if you just asked for the code on your own TV, app or command line.');
+    add(box, 'div', WO_MODAL.body, 'If someone gave you the code in an email, a chat or a call, it signs them in as you. Two step login does not stop that.');
+    add(box, 'div', WO_MODAL.meta, 'Already typed one in? Change your ' + service + ' password and sign out everywhere.');
+    const actions = add(box, 'div', WO_MODAL.actions);
+    const press = (label, primary, act) => {
+      const button = add(actions, 'button', WO_MODAL.button(primary), label);
+      woOn(button, 'click', (event) => { if (event.isTrusted && overlay.owns(button)) act(); });
+    };
+    const close = () => { overlay.destroy(); codeOverlay = null; };
+    let tick = null;
+    press('Leave this page', true, () => sendCodeStep({ service, step: 'leave' }, (reply) => { if (!reply || !reply.ok) location.replace('about:blank'); }));
+    press('I started this', false, () => {
+      sendCodeStep({ service, step: 'mine', forever: !!(tick && tick.checked) }, () => {});
+      close();
+    });
+    if (!from) {
+      const line = add(box, 'label', WO_MODAL.status + 'display:flex!important;gap:8px!important;align-items:center!important;align-self:flex-end!important;cursor:pointer!important;');
+      tick = add(line, 'input', 'width:15px!important;height:15px!important;margin:0!important;accent-color:#9d54c9!important;cursor:pointer!important;');
+      tick.type = 'checkbox';
+      add(line, 'span', 'all:unset!important;', 'Don’t ask again for ' + service + ', unless another website sends me here');
+    }
+    overlay.dialog({ label: 'WardenOne: did you start this sign in yourself?', description: 'If someone gave you the code, leave this page.' });
+    overlay.mount();
+  }
+
+  function checkCodePage(retry) {
+    const here = location.hostname + location.pathname + location.search + location.hash;
+    const page = CODE_PAGES.find(([, address]) => address.test(here));
+    if (!page || codeOverlay || codeAskedFor === page[0]) return;
+    codeAskedFor = page[0];
+    sendCodeStep({ service: page[0], step: 'seen', from: document.referrer }, (reply) => {
+      if (!reply && retry) { codeAskedFor = ''; woTimeout(() => checkCodePage(false), 600); return; }
+      if (reply && reply.ask) showCodeQuestion(page[0], String(reply.from || ''));
+    });
+  }
+  checkCodePage(true);
+  woOn(window, 'hashchange', () => checkCodePage(true));
 
   if (document.readyState === 'loading') woOn(document, 'DOMContentLoaded', scanOAuthGrant, { once: true });
   else woTimeout(scanOAuthGrant, 100);

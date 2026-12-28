@@ -124,17 +124,10 @@
   .brand-mark {
     width: 48px;
     height: 48px;
-    border-radius: 14px;
     display: grid;
     place-items: center;
-    background:
-      linear-gradient(150deg, rgba(176, 111, 214, .98), rgba(224, 122, 174, .96));
-    box-shadow:
-      0 10px 24px rgba(91, 43, 122, .28),
-      inset 0 1px 0 rgba(255, 255, 255, .32);
-    overflow: hidden;
   }
-  .brand-mark img { width: 34px; height: 34px; object-fit: contain; }
+  .brand-mark img { width: 44px; height: 44px; object-fit: contain; }
   .brand-name {
     display: block;
     color: #fff;
@@ -146,10 +139,8 @@
     display: block;
     margin-top: 2px;
     color: rgba(244, 224, 249, .72);
-    font-size: 10.5px;
-    font-weight: 900;
-    letter-spacing: .09em;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 700;
   }
   .top-links {
     position: relative;
@@ -225,14 +216,6 @@
     box-shadow: none;
     white-space: nowrap;
   }
-  .dev-credit::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #49c879;
-    box-shadow: 0 0 0 4px rgba(73, 200, 121, .16);
-  }
   .dev-credit strong {
     color: #fff;
     font-weight: 900;
@@ -275,24 +258,6 @@
     align-items: center;
   }
   .hero-inner > * { min-width: 0; }
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 18px;
-    color: #f8e6f1;
-    font: 900 11px/1 var(--display);
-    letter-spacing: .1em;
-    text-transform: uppercase;
-  }
-  .eyebrow::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #49c879;
-    box-shadow: 0 0 0 5px rgba(73, 200, 121, .16);
-  }
   h1 {
     max-width: 720px;
     color: #fff;
@@ -380,7 +345,7 @@
   }
   .hero-sigil::after {
     inset: 26%;
-    background: linear-gradient(150deg, rgba(176, 111, 214, .86), rgba(224, 122, 174, .82));
+    background: rgba(48, 22, 66, .5);
     border-radius: 28%;
     box-shadow:
       0 22px 70px rgba(71, 32, 96, .2),
@@ -393,35 +358,6 @@
     width: min(130px, 34%);
     height: auto;
     filter: drop-shadow(0 12px 30px rgba(47, 24, 65, .22));
-  }
-
-  .section-stats {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    margin-top: 14px;
-  }
-  .section-stat {
-    min-width: 112px;
-    padding: 10px 12px;
-    border: 1px solid rgba(200, 174, 223, .58);
-    border-radius: 13px;
-    background: rgba(255, 255, 255, .44);
-  }
-  .section-stat strong {
-    display: block;
-    color: var(--plum-deep);
-    font: 900 20px/1 var(--display);
-  }
-  .section-stat span {
-    display: block;
-    margin-top: 4px;
-    color: var(--ink-soft);
-    font-size: 11.5px;
-    font-weight: 900;
-    line-height: 1.15;
   }
 
   .section {
@@ -452,12 +388,33 @@
     justify-items: end;
   }
   .section-side p { text-align: left; }
-  .section-kicker {
-    margin-bottom: 10px;
-    color: var(--plum);
-    font: 900 11px/1 var(--display);
-    letter-spacing: .1em;
-    text-transform: uppercase;
+  .section-stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .section-stat {
+    min-width: 112px;
+    padding: 10px 12px;
+    border: 1px solid rgba(200, 174, 223, .58);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, .44);
+  }
+  .section-stat strong {
+    display: block;
+    color: var(--plum-deep);
+    font: 900 20px/1 var(--display);
+  }
+  .section-stat span {
+    display: block;
+    margin-top: 4px;
+    color: var(--ink-soft);
+    font-size: 11.5px;
+    font-weight: 900;
+    line-height: 1.15;
   }
   .section-head h2 {
     color: var(--ink);
@@ -539,9 +496,7 @@
     padding: 5px 9px;
     color: rgba(255, 255, 255, .9);
     background: rgba(255, 255, 255, .12);
-    font: 900 10px/1 var(--display);
-    letter-spacing: .05em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
     justify-self: start;
   }
   .group-meta span.local { color: #e9fff1; background: rgba(73, 200, 121, .18); }
@@ -608,9 +563,7 @@
     padding: 5px 8px;
     color: var(--plum);
     background: rgba(176, 111, 214, .12);
-    font: 900 9.5px/1 var(--display);
-    letter-spacing: .04em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
   }
   .perm-id span.local { color: var(--green); background: rgba(46, 158, 91, .12); }
   .perm-id span.request { color: var(--amber); background: rgba(189, 122, 42, .12); }
@@ -695,9 +648,7 @@
     padding: 5px 9px;
     color: rgba(255, 255, 255, .9);
     background: rgba(255, 255, 255, .12);
-    font: 900 10px/1 var(--display);
-    letter-spacing: .05em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
   }
   .ledger-banner h3 {
     grid-column: 3;
@@ -728,9 +679,7 @@
   .service-name span {
     display: block;
     color: var(--plum);
-    font: 900 10.5px/1 var(--display);
-    letter-spacing: .08em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
   }
   .service-name strong {
     display: block;
@@ -787,19 +736,6 @@
     color: var(--ink-soft);
     font-size: 14px;
     line-height: 1.6;
-  }
-  .control-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 20px;
-  }
-  .control-pills span {
-    border-radius: 999px;
-    padding: 7px 10px;
-    background: rgba(176, 111, 214, .12);
-    color: var(--plum);
-    font: 900 11px/1 var(--display);
   }
   .control-list { display: grid; gap: 10px; }
   .control-item {
@@ -988,7 +924,7 @@
           <a href="#services">Services</a>
           <a href="#control">Control</a>
         </nav>
-        <div class="dev-credit">Developer <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
+        <div class="dev-credit">Made by <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
       </div>
     </div>
   </header>
@@ -997,16 +933,11 @@
     <section class="hero">
       <div class="wrap hero-inner">
         <div>
-          <div class="eyebrow">Plain-English permission guide</div>
-          <h1>Powerful permissions, clearly explained.</h1>
-          <p class="lead"><strong>WardenOne protects across active browser surfaces:</strong> pages, redirects, downloads, trackers, cookies, sessions, and installed extensions. This page shows why each permission exists and where its use stops.</p>
+          <h1>What WardenOne can access, and why</h1>
+          <p class="lead">WardenOne asks for a lot of permissions because it protects pages, downloads, cookies and sign ins. Here is what each one is for, and what it does not do.</p>
           <div class="hero-actions">
-            <a class="btn primary" href="#permissions">View permission map</a>
+            <a class="btn primary" href="#permissions">See each permission</a>
             <a class="btn" href="#services">External services</a>
-            <a class="btn" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer" aria-label="GitHub page">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 19c-4 1.2-4-2-5.5-2.5M15 22v-3.8c0-1 .1-1.4-.5-2 2.8-.3 5.8-1.4 5.8-6.3 0-1.4-.5-2.6-1.3-3.5.1-.3.6-1.7-.1-3.5 0 0-1.1-.4-3.6 1.3a12.4 12.4 0 00-6.6 0C6.2 2.5 5.1 2.9 5.1 2.9c-.7 1.8-.2 3.2-.1 3.5a5 5 0 00-1.3 3.5c0 4.9 3 6 5.8 6.3-.4.4-.6.9-.6 1.8V22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              GitHub page
-            </a>
           </div>
         </div>
 
@@ -1020,11 +951,10 @@
       <div class="wrap">
           <div class="section-head">
             <div>
-              <div class="section-kicker">Permission map</div>
-              <h2>What each browser permission does.</h2>
+              <h2>What each permission does</h2>
             </div>
             <div class="section-side">
-              <p>This ledger groups permissions by the job they perform &mdash; naming the permission, why it exists, and where its reach stops. Eighteen are requested at install; browser-history access is optional and requested only if you turn on history clearing in Forget Me.</p>
+              <p>I grouped these by the job they do, naming the permission, why it exists, and where its reach stops. Eighteen are requested at install; browser history access is optional and requested only if you turn on history clearing in Forget Me.</p>
               <div class="section-stats" aria-label="Coverage summary">
                 <div class="section-stat"><strong>19</strong><span>browser permissions</span></div>
                 <div class="section-stat"><strong>1</strong><span>host scopes</span></div>
@@ -1043,10 +973,10 @@
               <p>Coverage for malicious pages, redirects, trackers, token theft, popups, and injected page threats.</p>
             </div>
             <div class="perm-list">
-              <div class="perm-row"><div class="perm-id"><code>&lt;all_urls&gt;</code><span>Required</span></div><p>Gives WardenOne coverage on the sites you visit so phishing, tracker, download, redirect, and session protections do not miss pages. This one scope also covers the outside services listed below and any filter-list address you choose; the manifest does not present a partial list of those hosts as extra permissions.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Whole-web access is used for whole-web protection. Settings and activity remain local by default.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>declarativeNetRequest</code><span>Core</span></div><p>Lets Chrome enforce fast block rules for ads, trackers, phishing, malware, scam, and IP-grabber domains.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Chrome applies these rules locally through its rule engine.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>activeTab</code><span>Current tab</span></div><p>Allows a popup, shortcut or right-click action to receive temporary access to the current page.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Overlaps with granted whole-web access; retained while broader browser compatibility is reviewed.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>scripting</code><span>Page shield</span></div><p>Applies page-level protection such as overlay cleanup, form trap detection, token checks, and trusted-site adjustments.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used when page behavior cannot be handled by network rules alone.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>&lt;all_urls&gt;</code><span>Required</span></div><p>Gives WardenOne coverage on the sites you visit so phishing, tracker, download, redirect, and session protections do not miss pages. This one scope also covers the outside services listed below and any filter list address you choose; the manifest does not present a partial list of those hosts as extra permissions.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Whole web access is used for whole web protection. Settings and activity remain local by default.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>declarativeNetRequest</code><span>Core</span></div><p>Lets Chrome enforce fast block rules for ads, trackers, phishing, malware, scam, and IP grabber domains.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Chrome applies these rules locally through its rule engine.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>activeTab</code><span>Current tab</span></div><p>Allows a popup, shortcut or right click action to receive temporary access to the current page.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Overlaps with granted whole web access; retained while broader browser compatibility is reviewed.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>scripting</code><span>Page shield</span></div><p>Applies page level protection such as overlay cleanup, form trap detection, token checks, and trusted site adjustments.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used when page behavior cannot be handled by network rules alone.</span></div></div>
               <div class="perm-row"><div class="perm-id"><code>webRequest</code><span>Detection</span></div><p>Detects risky redirects, suspicious beacons, token exfiltration attempts, and download chains that static lists cannot fully explain.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used for security signals and local decisions, not advertising profiles.</span></div></div>
               <div class="perm-row"><div class="perm-id"><code>webNavigation</code><span>Navigation</span></div><p>Watches page movement so WardenOne can catch redirect chains, fake login hops, popups, and risky landings.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used to understand scam flows and block suspicious navigation paths.</span></div></div>
             </div>
@@ -1062,8 +992,8 @@
               <p>Saving choices, running maintenance, showing warnings, and supporting local review screens.</p>
             </div>
             <div class="perm-list">
-              <div class="perm-row"><div class="perm-id"><code>storage</code><span class="local">Local</span></div><p>Saves settings, list metadata, activity, allowlists, trusted sites, API keys, local learning data, and installed-extension change/review snapshots.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Stored in Chrome extension storage on your device. Extension IDs and review decisions are not uploaded.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>alarms</code><span class="local">Local</span></div><p>Schedules list refreshes, startup checks, extension-inventory reconciliation, retry checks, provider cache cleanup, and maintenance tasks.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used for quiet background upkeep inside the extension.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>storage</code><span class="local">Local</span></div><p>Saves settings, list metadata, activity, allowlists, trusted sites, API keys, local learning data, and installed extension change/review snapshots.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Stored in Chrome extension storage on your device. Extension IDs and review decisions are not uploaded.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>alarms</code><span class="local">Local</span></div><p>Schedules list refreshes, startup checks, extension inventory reconciliation, retry checks, provider cache cleanup, and maintenance tasks.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used for quiet background upkeep inside the extension.</span></div></div>
               <div class="perm-row"><div class="perm-id"><code>notifications</code><span class="local">Alerts</span></div><p>Shows local warnings when a threat is blocked, a risky extension changes, or a security check finishes.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used for visible safety feedback on this browser.</span></div></div>
               <div class="perm-row"><div class="perm-id"><code>history</code><span class="request">Optional</span></div><p>Clears a site's entries from browser history when you explicitly enable that part of Forget Me. WardenOne asks Chrome for this access when you turn the switch on.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Off by default. Denying or revoking access keeps your browser history, while Forget Me's cookie and storage cleanup can continue.</span></div></div>
             </div>
@@ -1079,10 +1009,10 @@
               <p>Used when you review installed extensions, clean site data, control site settings, or inspect downloads.</p>
             </div>
             <div class="perm-list">
-              <div class="perm-row"><div class="perm-id"><code>browsingData</code><span class="request">Cleanup</span></div><p>Powers privacy cleaning, emergency sign-out, site data clearing, cache cleanup, and session reset actions.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used when you run cleanup tools or emergency logout.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>browsingData</code><span class="request">Cleanup</span></div><p>Powers privacy cleaning, emergency sign out, site data clearing, cache cleanup, and session reset actions.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used when you run cleanup tools or emergency logout.</span></div></div>
               <div class="perm-row"><div class="perm-id"><code>cookies</code><span class="request">Cleanup</span></div><p>Supports strict cookie controls, session safety checks, Forget Me, and emergency logout cleanup.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used for cookie safety and cleanup, not for selling or sharing browsing data.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>management</code><span class="request">Review</span></div><p>Builds the local Extension Security Center from exact IDs, versions, enabled state, install type, Chrome permission warnings and access changes. The center can disable an extension or ask Chrome to confirm removal only after you press that extension's button.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Exact-ID local intelligence is separate from permission risk. WardenOne cannot read another extension's source or prove an unknown extension safe.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>contentSettings</code><span class="request">Site control</span></div><p>Reads or adjusts camera, microphone, notifications, cookies, JavaScript, images, and other site permissions.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used by the site permission scanner and per-site controls.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>management</code><span class="request">Review</span></div><p>Builds the local Extension Security Center from exact IDs, versions, enabled state, install type, Chrome permission warnings and access changes. The center can disable an extension or ask Chrome to confirm removal only after you press that extension's button.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Exact ID local intelligence is separate from permission risk. WardenOne cannot read another extension's source or prove an unknown extension safe.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>contentSettings</code><span class="request">Site control</span></div><p>Reads or adjusts camera, microphone, notifications, cookies, JavaScript, images, and other site permissions.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used by the site permission scanner and per site controls.</span></div></div>
             </div>
           </section>
 
@@ -1097,9 +1027,9 @@
             </div>
             <div class="perm-list">
               <div class="perm-row"><div class="perm-id"><code>downloads</code><span>Guard</span></div><p>Checks risky downloads, pauses suspicious files for review, and lets you cancel or continue with context.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Used by Download Shield to protect file starts and download sources.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>tabs</code><span>Tabs</span></div><p>Reads tab URLs and titles for duplicate-tab scanning and Memory Shield, including when Chrome restricts WardenOne&rsquo;s site access.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Keeps tab lists useful outside the current site-access grant. Opening, closing and sleeping tabs do not themselves require this permission.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>tabs</code><span>Tabs</span></div><p>Reads tab URLs and titles for duplicate tab scanning and Memory Shield, including when Chrome restricts WardenOne&rsquo;s site access.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Keeps tab lists useful outside the current site access grant. Opening, closing and sleeping tabs do not themselves require this permission.</span></div></div>
               <div class="perm-row"><div class="perm-id"><code>declarativeNetRequestFeedback</code><span>Filtering</span></div><p>Lets the Network Logger say <em>which</em> filter rule blocked a request, not just that something did. Chrome only joins a rule to an individual request for an extension loaded unpacked; a Store install gets the weaker form, which reports rules by tab and time, and the Logger says so on the page rather than guessing an attribution.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Read only while the Network Logger window is open, and never sent anywhere.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>contextMenus</code><span>Interface</span></div><p>Adds WardenOne&rsquo;s own entries to the right-click menu &mdash; check this link, scan this image, block this site, sleep this tab.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Adds menu entries only; it does not let WardenOne read the page you right-clicked.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>contextMenus</code><span>Interface</span></div><p>Adds WardenOne&rsquo;s own entries to the right click menu: check this link, scan this image, block this site, sleep this tab.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Adds menu entries only; it does not let WardenOne read the page you right clicked.</span></div></div>
               <div class="perm-row"><div class="perm-id"><code>offscreen</code><span>Interface</span></div><p>Opens a hidden extension page for enabled notification sounds and link copying requested from WardenOne controls. It closes after a short idle period.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>No page scripts run in this document.</span></div></div>
               <div class="perm-row"><div class="perm-id"><code>clipboardWrite</code><span>Copy controls</span></div><p>Copies the clean link you requested from the extension's own document, so the website cannot replace it with another value.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Writes requested addresses. Does not read your clipboard.</span></div></div>
             </div>
@@ -1112,10 +1042,9 @@
       <div class="wrap">
         <div class="section-head">
           <div>
-            <div class="section-kicker">External services</div>
-            <h2>What can leave the browser.</h2>
+            <h2>What can leave your browser</h2>
           </div>
-          <p>Every address WardenOne contacts outside your browser, split by whether it happens on its own or only after you switch something on. Nothing is ever sent to WardenOne&rsquo;s developer &mdash; there is no WardenOne server to send it to.</p>
+          <p>Every address WardenOne contacts outside your browser, split by whether it happens on its own or only after you switch something on. Nothing is ever sent to WardenOne&rsquo;s developer. There is no WardenOne server to send it to.</p>
         </div>
         <div class="external-ledger">
           <div class="ledger-banner">
@@ -1126,31 +1055,31 @@
             <h3>Requests that happen without a click</h3>
             <p>Public lists and script checks run as part of protection. Browser and WardenOne build checks run when you open the popup, and Twitch requests run only on Twitch. None sends your browsing history.</p>
           </div>
-          <div class="service-row"><div class="service-name"><span>Block-list updates</span><strong>Public filter lists</strong></div><p>Downloads the public ad, tracker, malware and phishing lists from their maintainers once a day, with a few retries if a download fails. Each list is fetched only while the protection that uses it is on. These are plain file downloads without cookies: nothing about the pages you visit is sent, and the list host sees an ordinary request from your IP address. Download Guard's malware address and file-hash lists arrive the same way and are matched on this device. Every list and its exact address is published in <a href="https://github.com/iri-dev/WardenOne/blob/main/docs/source-inventory.json" target="_blank" rel="noopener noreferrer">the source inventory</a>.</p><div class="hostline">raw.githubusercontent.com, easylist.to, easylist-downloads.adblockplus.org, phishing.army, malware-filter.gitlab.io, pgl.yoyo.org, ublockorigin.github.io, threatview.io, phishunt.io</div></div>
-          <div class="service-row" id="protection-sources"><div class="service-name"><span>Third-party protection sources</span><strong>Independent maintainers, visible credit</strong></div><p>Community-maintained lists help identify advertisements, trackers, phishing sites, scams and malicious domains. Their maintainers retain ownership and credit. WardenOne records published licenses and separate written permissions and supplies <a href="THIRD_PARTY_NOTICES.html">attribution and license notices</a> in the extension. Specific scope exceptions for aggregate feeds containing OpenPhish-derived data are explained in the <a href="https://github.com/iri-dev/WardenOne/blob/main/docs/source-rights-review.md" target="_blank" rel="noopener noreferrer">source review</a>.</p><div class="hostline">Notices are available offline from Settings → About WardenOne.</div></div>
+          <div class="service-row"><div class="service-name"><span>Block list updates</span><strong>Public filter lists</strong></div><p>Downloads the public ad, tracker, malware and phishing lists from their maintainers once a day, with a few retries if a download fails. Each list is fetched only while the protection that uses it is on. These are plain file downloads without cookies: nothing about the pages you visit is sent, and the list host sees an ordinary request from your IP address. Download Guard's malware address and file hash lists arrive the same way and are matched on this device. Every list and its exact address is published in <a href="https://github.com/iri-dev/WardenOne/blob/main/docs/source-inventory.json" target="_blank" rel="noopener noreferrer">the source inventory</a>.</p><div class="hostline">raw.githubusercontent.com, easylist.to, easylist-downloads.adblockplus.org, phishing.army, malware-filter.gitlab.io, pgl.yoyo.org, ublockorigin.github.io, threatview.io, phish.co.za, phishunt.io</div></div>
+          <div class="service-row" id="protection-sources"><div class="service-name"><span>Third party protection sources</span><strong>Independent maintainers, visible credit</strong></div><p>Community maintained lists help identify advertisements, trackers, phishing sites, scams and malicious domains. Their maintainers retain ownership and credit. WardenOne records published licenses and separate written permissions and supplies <a href="THIRD_PARTY_NOTICES.html">attribution and license notices</a> in the extension. Specific scope exceptions for aggregate feeds containing OpenPhish derived data are explained in the <a href="https://github.com/iri-dev/WardenOne/blob/main/docs/source-rights-review.md" target="_blank" rel="noopener noreferrer">source review</a>.</p><div class="hostline">Notices are available offline from Settings → About WardenOne.</div></div>
           <div class="service-row"><div class="service-name"><span>On popup open</span><strong>Browser release check</strong></div><p>Update Guardian asks your browser maker for its latest public Stable release when you open the popup or press Check again. Only the source for your browser is contacted. No browsing history, page address, settings or cookies are sent; the maker sees an ordinary request from your IP address. The result is reused for up to six hours while the browser stays open; a restart asks again.</p><div class="hostline">versions.brave.com, brave.com, versionhistory.googleapis.com, edgeupdates.microsoft.com</div></div>
           <div class="service-row"><div class="service-name"><span>On popup open</span><strong>WardenOne build check</strong></div><p>For an official GitHub ZIP, WardenOne asks GitHub for the latest complete release. If its build differs, it asks whether your public build commit is an ancestor. GitHub sees your IP address and, for that comparison, the two public commit IDs. No browsing history, page address, settings or cookies are sent. Results are reused for up to six hours; failed checks retry after ten minutes. Settings → About WardenOne has Check again. Source and Store builds are not checked.</p><div class="hostline">api.github.com</div></div>
-          <div class="service-row"><div class="service-name"><span>Script Drift Guard</span><strong>Third-party script re-checks</strong></div><p>To notice when a script a site relies on has been quietly swapped, WardenOne re-requests up to 14 third-party scripts a page has <em>already loaded</em>, hashes them on your device and compares the hash with the last copy it saw. Each request goes to a host that page just used, without cookies, so no one learns anything new. Scripts from the site itself, and allowlisted sites, are skipped. On by default; switch it off with <strong>Script drift guard</strong>.</p><div class="hostline">Only hosts the page you are on already loaded scripts from</div></div>
-          <div class="service-row"><div class="service-name"><span>Twitch, on Twitch only</span><strong>Twitch ad blocking and rewind</strong></div><p>Only while a Twitch page is open. <strong>Twitch ad blocking</strong> asks Twitch for the stream&rsquo;s playback token the way the player does, carrying the same <code>Authorization</code> header the Twitch page is already using &mdash; sent back to Twitch only, never stored, and without cookies. <strong>Twitch rewind</strong> asks whether the channel has an in-progress recording of the broadcast, and sends the channel name with no credentials at all.</p><div class="hostline">gql.twitch.tv</div></div>
+          <div class="service-row"><div class="service-name"><span>Warn when a site's scripts change</span><strong>Third party script rechecks</strong></div><p>To notice when a script a site relies on has been quietly swapped, WardenOne asks again for up to 14 third party scripts a page has <em>already loaded</em>, hashes them on your device and compares the hash with the last copy it saw. Each request goes to a host that page just used, without cookies, so no one learns anything new. Scripts from the site itself, and allowlisted sites, are skipped. On by default; switch it off with <strong>Warn when a site's scripts change</strong>.</p><div class="hostline">Only hosts the page you are on already loaded scripts from</div></div>
+          <div class="service-row"><div class="service-name"><span>Twitch, on Twitch only</span><strong>Twitch ad blocking and rewind</strong></div><p>Only while a Twitch page is open. When an ad shows up in the stream, <strong>Twitch ad blocking</strong> asks Twitch for another copy of it, or for the channel&rsquo;s public recording, by channel name and without your login or cookies. If such a copy has the ad too and you are signed in, it also asks for one in your own name, with the <code>Authorization</code> header the Twitch page is already using. That goes back to Twitch only and is never stored. <strong>Twitch rewind</strong> asks whether the channel has an in progress recording of the broadcast, and sends the channel name with no credentials at all.</p><div class="hostline">gql.twitch.tv, usher.ttvnw.net, and Twitch&rsquo;s own video servers at ttvnw.net and cloudfront.net</div></div>
         </div>
         <div class="external-ledger">
           <div class="ledger-banner">
             <div class="banner-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12h6M12 9v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </div>
-            <span>Opt-in checks</span>
+            <span>Optional checks</span>
             <h3>Checks you switch on or start</h3>
             <p>Nothing here is contacted until you enable the check, add its key, or press its button.</p>
           </div>
-          <div class="service-row"><div class="service-name"><span>Breach checks</span><strong>Have I Been Pwned</strong></div><p>Used only when you click <strong>Check breach history</strong>. Sends the site's registrable domain to look up that <em>site's</em> public breach record — not your account, and not any password.</p><div class="hostline">haveibeenpwned.com</div></div><div class="service-row"><div class="service-name"><span>Password exposure</span><strong>Pwned Passwords</strong></div><p>Used only when you type a password into <strong>Check password exposure</strong> and press the button. The password is hashed on your device and only the <strong>first five characters of the hash</strong> are sent; the service replies with every suffix in that bucket and the match is made locally. The password and the full hash never leave your machine, the request carries no cookies and no referrer, and the answer is written nowhere. WardenOne does not read what you type into web pages.</p><div class="hostline">api.pwnedpasswords.com</div></div>
-          <div class="service-row"><div class="service-name"><span>Domain age</span><strong>RDAP and WhoisXML</strong></div><p>Used for registration age and reputation clues when a new or suspicious domain asks for passwords or serves risky downloads.</p><div class="hostline">rdap.org, www.whoisxmlapi.com, domain-reputation.whoisxmlapi.com, threat-intelligence.whoisxmlapi.com</div></div>
-          <div class="service-row"><div class="service-name"><span>URL reputation</span><strong>Google Safe Browsing</strong></div><p>Optional URL reputation checks when you provide and enable your own API key. Once enabled it is asked on its own about every page you open, risky link, sensitive form destination and download, and receives the address as scheme, host and path &mdash; never the query string.</p><div class="hostline">safebrowsing.googleapis.com</div></div>
-          <div class="service-row"><div class="service-name"><span>File hash checks</span><strong>VirusTotal</strong></div><p>Optional URL and file-hash reputation. WardenOne can check a hash without uploading the downloaded file.</p><div class="hostline">www.virustotal.com</div></div>
-          <div class="service-row"><div class="service-name"><span>Phishing feeds</span><strong>PhishTank and OpenPhish</strong></div><p>OpenPhish is on by default: its public feed is downloaded and matched locally without submitting your browsing addresses. PhishTank URL lookups remain opt-in and require your own key.</p><div class="hostline">checkurl.phishtank.com, raw.githubusercontent.com/openphish/public_feed</div></div>
+          <div class="service-row"><div class="service-name"><span>Breach checks</span><strong>Have I Been Pwned</strong></div><p>Used only when you click <strong>Check breach history</strong>. Sends the site's registrable domain to look up that <em>site's</em> public breach record, not your account, and not any password.</p><div class="hostline">haveibeenpwned.com</div></div><div class="service-row"><div class="service-name"><span>Password exposure</span><strong>Pwned Passwords</strong></div><p>Used only when you type a password into <strong>Check password exposure</strong> and press the button. The password is hashed on your device and only the <strong>first five characters of the hash</strong> are sent; the service replies with every suffix in that bucket and the match is made locally. The password and the full hash never leave your machine, the request carries no cookies and no referrer, and the answer is written nowhere. WardenOne does not read what you type into web pages.</p><div class="hostline">api.pwnedpasswords.com</div></div>
+          <div class="service-row"><div class="service-name"><span>Domain age</span><strong>RDAP and WhoisXML</strong></div><p>Used for registration age and reputation clues when a new or suspicious domain asks for passwords or serves risky downloads, and at a basket or checkout if you turn on <strong>Warn about brand new shops</strong>.</p><div class="hostline">rdap.org, www.whoisxmlapi.com, domain-reputation.whoisxmlapi.com, threat-intelligence.whoisxmlapi.com</div></div>
+          <div class="service-row"><div class="service-name"><span>URL reputation</span><strong>Google Safe Browsing</strong></div><p>Optional URL reputation checks when you provide and enable your own API key. Once enabled it is asked on its own about every page you open, risky link, sensitive form destination and download, and receives the address as scheme, host and path, never the query string.</p><div class="hostline">safebrowsing.googleapis.com</div></div>
+          <div class="service-row"><div class="service-name"><span>File hash checks</span><strong>VirusTotal</strong></div><p>Optional URL and file hash reputation. WardenOne can check a hash without uploading the downloaded file.</p><div class="hostline">www.virustotal.com</div></div>
+          <div class="service-row"><div class="service-name"><span>Phishing feeds</span><strong>PhishTank and OpenPhish</strong></div><p>OpenPhish is on by default: its public feed is downloaded and matched locally without submitting your browsing addresses. PhishTank URL lookups remain optional and require your own key.</p><div class="hostline">checkurl.phishtank.com, raw.githubusercontent.com/openphish/public_feed</div></div>
           <div class="service-row"><div class="service-name"><span>Malware sources</span><strong>URLhaus and AbuseIPDB</strong></div><p>Optional malware URL and abusive IP checks for suspicious servers, raw IP addresses, and risky download sources.</p><div class="hostline">urlhaus-api.abuse.ch, api.abuseipdb.com</div></div>
           <div class="service-row"><div class="service-name"><span>Extension check</span><strong>Chrome Web Store</strong></div><p>Used only when you paste an extension&rsquo;s ID or store link into the extension checker. Asks for that listing&rsquo;s public page, without cookies, to learn whether it still exists and what it is called. Sends the extension&rsquo;s ID and nothing about you.</p><div class="hostline">chromewebstore.google.com</div></div>
-          <div class="service-row"><div class="service-name"><span>Your own lists</span><strong>Filter lists you add</strong></div><p>Used only when you subscribe to a filter list in <strong>My Rules</strong> and when you press its update button &mdash; never on its own. The list is fetched from the exact <code>https://</code> address you typed, without cookies, so that host sees an ordinary request from your IP address and nothing else.</p><div class="hostline">Whichever address you entered</div></div>
-          <div class="service-row"><div class="service-name"><span>Network self-test</span><strong>Filtering detection</strong></div><p>Used only when you open the network test page and start it. It tries to load a favicon from two adult sites, one malware test host and two control sites, and sees which are blocked. Nothing is shown, but these are real requests: they can appear in DNS logs, in router, school or workplace monitoring, and in family-filter reports. On a network where that matters, don&rsquo;t run it.</p><div class="hostline">www.pornhub.com, xvideos.com, testsafebrowsing.appspot.com, www.google.com, www.cloudflare.com</div></div>
+          <div class="service-row"><div class="service-name"><span>Your own lists</span><strong>Filter lists you add</strong></div><p>Used only when you subscribe to a filter list in <strong>My Rules</strong> and when you press its update button, never on its own. The list is fetched from the exact <code>https://</code> address you typed, without cookies, so that host sees an ordinary request from your IP address and nothing else.</p><div class="hostline">Whichever address you entered</div></div>
+          <div class="service-row"><div class="service-name"><span>Network self test</span><strong>Filtering detection</strong></div><p>Used only when you open the network test page and start it. It tries to load a favicon from two adult sites, one malware test host and two control sites, and sees which are blocked. Nothing is shown, but these are real requests: they can appear in DNS logs, in router, school or workplace monitoring, and in family filter reports. On a network where that matters, don&rsquo;t run it.</p><div class="hostline">www.pornhub.com, xvideos.com, testsafebrowsing.appspot.com, www.google.com, www.cloudflare.com</div></div>
         </div>
       </div>
     </section>
@@ -1159,8 +1088,7 @@
       <div class="wrap">
         <div class="section-head">
           <div>
-            <div class="section-kicker">User control</div>
-            <h2>Where you control the access.</h2>
+            <h2>Where you control it</h2>
           </div>
           <p>The popup keeps the operational controls visible, so broad browser protection can still be softened per site or strengthened per feature.</p>
         </div>
@@ -1175,19 +1103,13 @@
           </div>
           <div class="control-body">
             <div>
-              <h3>Protective by default, adjustable when needed.</h3>
+              <h3>Change anything you like</h3>
               <p>Use the popup to tune protections, set provider keys, trust sites, allow download sources, review extensions, or clean browser data.</p>
-              <div class="control-pills" aria-label="Available controls">
-                <span>Allowlists</span>
-                <span>Trusted sites</span>
-                <span>Provider keys</span>
-                <span>Cleanup tools</span>
-              </div>
             </div>
             <div class="control-list">
-              <div class="control-item"><h4>Per-site adjustments</h4><p>Allowlist a site, trust a download source, or adjust camera, microphone, notification, cookie, and JavaScript settings.</p></div>
+              <div class="control-item"><h4>Per site adjustments</h4><p>Allowlist a site, trust a download source, or adjust camera, microphone, notification, cookie, and JavaScript settings.</p></div>
               <div class="control-item"><h4>Visible review tools</h4><p>Check domain age, breach history, exposed tokens, startup risk, installed extensions, and site permission settings.</p></div>
-              <div class="control-item"><h4>Cleanup when you ask</h4><p>Forget Me, emergency logout, cookie cleanup, and browser-data cleaning are user-started actions.</p></div>
+              <div class="control-item"><h4>Cleanup when you ask</h4><p>Forget Me, emergency logout, cookie cleanup, and browser data cleaning are user started actions.</p></div>
             </div>
           </div>
         </div>
@@ -1198,7 +1120,7 @@
   <footer class="footer">
     <div class="wrap footer-inner">
       <span>WardenOne permission explanations are built to make powerful access understandable.</span>
-      <span>Developer: <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></span>
+      <span>Made by <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></span>
     </div>
   </footer>
 </body>

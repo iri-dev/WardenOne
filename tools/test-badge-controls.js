@@ -10,11 +10,11 @@ const rootPath = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(rootPath, 'badge-controls.js'), 'utf8');
 const registrySource = fs.readFileSync(path.join(rootPath, 'protection-event-settings.js'), 'utf8');
 
-function build({ site = 'catalog.example', throwSend = false, failReload = false, holdActivity = false, holdBeacons = false, beaconError = false,
+function build({ site = 'catalog.example', throwSend = false, failReload = false, holdActivity = false, holdBeacons = false, beaconError = false, readyState = 'complete',
   activity = { ok: true, current: { total: 0, observed: 0, networkAvailable: true } } } = {}) {
   const roots = [], messages = [], callbacks = [], timers = new Map();
   const queries = [], summaries = [], reloads = [];
-  const activityReplies = [], beaconReplies = [], beaconQueries = [];
+  const onLoad = [], activityReplies = [], beaconReplies = [], beaconQueries = [];
   let timerId = 0;
   class Sheet {
     replaceSync(text) { this.text = text; }
@@ -52,7 +52,8 @@ function build({ site = 'catalog.example', throwSend = false, failReload = false
   }
   const body = new Node('body'); body.baseConnected = true;
   const document = {
-    body, documentElement: body, defaultView: { CSSStyleSheet: Sheet },
+    body, documentElement: body, readyState,
+    defaultView: { CSSStyleSheet: Sheet, addEventListener(type, callback) { assert.equal(type, 'load'); onLoad.push(callback); } },
     createElement(tag) {
       assert.notEqual(tag.toLowerCase(), 'style', 'the panel must not depend on page-authorized inline styles');
       return new Node(tag);
@@ -61,7 +62,7 @@ function build({ site = 'catalog.example', throwSend = false, failReload = false
   };
   const context = {
     document, CSSStyleSheet: Sheet,
-    setTimeout(callback, ms) { assert.ok([8000, 60000].includes(ms)); timers.set(++timerId, callback); return timerId; },
+    setTimeout(callback, ms) { assert.ok([500, 2000, 8000, 60000].includes(ms)); timers.set(++timerId, callback); return timerId; },
     clearTimeout(id) { timers.delete(id); },
   };
   vm.createContext(context);
@@ -83,7 +84,7 @@ function build({ site = 'catalog.example', throwSend = false, failReload = false
     } });
   const walk = node => [node].concat(node.children.flatMap(walk));
   return {
-    manager, roots, body, messages, callbacks, timers, queries, summaries, reloads, activityReplies, beaconReplies, beaconQueries,
+    onLoad, manager, roots, body, messages, callbacks, timers, queries, summaries, reloads, activityReplies, beaconReplies, beaconQueries,
     get root() { return roots[roots.length - 1]; },
     get nodes() { return this.root ? walk(this.root) : []; },
     get rows() { return this.nodes.filter(node => node.className === 'row'); },
@@ -252,10 +253,17 @@ check('the compact badge shows shared page/network counts, visible rule IDs and 
   const activity = { ok: true, site: 'catalog.example', since: 1800000000000,
     current: { total: 15, trackers: 7, ads: 5, other: 3, observed: 1, networkAvailable: true },
     recent: { day: { trackers: 41, ads: 39, other: 10 }, week: { trackers: 177, ads: 265, other: 37 } },
-    events: [{ type: 'detected_beacon', count: 1, kind: 'noticed' }, { type: 'blocked_meta_refresh', count: 1, kind: 'popups' }],
+    events: [{ type: 'detected_beacon', count: 1, kind: 'noticed' }, { type: 'blocked_meta_refresh', count: 3, kind: 'popups' }],
+    network: [{ category: 'trackers', count: 7, sources: ['EasyPrivacy', 'Tracker list'] }, { category: 'ads', count: 5, sources: ['EasyList'] }],
     sources: [{ name: 'AdShield', count: 5 }] };
   const t = build({ activity }); t.manager.toggle();
-  assert.match(t.text, /15 blocked/); assert.ok(!t.text.includes('1 observation'));
+  assert.match(t.text, /15 blocked/);
+  assert.match(t.text, /TrackersStopped by EasyPrivacy, Tracker list before loading7/); assert.match(t.text, /AdsStopped by EasyList before loading5/);
+  assert.ok(t.text.indexOf('Noticed, not blocked') > t.text.indexOf('blocked_meta_refresh') && t.text.indexOf('Noticed, not blocked') < t.text.indexOf('detected_beacon'));
+  const count = row => Number(row.children.find(node => node.className === 'count')?.textContent || 0);
+  assert.equal(t.rows.filter(row => !/detected_beacon/.test(row.textContent)).reduce((sum, row) => sum + count(row), 0), 15, 'the rows add up to the total');
+  t.manager.observe('blocked_meta_refresh'); assert.match(t.text, /16 blocked/, 'a new block moves the total with its row');
+  assert.ok(!t.text.includes('1 observation'));
   assert.equal(t.nodes.filter(node => node.tagName === 'TABLE' || node.className === 'metric').length, 0);
   for (const value of ['24 hours', '7 days', '177', '265', 'AdShield']) assert.ok(!t.text.includes(value));
   assert.equal(t.review('detected_beacon'), undefined);
@@ -271,7 +279,8 @@ check('the compact badge shows shared page/network counts, visible rule IDs and 
   assert.equal(t.queries.length, 1, 'reopening reuses the short-lived snapshot rather than polling Chrome');
 });
 check('partial network data is labeled and Activity opens only after its own trusted click', () => {
-  const t = build({ activity: { ok: true, current: { total: 3, trackers: 1, ads: 0, other: 2, observed: 0, networkAvailable: false } } });
+  const t = build({ activity: { ok: true, current: { total: 3, trackers: 1, ads: 0, other: 2, observed: 0, networkAvailable: false },
+    events: [{ type: 'blocked_popup', count: 3, kind: 'popups' }] } });
   t.manager.toggle();
   assert.match(t.text, /Recent network counts are unavailable/);
   assert.match(t.text, /3\+ blocked/);
@@ -329,16 +338,18 @@ check('a slow native beacon write stays pending and accepts its confirmed result
   t.reply({ ok: true, host, blocked: true, beacons: [{ ...state, saved: true, blocked: true }] });
   assert.ok(t.button('Unblock beacons to ' + host + ' on this site')); assert.doesNotMatch(t.text, /Could not save|still applying/);
 });
-check('failed beacon saves retain the previous state and unreadable rules offer Reload', () => {
+check('failed beacon saves retain the previous state and unreadable rules never blame the page', () => {
   const t = build({ holdBeacons: true, activity: { ok: true, current: { total: 0, observed: 0, networkAvailable: true },
     beacons: [{ host: 'tracker.example.net', blocked: false, recommendation: 'unknown' }] } });
   t.manager.toggle(); t.beaconReplies.shift()({ ok: true, beacons: [{ host: 'tracker.example.net', blocked: false, recommendation: 'unknown' }] });
   t.click(t.button('Block beacons to tracker.example.net on this site'));
   t.reply({ ok: false, error: 'Browser rejected the change.' });
   assert.match(t.text, /Browser rejected/); assert.ok(t.button('Block beacons to tracker.example.net on this site'));
-  t.manager.close(); t.manager.toggle(); t.beaconReplies.shift()({ ok: false });
+  t.manager.close(); t.manager.toggle();
+  for (let i = 0; i < 4; i++) { t.beaconReplies.shift()({ ok: false, error: 'This page is no longer current.' }); assert.doesNotMatch(t.text, /current/i); t.timeout(); }
+  assert.equal(t.beaconReplies.length, 0, 'a read is asked four times at most');
   assert.equal(t.button('Block beacons to tracker.example.net on this site').disabled, true);
-  assert.ok(t.button('Reload page to apply paused protections'));
+  assert.match(t.text, /not available right now/); assert.equal(t.button('Reload page to apply paused protections'), undefined);
 });
 check('the menu shows live beacon details and working saved controls before network counts return', () => {
   const host = 'collector.github.com';
@@ -348,6 +359,19 @@ check('the menu shows live beacon details and working saved controls before netw
   assert.doesNotMatch(t.text, /Checking|Loading/);
   assert.ok(t.button('Block beacons to collector.github.com on this site'));
   assert.equal(t.activityReplies.length, 1); assert.equal(t.beaconQueries.length, 1);
+});
+check('a worker that is slow to wake is asked again instead of asking for a reload', () => {
+  const t = build({ holdActivity: true }); t.manager.toggle();
+  assert.match(t.text, /Counting what was blocked here/);
+  t.timeout(); t.timeout();
+  assert.equal(t.activityReplies.length, 2); assert.doesNotMatch(t.text, /[Rr]eload|[Rr]efresh|unavailable/);
+  t.activityReplies[1]({ ok: true, current: { total: 6, networkAvailable: true }, network: [{ category: 'trackers', count: 6, sources: ['Tracker list'] }], events: [] });
+  assert.match(t.text, /6 blocked/); assert.match(t.text, /Trackers/);
+});
+check('a closed panel stops asking', () => {
+  const t = build({ holdActivity: true }); t.manager.toggle(); t.timeout(); t.manager.close(); t.timeout(); t.timeout();
+  assert.equal(t.activityReplies.length, 1);
+  t.manager.toggle(); assert.equal(t.activityReplies.length, 2, 'opening it again asks afresh');
 });
 check('a late saved-state read cannot overwrite a newer completed beacon decision', () => {
   const host = 'collector.github.com';
@@ -491,6 +515,20 @@ check('both badge palettes use the shared theme tokens and appearance updates pr
   assert.match(controls, /\.rules\{[^}]*scrollbar-gutter:stable;[^}]*padding-inline-end:8px/);
   assert.equal(t.manager.setTheme('invalid'), false);
   t.reply({ ok: true, key: 'blockThirdPartyCookies' }); assert.ok(t.button('Reload page to apply paused protections'));
+});
+
+check('a panel opened mid-load counts once more when the page is ready', () => {
+  const t = build({ readyState: 'interactive' }); t.manager.toggle();
+  assert.equal(t.queries.length, 1); assert.equal(t.onLoad.length, 1);
+  t.onLoad[0](); t.timeout(); assert.equal(t.queries.length, 2);
+  t.timeout(); assert.equal(t.queries.length, 2, 'once, not a standing poll');
+  const closed = build({ readyState: 'interactive' }); closed.manager.toggle(); closed.onLoad[0](); closed.manager.toggle(); closed.timeout();
+  assert.equal(closed.queries.length, 1, 'a closed panel asks for nothing');
+  const slow = build({ readyState: 'interactive', holdActivity: true }); slow.manager.toggle(); slow.onLoad[0]();
+  const recount = [...slow.timers.values()].pop(); recount(); assert.equal(slow.queries.length, 1, 'it waits for the first answer');
+  slow.activityReplies.shift()({ ok: true, current: { total: 1, observed: 0, networkAvailable: true } });
+  [...slow.timers.values()].pop()(); assert.equal(slow.queries.length, 2);
+  const ready = build(); ready.manager.toggle(); assert.equal(ready.onLoad.length, 0);
 });
 
 console.log(passed + ' badge control checks passed');

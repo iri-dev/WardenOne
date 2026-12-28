@@ -6,20 +6,19 @@
    with the date, and to keep these notices intact. */
 /* WardenOne activity log */
 
-const DOWNLOAD_TRUSTED_KEY = 'wardenone_download_trusted_sites';
 
 const LABELS = {
   blocked_popup: 'Popup blocked',
   blocked_ad_resource: 'Ad resource blocked',
   blocked_gestureless_nav: 'Forced redirect blocked',
-  blocked_meta_refresh: 'Auto-redirect blocked',
-  blocked_form_submit: 'Forced form-submit blocked',
+  blocked_meta_refresh: 'Auto redirect blocked',
+  blocked_form_submit: 'Forced form submit blocked',
   blocked_redirect_chain: 'Redirect chain stopped',
-  warned_insecure_login: 'Insecure sign-in warning',
+  warned_insecure_login: 'Insecure sign in warning',
   blocked_cryptominer: 'Cryptominer stopped',
   detected_cryptominer: 'Cryptominer found (site allowlisted, left running)',
-  detected_grabber_domain: 'IP-logger page',
-  detected_thirdparty_tracker: 'Third-party tracker observed',
+  detected_grabber_domain: 'IP logger page',
+  detected_thirdparty_tracker: 'Third party tracker observed',
   warned_tracking_identifier: 'Suspected identifier · detection only',
   consent_outcome: 'Consent action',
   proposed_tracker_domain: 'Tracker noticed, waiting for your decision',
@@ -28,30 +27,31 @@ const LABELS = {
   auto_blocked_tracker_domain: 'Tracker blocked automatically',
   unblocked_tracker_domain: 'Learned tracker unblocked',
   unblocked_tracker_domains: 'Learned trackers unblocked',
-  blocked_grabber_fetch: 'IP-grabber request blocked',
-  blocked_grabber_xhr: 'IP-grabber request blocked',
-  blocked_grabber_beacon: 'IP-grabber beacon blocked',
-  blocked_grabber_pixel: 'IP-logging image blocked',
+  blocked_grabber_fetch: 'IP grabber request blocked',
+  blocked_grabber_xhr: 'IP grabber request blocked',
+  blocked_grabber_beacon: 'IP grabber beacon blocked',
+  blocked_grabber_pixel: 'IP logging image blocked',
   blocked_grabber_element: 'Grabber element removed',
-  blocked_grabber_network: 'IP-logging image request blocked',
-  blocked_grabber_navigation: 'IP-logger navigation blocked',
-  warned_grabber_image: 'Possible IP-logging image',
-  warned_grabber_protection_unavailable: 'IP-logger network protection unavailable',
+  blocked_grabber_network: 'IP logging image request blocked',
+  blocked_grabber_navigation: 'IP logger navigation blocked',
+  warned_grabber_image: 'Possible IP logging image',
+  warned_grabber_protection_unavailable: 'IP logger network protection unavailable',
   blocked_certificate: 'Bad certificate blocked',
-  blocked_http_only: 'HTTP-only site blocked',
+  blocked_http_only: 'HTTP only site blocked',
   blocked_safe_browsing_page: 'Dangerous page blocked',
   blocked_ip_program: 'Program on a bare IP address stopped',
   blocked_repo_program: 'Program stored in a GitHub repository stopped',
   blocked_safe_browsing_link: 'Dangerous link blocked',
   blocked_safe_browsing_form: 'Dangerous form blocked',
   blocked_safe_browsing_paste: 'Dangerous paste target blocked',
-  gated_adult_site: 'Adult-site warning',
+  gated_adult_site: 'Adult site warning',
   blocked_overlay: 'Overlay / nag hidden',
-  detected_download_gate: 'Download-gate ad (left for you)',
+  blocked_google_prompt: 'Google sign in popup hidden',
+  detected_download_gate: 'Download gate ad (left for you)',
   youtube_ad_diag: 'YouTube ad diagnostic',
   warned_shortener: 'Shortened link',
   warned_redirect_param: 'Redirecting link',
-  stripped_link_ping: 'Click-tracking beacon removed',
+  stripped_link_ping: 'Click tracking beacon removed',
   cleaned_history_url: 'Tracking added to the address, removed',
   cleaned_copied_link: 'Tracking removed from a link you copied',
   purged_bounce_storage: 'Redirect tracker’s leftovers cleared',
@@ -59,8 +59,8 @@ const LABELS = {
   warned_abuseipdb_server: 'Suspicious IP server',
   warned_url_reputation: 'Suspicious URL reputation',
   warned_phishing: 'Possible fake/phishing site',
-  warned_new_domain_login: 'Login form on a brand-new domain',
-  blocked_phishing: 'Blocked phishing look-alike',
+  warned_new_domain_login: 'Login form on a brand new domain',
+  blocked_phishing: 'Blocked phishing lookalike',
   download_reputation: 'Download Guard checked',
   download_guard: 'Download Guard decision',
   extension_change: 'Installed extension changed',
@@ -69,30 +69,41 @@ const LABELS = {
   blocked_clipboard_swap: 'Stopped a wallet address swap',
   warned_keystroke_pressure: 'Heavy keystroke monitoring',
   warned_honeytoken_read: 'Script read a decoy credential (honeytoken)',
-  warned_techsupport_scam: 'Tech-support scam / browser-lock page',
+  warned_techsupport_scam: 'Tech support scam / browser lock page',
   warned_clickfix_instruction: 'Possible ClickFix instruction',
   warned_clickfix_fake_captcha: 'Suspicious fake verification steps',
   warned_clickfix_clipboard: 'Suspicious command prepared for copying',
   warned_clickfix_correlated: 'Likely ClickFix scam detected',
-  warned_command_paste: 'Potential command-paste scam (ClickFix)',
+  warned_command_paste: 'Potential command paste scam (ClickFix)',
   warned_paste_protection: 'Warned before pasting a secret into a risky page',
   warned_form_trap: 'Flagged a suspicious (possibly fake) login form',
-  warned_fake_update: 'Fake software-update scam',
+  warned_fake_update: 'Fake software update scam',
   warned_browser_abuse: 'Browser abuse / resource exhaustion',
   warned_permission_chain: 'Risky permission chain',
   warned_oauth_grant: 'Risky OAuth grant',
-  warned_script_drift: 'Third-party script changed',
+  warned_script_drift: 'Third party script changed',
   warned_fullscreen_spoof: 'Fake address bar in full screen',
-  warned_fake_window: 'Fake sign-in window',
+  warned_fake_window: 'Fake sign in window',
   blocked_frame_top_redirect: 'Embedded frame redirected the tab',
   blocked_ad_auction_redirect: 'Forced into an ad click tracker',
   blocked_forced_redirect: 'Sent to another site on its own',
   blocked_confirm_bait: 'Fake confirm box removed',
+  blocked_app_link: 'Risky app link stopped',
+  allowed_app_link: 'Risky app link you opened anyway',
+  warned_app_link: 'Do not open this app',
+  blocked_countdown: 'Fake countdown',
+  warned_free_trial: 'Free trial',
+  warned_new_shop: 'New shop',
+  warned_sign_in_code: 'Sign in code warning',
+  warned_ready_ticked: 'Ready ticked extras',
+  blocked_ready_ticked: 'Extras turned off for you',
+  blocked_hidden_script: 'Hidden script stopped',
   blocked_overlay_ad_frame: 'Floating ad frame removed',
   detected_beacon: 'Data sent in the background',
   cleaned_site_cookies: 'Cookies cleared after you left',
   cleaned_site_service_worker: 'Service worker removed after you left',
   search_junk_seed_unavailable: 'Scraper list could not be read',
+  cleaned_site_permissions: 'Site permissions reset after you left',
   cleaned_site_storage: 'Tracking IDs cleared as you left',
   warned_confirm_bait: 'Fake confirm box',
   warned_back_trap: 'Back button trapped',
@@ -102,21 +113,21 @@ const LABELS = {
   warned_app_install_prompt: 'Asked to install itself as an app',
   warned_service_worker: 'Installed a service worker',
   warned_notification_bait: 'Talked into allowing notifications',
-  warned_notification_scam: 'Scam-shaped notification',
+  warned_notification_scam: 'Scam shaped notification',
   warned_device_request: 'Hardware access requested',
   warned_device_silent: 'Hardware read without a prompt',
   warned_file_request: 'File or folder access requested',
   warned_file_silent: 'File access held from an earlier visit',
   warned_potential_dom_xss: 'Potential DOM XSS detected',
-  warned_potential_xss_code_execution: 'Potential dynamic-code injection',
-  warned_potential_xss_navigation: 'Suspicious source-controlled navigation',
+  warned_potential_xss_code_execution: 'Potential dynamic code injection',
+  warned_potential_xss_navigation: 'Suspicious source controlled navigation',
   warned_potential_xss_script_injection: 'Potential script injection',
-  warned_potential_xss_privileged_action: 'Suspicious message-driven action',
+  warned_potential_xss_privileged_action: 'Suspicious message driven action',
   warned_xss_behavior: 'Potential XSS behavior detected',
-  blocked_tracker_request: 'First-party tracker blocked',
-  blocked_thirdparty_cookie: 'Third-party cookie blocked',
+  blocked_tracker_request: 'First party tracker blocked',
+  blocked_thirdparty_cookie: 'Third party cookie blocked',
   session_token_exposed: 'Session token exposed (SessionShield)',
-  login_thirdparty_scripts: 'Third-party scripts on login page',
+  login_thirdparty_scripts: 'Third party scripts on login page',
   blocked_token_exfil: 'Sensitive request protected',
   session_token_written: 'New session token stored',
   skimmer_suspected: 'Possible form skimmer detected',
@@ -216,10 +227,10 @@ function fmtMinutes(min) {
 
 function detailText(e) {
   const d = e.detail || {};
-  if (e.type === 'consent_outcome') return [d.cmp, d.status === 'rejected' ? 'Saved opt-out verified in CMP state'
+  if (e.type === 'consent_outcome') return [d.cmp, d.status === 'rejected' ? 'Saved opt out verified in CMP state'
     : d.status === 'left' ? 'Left for you to choose: refusing here means paying'
-    : d.status === 'failed' ? 'Action failed' : d.status === 'dispatched' ? 'Settings action dispatched · opt-out unverified'
-    : 'Action dispatched · saved opt-out unverified', d.why].filter(Boolean).join(' · ');
+    : d.status === 'failed' ? 'Action failed' : d.status === 'dispatched' ? 'Settings action dispatched · opt out unverified'
+    : 'Action dispatched · saved opt out unverified', d.why].filter(Boolean).join(' · ');
   if (e.type === 'warned_tracking_identifier') return [d.host, d.why].filter(Boolean).join(' · ');
   if (e.type === 'extension_change') {
     const version = d.fromVersion && d.toVersion && d.fromVersion !== d.toVersion
@@ -291,6 +302,9 @@ function detailText(e) {
     const allowed = Array.isArray(d.allowed) && d.allowed.length ? 'Allowed: ' + d.allowed.join(', ') : '';
     return [d.risk, perms, allowed, d.why].filter(Boolean).join(' - ');
   }
+  if (e.type === 'warned_free_trial') return d.price ? d.price + (d.every === 'year' ? ' a year' : ' a month') + ' after the trial' : '';
+  if (e.type === 'warned_new_shop') return [d.domain, Number.isFinite(d.ageDays) && 'Registered ' + d.ageDays + (d.ageDays === 1 ? ' day' : ' days') + ' before'].filter(Boolean).join(' - ');
+  if (e.type === 'warned_sign_in_code') return [d.service, d.from && 'Sent there by ' + d.from].filter(Boolean).join(' - ');
   if (e.type === 'warned_oauth_grant') {
     const scopes = Array.isArray(d.riskyScopes) && d.riskyScopes.length ? d.riskyScopes.join(', ') : '';
     const app = d.appName ? 'App: ' + d.appName : '';
@@ -485,14 +499,14 @@ function chromeDangerText(value) {
     uncommon: 'Chrome: uncommon download',
     host: 'Chrome: malicious host',
     unwanted: 'Chrome: unwanted/unsafe',
-    passwordprotected: 'Chrome: password-protected',
+    passwordprotected: 'Chrome: password protected',
     blockedtoolarge: 'Chrome: too large to scan',
-    sensitivecontentwarning: 'Chrome: sensitive-content warning',
-    sensitivecontentblock: 'Chrome: sensitive-content block',
+    sensitivecontentwarning: 'Chrome: sensitive content warning',
+    sensitivecontentblock: 'Chrome: sensitive content block',
     deepscannedfailed: 'Chrome: deep scan failed',
     deepscannedopeneddangerous: 'Chrome: dangerous after deep scan',
     blockedscanfailed: 'Chrome: scan failed',
-    accountcompromise: 'Chrome: account-compromise risk',
+    accountcompromise: 'Chrome: account compromise risk',
     asyncscanning: 'Chrome: scan pending',
     asynclocalpasswordscanning: 'Chrome: local scan pending',
     promptforscanning: 'Chrome: scan prompt pending',
@@ -666,23 +680,6 @@ if (activitySiteFilter()) {
   }, { once: true });
 }
 
-function checkedLocalSet(obj, done) {
-  try {
-    chrome.storage.local.set(obj, () => {
-      const err = chrome.runtime.lastError;
-      if (err) {
-        try { alert('WardenOne could not save this change: ' + (err.message || String(err))); } catch (_) {}
-        if (done) done(err);
-        return;
-      }
-      if (done) done(null);
-    });
-  } catch (e) {
-    try { alert('WardenOne could not save this change: ' + String(e)); } catch (_) {}
-    if (done) done(e);
-  }
-}
-
 document.getElementById('clear').addEventListener('click', () => {
   if (confirm('Clear all WardenOne activity history? This cannot be undone.')) {
     chrome.runtime.sendMessage({ kind: 'history-clear' }, (result) => {
@@ -693,264 +690,6 @@ document.getElementById('clear').addEventListener('click', () => {
     });
   }
 });
-
-// ---- Learned bad sites ----
-/* A row for an entry the reader typed. Says what it will actually match and how long
-   it lasts, because "example.com" and "example.com/path/*" behave very differently and
-   a list that shows only what you typed makes you guess which one you got. */
-function manualBlockRow(it) {
-  const row = document.createElement('div');
-  row.className = 'row';
-  row.dataset.manualRow = '1';
-  const left = document.createElement('div');
-  const title = document.createElement('div');
-  title.className = 'rtitle';
-  title.textContent = it.pattern || it.value || '';
-  const scope = document.createElement('span');
-  scope.className = 'rscope';
-  scope.textContent = it.scope === 'session' ? 'this session'
-    : it.scope === 'tomorrow' ? 'until tomorrow' : 'permanent';
-  title.appendChild(scope);
-  const meta = document.createElement('div');
-  meta.className = 'rmeta';
-  const what = it.kind === 'url' ? 'Blocks that path only'
-    : it.kind === 'ip' ? 'Blocks that address'
-      : 'Blocks ' + (it.host || it.value) + ' and anything under it';
-  const when = Number(it.until) > 0 ? ' - lifts ' + new Date(Number(it.until)).toLocaleString() : '';
-  meta.textContent = 'You blocked this - ' + what + when;
-  left.appendChild(title);
-  left.appendChild(meta);
-  const btn = document.createElement('button');
-  btn.className = 'btn';
-  btn.style.cssText = 'flex:none;padding:6px 12px;font-size:11px;';
-  btn.textContent = 'Unblock';
-  btn.addEventListener('click', () => {
-    btn.disabled = true;
-    btn.textContent = 'Unblocking...';
-    chrome.runtime.sendMessage({ kind: 'blocklist-remove', id: it.id }, () => {
-      void chrome.runtime.lastError;
-      loadLearned();
-    });
-  });
-  row.appendChild(left);
-  row.appendChild(btn);
-  return row;
-}
-
-function loadLearned() {
-  /* The reader's own entries render first and separately. They are a decision, not
-     an observation, and mixing them into the learned rows was how a hand block
-     started reading like something WardenOne worked out. */
-  chrome.runtime.sendMessage({ kind: 'blocklist-get' }, (bl) => {
-    void chrome.runtime.lastError;
-    const box = document.getElementById('learned-rows');
-    if (!box) return;
-    box.dataset.manual = '';
-    const items = (bl && bl.ok && bl.items) || [];
-    box.textContent = '';
-    items.forEach((it) => box.appendChild(manualBlockRow(it)));
-    box.dataset.manual = String(items.length);
-  });
-  chrome.runtime.sendMessage({ kind: 'list-learned' }, (res) => {
-    const box = document.getElementById('learned-rows');
-    if (!box) return;
-    /* Keep whatever the blocklist call already put there; only the learned rows are
-       being replaced. Clearing the box here is what made the manual entries flicker
-       away whenever anything else refreshed the panel. */
-    Array.from(box.children).forEach((el) => { if (!el.dataset || !el.dataset.manualRow) el.remove(); });
-    if (!res || !res.ok || !res.items || !res.items.length) {
-      /* Only empty if the reader's own list is empty too, or adding an entry would
-         be answered with "None yet" sitting directly underneath it. */
-      if (!box.querySelector('[data-manual-row]')) {
-        const e = document.createElement('div'); e.className = 'empty';
-        e.textContent = 'None yet - add one above, block a site from the right-click menu, or WardenOne will add one it flags.';
-        box.appendChild(e);
-      }
-      return;
-    }
-    res.items.forEach((it) => {
-      const row = document.createElement('div'); row.className = 'row';
-      const left = document.createElement('div');
-      const title = document.createElement('div'); title.className = 'rtitle';
-      title.textContent = it.domain;
-      const meta = document.createElement('div'); meta.className = 'rmeta';
-      /* A site the reader blocked themselves says so, and says it in their own
-         terms: "seen 1x" reads like a detection count for something that was a
-         decision, not an observation. */
-      meta.textContent = it.userBlocked
-        ? 'You blocked this site - ' + fmtWhen(it.firstSeen)
-        : (it.reason || 'suspicious behavior') + ' - seen ' + (it.hits || 1) + 'x - ' + fmtWhen(it.firstSeen);
-      left.appendChild(title); left.appendChild(meta);
-      const btn = document.createElement('button'); btn.className = 'btn';
-      btn.style.cssText = 'flex:none;padding:6px 12px;font-size:11px;';
-      btn.textContent = it.userBlocked ? 'Unblock' : 'Remove';
-      btn.addEventListener('click', () => {
-        btn.disabled = true; btn.textContent = it.userBlocked ? 'Unblocking...' : 'Removing...';
-        chrome.runtime.sendMessage({ kind: 'remove-learned', domain: it.domain }, () => { void chrome.runtime.lastError; loadLearned(); });
-      });
-      row.appendChild(left); row.appendChild(btn);
-      box.appendChild(row);
-    });
-  });
-}
-(() => {
-  const input = document.getElementById('block-input');
-  const scope = document.getElementById('block-scope');
-  const go = document.getElementById('block-add');
-  const err = document.getElementById('block-error');
-  if (!input || !go || !scope) return;
-  const say = (text) => {
-    if (!err) return;
-    err.textContent = text || '';
-    err.hidden = !text;
-  };
-  const submit = () => {
-    const pattern = input.value.trim();
-    if (!pattern) { say('Type a site, address or link to block.'); return; }
-    go.disabled = true;
-    const was = go.textContent;
-    go.textContent = 'Blocking...';
-    chrome.runtime.sendMessage({ kind: 'blocklist-add', pattern, scope: scope.value }, (res) => {
-      void chrome.runtime.lastError;
-      go.disabled = false;
-      go.textContent = was;
-      /* Only clear the field on success. Wiping what someone typed and then telling
-         them it was wrong leaves them nothing to correct. */
-      if (!res || !res.ok) { say((res && res.error) || 'That could not be blocked.'); return; }
-      say('');
-      input.value = '';
-      loadLearned();
-    });
-  };
-  go.addEventListener('click', submit);
-  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submit(); });
-  input.addEventListener('input', () => say(''));
-})();
-
-document.getElementById('clear-learned').addEventListener('click', () => {
-  if (confirm('Forget every blocked site, including the ones you blocked yourself? They will all load normally again.')) {
-    /* Both lists. The wording promises "including the ones you blocked yourself",
-       and sending only clear-learned left every hand-typed entry in place -- a button
-       that says it cleared everything and did not. */
-    chrome.runtime.sendMessage({ kind: 'clear-learned' }, () => {
-      void chrome.runtime.lastError;
-      chrome.runtime.sendMessage({ kind: 'blocklist-clear' }, () => {
-        void chrome.runtime.lastError;
-        loadLearned();
-      });
-    });
-  }
-});
-
-function allowedItemsFromStore(store) {
-  const cfg = (store && store.wardenone_config) || {};
-  const items = [];
-  (Array.isArray(cfg.allowlist) ? cfg.allowlist : []).forEach((host) => {
-    items.push({
-      kind: 'main',
-      host,
-      title: host,
-      category: 'WardenOne allowlist',
-      detail: 'All WardenOne protections stay passive on this site after reload.',
-    });
-  });
-  (Array.isArray(store && store[DOWNLOAD_TRUSTED_KEY]) ? store[DOWNLOAD_TRUSTED_KEY] : []).forEach((host) => {
-    items.push({
-      kind: 'download',
-      host,
-      title: host,
-      category: 'Trusted download site',
-      detail: 'Download Shield grades normal downloads from this source more gently.',
-    });
-  });
-  return items.filter((item) => item.host).sort((a, b) => String(a.host).localeCompare(String(b.host)) || String(a.kind).localeCompare(String(b.kind)));
-}
-
-function removeAllowedItem(item, done, triesLeft, operationOrder) {
-  if (!item || !item.host) { if (done) done(); return; }
-  if (item.kind === 'main') {
-    /* Under the config lock (config-lock.js), so a change saved elsewhere at the same moment is
-       kept. A read that fails writes nothing, and the lock is let go before any alert. If a
-       private window wrote over it without seeing it, it is made again (confirmConfigWrite). */
-    let failure = null;
-    let writeId = '';
-    let writeOrder = operationOrder;
-    withConfigLock(() => new Promise((release) => {
-      chrome.storage.local.get(['wardenone_config', WO_CONFIG_WRITES_KEY], (store) => {
-        failure = chrome.runtime.lastError || null;
-        if (failure) { release(); return; }
-        const cfg = Object.assign({}, (store && store.wardenone_config) || {});
-        cfg.allowlist = (Array.isArray(cfg.allowlist) ? cfg.allowlist : []).filter((host) => host !== item.host);
-        const stamp = stampConfigWrite(store && store[WO_CONFIG_WRITES_KEY], ['allowlist'], writeOrder);
-        try {
-          chrome.storage.local.set({ wardenone_config: cfg, [WO_CONFIG_WRITES_KEY]: stamp.record }, () => {
-            failure = chrome.runtime.lastError || null;
-            if (!failure) { writeId = stamp.id; writeOrder = stamp.order; }
-            release();
-          });
-        } catch (e) { failure = e; release(); }
-      });
-    })).then(() => {
-      if (failure) { try { alert('WardenOne could not save this change: ' + (failure.message || String(failure))); } catch (_) {} }
-      if (done) done();
-      confirmConfigWrite(writeId, (left) => removeAllowedItem(item, null, left, writeOrder), triesLeft,
-        ['allowlist'], writeOrder);
-    });
-    return;
-  }
-  if (item.kind === 'download') {
-    chrome.storage.local.get(DOWNLOAD_TRUSTED_KEY, (store) => {
-      const list = (Array.isArray(store && store[DOWNLOAD_TRUSTED_KEY]) ? store[DOWNLOAD_TRUSTED_KEY] : []).filter((host) => host !== item.host);
-      checkedLocalSet({ [DOWNLOAD_TRUSTED_KEY]: list }, () => { if (done) done(); });
-    });
-    return;
-  }
-  if (done) done();
-}
-
-function renderAllowed(items) {
-  const box = document.getElementById('allowed-rows');
-  if (!box) return;
-  box.textContent = '';
-  if (!items || !items.length) {
-    const e = document.createElement('div'); e.className = 'empty';
-    e.textContent = 'No allowed or trusted sites yet.';
-    box.appendChild(e);
-    return;
-  }
-  items.forEach((item) => {
-    const row = document.createElement('div'); row.className = 'row';
-    const main = document.createElement('div'); main.className = 'rmain';
-    const title = document.createElement('div'); title.className = 'rtitle';
-    title.textContent = item.title;
-    const meta = document.createElement('div'); meta.className = 'rmeta';
-    meta.textContent = item.detail;
-    const pill = document.createElement('span'); pill.className = 'pill';
-    pill.textContent = item.category;
-    main.appendChild(title);
-    main.appendChild(meta);
-    main.appendChild(pill);
-    const btn = document.createElement('button'); btn.className = 'btn';
-    btn.style.cssText = 'padding:6px 12px;font-size:11px;';
-    btn.textContent = 'Remove';
-    btn.addEventListener('click', () => {
-      btn.disabled = true;
-      btn.textContent = 'Removing...';
-      removeAllowedItem(item, loadAllowed);
-    });
-    row.appendChild(main);
-    row.appendChild(btn);
-    box.appendChild(row);
-  });
-}
-
-function loadAllowed() {
-  chrome.storage.local.get(['wardenone_config', DOWNLOAD_TRUSTED_KEY], (store) => {
-    renderAllowed(allowedItemsFromStore(store || {}));
-  });
-}
-
-document.getElementById('refresh-allowed')?.addEventListener('click', loadAllowed);
 
 function renderTrackerLearner() {
   const box = document.getElementById('tracker-learner-list');
@@ -983,7 +722,7 @@ function renderTrackerLearner() {
       if (!items.length) {
         const row = document.createElement('div');
         row.className = 'empty';
-        row.textContent = 'No tracker-like third-party requests seen for this site yet.';
+        row.textContent = 'No tracker like third party requests seen for this site yet.';
         box.appendChild(row);
         return;
       }
@@ -1032,11 +771,7 @@ function renderTrackerLearner() {
 document.getElementById('refresh-tracker-names')?.addEventListener('click', () => load(true));
 load();
 renderTrackerLearner();
-loadLearned();
-loadAllowed();
 // live refresh if new events arrive while the page is open
 chrome.storage.onChanged.addListener((changes, area) => {
   if ((area === 'local' || area === 'session') && (changes.wardenone_history || changes.wardenone_config)) load();
-  if (area === 'local' && changes.wardenone_learned) loadLearned();
-  if (area === 'local' && (changes.wardenone_config || changes[DOWNLOAD_TRUSTED_KEY])) loadAllowed();
 });

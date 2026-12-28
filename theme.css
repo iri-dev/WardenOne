@@ -1,3 +1,5 @@
+@import url("fonts.css");
+
 /* Shared extension-page theme tokens. Each page's established light palette remains
    authoritative; these tokens provide common controls and dark-mode overrides. */
 :root {
@@ -231,6 +233,9 @@ a.creator-profile {
   --wo-popup-mode-gradient: linear-gradient(135deg, #b06ad4, #e07ab0);
   --wo-popup-interface-gradient: linear-gradient(135deg, #9e61d1, #dd72aa);
 }
+:root[data-wardenone-page="popup"][data-wardenone-theme-resolved="dark"] .health-panel.is-danger .health-chip { color: var(--wo-danger); }
+:root[data-wardenone-page="popup"][data-wardenone-theme-resolved="dark"] .health-panel.is-warning .health-chip { color: var(--wo-warning); }
+:root[data-wardenone-page="popup"][data-wardenone-theme-resolved="dark"] .credit strong { color: var(--wo-brand-text); }
 :root[data-wardenone-page="popup"][data-wardenone-theme-resolved="dark"] .health-panel,
 :root[data-wardenone-page="popup"][data-wardenone-theme-resolved="dark"] .master {
   background: var(--wo-card-gradient);
@@ -374,7 +379,8 @@ a.creator-profile {
 .wo-theme-option:hover { background: var(--wo-control-hover); color: var(--ink); }
 .wo-theme-option[aria-pressed="true"] { border-color: transparent; background: var(--wo-control-gradient); color: var(--wo-on-brand); }
 :root[data-wardenone-page="popup"] .wo-interface-theme-options .wo-theme-option[aria-pressed="true"] {
-  background: var(--wo-popup-interface-gradient);
+  background: var(--wo-control);
+  color: var(--wo-brand-text);
 }
 .wo-theme-quick {
   position: absolute;
@@ -518,8 +524,13 @@ a.creator-profile {
   --green: var(--wo-success-solid);
   --orange: var(--wo-warning-solid);
   --red: var(--wo-danger-solid);
+  --red-text: var(--wo-danger);
+  --green-text: var(--wo-success);
   --critical: var(--wo-critical-solid);
 }
+:root[data-wardenone-page="download-review"][data-wardenone-theme-resolved="dark"] .panel { background: var(--wo-surface-raised); }
+:root[data-wardenone-page="download-review"][data-wardenone-theme-resolved="dark"] :is(.kicker, .panel h2, .panel a) { color: var(--wo-brand-text); }
+:root[data-wardenone-page="download-review"][data-wardenone-theme-resolved="dark"] .result { color: var(--wo-text-soft); }
 :root[data-wardenone-page="download-review"][data-wardenone-theme-resolved="dark"] .grade-band,
 :root[data-wardenone-page="download-review"][data-wardenone-theme-resolved="dark"] .detail-row { background: var(--wo-surface-wash); }
 :root[data-wardenone-page="download-review"][data-wardenone-theme-resolved="dark"] button { background: var(--wo-control); color: var(--wo-text-soft); }

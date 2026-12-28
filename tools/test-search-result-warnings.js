@@ -101,7 +101,7 @@ check('every exit from the scorer is either null or a warning',
   check('the row exists to check', row.length > 200);
   for (const word of ['Safe', 'Verified', 'Trusted', 'Checked', 'Clean', 'No threats']) {
     check('the toggle copy never promises "' + word + '"',
-      !new RegExp('\\b' + word + '\\b').test(row.replace(/never marks anything safe/i, '')),
+      !new RegExp('\\b' + word + '\\b').test(row),
       'the one permitted use of the word is the sentence saying it is never claimed');
   }
 }
@@ -368,7 +368,7 @@ check('the warning pass has its own runaway guard',
 /* What the worker answers. grabify.link is on the packaged IP-logger ruleset, which the
    page also holds (from storage) and names itself; feedhit.example stands for a host only
    the downloaded feeds know, so its line can only come from the worker. */
-const LOGGER = 'IP logger — opening it reveals your address';
+const LOGGER = 'IP logger: opening it reveals your address';
 const BAD = {
   'grabify.link': { level: 'malicious', label: LOGGER, detail: 'grabify.link' },
   'feedhit.example': { level: 'malicious', label: 'On a malware and scam blocklist', detail: 'feedhit.example' },
@@ -432,7 +432,7 @@ const ddgModern = (items) => [
   check('DuckDuckGo: the results container that holds the results is the one scanned, not the empty one before it',
     marks.length === 2 && marks.every((m) => m.tagName === 'ARTICLE'), marks.map((m) => m.outerTag).join(','));
   check('the block carries the level and the line', marks[0] && marks[0].getAttribute('data-wo-risk') === 'malicious'
-    && /^\u26D4\uFE0F IP logger \u2014 opening it reveals your address \u00B7 grabify\.link$/.test(label(marks[0]))
+    && /^\u26D4\uFE0F IP logger: opening it reveals your address \u00B7 grabify\.link$/.test(label(marks[0]))
     && /^\u26D4\uFE0F On a malware and scam blocklist \u00B7 feedhit\.example$/.test(label(marks[1])),
     label(marks[0]) + ' | ' + label(marks[1]));
   check('the line is drawn by the stylesheet, not placed inside the result', !page.document.querySelector('.wo-risk-tag')
@@ -601,7 +601,7 @@ check('it defaults ON in the popup', /warnSearchResults: true/.test(POPUP_JS));
 check('the popup exposes the toggle', /data-key="warnSearchResults"/.test(POPUP_HTML));
 check('it counts as a protection', /'warnSearchResults'/.test(BG.match(/const HEALTH_SHIELD_KEYS = \[[\s\S]*?\];/)[0]));
 check('the popup copy states the never-safe rule',
-  /never marks anything safe/i.test(POPUP_HTML),
+  /No warning means nothing is known about a site, not that it is safe/i.test(POPUP_HTML),
   'the promise is the feature; it belongs where the switch is');
 check('the popup copy points at Check this link for the remote answer',
   /Check this link/.test(POPUP_HTML));
@@ -614,7 +614,7 @@ check('the popup copy points at Check this link for the remote answer',
 {
   const page = runPage('https://duckduckgo.com/?q=grabify', ddgModern([result('https://grabify.link/', 'Grabify'), result('https://www.google.com/', 'Google'), result('https://example.org/', 'Example')]), { silentWorker: true, autoFlush: false });
   check('a packaged logger is marked with no worker answering at all, before any timer', page.marked().length === 1 && /grabify\.link/.test(page.marked()[0].getAttribute('data-wo-risk-label')), page.marked().length);
-  check('and it carries the same words the worker would use', page.marked()[0] && /IP logger — opening it reveals your address/.test(page.marked()[0].getAttribute('data-wo-risk-label')));
+  check('and it carries the same words the worker would use', page.marked()[0] && /IP logger: opening it reveals your address/.test(page.marked()[0].getAttribute('data-wo-risk-label')));
   check('a host outside the list is not marked by the page', !page.document.querySelectorAll('article')[1].hasAttribute('data-wo-risk'));
   check('the worker is asked about the rest, and not about the logger', page.asked().length === 1 && page.asked()[0].join(',') === 'google.com,example.org', JSON.stringify(page.asked()));
 }
@@ -639,7 +639,7 @@ check('the worker leaves no copy of the list in storage either', !/wardenone_pac
 }
 check('the two labels are one string',
   (SCRIPT.match(/var LOGGER_LABEL = '([^']+)'/) || [])[1] === (BG.match(/label: '(IP logger[^']+)'/) || [])[1]
-  && (SCRIPT.match(/var LOGGER_LABEL = '([^']+)'/) || [])[1] === 'IP logger \\u2014 opening it reveals your address',
+  && (SCRIPT.match(/var LOGGER_LABEL = '([^']+)'/) || [])[1] === 'IP logger: opening it reveals your address',
   'the page says it first and the worker confirms it; a different wording would flicker');
 
 if (failed) {

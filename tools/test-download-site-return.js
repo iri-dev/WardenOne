@@ -45,8 +45,9 @@ function world(shared = {}, options = {}) {
     },
   };
   vm.createContext(ctx);
-  vm.runInContext(source.slice(start, end)
-    + '\nthis.api={noteDownloadPopupSource,noteDownloadSiteNavigation,forgetDownloadSiteReturn,returnFromDownloadSite,downloadSiteSourceUrl,downloadSiteBlockedUrl,downloadSiteReturnRecords,flush:()=>downloadSiteReturnQueue};', ctx);
+  const lander = source.indexOf('function fakeFileLander(');
+  vm.runInContext(source.slice(lander, source.indexOf('\n}\n', lander) + 3) + source.slice(start, end)
+    + '\nthis.api={noteDownloadPopupSource,noteDownloadSiteNavigation,forgetDownloadSiteReturn,returnFromDownloadSite,downloadSiteSourceUrl,fakeFileLander,downloadSiteReturnRecords,flush:()=>downloadSiteReturnQueue};', ctx);
   const sender = { id: 'test', frameId: 0, documentId: 'warning-document', url: warning, tab: { id: 2 } };
   return { api: ctx.api, ctx, tabs, updates, removed, focused, checks, shared, sender,
     advance: ms => { now += ms; },

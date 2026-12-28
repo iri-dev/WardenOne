@@ -97,10 +97,8 @@
     } catch (_) { return String(Math.random()) + Date.now().toString(36); }
   })();
 
-  // The postMessage nonce is public. MAIN-world authority instead uses a key
-  // handed off synchronously at document_start and never replayed. Signed
-  // sequence payloads prevent forgery; late engine injection reloads the tab
-  // because no private MAIN-world hand-off remains after page scripts run.
+  // The postMessage nonce is public. MAIN-world authority uses a key handed over once at document_start and signed sequence
+  // payloads. A late injection reloads the tab, as no private hand-off is left.
   /* Synchronous DOM replies need HMAC without crypto.subtle, which is async and unavailable on HTTP. Capture built-ins
      before page scripts; keys are fixed 32-byte hex values. */
   /* AUTH-BEGIN: shared by MAIN-world receivers and the isolated bridge. */
@@ -447,12 +445,13 @@
   }
   /* Only extension-owned notices are signed here. A page cannot call this isolated-world function
      or forge the resulting event, and the worker's popup event can now reach the page card. */
-  const LOCAL_NOTICE_TYPES = new Set(['detected_manual_check', 'blocked_popup',
+  const LOCAL_NOTICE_TYPES = new Set(['detected_manual_check', 'warned_new_shop', 'warned_free_trial', 'blocked_countdown', 'blocked_popup',
     'blocked_gestureless_nav', 'blocked_meta_refresh', 'blocked_redirect_chain']);
   const dispatchLocalNotice = (type, detail) => {
     if (!KEY_PADS || !LOCAL_NOTICE_TYPES.has(String(type || ''))) return false;
     bridgeEventSeq += 1;
     const safe = boundedBridgeDetail(detail || {});
+    if (safe.url) safe.url = String(detail.url).slice(0, 2048);
     try {
       document.dispatchEvent(new CustomEvent('wo-event', { detail: {
         token: TOKEN, type, detail: safe, src: 'bridge', eseq: bridgeEventSeq,
@@ -572,11 +571,7 @@
       });
     } catch (_) {}
   }
-  /* Tell the worker a menu is about to open, so "Block this site" can name the
-     site instead of guessing. Chrome fires no event when a context menu opens,
-     and refreshing on tab switches alone left the entry reading "(not a normal
-     page)" on ordinary pages. A right-click is rare and this listener does
-     nothing else, so it costs nothing between clicks. */
+  /* Chrome fires no event when a context menu opens, so tell the worker which site "Block this site" should name. */
   woOn(window, 'contextmenu', (event) => {
     if (!event.isTrusted) return;
     try {
@@ -686,14 +681,14 @@
 
   const WO_MODAL = {
     overlay: (align) => 'all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(61,42,82,.48)!important;color:#3d2a52!important;padding:24px!important;font-family:Nunito,system-ui,sans-serif!important;text-align:' + (align || 'left') + '!important;backdrop-filter:blur(10px) saturate(1.2)!important;-webkit-backdrop-filter:blur(10px) saturate(1.2)!important;',
-    panel: (width, gap) => 'all:initial!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:' + (gap || '13px') + '!important;max-width:' + (width || '680px') + '!important;width:min(' + (width || '680px') + ',calc(100vw - 32px))!important;border:1px solid rgba(176,106,212,.34)!important;border-left:4px solid #9d54c9!important;border-radius:16px!important;background:linear-gradient(135deg,#faf2fe,#f4e9fb)!important;color:#3d2a52!important;padding:22px!important;box-shadow:0 24px 90px rgba(120,55,160,.32)!important;font-family:Nunito,system-ui,sans-serif!important;',
-    title: 'all:initial!important;color:#3d2a52!important;font:800 18px/1.25 Nunito,system-ui,sans-serif!important;',
+    panel: (width, gap) => 'all:initial!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:' + (gap || '13px') + '!important;max-width:' + (width || '680px') + '!important;width:min(' + (width || '680px') + ',calc(100vw - 32px))!important;border:1px solid #cfa9e2!important;border-radius:16px!important;background:#faf2fe!important;color:#3d2a52!important;padding:22px!important;box-shadow:0 24px 90px rgba(120,55,160,.32)!important;font-family:Nunito,system-ui,sans-serif!important;',
+    title: 'all:initial!important;color:#3d2a52!important;font:700 18px/1.25 Nunito,system-ui,sans-serif!important;',
     body: 'all:initial!important;color:#5f456f!important;font:600 14px/1.5 Nunito,system-ui,sans-serif!important;',
     meta: 'all:initial!important;color:#7a5f93!important;font:700 12px/1.45 Nunito,system-ui,sans-serif!important;background:#ede1f8!important;border:1px solid rgba(176,106,212,.22)!important;border-radius:9px!important;padding:9px 10px!important;word-break:break-word!important;',
     actions: (justify) => 'all:initial!important;display:flex!important;gap:9px!important;justify-content:' + (justify || 'flex-end') + '!important;flex-wrap:wrap!important;font-family:Nunito,system-ui,sans-serif!important;',
     status: 'all:initial!important;color:#7a5f93!important;font:700 12px/1.4 Nunito,system-ui,sans-serif!important;min-height:16px!important;',
-    tag: (risk) => 'all:initial!important;align-self:flex-start!important;border-radius:999px!important;background:' + (/^high$/i.test(String(risk || '')) ? 'linear-gradient(135deg,#d868a2,#9d54c9)' : 'linear-gradient(135deg,#b06ad4,#e07ab0)') + '!important;color:#fff!important;padding:4px 9px!important;font:800 11px/1 Nunito,system-ui,sans-serif!important;box-shadow:0 6px 16px rgba(157,84,201,.22)!important;',
-    button: (primary, size) => 'all:initial!important;box-sizing:border-box!important;border:' + (primary ? 'none' : '1px solid rgba(176,106,212,.38)') + '!important;background:' + (primary ? 'linear-gradient(135deg,#b06ad4,#e07ab0)' : 'rgba(61,42,82,.06)') + '!important;color:' + (primary ? '#fff' : '#5f456f') + '!important;cursor:pointer!important;border-radius:9px!important;padding:10px 14px!important;font:800 ' + (size || '12px') + '/1 Nunito,system-ui,sans-serif!important;box-shadow:' + (primary ? '0 8px 20px rgba(157,84,201,.26)' : 'none') + '!important;',
+    tag: (risk) => 'all:initial!important;align-self:flex-start!important;border-radius:999px!important;background:' + (/^high$/i.test(String(risk || '')) ? '#b3261e' : '#783593') + '!important;color:#fff!important;padding:4px 9px!important;font:700 11px/1 Nunito,system-ui,sans-serif!important;',
+    button: (primary, size) => 'all:initial!important;box-sizing:border-box!important;border:' + (primary ? 'none' : '1px solid rgba(176,106,212,.38)') + '!important;background:' + (primary ? 'linear-gradient(135deg,#b06ad4,#e07ab0)' : 'rgba(61,42,82,.06)') + '!important;color:' + (primary ? '#fff' : '#5f456f') + '!important;cursor:pointer!important;border-radius:9px!important;padding:10px 14px!important;font:700 ' + (size || '12px') + '/1 Nunito,system-ui,sans-serif!important;box-shadow:' + (primary ? '0 8px 20px rgba(157,84,201,.26)' : 'none') + '!important;',
   };
 
   function bridgePrivateOrLocalHost(host) {
@@ -718,11 +713,8 @@
     return /^(local|localhost|lan|home|internal|intranet|corp|test|invalid|example)$/i.test(tld);
   }
 
-  // normalizeBridgeHost is pure, and its cost is dominated by the new URL() it builds.
-  // sendConfig runs it over the same host lists more than once per call and again on
-  // every config change, so the answers are memoised. Bounded because a hostile page
-  // cannot reach this, but a very large user-supplied list could otherwise grow it
-  // without limit.
+  // normalizeBridgeHost is pure but builds a URL each time, and sendConfig repeats it, so answers are kept. Bounded against
+  // very large user lists.
   const NORMALIZED_HOST_CACHE = new Map();
   const NORMALIZED_HOST_CACHE_MAX = 12000;
   function normalizeBridgeHost(value) {
@@ -864,10 +856,8 @@
     };
   }
 
-  /* Login and other selector-based checks need a new or removed element, or an
-     existing input becoming a password field, not a text node changing from one
-     player counter value to the next. Removals count: warning durability may need
-     to put an owned element back. */
+  /* Selector checks need an added or removed element, or an input turning into a password field, not text changes. Removals
+     count, so owned warnings can be put back. */
   function domRecordsHaveElementMutation(records) {
     for (const record of records || []) {
       if (record && record.type === 'attributes' && record.attributeName === 'type'
@@ -940,8 +930,11 @@
     const paint = (el) => {
       drop();
       if (!el || !el.style) return;
+      // The surrounding text color contrasts with the card; a filled button's own text color may not.
+      let color = 'currentColor';
+      try { color = getComputedStyle(el.parentElement).color || color; } catch (_) {}
       try {
-        el.style.setProperty('outline', '3px solid currentColor', 'important');
+        el.style.setProperty('outline', '3px solid ' + color, 'important');
         el.style.setProperty('outline-offset', '2px', 'important');
         painted = el;
       } catch (_) {}
@@ -1159,26 +1152,50 @@
   let permChainOverlay = null;
   let loginAgeOverlay = null;
 
-  // MAIN can cancel an action, but a hostile page owns its light DOM. Keep an independent
-  // copy of its high-stakes warning in this isolated world so removing or counterfeiting
-  // the MAIN panel does not make the warning disappear. The signed event carries only
-  // an ID. Every word in this copy comes from ISOLATED, not page-tamperable MAIN text.
+  // A hostile page owns its light DOM, so high-stakes warnings have a copy in this world. The signed event carries only an
+  // ID; every word here comes from ISOLATED.
   const mainWarningCopy = Object.freeze({
-    'wo-sb-block': 'A destination was flagged as dangerous. WardenOne stopped the action.',
-    'wo-clip-swap': 'A page tried to change a copied address. Check what you paste.',
-    'wo-scam-lock': 'This page shows signs of a scam. Do not follow its payment or verification instructions.',
-    'wo-cmd-warn': 'This page may be asking you to run a dangerous command. Do not paste commands into a terminal or the Run dialog.',
-    'wo-paste-warn': 'You were about to paste a password or token into a risky field. The paste was stopped.',
-    'wo-formtrap-warn': 'This form has warning signs. Check the site and the destination before entering sensitive data.',
-    'wo-insecure-login': 'This sign-in may send your password without encryption. Check the address before continuing.',
-    'wo-fake-window': 'This page may be imitating a browser or system window. Check the real address bar.',
-    'wo-fullscreen-spoof': 'This page may be using fullscreen to imitate your browser. Exit fullscreen and check the address bar.',
+    'wo-sb-block': 'This address is known to be dangerous, so WardenOne stopped the action.',
+    'wo-clip-swap': 'Something swapped it. If you send money to this address, it could go to a thief.',
+    'wo-scam-lock': "A web page can't check your computer for viruses. Don't call any number it shows, and don't download anything it offers.",
+    'wo-cmd-warn': "Pasting a command from a page can install malware or take over your accounts. The safest thing to do is close this page.",
+    'wo-paste-warn': "This page has warning signs, so WardenOne stopped the paste. Only continue if you're sure it belongs here.",
+    'wo-formtrap-warn': 'Something about it looks wrong. Check the address at the top of your browser before you type anything.',
+    'wo-insecure-login': 'Nothing you type here is protected. Someone on the same network could read your password.',
+    'wo-fake-window': 'The page drew it to look like a real browser window. Anything you type into it goes to this site.',
+    'wo-fullscreen-spoof': "Your real address bar is hidden while the page is full screen, so don't trust the one you see.",
   });
+  const mainWarningTitle = Object.freeze({
+    'wo-sb-block': 'WardenOne blocked something dangerous',
+    'wo-clip-swap': 'The address you pasted is not the one you copied',
+    'wo-scam-lock': 'This virus warning looks fake',
+    'wo-cmd-warn': 'Do not paste what this page gives you',
+    'wo-paste-warn': 'That looks like a password or a secret key',
+    'wo-formtrap-warn': 'This sign in box may be fake',
+    'wo-insecure-login': "This page can't keep your password private",
+    'wo-fake-window': 'This sign in window looks fake',
+    'wo-fullscreen-spoof': 'This page drew a fake address bar',
+  });
+  // Words the page engine's own panel always shows, so a swapped panel is not taken for ours.
+  const engineWarningPhrase = Object.freeze({
+    'wo-sb-block': 'WardenOne stopped the action.',
+    'wo-clip-swap': 'The address you pasted is not the one you copied',
+    'wo-scam-lock': 'This virus warning looks fake',
+    'wo-cmd-warn': 'Do not paste this',
+    'wo-formtrap-warn': 'This sign in box may be fake',
+    'wo-insecure-login': 'Your password is at risk',
+    'wo-fake-window': 'This sign in window looks fake',
+    'wo-fullscreen-spoof': 'This page drew a fake address bar',
+  });
+  const engineWarnings = new Map();
+  const retiredEngineCards = new Map();
   const mainWarningText = new Map();
   let mainWarningOverlay = null;
   let mainWarningChecks = [];
   function ownedWarningIsVisible(overlay, card) {
-    const host = overlay.hostNode();
+    return warningIsVisible(overlay.hostNode(), card);
+  }
+  function warningIsVisible(host, card) {
     if (!host || !host.isConnected) return false;
     try {
       const rect = card.getBoundingClientRect();
@@ -1201,7 +1218,8 @@
         const y = rect.top + rect.height * fy;
         if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) continue;
         const hit = document.elementFromPoint(x, y);
-        if (hit === host || host.contains(hit)) visible++;
+        if (hit === host || host.contains(hit)
+          || Array.from(engineWarnings.values()).some((other) => other.card.contains(hit))) visible++;
       }
       return visible >= 3;
     } catch (_) { return false; }
@@ -1210,13 +1228,129 @@
     for (const cancel of mainWarningChecks) cancel();
     mainWarningChecks = [];
   }
-  function showOwnedMainWarning(detail) {
+  function engineCardIsIntact(id, card) {
+    try {
+      if (!card.isConnected || !String(card.textContent || '').includes(engineWarningPhrase[id])) return false;
+      for (const node of [card].concat(Array.from(card.querySelectorAll('*')))) {
+        for (const pseudo of ['::before', '::after']) {
+          if (!/^(?:none|normal)$/.test(getComputedStyle(node, pseudo).content)) return false;
+        }
+        if (node === card || !node.textContent) continue;
+        const style = getComputedStyle(node);
+        const rect = node.getBoundingClientRect();
+        if (style.visibility !== 'visible' || Number(style.opacity) < 0.5 || rect.width < 2 || rect.height < 2) return false;
+      }
+      return warningIsVisible(card, card);
+    } catch (_) { return false; }
+  }
+  /* One warning, one box. The page engine's panel has the detail, but it sits in the page's DOM, so watch it
+     and return false (or show the isolated copy later) unless the reader closes it with a real press. */
+  function standBehindEngineWarning(id, detail) {
+    const prior = engineWarnings.get(id);
+    if (prior) prior.release();
+    if (mainWarningOverlay || !engineWarningPhrase[id]) return false;
+    const found = document.querySelectorAll('[id="' + id + '"]');
+    const card = found[0];
+    if (found.length !== 1 || !card.parentNode || !engineCardIsIntact(id, card)) return false;
+    const button = card.querySelector('button');
+    if (!button) return false;
+    const parent = card.parentNode;
+    let done = false;
+    let pressedAt = 0;
+    let restoreTo = null;
+    const timers = [];
+    const release = () => {
+      if (done) return;
+      done = true;
+      observer.disconnect();
+      timers.forEach((cancel) => cancel());
+      card.removeEventListener('click', onPress, true);
+      card.removeEventListener('keydown', onKey, true);
+      ring.release();
+      if (engineWarnings.get(id) === entry) engineWarnings.delete(id);
+    };
+    const takeOver = () => {
+      if (done) return;
+      release();
+      showOwnedMainWarning(detail, true);
+    };
+    const check = () => {
+      if (done) return;
+      if (card.isConnected) { if (!engineCardIsIntact(id, card)) takeOver(); return; }
+      if (Date.now() - pressedAt > 3000) { takeOver(); return; }
+      release();
+      try { if (restoreTo && restoreTo.isConnected && restoreTo.focus) restoreTo.focus(); } catch (_) {}
+    };
+    const onPress = (e) => {
+      if (e.isTrusted && e.target && e.target.closest && e.target.closest('button')) pressedAt = Date.now();
+    };
+    const onKey = (e) => {
+      if (e.key !== 'Tab') return;
+      const list = Array.from(card.querySelectorAll('button'));
+      const at = list.indexOf(document.activeElement);
+      e.preventDefault();
+      try { list[(at + (e.shiftKey ? list.length - 1 : 1)) % list.length].focus(); } catch (_) {}
+    };
+    // The page engine gives the scam panel its own dialog behavior.
+    const ownsFocus = id !== 'wo-scam-lock';
+    const ring = ownsFocus ? woFocusRing(card) : { release() {}, paint() {} };
+    if (ownsFocus) {
+      card.setAttribute('role', 'alertdialog');
+      card.setAttribute('aria-modal', 'true');
+      card.setAttribute('aria-label', 'WardenOne warning');
+      restoreTo = document.activeElement;
+      try { button.focus(); ring.paint(button); } catch (_) {}
+      card.addEventListener('keydown', onKey, true);
+    }
+    card.addEventListener('click', onPress, true);
+    const observer = woObserver((records) => {
+      const changed = records.some((record) => record.target !== parent
+        && (record.type !== 'attributes' || !record.target.closest || !record.target.closest('button'))
+        && (record.type !== 'attributes' || ownsFocus || record.attributeName !== 'style'));
+      if (changed) takeOver();
+      else check();
+    });
+    const entry = { card, release };
+    engineWarnings.set(id, entry);
+    observer.observe(parent, { childList: true });
+    observer.observe(card, { subtree: true, childList: true, characterData: true, attributes: true,
+      attributeFilter: ['style', 'hidden', 'id', 'popover', 'inert'] });
+    for (const delay of [200, 800, 2500, 6000]) {
+      const timer = woTimeout(check, delay);
+      timers.push(() => clearTimeout(timer));
+    }
+    const interval = woInterval(check, 10000);
+    timers.push(() => clearInterval(interval));
+    return true;
+  }
+  // The isolated copy replaces the page engine's panel, so hide that one until this copy is answered.
+  function retireEngineCard(id) {
+    try {
+      const card = document.getElementById(id);
+      if (!card) return;
+      card.style.setProperty('display', 'none', 'important');
+      retiredEngineCards.set(id, card);
+    } catch (_) {}
+  }
+  function dropRetiredEngineCards() {
+    for (const [id, card] of retiredEngineCards) {
+      try {
+        // Its button also tells the engine the reader has seen this warning.
+        if (id === 'wo-cmd-warn' && card.isConnected) card.querySelector('button').click();
+        card.remove();
+      } catch (_) {}
+    }
+    retiredEngineCards.clear();
+  }
+  function showOwnedMainWarning(detail, takingOver) {
     const id = String(detail && detail.id || '');
     const decisionId = Number(detail && detail.decisionId);
     if (!Object.prototype.hasOwnProperty.call(mainWarningCopy, id)) return;
     const message = mainWarningCopy[id];
     if (!message) return;
     if (mainToastOverlay) closeOwnedToast(mainToastOverlay);
+    if (!takingOver && standBehindEngineWarning(id, detail)) return;
+    retireEngineCard(id);
     if (mainWarningText.has(id)) mainWarningText.delete(id);
     mainWarningText.set(id, message);
     while (mainWarningText.size > 6) mainWarningText.delete(mainWarningText.keys().next().value);
@@ -1224,37 +1358,39 @@
     if (mainWarningOverlay) mainWarningOverlay.destroy();
     const overlay = mainWarningOverlay = woOwnedOverlay('wo-owned-main-warning');
     const root = overlay.root();
-    // Dressed like the page engine's own warning panels (the clipboard-swap and fake-window
-    // cards): the same alert border and tag, Quicksand and Nunito, and WardenOne's pink-purple
-    // button, so a blocking warning from either half looks like one product.
-    /* The page engine's own panel for the same warning sits at the top center too. Stack under it rather
-       than over it, so neither covers the other; a page that fakes or moves that panel gains nothing. */
+    // Dressed like the page engine's own warning panels, so either one reads as the same product.
+    /* A panel for a different warning may still stand at the top center. Stack under it, so neither covers the other. */
     let top = 24;
     try {
-      const engineCard = document.getElementById(id);
-      const rect = engineCard && engineCard.getBoundingClientRect();
-      if (rect && rect.height > 0 && rect.top < 120 && rect.bottom > 0) top = Math.min(Math.round(rect.bottom) + 12, Math.round(window.innerHeight * 0.5));
+      for (const { card: engineCard } of engineWarnings.values()) {
+        const rect = engineCard.getBoundingClientRect();
+        if (rect.height > 0 && rect.top < 120 && rect.bottom > 0) top = Math.max(top, Math.min(Math.round(rect.bottom) + 12, Math.round(window.innerHeight * 0.5)));
+      }
     } catch (_) {}
     const card = document.createElement('div');
     card.setAttribute('style', 'all:initial!important;box-sizing:border-box!important;position:fixed!important;'
       + 'top:' + top + 'px!important;left:50%!important;transform:translateX(-50%)!important;'
-      + 'width:min(480px,calc(100vw - 32px))!important;max-height:min(70vh,calc(100vh - ' + (top + 16) + 'px))!important;overflow:auto!important;'
-      + 'padding:16px 18px!important;border:2px solid #c0392b!important;border-radius:16px!important;'
-      + 'background:rgba(255,247,247,.99)!important;color:#2d1b40!important;'
-      + 'box-shadow:0 18px 52px rgba(120,20,20,.4)!important;'
+      + 'width:min(460px,calc(100vw - 32px))!important;max-height:min(70vh,calc(100vh - ' + (top + 16) + 'px))!important;overflow:auto!important;'
+      + 'padding:20px 22px 22px!important;border:1px solid #d9bfec!important;border-radius:20px!important;'
+      + 'background:#fdf9ff!important;color:#7a3fa8!important;'
+      + 'box-shadow:0 22px 60px rgba(70,30,100,.32)!important;'
       + 'font:13px/1.5 "Nunito",-apple-system,"Segoe UI",system-ui,sans-serif!important;');
     const heading = document.createElement('strong');
     heading.setAttribute('style', 'all:initial!important;display:inline-block!important;'
-      + 'background:rgba(192,57,43,.14)!important;color:#c0392b!important;padding:3px 9px!important;border-radius:8px!important;'
-      + 'font:700 11px/1.4 "Quicksand",system-ui,sans-serif!important;letter-spacing:.04em!important;'
-      + 'text-transform:uppercase!important;margin-bottom:6px!important;');
+      + 'background:#fbe4e3!important;color:#a3271c!important;padding:4px 11px!important;border-radius:999px!important;'
+      + 'font:700 12px/1.4 "Quicksand",system-ui,sans-serif!important;');
     heading.textContent = 'WardenOne warning';
     card.appendChild(heading);
-    for (const warning of mainWarningText.values()) {
+    for (const [warningId, warning] of mainWarningText) {
+      const title = document.createElement('div');
+      title.setAttribute('style', 'all:initial!important;display:block!important;margin:12px 0 6px!important;'
+        + 'font:700 18px/1.3 "Quicksand",system-ui,sans-serif!important;color:#2d1b40!important;overflow-wrap:anywhere!important;');
+      title.textContent = mainWarningTitle[warningId];
+      card.appendChild(title);
       const item = document.createElement('p');
       item.setAttribute('style', 'all:initial!important;display:block!important;'
-        + 'font:12.5px/1.55 "Nunito",-apple-system,"Segoe UI",system-ui,sans-serif!important;color:#4a3661!important;'
-        + 'margin:8px 0!important;white-space:normal!important;overflow-wrap:anywhere!important;');
+        + 'font:14px/1.5 "Nunito",-apple-system,"Segoe UI",system-ui,sans-serif!important;color:#4a3661!important;'
+        + 'margin:0!important;white-space:normal!important;overflow-wrap:anywhere!important;');
       item.textContent = warning;
       card.appendChild(item);
     }
@@ -1262,8 +1398,8 @@
     button.type = 'button';
     button.setAttribute('style', 'all:initial!important;display:block!important;box-sizing:border-box!important;'
       + 'width:100%!important;cursor:pointer!important;text-align:center!important;'
-      + 'background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;padding:10px 14px!important;'
-      + 'border-radius:10px!important;font:700 12.5px "Quicksand",system-ui,sans-serif!important;margin-top:12px!important;');
+      + 'background:linear-gradient(135deg,#b06ad4,#e07ab0)!important;color:#fff!important;padding:12px 16px!important;'
+      + 'border-radius:12px!important;font:700 14px "Quicksand",system-ui,sans-serif!important;margin-top:16px!important;');
     button.textContent = 'I understand';
     const onAcknowledge = (e) => {
       if (!e.isTrusted || mainWarningOverlay !== overlay || !overlay.owns(button)) return;
@@ -1271,6 +1407,7 @@
       mainWarningText.clear();
       mainWarningOverlay = null;
       overlay.destroy();
+      dropRetiredEngineCards();
     };
     button.addEventListener('click', onAcknowledge);
     card.appendChild(button);
@@ -1281,9 +1418,9 @@
       continuePaste.type = 'button';
       continuePaste.setAttribute('style', 'all:initial!important;display:block!important;box-sizing:border-box!important;'
         + 'width:100%!important;cursor:pointer!important;text-align:center!important;'
-        + 'background:#fff!important;color:#7a3fa8!important;padding:9px 14px!important;'
-        + 'border:1px solid #d9b8ee!important;border-radius:10px!important;'
-        + 'font:700 12.5px "Quicksand",system-ui,sans-serif!important;margin-top:8px!important;');
+        + 'background:#fff!important;color:#7a3fa8!important;padding:11px 16px!important;'
+        + 'border:1px solid #d9b8ee!important;border-radius:12px!important;'
+        + 'font:700 14px "Quicksand",system-ui,sans-serif!important;margin-top:8px!important;');
       continuePaste.textContent = 'Paste anyway';
       onContinuePaste = (e) => {
         if (!e.isTrusted || mainWarningOverlay !== overlay || !overlay.owns(continuePaste)) return;
@@ -1292,6 +1429,7 @@
         mainWarningText.clear();
         mainWarningOverlay = null;
         overlay.destroy();
+        dropRetiredEngineCards();
       };
       continuePaste.addEventListener('click', onContinuePaste);
       card.appendChild(continuePaste);
@@ -1323,7 +1461,7 @@
   }
 
   /* Toasts whose loss would hide a security decision get a small independent copy.
-     MAIN decides whether a toast is enabled or muted, then signs only its type.
+     The notice code signs only its type, and only once the page has removed or hidden the notice.
      The page cannot supply wording or a decision action to this copy. */
   const mainToastCopy = Object.freeze({
     blocked_safe_browsing_link: 'WardenOne blocked a dangerous link.',
@@ -1382,8 +1520,8 @@
     card.setAttribute('style', 'all:initial!important;box-sizing:border-box!important;position:fixed!important;'
       + 'top:16px!important;right:16px!important;width:min(340px,calc(100vw - 32px))!important;'
       + 'max-height:55vh!important;overflow:auto!important;padding:13px 15px!important;'
-      + 'border-left:4px solid #9d54c9!important;border-radius:14px!important;'
-      + 'background:linear-gradient(135deg,#faf2fe,#f4e9fb)!important;color:#3d2a52!important;'
+      + 'border:1px solid #cfa9e2!important;border-radius:14px!important;'
+      + 'background:#faf2fe!important;color:#3d2a52!important;'
       + 'box-shadow:0 8px 28px rgba(120,55,160,.26)!important;'
       + 'font:13px/1.45 "Nunito",-apple-system,"Segoe UI",system-ui,sans-serif!important;');
     const heading = document.createElement('strong');
@@ -1510,11 +1648,8 @@
       smartPlayerUnwatch = null;
     }
     if (!smartPlayerHeartbeat) {
-      // Bounded on purpose. bridge.js runs in EVERY frame, so an unbounded beat
-      // meant one permanent wakeup per frame that ever saw a player, for the life
-      // of the frame. That is the same cost the Browser Abuse Guard was removed to
-      // avoid. Stop once the evidence is gone, once the context is established
-      // long enough to be acted on, or as soon as the frame goes away.
+      // Bounded, because this runs in every frame. Stop once the evidence is gone, the context is established, or the frame
+      // goes away.
       let beats = 0;
       smartPlayerHeartbeat = woInterval(() => {
         if (!smartPlayerEvidence || ++beats > SMART_PLAYER_HEARTBEAT_MAX) {
@@ -1673,10 +1808,7 @@
     sendSmartPlayerIntent();
   }
   try {
-    // Not { once: true }: a page restored from the back/forward cache fires pagehide AGAIN, and a
-    // one-shot listener has already been spent by then -- so a heartbeat started after the restore
-    // ran until the tab closed. stopSmartPlayerHeartbeat is idempotent, so firing it more than once
-    // costs nothing.
+    // Not { once: true }: a page restored from the back/forward cache fires pagehide again. The stop is idempotent.
     woOn(window, 'pagehide', stopSmartPlayerHeartbeat);
     armSmartPlayerObservation();
     woOn(document, 'DOMContentLoaded', () => scheduleSmartPlayerScan(0), { once: true });
@@ -1764,9 +1896,9 @@
       panel.setAttribute('style', 'all:initial!important;position:fixed!important;left:16px!important;'
         + 'bottom:16px!important;box-sizing:border-box!important;display:flex!important;'
         + 'flex-direction:column!important;gap:9px!important;max-width:380px!important;'
-        + 'width:calc(100vw - 32px)!important;border:1px solid rgba(176,106,212,.34)!important;'
-        + 'border-left:4px solid #9d54c9!important;border-radius:14px!important;'
-        + 'background:linear-gradient(135deg,#faf2fe,#f4e9fb)!important;color:#3d2a52!important;'
+        + 'width:calc(100vw - 32px)!important;border:1px solid #cfa9e2!important;'
+        + 'border-radius:14px!important;'
+        + 'background:#faf2fe!important;color:#3d2a52!important;'
         + 'padding:16px!important;box-shadow:0 18px 60px rgba(120,55,160,.3)!important;'
         + 'font-family:Nunito,system-ui,sans-serif!important;');
       const title = document.createElement('div');
@@ -1793,10 +1925,8 @@
       };
       const trust = mkBtn('Allow scripts here', true);
       let trustInFlight = false;
-      /* Bound to this exact node. There is no selector to match and no element to forge: a page
-         cannot obtain a reference to a node in a closed shadow root, so it cannot dispatch on it
-         either. Background refuses the change unless it genuinely refused a script on this tab's
-         current navigation, and reads the host from the sender rather than the message. */
+      /* Bound to this exact node: a page cannot reach into a closed shadow root to dispatch on it. The background also
+         checks it really refused a script here. */
       woOn(trust, 'click', (e) => {
         if (trustInFlight || !e || e.isTrusted === false) return;
         if (!smartScriptNoticeOverlay || !smartScriptNoticeOverlay.owns(trust)) return;
@@ -1908,10 +2038,7 @@
     return out;
   }
 
-  // Dedupe and cap, without re-normalizing. Only safe for lists that already came out
-  // of sanitizeBridgeHostList: normalizeBridgeHost is idempotent and that function's
-  // output is a fixed point, so a second pass over it cannot change an entry -- it can
-  // only cost time. Anything user- or remote-supplied must still go through
+  // Dedupe and cap only, for lists already through sanitizeBridgeHostList. Anything user or remote supplied must use
   // mergeBridgeHostLists.
   function mergeNormalizedHostLists(limit, ...lists) {
     const out = [];
@@ -1963,10 +2090,7 @@
     return list.some((item) => hostMatchesSite(h, item));
   }
 
-  // A host is allowlisted if it is on the permanent list, or if it holds a
-  // temporary pass that has not lapsed yet. Expired entries simply stop counting;
-  // pruning them from storage is the popup's job, not something to do on a hot
-  // path in every frame.
+  // On the permanent list, or holding a temporary pass that has not lapsed. The popup prunes lapsed passes.
   function bridgeActiveAllowlist(config) {
     const base = Array.isArray(config && config.allowlist) ? config.allowlist.slice(0, 1000) : [];
     const until = config && config.allowlistUntil;
@@ -2384,7 +2508,7 @@
       + 'position:fixed!important;bottom:16px!important;right:16px!important;z-index:2147483647!important;pointer-events:auto!important;');
     const title = document.createElement('strong');
     title.setAttribute('style', WO_MODAL.title);
-    title.textContent = 'WardenOne — Unexpected download stopped';
+    title.textContent = 'WardenOne: Unexpected download stopped';
     const text = document.createElement('p');
     text.setAttribute('style', WO_MODAL.body);
     text.textContent = why + ' Destination: ' + destination.hostname + destination.pathname.slice(-160);
@@ -2492,7 +2616,7 @@
 
   const FRAME_CONFIG_FIELDS = [
     'enabled', 'allowlist', 'frameSite', 'frameNoise', 'frameNoiseLevel', 'frameClientHints', 'frameTrackerLearning', 'webglDisabled',
-    'blockForcedPopups', 'strictPopupShield', 'blockPopupTricks',
+    'blockForcedPopups', 'strictPopupShield', 'blockPopupTricks', 'riskyAppLinks',
     'blockTokenExfil', 'detectSkimmers', 'paymentCardGuard', 'gestureWindowMs',
     'blockThirdPartyCookies', 'frameCookieIsolation', 'blockSupercookies', 'storageAccessGuard',
     'blockAllStorageAccess', 'commandPasteGuard', 'permissionChainGuard',
@@ -2556,11 +2680,8 @@
       && !Object.prototype.hasOwnProperty.call(clean, 'frameCookieIsolation')) {
       clean.frameCookieIsolation = bridgeConfig.frameCookieIsolation;
     }
-    // Provider API keys must never reach the MAIN world, where any page script can
-    // read them. Strip by pattern rather than by name: a hand-written delete list
-    // silently leaks the day someone adds an eighth provider. Anything ending in
-    // "Key" is treated as a secret, and tools/test-secret-hygiene.js fails if a
-    // secret-shaped field in DEFAULT_CONFIG is not covered here.
+    // Provider API keys must never reach the MAIN world. Anything ending in "Key" is stripped by pattern, so a new provider
+    // cannot leak; tools/test-secret-hygiene.js checks this.
     for (const field of Object.keys(clean)) {
       if (/Key$/.test(field)) delete clean[field];
     }
@@ -2611,10 +2732,8 @@
     // them. Child frames have no engine and receive none.
     let hostLists = null;
     if (BRIDGE_TOP_FRAME) {
-      // The stored `raw.*Extra` lists are user/remote supplied and still need the full
-      // gate. learnedGrabberDomains and supplementalLists.* already came out of it at the
-      // storage boundary, so they are merged by identity -- re-normalizing them was the
-      // bulk of the per-frame cost, paid again on every page load in every frame.
+      // raw.*Extra lists are user or remote supplied and need the full gate. The learned and supplemental lists already
+      // passed it when stored.
       const pageHost = String(location.hostname || '').replace(/^www\./, '').toLowerCase();
       const pageSuffixes = new Set();
       for (let suffix = pageHost; suffix;) {
@@ -2669,6 +2788,7 @@
       onConfig: (fn) => { if (typeof fn === 'function') { deferredConfigListeners.add(fn); if (deferredLastConfig) fn(deferredLastConfig); } },
       getBadgeTheme: () => ({ dark: badgeThemeResolved === 'dark', ready: badgeThemeResolved !== null }),
       getBadgeActivity: () => deferredLastBadgeActivity,
+      warningVisible: (card) => warningIsVisible(card, card),
       claimPendingToasts: () => { deferredReady = true; return deferredPendingToasts.splice(0); },
       sendRequest: (payload, onResult) => {
         const done = (res) => { if (typeof onResult === 'function') { try { onResult(res); } catch (_) {} } };
@@ -2781,11 +2901,11 @@
       return;
     }
     if (type === 'warning_panel') {
-      if (d.src === 'engine' && eventSigned(d)) showOwnedMainWarning(d.detail);
+      if ((d.src === 'engine' || d.src === 'deferred') && eventSigned(d)) showOwnedMainWarning(d.detail);
       return;
     }
     if (type === 'warning_toast') {
-      if (d.src === 'engine' && eventSigned(d)) showOwnedMainToast(d.detail);
+      if (d.src === 'deferred' && eventSigned(d)) showOwnedMainToast(d.detail);
       return;
     }
     const securitySignal = type === 'behavioral_risk'
@@ -2795,10 +2915,8 @@
       try { chrome.runtime.sendMessage({ kind: 'rg-block', type }, () => { void chrome.runtime.lastError; }); } catch (_) {}
       return;
     }
-    /* Routine page actions the Activity log never takes -- cleaned addresses and copied links,
-       stripped pings, cookie banners rejected, search clutter hidden, script cookie writes
-       stopped. They go to the Site Dashboard's count only (rg-tally): no log entry, no badge.
-       Signed like a finding, so a page cannot inflate them. */
+    /* Routine page actions go to the Site Dashboard's count only: no log entry and no badge. Signed, so a page cannot
+       inflate them. */
     if (/^(?:cleaned_history_url|stripped_link_ping|cleaned_copied_link|consent_rejected|google_search_cleanup|scriptlet_mutator_blocked|youtube_ads_removed)$/.test(type)) {
       if (!eventSigned(d) || d.src === 'bridge') return;
       if (window !== window.top || !bridgeRateOk('wo-tally', 240, 60000)) return;
@@ -2841,13 +2959,54 @@
     }
   }, true);
 
+  /* Lets presses through an invisible box, shadow roots included. Judged here in full, so a page asking for it
+     can only open a box nobody can see: any text, picture or painted part leaves it alone. */
+  function openCoverAt(x, y) {
+    try {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+      const rootOf = (el) => (chrome.dom && chrome.dom.openOrClosedShadowRoot ? chrome.dom.openOrClosedShadowRoot(el) : el.shadowRoot);
+      let el = document.elementFromPoint(x, y);
+      let host = el;
+      for (let root = el && rootOf(el), depth = 0; root && depth < 4; depth++) {
+        const inner = root.elementFromPoint(x, y);
+        if (!inner || inner === el || inner.getRootNode() !== root) break;
+        el = inner;
+        root = rootOf(el);
+      }
+      if (!el || el === document.body || el === document.documentElement) return false;
+      while (el.parentElement && el.parentElement !== document.body && el.parentElement.childElementCount === 1
+        && !/^(?:fixed|absolute)$/.test(getComputedStyle(el).position)) el = el.parentElement;
+      if (!/^(?:fixed|absolute)$/.test(getComputedStyle(el).position)) return false;
+      const own = el.getRootNode();
+      const parts = own === document ? [el, ...el.querySelectorAll('*')] : [host, ...own.querySelectorAll('*')];
+      if (parts.length > 60) return false;
+      for (const part of parts) {
+        if (/^(?:STYLE|SCRIPT|TEMPLATE|LINK|META|SLOT)$/.test(part.tagName)) continue;
+        const css = getComputedStyle(part);
+        if (css.display === 'none' || css.visibility === 'hidden') continue;
+        for (const c of part.childNodes) if (c.nodeType === 3 && /\S/.test(c.nodeValue || '')) return false;
+        let opacity = 1;
+        for (let up = part; up && up.nodeType === 1; up = up.parentElement) opacity *= Number(getComputedStyle(up).opacity);
+        if (opacity < 0.05) continue;
+        if (/^(?:IMG|PICTURE|SVG|CANVAS|VIDEO|AUDIO|IFRAME|FRAME|EMBED|OBJECT|INPUT|BUTTON|SELECT|TEXTAREA)$/i.test(part.tagName)
+            || css.backgroundImage !== 'none' || !/^(?:transparent|rgba\(\d+, ?\d+, ?\d+, ?0\))$/.test(css.backgroundColor)
+            || ['Top', 'Right', 'Bottom', 'Left'].some((side) => css['border' + side + 'Style'] !== 'none' && parseFloat(css['border' + side + 'Width']) > 0)
+            || css.boxShadow !== 'none' || (css.backdropFilter && css.backdropFilter !== 'none')) return false;
+      }
+      for (const part of parts) if (part.style) part.style.setProperty('pointer-events', 'none', 'important');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // Navigation attribution signals. Keep this control traffic outside history/badge budgets.
   // Bind kind, host and sequence to the bridge key because these signals suppress warnings (SEC-13).
   let navSignalSeqSeen = 0;
   woOn(document, 'wo-nav-signal', (e) => {
     const d = (e && e.detail) || {};
     if (d.token !== TOKEN) return;
-    const kind = d.kind === 'player-gesture' || d.kind === 'popup-overlay' || d.kind === 'top-nav-authorized' || d.kind === 'gesture' || (BRIDGE_TOP_FRAME && (d.kind === 'link-press' || d.kind === 'download-hijack'))
+    const kind = d.kind === 'player-gesture' || d.kind === 'popup-overlay' || d.kind === 'top-nav-authorized' || d.kind === 'gesture' || (BRIDGE_TOP_FRAME && (d.kind === 'link-press' || d.kind === 'download-hijack' || d.kind === 'covered-press'))
       ? d.kind : '';
     if (!kind) return;
     const host = kind === 'top-nav-authorized' || kind === 'link-press' ? String(d.host || '').toLowerCase() : '';
@@ -2866,6 +3025,10 @@
     if (!Number.isInteger(seq) || seq <= navSignalSeqSeen) return;
     if (!KEY || !__woAuth.same(d.mac, engineMac('nav-signal', seq + '\n' + kind + '\n' + host + (url ? '\n' + url : '')))) return;
     navSignalSeqSeen = seq;
+    if (kind === 'covered-press') {
+      if (bridgeRateOk('covered-press', 60, 60000)) openCoverAt(Number(d.x), Number(d.y));
+      return;
+    }
     /* Each of these says the reader just acted, and lifts a redirect or popup warning. An empty
        link-press only withdraws that, so it needs no proof. */
     if (!(kind === 'link-press' && !url) && !keyTrustedNow()) return;
@@ -2875,11 +3038,8 @@
     } catch (_) {}
   });
 
-  // Content scripts cannot read storage.local: worker snapshots omit credentials.
-  // Retry failed or malformed MV3 replies with bounded backoff, and apply only
-  // newer revisions so a late response cannot roll back settings.
-  // A child frame leaves out 'learned' and 'supplemental': they are the engine's host lists,
-  // and the engine is not in a child frame (BRIDGE_TOP_FRAME).
+  // Worker snapshots omit credentials. Retry with bounded backoff and apply only newer revisions, so a late reply cannot
+  // roll settings back. Child frames skip the engine's host lists.
   const CONTENT_CONFIG_NEED = BRIDGE_TOP_FRAME ? ['overrides', 'learned', 'supplemental', 'hidden', 'appearance'] : ['overrides', 'hidden'];
   const CONFIG_RETRY_BASE_MS = 300;
   const CONFIG_RETRY_MAX_MS = 5000;
@@ -2888,10 +3048,8 @@
   // the shared snapshot: a newer configuration is a newer build.
   let bridgeSnapshot = null;
   let bridgeConfigRev = 0;
-  // A retrying request: `cb(res)` once with a usable answer, or `cb(null)` once the budget is
-  // spent or `stop()` says the answer is no longer needed. By default failures retry at 300 ms
-  // doubling to 5 s, eight attempts (~30 s), so a worker that is briefly gone is asked again
-  // while a worker that is really gone is not asked forever.
+  // Calls cb(res) once with a usable answer, or cb(null) when the budget is spent or stop() says so. Defaults: 300 ms
+  // doubling to 5 s, eight attempts.
   const bridgeAskUntilAnswered = (message, usable, cb, options) => {
     const o = options || {};
     const maxAttempts = Number(o.attempts) > 0 ? Number(o.attempts) : CONFIG_RETRY_ATTEMPTS;
@@ -3055,6 +3213,9 @@
         const d = msg.detail && typeof msg.detail === 'object' ? msg.detail : {};
         const shown = dispatchLocalNotice(msg.type, {
           why: String(d.why || '').slice(0, 200), matched: String(d.matched || '').slice(0, 120),
+          ...(typeof d.url === 'string' && d.url ? { url: d.url } : {}),
+          ...(d.save === true ? { save: true } : {}),
+          ...(d.action ? { action: String(d.action).slice(0, 120) } : {}),
         });
         try { sendResponse({ ok: shown }); } catch (_) {}
         return true;
@@ -3069,19 +3230,15 @@
         return true;
       }
       if (msg && msg.kind === 'content-config-refresh') requestContentConfig();
-      // A child frame refused a command-shaped clipboard write and has no engine to warn with;
-      // the worker addressed this to frame 0 so the top frame's engine can show the ClickFix
-      // panel over the whole page (SEC-06). Token-carried, like config, so the page cannot
-      // tell the engine this happened when it did not.
+      // A child frame has no engine to warn with, so the worker sends this to frame 0. Token-carried, so the page cannot
+      // fake it (SEC-06).
       if (msg && msg.kind === 'frame-clickfix' && window === window.top) {
         const d = msg.detail && typeof msg.detail === 'object' ? msg.detail : {};
         const detail = { sample: String(d.sample || '').slice(0, 180), frameHost: String(d.frameHost || '').slice(0, 120) };
         postToPage(signed('frame-clickfix', JSON.stringify(detail), { source: 'wardenone', kind: 'frame-clickfix', token: TOKEN, detail }));
       }
-      /* The ad spent this click's one popup, so the browser dropped the link's own tab. A tab the worker
-         opens instead arrives with Sec-Fetch-Site: none and no referrer of its own, and download hosts send
-         that to their home page. Navigating from here is the page's own navigation, so it carries the page's
-         referrer and reads as a click. The worker decides whether to ask; this only obeys. */
+      /* The ad spent this click's popup. Navigating from here keeps the page's referrer, which download hosts check; a tab
+         opened by the worker has none. The worker decides whether to ask. */
       if (msg && msg.kind === 'open-pressed-download' && window === window.top) {
         let target = '';
         try {
@@ -3106,11 +3263,8 @@
       if (msg && msg.kind === 'smart-script-reload-frame') {
         let expected = '';
         let current = '';
-        // Player embeds routinely rewrite their own URL (query/token churn) between
-        // the blocked request and this message arriving. Requiring an exact match
-        // rejected the reload and stranded the recovery, so match on same-origin
-        // plus same path instead -- still never reloads a frame that has navigated
-        // somewhere else, which is what this guard exists to prevent.
+        // Players rewrite their own query while this message travels, so match origin and path. A frame that went somewhere
+        // else is never reloaded.
         let sameFrame = false;
         const failedHost = String(msg.failedHost || '').replace(/^\.+|\.+$/g, '').toLowerCase();
         const recoveryStage = Number(msg.recoveryStage);
@@ -3208,10 +3362,8 @@
       /* Silencing one kind of notice on this site. The page names only a type and a duration;
          the worker takes the site from the sending tab, so even a page holding the key can only
          quieten cards about itself. Turning a kind off everywhere stays a WardenOne settings choice. */
-      /* 'I showed this one.' Same narrow shape as the mute: a type and nothing
-         else. The host is taken from the sending tab by the worker, never from
-         the page, so a page cannot claim to have shown a notice on someone
-         else's site and silence it there. */
+      /* Records that a notice was shown. The worker takes the host from the sending tab, so a page cannot silence another
+         site. */
       /* SEC-14: both were reachable with the public token alone -- one forged mute silenced a
          class of security notices on every site, for good. They now carry the engine's signature
          over exactly these fields, with a sequence that only moves forward. */
@@ -3244,39 +3396,44 @@
         if (keySharedWithRelative) return { kind: 'mute-toast-confirm', type, minutes };
         return { kind: 'mute-toast', type, minutes };
       }
+      if (msg.kind === 'open-anyway') {
+        const url = String(msg.url || '');
+        if (url.length > 2048 || !/^https?:\/\//i.test(url) || window !== window.top) return null;
+        if (!(navigator.userActivation && navigator.userActivation.isActive)) return null;
+        if (!relayRequestSigned(msg, { kind: 'open-anyway', url: msg.url })) return null;
+        return { kind: keySharedWithRelative ? 'open-anyway-confirm' : 'open-anyway', url };
+      }
+      if (msg.kind === 'free-trial') {
+        const answer = msg.answer === 'save' ? 'save' : 'no';
+        if (window !== window.top || !(navigator.userActivation && navigator.userActivation.isActive)) return null;
+        return relayRequestSigned(msg, { kind: 'free-trial', answer: msg.answer }) ? { kind: 'free-trial', answer } : null;
+      }
       return null;
     };
     const MUTE_SPANS = { 60: 'for an hour', 120: 'for two hours', 480: 'for today', 0: 'from now on' };
     let muteConfirm = null;
-    /* A closed shadow root: the page cannot reach these buttons, so only the reader's own click mutes. */
-    const confirmMute = (type, minutes, done) => {
+    /* A closed shadow root: the page cannot reach these buttons, so only the reader's own click answers. */
+    const confirmOwned = (copy, done) => {
       if (muteConfirm) { try { muteConfirm.destroy(); } catch (_) {} muteConfirm = null; }
       const overlay = muteConfirm = woOwnedOverlay('wo-owned-mute-confirm');
       const root = overlay.root();
       if (!root) { muteConfirm = null; done(false); return; }
-      let owner = '';
-      try {
-        const keys = badgeProtectionEvents ? badgeProtectionEvents.keysFor(type) : [];
-        owner = keys && keys[0] ? badgeProtectionEvents.settingLabel(keys[0]) : '';
-      } catch (_) {}
-      const site = String(location.hostname || '').replace(/^www\./, '');
       const panel = document.createElement('div');
       panel.setAttribute('style', 'all:initial!important;position:fixed!important;top:16px!important;right:16px!important;'
         + 'width:min(340px,calc(100vw - 32px))!important;box-sizing:border-box!important;padding:14px 16px!important;'
-        + 'border-left:4px solid #9d54c9!important;border-radius:14px!important;'
-        + 'background:linear-gradient(135deg,#faf2fe,#f4e9fb)!important;color:#3d2a52!important;'
+        + 'border:1px solid #cfa9e2!important;border-radius:14px!important;'
+        + 'background:#faf2fe!important;color:#3d2a52!important;'
         + 'box-shadow:0 8px 28px rgba(120,55,160,.26)!important;'
         + 'font:13px/1.45 "Nunito",-apple-system,"Segoe UI",system-ui,sans-serif!important;');
       const title = document.createElement('strong');
       title.setAttribute('style', 'all:initial!important;display:block!important;margin-bottom:4px!important;'
         + 'font:700 13.5px/1.3 "Quicksand","Nunito",system-ui,sans-serif!important;color:#3d2a52!important;');
-      title.textContent = 'Hide these notices?';
+      title.textContent = copy.title;
       panel.appendChild(title);
       const body = document.createElement('span');
       body.setAttribute('style', 'all:initial!important;display:block!important;margin-bottom:10px!important;'
         + 'font:12.5px/1.5 "Nunito",-apple-system,"Segoe UI",system-ui,sans-serif!important;color:#5a4470!important;');
-      body.textContent = 'WardenOne will stop showing ' + (owner ? '“' + owner + '” notices' : 'this kind of notice')
-        + ' on ' + (site || 'this site') + ' ' + (MUTE_SPANS[minutes] || '') + '. Protection keeps running.';
+      body.textContent = copy.text;
       panel.appendChild(body);
       const row = document.createElement('div');
       row.setAttribute('style', 'all:initial!important;display:flex!important;gap:8px!important;');
@@ -3296,12 +3453,23 @@
         });
         row.appendChild(b);
       };
-      button('Hide them', true, true);
-      button('Keep showing', false, false);
+      button(copy.yes, true, true);
+      button(copy.no, false, false);
       panel.appendChild(row);
       root.appendChild(panel);
-      overlay.dialog({ label: 'WardenOne: hide these notices on this site?', description: body.textContent });
+      overlay.dialog({ label: copy.label, description: body.textContent });
       overlay.mount();
+    };
+    const confirmMute = (type, minutes, done) => {
+      let owner = '';
+      try {
+        const keys = badgeProtectionEvents ? badgeProtectionEvents.keysFor(type) : [];
+        owner = keys && keys[0] ? badgeProtectionEvents.settingLabel(keys[0]) : '';
+      } catch (_) {}
+      const site = String(location.hostname || '').replace(/^www\./, '');
+      confirmOwned({ title: 'Hide these notices?', yes: 'Hide them', no: 'Keep showing', label: 'WardenOne: hide these notices on this site?',
+        text: 'WardenOne will stop showing ' + (owner ? '“' + owner + '” notices' : 'this kind of notice')
+          + ' on ' + (site || 'this site') + ' ' + (MUTE_SPANS[minutes] || '') + '. Protection keeps running.' }, done);
     };
     const postBackgroundReply = (id, result) => {
       postToPage(signed('bg-response', id + '\n' + JSON.stringify(result), { source: 'wardenone-bg-response', token: TOKEN, id, result }));
@@ -3323,6 +3491,15 @@
             void chrome.runtime.lastError;
             postBackgroundReply(id, res || { ok: false, error: 'No WardenOne response' });
           });
+        });
+        return;
+      }
+      if (message.kind === 'open-anyway-confirm') {
+        let host = '';
+        try { host = new URL(message.url).hostname; } catch (_) { return; }
+        confirmOwned({ title: 'Open this link?', text: 'WardenOne stopped a link to ' + host + '. It will open in a new tab.',
+          yes: 'Open it', no: 'Keep it closed', label: 'WardenOne: open the stopped link?' }, (yes) => {
+          if (yes) chrome.runtime.sendMessage({ kind: 'open-anyway', url: message.url }, () => { void chrome.runtime.lastError; });
         });
         return;
       }
@@ -3387,9 +3564,7 @@
         + 'font-family:Quicksand,system-ui,sans-serif!important;font-weight:700!important;'
         + 'font-size:12.5px!important;');
       allow.textContent = 'Allow cookies here';
-      // Bound to this exact node, not to the document. There is no selector to match and no
-      // element to forge: a page cannot obtain a reference to a node in a closed shadow root, so
-      // it cannot dispatch on it either. owns() is belt and braces for the fallback path where
+      // Bound to this exact node: a page cannot reach into a closed shadow root. owns() covers the fallback where
       // attachShadow was unavailable.
       woOn(allow, 'click', (e) => {
         if (cookieAllowInFlight || !e || e.isTrusted === false) return;
@@ -3558,10 +3733,8 @@
           sendResponse({ ok: true, skipped: 'video-platform' });
           return true;
         }
-        // Pause autoplaying audio/video in this (inactive) tab to cut CPU before a
-        // possible later discard. We only pause media that is actually playing and
-        // NOT user-initiated muted background players are left alone. Honest scope:
-        // this reduces CPU from media; it cannot flush the tab's RAM cache.
+        // Pauses media that is really playing in an inactive tab, and leaves muted background players alone. It saves CPU,
+        // not memory.
         try {
           let paused = 0;
           document.querySelectorAll('video, audio').forEach((m) => {
@@ -3618,10 +3791,8 @@
         if (key && key === scriptDriftWarnedKey) return;
         scriptDriftWarnedKey = key;
         try {
-          /* Owned, not described: rendered into a closed shadow root, so the page this warns
-             about cannot read it, reach into it, or delete it. Replacing an existing warning
-             destroys the overlay WE built rather than searching the page for an element by id --
-             the page could have planted that. */
+          /* In a closed shadow root, so the page cannot read or delete it. Replace the overlay we built; never look one up
+             by id, which a page could plant. */
           if (scriptDriftOverlay) { try { scriptDriftOverlay.destroy(); } catch (_) {} }
           scriptDriftOverlay = woOwnedOverlay('wo-script-drift');
           const root = scriptDriftOverlay.root();
@@ -3717,10 +3888,8 @@
     }
   } catch (_) {}
 
-  // ---- Permission Chain Guard ----
-  // A site asking for one capability is often normal. A site asking for several
-  // sensitive capabilities in one visit can be a scam chain, so MAIN-world API
-  // hooks report coarse request events here and the background scores the combo.
+  // Permission Chain Guard: several sensitive requests in one visit can be a scam chain. Page hooks report here and the
+  // background scores them.
   try {
     if (window.top === window && /^https?:$/.test(location.protocol)) {
       const PERM_KEYS = new Set([
@@ -3760,10 +3929,7 @@
         permChainShownKey = key;
         permChainShownAt = now;
         try {
-          /* Owned, not described: rendered into a closed shadow root, so the page this warns
-             about cannot read it, reach into it, or delete it. Replacing an existing warning
-             destroys the overlay WE built rather than searching the page for an element by id --
-             the page could have planted that. */
+          /* In a closed shadow root, and replaced by reference for the same reason as the overlay above. */
           if (permChainOverlay) { try { permChainOverlay.destroy(); } catch (_) {} }
           permChainOverlay = woOwnedOverlay('wo-permission-chain');
           const root = permChainOverlay.root();
@@ -3781,7 +3947,7 @@
           title.textContent = 'This site is asking for a lot of power';
           const body = document.createElement('div');
           body.setAttribute('style', WO_MODAL.body);
-          body.textContent = 'WardenOne saw a chain of sensitive permission requests from this site: ' + textList(v.permissions, 'multiple permissions') + '. ' + (Array.isArray(v.reasons) && v.reasons.length ? v.reasons[0] + '. ' : '') + 'You may want to set unused permissions back to Ask or Block.';
+          body.textContent = 'WardenOne saw a chain of sensitive permission requests from this site: ' + textList(v.permissions, 'multiple permissions') + '. ' + (Array.isArray(v.reasons) && v.reasons.length ? String(v.reasons[0]).replace(/^[a-z]/, (c) => c.toUpperCase()) + '. ' : '') + 'You may want to set unused permissions back to Ask or Block.';
           const allowed = document.createElement('div');
           allowed.setAttribute('style', WO_MODAL.meta);
           allowed.textContent = 'Currently allowed here: ' + textList(v.allowed, 'none detected by Chrome settings');
@@ -3852,15 +4018,26 @@
 
       woOn(document, 'wo-permission-signal', (e) => {
         const d = (e && e.detail) || {};
-        if (d.token !== TOKEN || !permissionChainGuardOn() || !permissionSignalSigned(d)) return;
+        if (d.token !== TOKEN || !permissionSignalSigned(d)) return;
         const signal = cleanPermSignal(d);
-        if (!signal) return;
+        if (!signal || (signal.action !== 'granted' && !permissionChainGuardOn())) return;
         if (!bridgeRateOk('permission-chain-' + signal.permission, 10, 60000)) return;
         try {
           chrome.runtime.sendMessage(Object.assign({ kind: 'permission-chain' }, signal), (res) => {
             if (chrome.runtime.lastError || !res || !res.ok || !res.warn) return;
             showPermissionChainWarning(res.verdict || {});
           });
+        } catch (_) {}
+      }, true);
+    } else if (/^https?:$/.test(location.protocol)) {
+      /* An embedded frame asks on behalf of the whole site; only its grants matter here. */
+      woOn(document, 'wo-permission-signal', (e) => {
+        const d = (e && e.detail) || {};
+        if (d.token !== TOKEN || d.action !== 'granted' || !permissionSignalSigned(d)) return;
+        if (!bridgeRateOk('permission-grant', 10, 60000)) return;
+        try {
+          chrome.runtime.sendMessage({ kind: 'permission-chain', action: 'granted', permission: String(d.permission || '') },
+            () => { void chrome.runtime.lastError; });
         } catch (_) {}
       }, true);
     }
@@ -3918,10 +4095,8 @@
             try { if (history.length > 1) history.back(); else location.href = 'about:blank'; } catch (_) { try { location.href = 'about:blank'; } catch (_) {} }
           });
           wrap.appendChild(txt); wrap.appendChild(leave); wrap.appendChild(x);
-          /* The highest-stakes warning WardenOne produces -- it says this site is probably
-             phishing -- and the site it accuses could delete it with a single call. A closed
-             shadow root puts it out of reach, and the mount re-places the host if the page
-             removes it anyway. */
+          /* The page this accuses must not be able to remove it, so it sits in a closed shadow root and is put back if its
+             host is deleted. */
           loginAgeOverlay = woOwnedOverlay('wo-login-age');
           const laRoot = loginAgeOverlay.root();
           if (!laRoot) return;
@@ -3988,10 +4163,8 @@
       woOn(document, 'wo-bridge-config-ready', laCheck, { once: true });
       try {
         let laP = false;
-        // PERF (weak machines): a login form appears within the first seconds of
-        // load, so once we've checked (or shown a warning) stop watching. Releasing
-        // this subscription no longer stops the other guards -- the shared observer
-        // stays connected while anyone else is still listening.
+        // A login form appears in the first seconds, so stop watching once checked. Other guards keep the shared observer
+        // alive.
         const laUnwatch = domWatch(() => {
           if (laChecked || laShown) { laUnwatch(); return; }
           if (laP) return;
@@ -4002,11 +4175,170 @@
       } catch (_) {}
     }
   } catch (_) {}
-  // The key is handed over last, once every listener above exists: the engine flushes its
-  // queued "installed" the moment it has the key, and the wo-event listener must be there to
-  // receive it. Nothing but content scripts can be running at this point of a document_start
-  // injection; if something has been built already, this bridge was injected late and the key
-  // stays here.
+  /* A shop registered recently. The lookup starts only where someone is about to buy, never while they look around. */
+  try {
+    if (window.top === window && /^https?:$/.test(location.protocol)) {
+      const SHOP_PATH = /(?:^|[/._-])(?:cart|basket|bag|trolley|checkouts?|payment|warenkorb|kasse|panier|commande|paiement|carrito|cesta|carrello|cassa|carrinho|winkelwagen|winkelmand|koszyk)(?:[/._?-]|$)/i;
+      const SHOP_ADD = /\b(?:add to (?:my |your )?(?:cart|basket|bag|trolley)|buy (?:it )?now|in den warenkorb|ajouter au panier|a\u00f1adir (?:al carrito|a la cesta)|aggiungi al carrello|adicionar ao carrinho|in (?:mijn )?winkelwagen|do koszyka)\b/i;
+      const SHOP_PAY = /\b(?:check ?out|place (?:my |your )?order|pay(?: now| with| securely)?|continue to (?:payment|shipping|delivery)|zur kasse|kaufen|commander|payer|pagar|tramitar pedido|paga|procedi|afrekenen|bestellen|zam[o\u00f3]w)\b/i;
+      const CONTROLS = 'button,a,input[type="submit"],[role="button"]';
+      const shopWords = (el) => String(el.value || el.textContent || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      let shopAsked = false;
+      const shopOn = () => bridgeConfigReady && bridgeConfig.enabled !== false && bridgeConfig.newShopWarning === true && !bridgeHostAllowedByUser();
+      const shopAsk = () => {
+        if (shopAsked || !shopOn()) return;
+        shopAsked = true;
+        try {
+          chrome.runtime.sendMessage({ kind: 'new-shop' }, (reply) => {
+            if (chrome.runtime.lastError || !reply || !reply.isNew || bridgeSilentModeOn()) return;
+            const days = Number(reply.ageDays);
+            const age = days < 1 ? 'today' : days < 2 ? 'yesterday' : days < 60 ? days + ' days ago' : 'about ' + Math.round(days / 30) + ' months ago';
+            dispatchLocalNotice('warned_new_shop', { why: String(reply.domain) + ' was registered ' + age + '. Scam shops are often this new, but some new shops are real.', severity: days < 30 ? 'High' : 'Medium' });
+          });
+        } catch (_) {}
+      };
+      const shopLook = () => {
+        if (shopAsked || !shopOn() || !SHOP_PATH.test(location.pathname)) return;
+        if (Array.from(document.querySelectorAll(CONTROLS)).slice(0, 400).some((el) => SHOP_PAY.test(shopWords(el)))
+          || document.querySelector('input[autocomplete^="cc-"]')) shopAsk();
+      };
+      woOn(document, 'click', (event) => {
+        const control = event.isTrusted && event.target && event.target.closest ? event.target.closest(CONTROLS) : null;
+        if (control && SHOP_ADD.test(shopWords(control))) shopAsk();
+      }, true);
+      woOn(document, 'wo-bridge-config-ready', () => woTimeout(shopLook, 400), { once: true });
+      if (document.readyState === 'loading') woOn(document, 'DOMContentLoaded', () => woTimeout(shopLook, 400), { once: true });
+      for (const wait of [1500, 4000, 9000]) woTimeout(shopLook, wait);
+    }
+  } catch (_) {}
+  /* Starting a free trial. The worker reads the terms while this page is still here, which is why it asks on the press. */
+  try {
+    if (window.top === window && /^https?:$/.test(location.protocol)) {
+      const STARTS = /\b(?:free|trial|subscribe|start (?:my |your )?(?:membership|plan|subscription|watching|listening|now)|join now|(?:agree|confirm) (?:and|&)|place (?:my |your )?order|testen|gratis|essai|essayer|prueba|prova|pr\u00f3bn\w*|wypr\u00f3buj|coba)(?!\w)/i;
+      let startedAt = 0;
+      const trialPress = (event) => {
+        const control = event.isTrusted && event.target && event.target.closest ? event.target.closest('button,a,input[type="submit"],[role="button"]') : null;
+        if (!control || Date.now() - startedAt < 3000 || !STARTS.test(String(control.value || control.textContent || control.getAttribute('aria-label') || '').slice(0, 120))) return;
+        if (!bridgeConfigReady || bridgeConfig.enabled === false || bridgeConfig.freeTrialWarning !== true || bridgeSilentModeOn() || bridgeHostAllowedByUser()) return;
+        startedAt = Date.now();
+        window.__woTrialPress = control;
+        try { chrome.runtime.sendMessage({ kind: 'free-trial' }, () => { void chrome.runtime.lastError; }); } catch (_) {}
+      };
+      woOn(document, 'pointerdown', trialPress, true);
+      woOn(document, 'click', trialPress, true);
+    }
+  } catch (_) {}
+  /* The older Google sign in popup is a frame in the page. Pressing a sign in control brings it back. */
+  try {
+    if (window.top === window && /^https?:$/.test(location.protocol) && !/(?:^|\.)google\.[a-z.]{2,6}$/.test(location.hostname)) {
+      let promptStyle = null;
+      const hidePrompt = () => {
+        if (promptStyle || !bridgeConfigReady || bridgeConfig.enabled === false || bridgeConfig.hideGooglePrompt !== true || bridgeHostAllowedByUser()) return;
+        promptStyle = document.createElement('style');
+        promptStyle.textContent = '#credential_picker_container,#credential_picker_iframe,iframe[src*="accounts.google.com/gsi/iframe/select"]{display:none!important}';
+        (document.head || document.documentElement).appendChild(promptStyle);
+      };
+      hidePrompt();
+      woOn(document, 'wo-bridge-config-ready', hidePrompt, { once: true });
+      woOn(document, 'click', (event) => {
+        const control = promptStyle && event.isTrusted && event.target && event.target.closest ? event.target.closest('button,a,[role="button"]') : null;
+        if (control && /\b(?:google|sign ?in|log ?in|sign ?up|register)\b/i.test(String(control.getAttribute('aria-label') || control.textContent || '').slice(0, 120))) promptStyle.disabled = true;
+      }, true);
+    }
+  } catch (_) {}
+  /* Sale timers that start again. A timer counts only when it is seen going down, and only the worker's note of when it
+     said it would end can show that it moved. */
+  try {
+    if (window.top === window && /^https?:$/.test(location.protocol)) {
+      const TIMERS = 'countdown-timer,[class*="countdown" i],[class*="count-down" i],[class*="timer" i],[id*="countdown" i],[id*="timer" i],[data-countdown]';
+      const UNIT = /days?|hours?|hrs?|minutes?|mins?|seconds?|secs?|(?<![a-z])[dhms](?![a-z])/gi;
+      const SALE = /\b(?:offer|sale|deal|discount|coupon|promo|prices?|sav(?:e|ing)|hurry|ends?|ending|expires?|expiring|order|cart|basket|bag|checkout|reserved|\d+ ?% off)\b/i;
+      const HONEST = /\b(?:bids?|bidding|auction|get it (?:by|tomorrow)|deliver(?:y|ed) (?:by|today|tomorrow)|dispatch(?:ed)?|next day|kick ?off|starts? in|quiz|exam|recipe)\b/i;
+      const HELD = /\b(?:reserved|held|holding|hold)\b/i;
+      const timersOn = () => bridgeConfigReady && bridgeConfig.enabled !== false && bridgeConfig.fakeCountdowns === true && !bridgeHostAllowedByUser();
+      const wordsIn = (el, context) => {
+        const parts = [];
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walk.nextNode(), seen = 0; node && seen < 120; node = walk.nextNode(), seen += 1) {
+          /* Add to cart beside a kettle timer does not make it a sale timer. */
+          if (context && node.parentNode.closest('button,a,select,[role="button"]')) continue;
+          if (!/^(?:SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(node.parentNode.nodeName) && node.data.trim()) parts.push(node.data.trim());
+        }
+        return parts.join(' ').replace(/\s+/g, ' ');
+      };
+      /* Milliseconds left in "2h 14m 33s", "02 14 33 Hours Mins Secs", "1:02:14:33" or "14:33". */
+      const timeLeft = (text) => {
+        if (text.length > 160) return null;
+        const clock = text.match(/(?<![\d:])(?:(\d{1,3}) ?: ?)?(?:(\d{1,2}) ?: ?)?(\d{1,2}) ?: ?(\d{2})(?![\d:])/);
+        const numbers = text.match(/\d+/g) || [];
+        const units = text.match(UNIT) || [];
+        if (clock) {
+          const parts = clock.slice(1).filter((part) => part !== undefined).map(Number).reverse();
+          return parts.reduce((sum, part, at) => sum + part * [1000, 60000, 3600000, 86400000][at], 0);
+        }
+        if (units.length < 2 || units.length !== numbers.length) return null;
+        const size = { d: 86400000, h: 3600000, m: 60000, s: 1000 };
+        return units.reduce((sum, unit, at) => sum + Number(numbers[at]) * size[unit[0].toLowerCase()], 0);
+      };
+      const around = (el) => {
+        let words = wordsIn(el, true);
+        for (let up = el.parentElement, step = 0; up && step < 3 && up !== document.body; up = up.parentElement, step += 1) {
+          if (up.querySelector('video,audio')) return '';
+          const more = wordsIn(up, true);
+          if (more.length > 300) break;
+          words = more;
+        }
+        return words;
+      };
+      const reloaded = () => { const nav = performance.getEntriesByType('navigation')[0]; return !!nav && nav.type === 'reload'; };
+      const handled = new WeakSet();
+      let timersBusy = false;
+      const lookAtTimers = () => {
+        if (timersBusy || !timersOn() || document.hidden) return;
+        const first = [];
+        for (const el of Array.from(document.querySelectorAll(TIMERS)).slice(0, 80)) {
+          if (handled.has(el) || first.some((one) => one.el.contains(el))) continue;
+          const left = timeLeft(wordsIn(el));
+          if (left) first.push({ el, left });
+        }
+        if (!first.length) return;
+        timersBusy = true;
+        const started = performance.now();
+        woTimeout(() => {
+          timersBusy = false;
+          const passed = performance.now() - started;
+          const timers = [], shown = [];
+          for (const { el, left } of first) {
+            const now = timeLeft(wordsIn(el));
+            if (!now || Math.abs(left - now - passed) > 1600 || left - now < 1000) continue;
+            const words = around(el);
+            if (!SALE.test(words) || HONEST.test(words)) continue;
+            handled.add(el);
+            timers.push({ left: now, words: words.replace(/\d+/g, '').replace(/\s+/g, ' ').slice(0, 160), held: HELD.test(words) });
+            shown.push(el);
+            if (timers.length === 5) break;
+          }
+          if (!timers.length) return;
+          try {
+            chrome.runtime.sendMessage({ kind: 'countdowns', timers, reloaded: reloaded() }, (reply) => {
+              if (chrome.runtime.lastError || !reply || !Array.isArray(reply.moved) || !reply.moved.length) return;
+              for (const one of reply.moved) timers.forEach((timer, at) => { if (timer.words === one.words) shown[at].style.setProperty('opacity', '0.3', 'important'); });
+              if (bridgeSilentModeOn()) return;
+              const { was, ends } = reply.moved[0];
+              const far = new Date(ends).toDateString() !== new Date().toDateString();
+              const clock = (at) => new Date(at).toLocaleString(/^en\b/.test(navigator.language) ? navigator.language : 'en-GB', Object.assign(far ? { weekday: 'short', day: 'numeric', month: 'short' } : {}, { hour: 'numeric', minute: '2-digit' }));
+              const [then, later] = [clock(was), clock(ends)];
+              dispatchLocalNotice('blocked_countdown', { why: (then === later ? 'This timer went back up since you last saw it' : 'Earlier this timer was set to end at ' + then + '. Now it says ' + later) + ', so it isn\'t a real deadline. I faded it.' });
+            });
+          } catch (_) {}
+        }, 2200);
+      };
+      woOn(document, 'wo-bridge-config-ready', () => woTimeout(lookAtTimers, 800), { once: true });
+      for (const wait of [1500, 5000, 11000]) woTimeout(lookAtTimers, wait);
+    }
+  } catch (_) {}
+  // The key goes last: the engine sends its queued events the moment it has it, so every listener must exist. If the page
+  // is already built, this bridge was late and the key stays here.
   installBadgeTheme();
   handOffKey();
   publishBadgeTheme();

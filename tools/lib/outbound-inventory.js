@@ -16,6 +16,7 @@ const CLASSIFICATION=Object.freeze({
   'rdap.org':['user-started or enabled age check','registrable domain'],
   'safebrowsing.googleapis.com':['opt-in reputation','public URL without credentials, query or fragment; user API key'],
   'threat-intelligence.whoisxmlapi.com':['opt-in reputation','public URL or domain without credentials, query or fragment; user API key'],
+  'usher.ttvnw.net':['Twitch page feature','channel name, kind of player and a playback token Twitch just gave out; no cookies'],
   'urlhaus-api.abuse.ch':['opt-in reputation','public URL without credentials, query or fragment; user Auth-Key'],
   'versionhistory.googleapis.com':['automatic popup browser update check','browser platform and channel'],
   'versions.brave.com':['automatic popup browser update check','browser platform and channel'],
@@ -27,6 +28,7 @@ const DYNAMIC=Object.freeze([
   {id:'script-drift',source:'background.js',anchor:'async function fetchScriptForDrift(',destination:'site script host',trigger:'script on a visited page; on by default',data:'script address re-fetched without cookies'},
   {id:'download-hash',source:'background-downloads.js',anchor:'async function fetchBytesForHash(',destination:'selected download host',trigger:'small risky download; on by default',data:'download address re-fetched without cookies'},
   {id:'page-resource',source:'eyeshield.js',anchor:'fetch(href,',destination:'resource host on the visited page',trigger:'page feature',data:'resource address'},
+  {id:'twitch-video',source:'twitch-adblock.js',anchor:'const VIDEO_HOST_RE =',destination:'Twitch video servers named in its own lists',trigger:'ad or hanging download on a Twitch page; on by default',data:'video address without cookies'},
   {id:'cryptominer-resource',source:'cryptominer-detect.js',anchor:'fetch(href,',destination:'resource host on the visited page',trigger:'page feature',data:'resource address'},
 ]);
 function build(root){

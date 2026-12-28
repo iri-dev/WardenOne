@@ -44,7 +44,7 @@ async function runTest() {
   // can't tell "filtering" apart from "connection problem".
   const ctrl = await probeAll(CONTROLS);
   if (ctrl.blocked > 0) {
-    res.textContent = 'Could not reach control sites — check your internet connection and try again. (The test needs a working connection to tell filtering apart from no connection.)';
+    res.textContent = 'Could not reach the test sites. Check your internet connection and try again. (The test needs a working connection to tell filtering apart from no connection.)';
     res.className = 'result err show';
     btn.disabled = false; btn.textContent = 'Test my DNS filtering';
     return;

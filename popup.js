@@ -36,15 +36,15 @@ function syncConfigCheckboxes(key, checked) {
 
 const KEYS = [
   'antiAdblockShield',
-  'blockForcedPopups', 'strictPopupShield', 'blockGesturelessNav', 'blockPopupTricks', 'backTrapGuard', 'clearCookiesOnLeave', 'clearServiceWorkersOnLeave', 'detectRedirectChains', 'blockMetaRefresh',
-  'blockGrabberResources', 'warnGrabberDomains', 'blockWebRTCLeak', 'blockSuspiciousWebRTC', 'certificateGuard', 'blockTrackers', 'adShield', 'googleSearchResultCleanup', 'blockSearchAiAnswers', 'blockSponsoredSearchResults', 'googleWebResultsOnly', 'flagSearchJunk', 'warnSearchResults', 'scriptletEngine', 'twitchAdBlock', 'twitchSteadyPlayback', 'twitchRewind', 'twitchVodRewind', 'sendPrivacySignals', 'antiFingerprintNoise', 'fingerprintShield', 'fingerprintProbeDetection', 'blockFingerprintScripts', 'blockFraudVendorScripts', 'blockThirdPartyCookies', 'blockAllCookies', 'blockFirstPartyTrackers', 'blockCnameTrackers', 'sessionShield', 'blockTokenExfil', 'continuousTokenScan', 'detectSkimmers', 'paymentCardGuard', 'breachCheck', 'forceHttps', 'insecureLoginGuard', 'loginAgeCheck', 'downloadReputation', 'forcedDownloadProtection', 'downloadDomainAge', 'downloadSafeBrowsing', 'downloadVirusTotal', 'downloadVirusTotalHash', 'urlHaus', 'abuseIpDb', 'openPhish', 'phishTank', 'whoisXml', 'whoisXmlReputation', 'whoisXmlThreatIntel', 'clipboardGuard', 'clipboardSwapDetect', 'keystrokePressure', 'honeytokenMode', 'scamLockGuard', 'commandPasteGuard', 'pasteProtection', 'formTrapDetector', 'fakeUpdateDetector', 'permissionChainGuard', 'oauthGuard', 'scriptDriftGuard', 'riskySiteMode', 'antiClickjacking', 'intranetProtection', 'intranetNetworkRules', 'dnsRebindGuard', 'storageAccessGuard', 'blockAllStorageAccess', 'loginCompatibility', 'watchExtensionPermissions', 'startupCheck',
+  'blockForcedPopups', 'strictPopupShield', 'blockGesturelessNav', 'blockPopupTricks', 'riskyAppLinks', 'backTrapGuard', 'clearCookiesOnLeave', 'clearServiceWorkersOnLeave', 'resetPermissionsOnLeave', 'detectRedirectChains', 'blockMetaRefresh',
+  'blockGrabberResources', 'warnGrabberDomains', 'blockWebRTCLeak', 'blockSuspiciousWebRTC', 'certificateGuard', 'blockTrackers', 'adShield', 'googleSearchResultCleanup', 'blockSearchAiAnswers', 'blockSponsoredSearchResults', 'googleWebResultsOnly', 'flagSearchJunk', 'warnSearchResults', 'scriptletEngine', 'twitchAdBlock', 'twitchSteadyPlayback', 'twitchRewind', 'twitchVodRewind', 'sendPrivacySignals', 'antiFingerprintNoise', 'fingerprintShield', 'fingerprintProbeDetection', 'blockFingerprintScripts', 'blockFraudVendorScripts', 'blockThirdPartyCookies', 'blockAllCookies', 'blockFirstPartyTrackers', 'blockCnameTrackers', 'sessionShield', 'blockTokenExfil', 'continuousTokenScan', 'detectSkimmers', 'paymentCardGuard', 'breachCheck', 'forceHttps', 'insecureLoginGuard', 'loginAgeCheck', 'downloadReputation', 'fakeDownloadSites', 'fakeDocuments', 'remoteControlApps', 'forcedDownloadProtection', 'downloadDomainAge', 'downloadSafeBrowsing', 'downloadVirusTotal', 'downloadVirusTotalHash', 'urlHaus', 'abuseIpDb', 'openPhish', 'phishTank', 'whoisXml', 'whoisXmlReputation', 'whoisXmlThreatIntel', 'clipboardGuard', 'clipboardSwapDetect', 'keystrokePressure', 'honeytokenMode', 'scamLockGuard', 'commandPasteGuard', 'pasteProtection', 'formTrapDetector', 'fakeUpdateDetector', 'permissionChainGuard', 'oauthGuard', 'scriptDriftGuard', 'riskySiteMode', 'antiClickjacking', 'intranetProtection', 'intranetNetworkRules', 'dnsRebindGuard', 'storageAccessGuard', 'blockAllStorageAccess', 'loginCompatibility', 'watchExtensionPermissions', 'startupCheck',
   'mediaShield', 'fullscreenGuard', 'fakeWindowGuard', 'notificationAbuseGuard', 'blockCameraMic', 'blockScreenCapture', 'blockGeolocation', 'blockAutoplayMedia',
   'gateAdultSites', 'adultHeuristics', 'safeSearch',
-  'warnRedirectParams', 'warnShorteners', 'monitorLoggerApi', 'detectPhishing', 'blockHighConfidencePhishing', 'behavioralScan', 'xssBehaviorGuard', 'removeOverlays', 'autoSkipDownloadAds', 'blockMalwareSites', 'blockCryptominers', 'cryptominerCpuWatch', 'autoUpdateLists',
+  'warnRedirectParams', 'warnShorteners', 'monitorLoggerApi', 'detectPhishing', 'blockHighConfidencePhishing', 'behavioralScan', 'xssBehaviorGuard', 'removeOverlays', 'hideGooglePrompt', 'autoSkipDownloadAds', 'blockMalwareSites', 'blockCryptominers', 'cryptominerCpuWatch', 'autoUpdateLists',
   'showToasts', 'showBadge', 'silentMode', 'elementZapper',
   'memoryShield', 'memoryNeverPinned', 'memoryNeverAudio', 'memoryNeverForms', 'memoryNeverPayment',
   'blockAutoplay', 'throttleBackgroundTabs', 'killPrefetch', 'lazyLoadMedia', 'disableYouTubeAmbientMode', 'stopAnimatedVideoPreviews', 'pauseAnimatedImages',
-  'deAmp', 'clientHintProtection', 'capReferrer', 'capLeakyReferrer', 'trackerCacheProtection', 'autoRejectConsent', 'removeConsentWalls', 'mailTrackingShield',
+  'deAmp', 'clientHintProtection', 'capReferrer', 'capLeakyReferrer', 'trackerCacheProtection', 'autoRejectConsent', 'removeConsentWalls', 'readyTickedExtras', 'untickReadyTicked', 'freeTrialWarning', 'signInCodeGuard', 'newShopWarning', 'fakeCountdowns', 'mailTrackingShield',
   'trackerLearner', 'trackerLearnerAuto', 'unshimLinks', 'stripTrackingParams', 'cleanCopyLinks', 'socialWidgetGuard', 'blockSupercookies'
 ];
 
@@ -52,16 +52,16 @@ const DEFAULTS = {
   historyMode: 'normal',
   enabled: true,
   antiAdblockShield: true,
-  blockGesturelessNav: true, blockForcedPopups: true, strictPopupShield: true, blockPopupTricks: true, backTrapGuard: true, clearCookiesOnLeave: false, clearServiceWorkersOnLeave: false, blockMetaRefresh: true,
+  blockGesturelessNav: true, blockForcedPopups: true, strictPopupShield: true, blockPopupTricks: true, riskyAppLinks: true, backTrapGuard: true, clearCookiesOnLeave: false, clearServiceWorkersOnLeave: false, resetPermissionsOnLeave: false, blockMetaRefresh: true,
   detectRedirectChains: true, warnGrabberDomains: true, blockGrabberResources: true,
-  blockWebRTCLeak: true, certificateGuard: true, blockTrackers: true, adShield: true, googleSearchResultCleanup: false, blockSearchAiAnswers: false, blockSponsoredSearchResults: true, googleWebResultsOnly: false, flagSearchJunk: false, warnSearchResults: true, scriptletEngine: true, twitchAdBlock: true, twitchSteadyPlayback: true, twitchRewind: false, twitchRewindMinutes: 5, twitchVodRewind: true, sendPrivacySignals: true, antiFingerprintNoise: false, fingerprintShield: true, fingerprintProbeDetection: true, blockFingerprintScripts: true, blockFraudVendorScripts: false, antiFingerprint: false, blockThirdPartyCookies: true, blockAllCookies: false, blockFirstPartyTrackers: false, blockCnameTrackers: true, sessionShield: true, blockTokenExfil: true, continuousTokenScan: true, detectSkimmers: true, paymentCardGuard: true, breachCheck: false, forceHttps: false, insecureLoginGuard: true, loginAgeCheck: false, loginAgeMaxDays: 14, downloadReputation: true, forcedDownloadProtection: false, __forcedDownloadOptInV1: true, downloadDomainAge: false, downloadSafeBrowsing: false, downloadSafeBrowsingKey: '', downloadVirusTotal: false, downloadVirusTotalHash: false, downloadVirusTotalKey: '', urlHaus: false, urlHausKey: '', abuseIpDb: false, abuseIpDbKey: '', openPhish: true, phishTank: false, phishTankKey: '', whoisXml: false, whoisXmlKey: '', whoisXmlReputation: false, whoisXmlThreatIntel: false, clipboardGuard: false, clipboardSwapDetect: true, keystrokePressure: false, honeytokenMode: false, scamLockGuard: true, commandPasteGuard: true, pasteProtection: true, formTrapDetector: true, fakeUpdateDetector: true, permissionChainGuard: true, oauthGuard: true, scriptDriftGuard: true, riskySiteMode: true, antiClickjacking: true, intranetProtection: true, intranetNetworkRules: true, dnsRebindGuard: true, storageAccessGuard: true, blockAllStorageAccess: false, loginCompatibility: true, watchExtensionPermissions: true, startupCheck: true, gateAdultSites: true, adultHeuristics: true, safeSearch: false,
+  blockWebRTCLeak: true, certificateGuard: true, blockTrackers: true, adShield: true, googleSearchResultCleanup: false, blockSearchAiAnswers: false, blockSponsoredSearchResults: true, googleWebResultsOnly: false, flagSearchJunk: false, warnSearchResults: true, scriptletEngine: true, twitchAdBlock: true, twitchSteadyPlayback: true, twitchRewind: false, twitchRewindMinutes: 5, twitchVodRewind: true, sendPrivacySignals: true, antiFingerprintNoise: false, fingerprintShield: true, fingerprintProbeDetection: true, blockFingerprintScripts: true, blockFraudVendorScripts: false, antiFingerprint: false, blockThirdPartyCookies: true, blockAllCookies: false, blockFirstPartyTrackers: false, blockCnameTrackers: true, sessionShield: true, blockTokenExfil: true, continuousTokenScan: true, detectSkimmers: true, paymentCardGuard: true, breachCheck: false, forceHttps: false, insecureLoginGuard: true, loginAgeCheck: false, loginAgeMaxDays: 14, downloadReputation: true, fakeDownloadSites: true, fakeDocuments: true, remoteControlApps: true, forcedDownloadProtection: false, __forcedDownloadOptInV1: true, downloadDomainAge: false, downloadSafeBrowsing: false, downloadSafeBrowsingKey: '', downloadVirusTotal: false, downloadVirusTotalHash: false, downloadVirusTotalKey: '', urlHaus: false, urlHausKey: '', abuseIpDb: false, abuseIpDbKey: '', openPhish: true, phishTank: false, phishTankKey: '', whoisXml: false, whoisXmlKey: '', whoisXmlReputation: false, whoisXmlThreatIntel: false, clipboardGuard: false, clipboardSwapDetect: true, keystrokePressure: false, honeytokenMode: false, scamLockGuard: true, commandPasteGuard: true, pasteProtection: true, formTrapDetector: true, fakeUpdateDetector: true, permissionChainGuard: true, oauthGuard: true, scriptDriftGuard: true, riskySiteMode: true, antiClickjacking: true, intranetProtection: true, intranetNetworkRules: true, dnsRebindGuard: true, storageAccessGuard: true, blockAllStorageAccess: false, loginCompatibility: true, watchExtensionPermissions: true, startupCheck: true, gateAdultSites: true, adultHeuristics: true, safeSearch: false,
   mediaShield: true, fullscreenGuard: true, fakeWindowGuard: true, notificationAbuseGuard: true, blockCameraMic: true, blockScreenCapture: true, blockGeolocation: true, blockAutoplayMedia: true, blockSuspiciousWebRTC: false,
   eyeShield: false, eyeShieldMode: 'off', eyeShieldBrightness: 100, eyeShieldBrightnessByHost: {},
   eyeShieldContrast: 100, eyeShieldContrastByHost: {}, eyeShieldSaturation: 100, eyeShieldSaturationByHost: {},
   eyeShieldWarmth: 0, eyeShieldWarmthByHost: {}, eyeShieldGrayscale: 0, eyeShieldGrayscaleByHost: {},
   eyeShieldSites: {},
   warnRedirectParams: true, warnShorteners: true, monitorLoggerApi: true,
-  detectPhishing: true, blockHighConfidencePhishing: true, behavioralScan: true, xssBehaviorGuard: true, removeOverlays: true, autoSkipDownloadAds: true, blockMalwareSites: true, blockCryptominers: true, cryptominerCpuWatch: false, autoUpdateLists: true,
+  detectPhishing: true, blockHighConfidencePhishing: true, behavioralScan: true, xssBehaviorGuard: true, removeOverlays: true, hideGooglePrompt: false, autoSkipDownloadAds: true, blockMalwareSites: true, blockCryptominers: true, cryptominerCpuWatch: false, autoUpdateLists: true,
   showToasts: true, showBadge: true, showDownloadBar: true, silentMode: false, elementZapper: true,
   notificationSettings: typeof wardenNotificationDefaultSettings === 'function' ? wardenNotificationDefaultSettings() : { version: 4, defaultDuration: 'reading', position: 'top-right', retentionDays: 30, groupSimilar: true, badgeEnabled: false, soundEnabled: false, soundMode: 'important', volume: 0.55, rules: {} },
   memoryShield: true, memoryMode: 'balanced', memoryMinutesOverride: 0,
@@ -69,7 +69,7 @@ const DEFAULTS = {
   tabLimitGuard: false, tabLimitMax: 20, tabLimitClose: false, tabLimitMinIdleMinutes: 30, tabLimitWarn: true,
   blockAutoplay: false, throttleBackgroundTabs: false, killPrefetch: false, lazyLoadMedia: false, disableYouTubeAmbientMode: false, stopAnimatedVideoPreviews: false, pauseAnimatedImages: false,
   webglSaverMode: 'off', webglSaverBlockHosts: [], webglSaverAllowHosts: [],
-  deAmp: true, clientHintProtection: true, capReferrer: false, capLeakyReferrer: true, trackerCacheProtection: true, autoRejectConsent: true, removeConsentWalls: false, mailTrackingShield: true,
+  deAmp: true, clientHintProtection: true, capReferrer: false, capLeakyReferrer: true, trackerCacheProtection: true, autoRejectConsent: true, removeConsentWalls: false, readyTickedExtras: true, untickReadyTicked: true, freeTrialWarning: true, signInCodeGuard: true, newShopWarning: false, fakeCountdowns: false, mailTrackingShield: true,
   trackerLearner: true, trackerLearnerAuto: true, unshimLinks: true, cleanCopyLinks: true, socialWidgetGuard: true, blockSupercookies: true,
   forgetMeMode: 'off', forgetMeList: [], forgetMeHistory: false, forgetMeAllConfirmedAt: 0,
   oneOpenPerGesture: true, stripTrackingParams: true, gestureWindowMs: 2400, allowlist: [],
@@ -98,16 +98,16 @@ const IMPORT_SCHEMA = Object.assign({}, IMPORT_ONLY_DEFAULTS, DEFAULTS);
 const SITE_OVERRIDE_SCOPE = {
   page: [
     'blockGesturelessNav', 'backTrapGuard', 'blockMetaRefresh',
-    'blockSuspiciousWebRTC', 'twitchAdBlock', 'twitchSteadyPlayback', 'twitchRewind', 'twitchVodRewind', 'blockFirstPartyTrackers',
+    'blockSuspiciousWebRTC', 'twitchSteadyPlayback', 'twitchRewind', 'twitchVodRewind', 'blockFirstPartyTrackers',
     'sessionShield', 'blockTokenExfil', 'continuousTokenScan', 'breachCheck', 'insecureLoginGuard',
     'clipboardGuard', 'clipboardSwapDetect', 'keystrokePressure', 'honeytokenMode', 'scamLockGuard',
     'commandPasteGuard', 'pasteProtection', 'formTrapDetector', 'fakeUpdateDetector', 'riskySiteMode',
     'antiClickjacking', 'storageAccessGuard', 'blockAllStorageAccess', 'mediaShield', 'fullscreenGuard',
     'fakeWindowGuard', 'notificationAbuseGuard', 'blockCameraMic', 'blockScreenCapture', 'blockAutoplayMedia',
     'gateAdultSites', 'adultHeuristics', 'warnRedirectParams', 'warnShorteners', 'monitorLoggerApi',
-    'detectPhishing', 'blockHighConfidencePhishing', 'behavioralScan', 'xssBehaviorGuard', 'removeOverlays',
+    'detectPhishing', 'blockHighConfidencePhishing', 'behavioralScan', 'xssBehaviorGuard', 'removeOverlays', 'hideGooglePrompt',
     'autoSkipDownloadAds', 'showToasts', 'showBadge', 'blockAutoplay', 'throttleBackgroundTabs', 'killPrefetch',
-    'lazyLoadMedia', 'deAmp', 'cleanCopyLinks', 'blockSupercookies',
+    'lazyLoadMedia', 'deAmp', 'cleanCopyLinks', 'blockSupercookies', 'readyTickedExtras', 'untickReadyTicked',
   ],
   mixed: [
     'blockPopupTricks', 'clearCookiesOnLeave', 'detectRedirectChains', 'blockGrabberResources', 'warnGrabberDomains',
@@ -120,20 +120,20 @@ const SITE_OVERRIDE_SCOPE = {
     'blockGeolocation', 'silentMode', 'capReferrer', 'capLeakyReferrer', 'removeConsentWalls', 'mailTrackingShield',
     'trackerLearner', 'unshimLinks', 'stripTrackingParams',
   ],
-  coordinated: ['blockForcedPopups', 'strictPopupShield', 'blockThirdPartyCookies', 'forcedDownloadProtection', 'sendPrivacySignals', 'antiAdblockShield',
-    'socialWidgetGuard', 'autoRejectConsent'],
-  network: ['blockCnameTrackers'],
+  coordinated: ['signInCodeGuard', 'freeTrialWarning', 'newShopWarning', 'fakeCountdowns', 'blockForcedPopups', 'strictPopupShield', 'riskyAppLinks', 'blockThirdPartyCookies', 'forcedDownloadProtection', 'sendPrivacySignals', 'antiAdblockShield',
+    'socialWidgetGuard', 'autoRejectConsent', 'twitchAdBlock'],
+  network: ['blockCnameTrackers', 'fakeDownloadSites', 'fakeDocuments', 'remoteControlApps'],
 };
 const SITE_OVERRIDE_KEYS = new Set([].concat(SITE_OVERRIDE_SCOPE.page, SITE_OVERRIDE_SCOPE.mixed, SITE_OVERRIDE_SCOPE.coordinated, SITE_OVERRIDE_SCOPE.network));
 const SITE_OVERRIDE_MIXED = new Set(SITE_OVERRIDE_SCOPE.mixed);
 
 // Keep costly or compatibility-sensitive switches out of "Turn everything on".
-const MANUAL_ONLY_TOGGLES = new Set(['blockCnameTrackers', 'trackerLearnerAuto', 'blockAllCookies', 'silentMode', 'cryptominerCpuWatch', 'trackerCacheProtection', 'blockAllStorageAccess', 'blockSuspiciousWebRTC']);
+const MANUAL_ONLY_TOGGLES = new Set(['newShopWarning', 'blockCnameTrackers', 'trackerLearnerAuto', 'blockAllCookies', 'silentMode', 'cryptominerCpuWatch', 'trackerCacheProtection', 'blockAllStorageAccess', 'blockSuspiciousWebRTC']);
 const ACTIVE_TAB_RELOAD_TOGGLES = new Set(['adShield', 'scriptletEngine', 'antiFingerprintNoise', 'fingerprintShield', 'fingerprintProbeDetection', 'blockFingerprintScripts', 'blockFraudVendorScripts', 'xssBehaviorGuard', 'commandPasteGuard', 'riskySiteMode', 'antiClickjacking', 'intranetProtection', 'googleSearchResultCleanup', 'blockSearchAiAnswers', 'blockSponsoredSearchResults', 'googleWebResultsOnly', 'flagSearchJunk', 'warnSearchResults', 'paymentCardGuard', 'blockGeolocation']);
 
 const REPUTATION_PROVIDERS = [
   { key: 'urlHaus', keyField: 'urlHausKey', statusId: 'urlhaus-key-status', label: 'URLhaus', use: 'malware URL and download intelligence', emptyText: 'Paste a URLhaus Auth-Key to enable malware URL/download checks.', activeText: 'URLhaus malware URL checks are on. Known malware delivery URLs will be blocked.' },
-  { key: 'abuseIpDb', keyField: 'abuseIpDbKey', statusId: 'abuseipdb-key-status', label: 'AbuseIPDB', use: 'malicious IP reports and suspicious server warnings', emptyText: 'Paste an AbuseIPDB API key to enable raw-IP server reputation.', activeText: 'AbuseIPDB raw-IP reputation is on. 75%+ abuse confidence blocks; 25-74 warns.' },
+  { key: 'abuseIpDb', keyField: 'abuseIpDbKey', statusId: 'abuseipdb-key-status', label: 'AbuseIPDB', use: 'malicious IP reports and suspicious server warnings', emptyText: 'Paste an AbuseIPDB API key to enable raw IP server reputation.', activeText: 'AbuseIPDB raw-IP reputation is on. 75%+ abuse confidence blocks; 25-74 warns.' },
   // OpenPhish is keyless: the community feed is fetched whole, so there is no field and no
   // stored token. There used to be an "Optional OpenPhish token" here that nothing read (BUG-09).
   { key: 'openPhish', noKey: true, statusId: 'openphish-key-status', label: 'OpenPhish', use: 'phishing intelligence feed and fake login detection', emptyText: 'No key required for the OpenPhish Community feed. Test the feed to enable it.', activeText: 'OpenPhish Community feed is on. Known phishing URLs will be blocked from the cached feed.' },
@@ -146,10 +146,8 @@ const REPUTATION_PROVIDERS = [
 let config = Object.assign({}, DEFAULTS);
 // Diff against this snapshot so popup saves do not overwrite another surface's changes.
 let savedConfigSnapshot = configClone(DEFAULTS);
-/* Until the stored settings have been read, every switch on the page shows the HTML's unchecked
-   state. A save reads every switch, so one click in that window wrote every protection that is
-   on by default as off (measured in a real profile: 90 switches lost to one click). Nothing is
-   read from the page before the settings arrive; a click made sooner is kept and applied then. */
+/* Until settings are read, every switch shows unchecked, and a save reads every switch. Nothing is read before they arrive;
+   an earlier click is kept and applied then. */
 let popupConfigLoaded = false;
 const pendingPopupChanges = new Map();
 let pendingPopupAfterSave = null;
@@ -255,10 +253,8 @@ function paintMemoryModes() {
   });
 }
 
-// registrableDomain() / regDomain() come from domain-utils.js, loaded before this script
-// in popup.html. That is the SAME implementation the background service worker uses, so
-// the chosen-sites list stores the exact eTLD+1 (mail.google.com -> google.com) that
-// gets wiped -- no risk of the two drifting.
+// registrableDomain() and regDomain() come from domain-utils.js, the same code the worker uses, so the stored site is
+// exactly the one wiped.
 
 function paintForgetMe() {
   const toggle = $('forget-enable');
@@ -301,13 +297,13 @@ function paintTabLimitUI() {
 const TOAST_TITLES = {
   blocked_popup: 'Popup blocked',
   blocked_gestureless_nav: 'Forced redirect blocked',
-  blocked_meta_refresh: 'Auto-redirect blocked',
+  blocked_meta_refresh: 'Auto redirect blocked',
   blocked_redirect_chain: 'Redirect chain stopped',
-  detected_grabber_domain: 'IP-logger detected',
-  blocked_grabber_fetch: 'IP-grabber blocked',
-  blocked_grabber_xhr: 'IP-grabber blocked',
-  blocked_grabber_beacon: 'IP-grabber blocked',
-  blocked_grabber_pixel: 'IP-logging image blocked',
+  detected_grabber_domain: 'IP logger detected',
+  blocked_grabber_fetch: 'IP grabber blocked',
+  blocked_grabber_xhr: 'IP grabber blocked',
+  blocked_grabber_beacon: 'IP grabber blocked',
+  blocked_grabber_pixel: 'IP logging image blocked',
   warned_grabber_image: 'Possible IP logger detected',
   blocked_ip_lookup: 'IP lookup blocked',
   blocked_grabber_element: 'Grabber element removed',
@@ -318,6 +314,15 @@ const TOAST_TITLES = {
   blocked_skimmer_exfil: 'Card/password theft blocked',
   blocked_payment_card_submit: 'Card submission blocked',
   blocked_confirm_bait: 'Fake confirm box removed',
+  blocked_app_link: 'Risky app link stopped',
+  warned_app_link: 'Do not open this app',
+  blocked_countdown: 'Fake countdown',
+  warned_free_trial: 'This free trial will charge you',
+  warned_new_shop: 'New shop',
+  warned_sign_in_code: 'Sign in code warning',
+  warned_ready_ticked: 'Ready ticked extras',
+  blocked_ready_ticked: 'Extras turned off for you',
+  blocked_hidden_script: 'Hidden script stopped',
   detected_beacon: 'Data sent in the background',
   warned_confirm_bait: 'Fake confirm box',
   warned_back_trap: 'Back button trapped',
@@ -325,7 +330,7 @@ const TOAST_TITLES = {
   warned_idle_watch: 'Presence tracking started',
   warned_app_install_prompt: 'Asked to install itself',
   warned_notification_bait: 'Notification bait',
-  warned_notification_scam: 'Scam-shaped notification',
+  warned_notification_scam: 'Scam shaped notification',
   warned_device_request: 'Hardware access requested',
   warned_device_silent: 'Hardware read without a prompt',
   warned_service_worker: 'Installed a service worker',
@@ -333,7 +338,7 @@ const TOAST_TITLES = {
   warned_speech_capture: 'Speech recognition started',
   warned_file_request: 'File or folder access requested',
   warned_file_silent: 'File access from an earlier visit',
-  warned_fake_window: 'Fake sign-in window',
+  warned_fake_window: 'Fake sign in window',
   warned_fullscreen_spoof: 'Fake address bar',
   blocked_media_capture: 'Camera or mic blocked',
   blocked_screen_capture: 'Screen capture blocked',
@@ -344,7 +349,7 @@ const TOAST_TITLES = {
   warned_media_capture: 'Camera or mic requested',
   warned_hidden_media_capture: 'Hidden media request',
   warned_screen_capture: 'Screen capture requested',
-  warned_hidden_screen_capture: 'Unexpected screen-share request',
+  warned_hidden_screen_capture: 'Unexpected screen share request',
   warned_shortener: 'Shortened link',
   warned_redirect_param: 'Redirecting link',
   warned_logger_api: 'Possible tracker',
@@ -361,6 +366,8 @@ const TOAST_TITLES = {
 
 function humanToastType(type) {
   const bar = String(type || '').indexOf('|');
+  if (String(type).startsWith('remote_app|')) return 'Remote control question: ' + type.slice(bar + 1);
+  if (String(type).startsWith('sign_in_code|')) return 'Sign in code question: ' + type.slice(bar + 1);
   if (bar > 0) return humanToastType(type.slice(0, bar)) + ' on ' + type.slice(bar + 1);
   const known = Object.prototype.hasOwnProperty.call(TOAST_TITLES, type) && TOAST_TITLES[type];
   if (known) return known;
@@ -420,11 +427,8 @@ function renderMutedToasts(cfg) {
     undo.textContent = 'Show again';
     undo.addEventListener('click', () => {
       undo.disabled = true;
-      /* Through persistConfig, which is the one place allowed to write
-         wardenone_config -- a second writer is how two panels start racing each
-         other and a setting silently reverts. popupChangedKeys diffs config
-         against the saved snapshot, so mutating it here is enough to have this
-         key written and nothing else touched. */
+      /* persistConfig is the only writer of wardenone_config, so panels cannot race. It compares with the saved snapshot
+         and writes only this key. */
       const updated = Object.assign({}, config.toastMutes || {});
       delete updated[type];
       config.toastMutes = updated;
@@ -441,15 +445,24 @@ function syncBreachVisibility() {
     const on = config.breachCheck === true;
     btn.disabled = !on;
     btn.style.opacity = on ? '1' : '0.5';
-    btn.title = on ? '' : 'Enable "Breach & site-history checks" above to use this';
+    btn.title = on ? '' : 'Enable "Breach & site history checks" above to use this';
   }
 }
 
+let toolbarIconOn = null;
 function updateMasterState() {
   const on = $('enabled').checked;
   const s = $('master-state');
   s.textContent = on ? 'Enabled' : 'Disabled';
   s.className = 'state ' + (on ? 'on' : 'off');
+  const logo = document.querySelector('.shield');
+  if (logo) logo.classList.toggle('is-off', !on);
+  /* Painted from here too: a busy worker can take seconds to reach its own repaint. */
+  if (popupConfigLoaded && toolbarIconOn !== on) {
+    toolbarIconOn = on;
+    const name = on ? 'icons/icon' : 'icons/icon-off';
+    try { chrome.action.setIcon({ path: { 16: name + '16.png', 48: name + '48.png' } }, () => void chrome.runtime.lastError); } catch (_) {}
+  }
 }
 
 function reflectMasterDisable() {
@@ -555,7 +568,7 @@ function syncJsShieldUI(res) {
   } else if (mode === 'smart') {
     s.checked = res.site === 'block';
     if (siteName) siteName.textContent = 'Block all scripts on this site';
-    if (siteDesc) siteDesc.textContent = host ? ('Hard-block ' + host + '. Smart level still controls third-party script hosts elsewhere.') : 'Hard-block this site. Smart level still controls third-party script hosts elsewhere.';
+    if (siteDesc) siteDesc.textContent = host ? ('Hard block ' + host + '. Smart level still controls third party script hosts elsewhere.') : 'Hard block this site. Smart level still controls third party script hosts elsewhere.';
   } else {
     s.checked = res.site === 'block';
     if (siteName) siteName.textContent = 'Block scripts on this site';
@@ -602,7 +615,7 @@ function setJsShield(scope, block) {
       }
       syncJsShieldUI(res);
       if (res && res.ok && Array.isArray(res.trustedHosts)) renderScriptTrustList(res.trustedHosts);
-      if (res.persisted === false) setSavedTick('Private-window JavaScript change lasts only for this session', false);
+      if (res.persisted === false) setSavedTick('Private window JavaScript change lasts only for this session', false);
     });
   });
 }
@@ -676,8 +689,8 @@ function syncVirusTotalStatus(text, color) {
     return;
   }
   vt.textContent = config.downloadVirusTotalHash
-    ? 'VirusTotal URL reputation is on. URL-content hash lookup is also on.'
-    : 'VirusTotal URL reputation is on. URL-content hash lookup is optional below.';
+    ? 'VirusTotal URL reputation is on. URL content hash lookup is also on.'
+    : 'VirusTotal URL reputation is on. URL content hash lookup is optional below.';
   vt.style.color = 'var(--plum)';
 }
 
@@ -1079,10 +1092,8 @@ function persistConfig(onSaved, onError, retry) {
   }));
 }
 
-// An external change landed while the popup was open. Repaint only the controls for
-// the keys we took from it, and never a text field -- an API key the user is halfway
-// through typing must not be overwritten under the cursor. KEYS gates the selector so
-// a tampered storage key can never reach querySelectorAll.
+// Settings changed elsewhere while the popup is open. Repaint only those keys and never a text field someone may be typing
+// in. KEYS keeps a tampered key out of the selector.
 function repaintExternalConfigKeys(keys) {
   let masterChanged = false;
   (keys || []).forEach((key) => {
@@ -1102,14 +1113,12 @@ function repaintExternalConfigKeys(keys) {
   syncBreachVisibility();
   paintTrackerLearningMode();
   if ((keys || []).some(key => key === 'siteOverrides' || key === 'scriptletEngine')) paintSiteControls();
+  if ((keys || []).some((key) => key === 'allowlist' || key === 'allowlistUntil')) updateAllowlistBtn();
   if ((keys || []).some((key) => key === 'eyeShieldSites' || key === 'eyeShieldMode' || key.startsWith('eyeShield'))) paintEyeShield();
   if ((keys || []).some((key) => key.startsWith('webglSaver'))) paintWebGLSaver();
 }
 
-// Keep `config` in step with a change another surface just made, so the popup stops
-// showing a value that is no longer true and the next diff is measured against the
-// real stored state. Keys the user has already edited here win, and text fields are
-// left alone entirely because an in-progress edit is not yet reflected in `config`.
+// Keeps `config` in step with another surface's change. Keys already edited here win, and text fields are left alone.
 function adoptExternalConfigChange(newValue) {
   const incoming = (newValue && typeof newValue === 'object' && !Array.isArray(newValue)) ? newValue : null;
   if (!incoming) return;
@@ -1340,7 +1349,7 @@ function allowlistCurrent() {
     const tab = tabs[0];
     if (!tab || !tab.url) return;
     if (tab.incognito) {
-      setNote($('note'), [{ t: 'Private-window site exceptions cannot be saved. Use the main window to change this list.' }]);
+      setNote($('note'), [{ t: 'Private window site exceptions cannot be saved. Use the main window to change this list.' }]);
       return;
     }
     let host;
@@ -1374,7 +1383,7 @@ function allowlistCurrent() {
         if (adopted.length) repaintExternalConfigKeys(adopted);
         setNote(note, [
           { t: host, cls: 'saved' },
-          { t: ' allowlisted — WardenOne stays passive there after reload.' },
+          { t: ' allowlisted. WardenOne stays passive there after reload.' },
         ]);
         updateAllowlistBtn();
       }, (err) => {
@@ -1410,8 +1419,115 @@ function updateAllowlistBtn() {
     let host;
     try { host = regDomain(new URL(tab.url).hostname); } catch { btn.textContent = 'Allowlist this site'; return; }
     const on = (config.allowlist || []).includes(host);
-    btn.textContent = on ? 'Trusted — click to protect' : 'Allowlist this site';
+    btn.textContent = on ? 'Trusted. Click to protect' : 'Allowlist this site';
     btn.style.borderColor = on ? 'var(--green)' : 'var(--line-2)';
+  });
+  paintPausedSites();
+}
+
+/* Blocking closes the page someone is on, so it takes a second press. */
+let blockSiteArmed = 0;
+function paintBlockSite() {
+  const button = $('block-site');
+  if (!button) return;
+  const block = (siteDashLast && siteDashLast.block) || {};
+  button.hidden = !block.host;
+  if (blockSiteArmed || button.disabled) return;
+  button.textContent = block.blocked ? 'Unblock this site' : 'Block this site';
+}
+function disarmBlockSite() {
+  clearTimeout(blockSiteArmed);
+  blockSiteArmed = 0;
+}
+$('block-site').addEventListener('click', () => {
+  const button = $('block-site');
+  const block = (siteDashLast && siteDashLast.block) || {};
+  if (!block.host) return;
+  if (!block.blocked && !blockSiteArmed) {
+    button.textContent = 'Press again to block ' + block.host;
+    blockSiteArmed = setTimeout(() => { disarmBlockSite(); paintBlockSite(); }, 5000);
+    return;
+  }
+  disarmBlockSite();
+  button.disabled = true;
+  button.textContent = block.blocked ? 'Unblocking' : 'Blocking';
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    void chrome.runtime.lastError;
+    chrome.runtime.sendMessage({ kind: 'site-block-set', tabId: tabs && tabs[0] && tabs[0].id, on: !block.blocked }, (res) => {
+      const failed = chrome.runtime.lastError;
+      button.disabled = false;
+      if (res && res.ok && siteDashLast) {
+        siteDashLast.block = { host: block.host, blocked: !block.blocked };
+        siteDashLast.page = { state: 'unconfigured', blockedByYou: !block.blocked };
+        paintSiteCard(siteDashLast);
+      }
+      paintBlockSite();
+      setNote($('note'), [{ t: res && res.ok
+        ? (block.blocked ? block.host + ' is unblocked and loading again.' : block.host + ' is blocked. Press Unblock this site to undo it.')
+        : (res && res.error) || (failed && failed.message) || 'That could not be saved.' }]);
+      siteDashRechecks = 0;
+      scheduleSiteDashRefresh();
+    });
+  });
+});
+
+/* Newest first: a timed pause lasts hours, and the allowlist grows at its end. */
+function pausedSites() {
+  const always = (Array.isArray(config.allowlist) ? config.allowlist : []).filter((host) => typeof host === 'string' && host);
+  const timed = Object.keys(config.allowlistUntil || {}).filter((host) => pausedUntilFor(host) && !always.includes(host));
+  return timed.map((host) => ({ host, until: pausedUntilFor(host) }))
+    .concat(always.reverse().map((host) => ({ host, until: 0 })));
+}
+
+const PAUSED_SITES_SHOWN = 5;
+function paintPausedSites() {
+  const panel = $('paused-sites');
+  const list = $('paused-sites-list');
+  if (!panel || !list) return;
+  const sites = pausedSites();
+  panel.hidden = !sites.length;
+  $('paused-sites-title').textContent = 'WardenOne is off on ' + (sites.length === 1 ? '1 site' : fmtCount(sites.length) + ' sites');
+  $('paused-sites-all').textContent = sites.length > PAUSED_SITES_SHOWN ? 'See all ' + fmtCount(sites.length) + ' sites' : 'See allowed and blocked sites';
+  const here = siteDashLast && siteDashLast.host;
+  const isHere = (site) => !!here && hostMatchesSite(here, site.host);
+  const shown = sites.filter(isHere).concat(sites.filter((site) => !isHere(site))).slice(0, PAUSED_SITES_SHOWN);
+  list.textContent = '';
+  shown.forEach((site) => {
+    const row = document.createElement('div');
+    row.className = 'paused-site';
+    const name = document.createElement('span');
+    name.textContent = site.host;
+    const when = document.createElement('small');
+    when.textContent = site.until ? 'Back on in ' + describeRemaining(site.until - Date.now()) : 'Off until you turn it back on';
+    name.appendChild(when);
+    const on = document.createElement('button');
+    on.className = 'btn';
+    on.type = 'button';
+    on.textContent = 'Turn back on';
+    on.setAttribute('aria-label', 'Turn WardenOne back on for ' + site.host);
+    on.addEventListener('click', () => { on.disabled = true; protectSitesAgain([site.host]); });
+    row.appendChild(name);
+    row.appendChild(on);
+    list.appendChild(row);
+  });
+}
+
+function protectSitesAgain(hosts, afterSave) {
+  const allowlist = config.allowlist;
+  const until = config.allowlistUntil;
+  config.allowlist = (allowlist || []).filter((host) => !hosts.includes(host));
+  config.allowlistUntil = Object.fromEntries(Object.entries(until || {}).filter(([host]) => !hosts.includes(host)));
+  const repaint = () => { updateAllowlistBtn(); paintSiteControls(); scheduleSiteDashRefresh(); };
+  persistConfig((adopted) => {
+    if (adopted.length) repaintExternalConfigKeys(adopted);
+    setNote($('note'), [{ t: 'Protection is back on for ' + hosts.join(', ') + ' (reload to apply).' }]);
+    repaint();
+    if (afterSave) afterSave();
+  }, (err) => {
+    config.allowlist = allowlist;
+    config.allowlistUntil = until;
+    setNote($('note'), [{ t: 'Could not save that change: ' + (err.message || String(err)) }]);
+    repaint();
   });
 }
 
@@ -1459,10 +1575,7 @@ function paintSiteOverrideIndicators(host) {
   const entry = siteOverridesFor(host);
   const youtube = /(^|\.)youtube(-nocookie)?\.com$/i.test(host || '');
   const keys = new Set(Object.keys(entry || {}));
-  /* The YouTube row says something only when the engine is off for the site, which is the one
-     case there is anything to do about. It used to print "On for youtube.com" with an
-     "Apply & reload" button while the engine was already running, which reads as a fault
-     report on a working protection. */
+  /* The YouTube row speaks only when the engine is off for the site, the one case with anything to do. */
   const youtubeOff = youtube && (config.scriptletEngine === false || entry?.scriptletEngine === false);
   if (youtubeOff) keys.add('scriptletEngine');
   for (const key of keys) {
@@ -1573,17 +1686,14 @@ function fmtListWhen(ms) {
   return days + (days === 1 ? ' day ago' : ' days ago');
 }
 
-/* Two kinds of line that are not in use, listed together: the ones WardenOne could not read,
-   and the ones it read but had no room for. A rule past the limit is named by its line like a
-   refused one, because to the person who wrote it the effect is the same -- it does nothing --
-   and a rule that silently does nothing is the thing this box exists to prevent. */
+/* Lists the lines WardenOne could not read and the ones it had no room for, because either way the rule does nothing. */
 function renderUserRuleErrors(errors, overflowLines, limit) {
   const box = $('user-rules-errors');
   if (!box) return;
   box.textContent = '';
   (errors || []).slice(0, 20).forEach((e) => {
     const row = document.createElement('div');
-    row.textContent = 'Line ' + e.line + ': ' + e.why + ' — ' + e.text;
+    row.textContent = 'Line ' + e.line + ': ' + e.why + ': ' + e.text;
     box.appendChild(row);
   });
   if ((errors || []).length > 20) {
@@ -1594,7 +1704,7 @@ function renderUserRuleErrors(errors, overflowLines, limit) {
   const over = Array.isArray(overflowLines) ? overflowLines : [];
   over.slice(0, 20).forEach((e) => {
     const row = document.createElement('div');
-    row.textContent = 'Line ' + e.line + ': past the ' + fmtCount(limit || 0) + '-rule limit, not in use — ' + e.text;
+    row.textContent = 'Line ' + e.line + ': past the ' + fmtCount(limit || 0) + '-rule limit, not in use: ' + e.text;
     box.appendChild(row);
   });
   if (over.length > 20) {
@@ -1873,10 +1983,8 @@ function wireMyFilters() {
   const privacyTest = $('open-privacy-test');
   if (privacyTest) {
     privacyTest.addEventListener('click', () => {
-      /* The tab id travels with it, for the same reason the firewall page takes one: the
-         test measures a real web page, and once this page IS the active tab that answer
-         is gone. Extension pages get no content scripts, so a test that measured itself
-         would report every shield missing -- truthfully, and uselessly. */
+      /* The tab id goes along because the test measures a real page. Extension pages get no content scripts, so measuring
+         itself would report every shield missing. */
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
         const tab = (tabs && tabs[0]) || null;
         const url = chrome.runtime.getURL('privacy-test.html')
@@ -1955,6 +2063,7 @@ function wireMyFilters() {
 }
 
 function paintSiteControls() {
+  paintPausedSites();
   activeTabHost((host) => {
     paintSiteOverrideIndicators(host);
     const panel = $('site-controls');
@@ -2021,7 +2130,7 @@ function paintSiteControls() {
         const name = document.createElement('div');
         name.className = 'desc';
         name.style.cssText = 'flex:1;min-width:0;';
-        name.textContent = protectionLabel(key) + (SITE_OVERRIDE_MIXED.has(key) ? ' — page part off here (network part still on)' : ' — off here');
+        name.textContent = protectionLabel(key) + (SITE_OVERRIDE_MIXED.has(key) ? ', page part off here (network part still on)' : ', off here');
         const undo = document.createElement('button');
         undo.className = 'btn';
         undo.style.cssText = 'flex:none;padding:5px 10px;font-size:11px;';
@@ -2047,7 +2156,7 @@ function pauseSite(minutes) {
       if (adopted.length) repaintExternalConfigKeys(adopted);
       setNote(note, [
         { t: host, cls: 'saved' },
-        { t: ' paused for ' + describeRemaining(minutes * 60000) + ' — protection returns by itself (reload to apply).' },
+        { t: ' paused for ' + describeRemaining(minutes * 60000) + '. Protection returns by itself (reload to apply).' },
       ]);
       paintSiteControls();
     }, (err) => {
@@ -2153,7 +2262,7 @@ function renderSiteRecovery() {
   }
   const candidates = WOSiteRecovery.suggestions(state.summary, config, Date.now());
   if (!candidates.length) {
-    siteRecoveryStatus('No recent action suggests a narrow, lower-risk fix. Check Activity or use the site controls below.');
+    siteRecoveryStatus('No recent action suggests a narrow, lower risk fix. Check Activity or use the site controls below.');
     return;
   }
   siteRecoveryStatus('These protections acted on this page recently. Try one at a time, then reload to see whether the site works.');
@@ -2847,7 +2956,7 @@ function renderTrackerLearner() {
         row.className = 'perm-row';
         const empty = document.createElement('div');
         empty.className = 'perm-row-label';
-        empty.textContent = 'No tracker-like third-party requests seen for this site yet.';
+        empty.textContent = 'No tracker like third party requests seen for this site yet.';
         row.appendChild(empty);
         box.appendChild(row);
         return;
@@ -2923,7 +3032,7 @@ function renderTrackerProposals() {
       chrome.runtime.sendMessage({ kind: 'tracker-learner-decide', domain, decision }, (r) => {
         const err = chrome.runtime.lastError;
         if (err || !r || !r.ok) setSavedTick((r && r.error) || 'Could not save that decision', true);
-        else setSavedTick((decision === 'block' ? 'Added tracking-request block for ' : decision === 'unblock' ? 'Unblocked ' : 'Dismissed suggestion for ') + domain, false);
+        else setSavedTick((decision === 'block' ? 'Added tracking request block for ' : decision === 'unblock' ? 'Unblocked ' : 'Dismissed suggestion for ') + domain, false);
         renderTrackerProposals();
         renderTrackerLearner();
       });
@@ -2934,14 +3043,14 @@ function renderTrackerProposals() {
       const label = document.createElement('div');
       label.className = 'perm-row-label';
       const blocked = item.state === 'learned';
-      label.textContent = item.domain + ' \u2014 ' + (blocked ? (res.enabled ? (item.automatic ? 'blocked automatically' : 'approved block') : 'block paused') : 'suggestion to review · ' + String(item.confidence || 'unverified'));
+      label.textContent = item.domain + ': ' + (blocked ? (res.enabled ? (item.automatic ? 'blocked automatically' : 'approved block') : 'block paused') : 'suggestion to review · ' + String(item.confidence || 'unverified'));
       if (item.legacy) label.textContent += ' · Earlier unapproved rule; review before blocking.';
       label.title = [item.reason, item.source].filter(Boolean).join(' · ');
       const actions = document.createElement('div');
       actions.className = 'tracker-mode-buttons';
       (blocked
         ? [['unblock', 'Unblock', 'Unblock this tracker and prevent automatic learning from blocking it again']]
-        : [['block', 'Block requests', 'Block this domain\u2019s third-party beacon, image and data requests across sites'], ['ignore', 'Ignore', 'Dismiss this suggestion']]).forEach(([value, text, titleText]) => {
+        : [['block', 'Block requests', 'Block this domain\u2019s third party beacon, image and data requests across sites'], ['ignore', 'Ignore', 'Dismiss this suggestion']]).forEach(([value, text, titleText]) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn tracker-mode-btn';
@@ -2965,7 +3074,7 @@ function renderTrackerProposals() {
       const err = chrome.runtime.lastError;
       btn.disabled = false;
       if (err || !r || !r.ok) setSavedTick('Could not save those decisions', true);
-      else setSavedTick({ block: 'Added tracking-request blocks for ', ignore: 'Dismissed suggestions for ', undo: 'Unblocked ' }[decision] + Number(r.decided || 0) + ' domain' + (Number(r.decided || 0) === 1 ? '' : 's'), false);
+      else setSavedTick({ block: 'Added tracking request blocks for ', ignore: 'Dismissed suggestions for ', undo: 'Unblocked ' }[decision] + Number(r.decided || 0) + ' domain' + (Number(r.decided || 0) === 1 ? '' : 's'), false);
       renderTrackerProposals();
       renderTrackerLearner();
     });
@@ -3030,7 +3139,7 @@ function copyCleanCurrentAddressFromPopup() {
     const wrote = await writePopupClipboard(result.cleaned);
     if (!wrote) {
       status.style.color = 'var(--wo-danger)';
-      status.textContent = 'Browser refused clipboard access. Try the clean-address shortcut shown under Keyboard shortcuts, if set.';
+      status.textContent = 'Browser refused clipboard access. Try the clean address shortcut shown under Keyboard shortcuts, if set.';
       button.disabled = false;
       return;
     }
@@ -3047,11 +3156,13 @@ $('enabled').addEventListener('change', () => {
   updateMasterState();
   reflectMasterDisable();
   const masterOn = $('enabled').checked;
+  /* The worker answers the status card only after it has reapplied its rules, which can take seconds. */
+  const statusTitle = $('health-status-title');
+  const statusDetail = $('health-status-detail');
+  if (statusTitle) statusTitle.textContent = masterOn ? 'Turning back on' : 'Turning off';
+  if (statusDetail) statusDetail.textContent = masterOn ? 'Putting your protections back in place.' : 'Pausing page and network protections.';
   if (!popupConfigLoaded) pendingPopupChanges.set('enabled', masterOn);
-  // The master switch disables the network blocker + new-page protection + new
-  // notifications after the config is saved. Already-open pages can have MAIN-world
-  // hooks installed, so turning the master switch off reloads all normal pages to
-  // remove popup/overlay/ad/content hooks everywhere, not just the active tab.
+  // Turning the master switch off reloads every normal page, because open pages still have MAIN-world hooks installed.
   save(() => {
     if (masterOn) reloadActiveHttpTab();
     else reloadAllHttpTabs();
@@ -3067,6 +3178,8 @@ $('settings-import-file')?.addEventListener('change', (e) => {
 });
 $('js-global')?.addEventListener('change', (e) => {
   if (!$('enabled').checked) { e.target.checked = false; return; }
+  if (e.target.checked && !confirm('Block scripts on every site?\n\nMost sites need scripts to work. Videos, menus, shopping carts and sign ins will often stop working until you allow each site yourself.\n\n'
+    + 'To stop scripts on one site only, press Cancel and use "Block scripts on this site".')) { e.target.checked = false; return; }
   setScriptShieldMode(e.target.checked ? 'lockdown' : ($('js-smart') && $('js-smart').checked ? 'smart' : 'normal'));
 });
 $('js-smart')?.addEventListener('change', (e) => {
@@ -3082,6 +3195,9 @@ $('js-site').addEventListener('change', (e) => {
 });
 $('script-trust-add-current')?.addEventListener('click', trustCurrentScriptSite);
 $('allowlist').addEventListener('click', allowlistCurrent);
+['paused-sites-all', 'open-allowlist'].forEach((id) => $(id).addEventListener('click', () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL('allowlist.html') });
+}));
 $('sb-test-key')?.addEventListener('click', testSafeBrowsingKey);
 $('vt-test-key')?.addEventListener('click', testVirusTotalKey);
 $('urlhaus-test-key')?.addEventListener('click', () => setupReputationProvider('urlHaus'));
@@ -3178,7 +3294,7 @@ $('update-now').addEventListener('click', () => {
     } else if (meta?.updated) {
       updEl.textContent = 'Kept existing blocklist (' + listStatusText(meta).replace(/^Blocking/, 'blocking') + ').';
     } else {
-      updEl.textContent = (result && result.error) ? result.error + ' (built-in rules still active)' : 'No new list reachable (built-in rules still active)';
+      updEl.textContent = (result && result.error) ? result.error + ' (built in rules still active)' : 'No new list reachable (built in rules still active)';
     }
   });
 });
@@ -3257,11 +3373,8 @@ function labelToggleControls() {
     apply(label.querySelector('input[type="checkbox"]'), label, 'tg-' + index);
   });
 
-  // Everything else in a row that carries no name of its own -- the number fields for
-  // buffer length, tab cap and idle minutes had neither a label nor even a placeholder,
-  // so they announced as a bare spin button. They sit in the same row shape, so the same
-  // backwards walk finds their name. Controls labeled directly in the markup are skipped
-  // by the aria-label check in apply().
+  // Names the number fields and selects that have none, using the same backwards walk as the switches. Anything already
+  // labeled is skipped.
   document.querySelectorAll('.row input, .row select').forEach((control, index) => {
     if (control.type === 'checkbox' || control.type === 'radio' || control.type === 'hidden') return;
     if (control.closest('label')) return;
@@ -3301,13 +3414,13 @@ let ssCurrentOrigin = null;
 function runSessionScan(isAuto) {
   const btn = $('ss-scan');
   const out = $('ss-result');
-  btn.disabled = true; btn.textContent = isAuto ? 'Scanning…' : 'Scanning…';
+  btn.disabled = true;
   out.style.display = 'block';
   if (!isAuto) out.textContent = '';
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     const tab = tabs[0];
     if (!tab || !tab.id || !/^https?:/.test(tab.url || '')) {
-      btn.disabled = false; btn.textContent = 'Scan this site';
+      btn.disabled = false;
       out.textContent = 'Open a normal web page (http/https) to scan it.';
       return;
     }
@@ -3315,16 +3428,43 @@ function runSessionScan(isAuto) {
     chrome.scripting.executeScript(
       { target: { tabId: tab.id }, world: 'MAIN', func: () => window.__WO_SESSION__ || null },
       (res) => {
-        btn.disabled = false; btn.textContent = 'Re-scan';
+        btn.disabled = false;
+        void chrome.runtime.lastError;
         const data = res && res[0] && res[0].result;
-        // also pull the REAL cookie flags from the background (cookies API), then
-        // render the report card + grade once we have both.
-        chrome.runtime.sendMessage({ kind: 'cookie-audit', url: tab.url }, (cookieAudit) => { void chrome.runtime.lastError;
-          renderSession(out, data, (cookieAudit && cookieAudit.ok) ? cookieAudit : null);
+        /* The page can rewrite its own report, so its address and password forms are read outside it. */
+        chrome.scripting.executeScript({ target: { tabId: tab.id }, func: passwordFormTargets }, (forms) => {
+          void chrome.runtime.lastError;
+          if (data) Object.assign(data, { onHttps: /^https:/i.test(tab.url) }, passwordDestinations(tab.url, forms && forms[0] && forms[0].result));
+          chrome.runtime.sendMessage({ kind: 'cookie-audit', url: tab.url }, (cookieAudit) => { void chrome.runtime.lastError;
+            renderSession(out, data, (cookieAudit && cookieAudit.ok) ? cookieAudit : null);
+          });
         });
       }
     );
   });
+}
+
+function passwordFormTargets() {
+  return Array.from(document.querySelectorAll('input[type="password"]')).slice(0, 20).map((input) => {
+    try {
+      const button = input.form && Array.from(input.form.elements).find((el) => el.type === 'submit' && el.hasAttribute('formaction'));
+      const action = button ? button.getAttribute('formaction') : input.form && Element.prototype.getAttribute.call(input.form, 'action');
+      return action ? new URL(action, document.baseURI).origin : '';
+    } catch (_) { return ''; }
+  }).filter(Boolean);
+}
+function passwordDestinations(pageUrl, origins) {
+  const found = { sendsPlain: false, sendsTo: '' };
+  const here = registrableDomain(new URL(pageUrl).hostname);
+  (Array.isArray(origins) ? origins : []).forEach((origin) => {
+    try {
+      const target = new URL(origin);
+      if (!/^https?:$/.test(target.protocol)) return;
+      if (target.protocol === 'http:') found.sendsPlain = true;
+      if (registrableDomain(target.hostname) !== here) found.sendsTo = target.hostname;
+    } catch (_) {}
+  });
+  return found;
 }
 
 // Grade findings by scanner confidence and context: URL noise weighs less
@@ -3378,7 +3518,7 @@ function computeScore(data, cookies) {
   }
   if (urlHits) {
     score -= urlPenalty;
-    reasons.push(urlHits + ' credential-shaped value(s) in the URL' + (sensitive ? ' on a sign-in page' : ''));
+    reasons.push(urlHits + ' credential shaped value(s) in the URL' + (sensitive ? ' on a sign in page' : ''));
   }
   if (storeHits) {
     score -= storePenalty;
@@ -3421,7 +3561,7 @@ function computeScore(data, cookies) {
   const tps = (data && Array.isArray(data.thirdPartyScripts)) ? data.thirdPartyScripts.length : 0;
   if (sensitive && tps > 2) {
     score -= Math.min(12, (tps - 2) * 3);
-    reasons.push(tps + ' third-party scripts on a sign-in page');
+    reasons.push(tps + ' third party scripts on a sign in page');
   }
 
   score = Math.max(0, Math.min(100, score));
@@ -3429,7 +3569,7 @@ function computeScore(data, cookies) {
   // A letter on its own reads as an accusation. Every grade leaves here with at
   // least one line explaining itself, so the view never has to invent one.
   if (!reasons.length && !credits.length) {
-    credits.push(hasSession ? 'Nothing exposed that we can see' : 'No sign-in detected on this page');
+    credits.push(hasSession ? 'Nothing exposed that we can see' : 'No sign in detected on this page');
   }
 
   // Whatever else it does right, a page carrying a live session over plain HTTP
@@ -3437,15 +3577,49 @@ function computeScore(data, cookies) {
   let capped = false;
   if (hasSession && data && !data.onHttps && score > 45) { score = 45; capped = true; }
 
-  let grade, risk, riskColor;
-  if (score >= 90) { grade = 'A'; risk = 'Low Risk'; riskColor = 'var(--wo-success)'; }
-  else if (score >= 78) { grade = 'B'; risk = 'Low Risk'; riskColor = 'var(--wo-success)'; }
-  else if (score >= 65) { grade = 'C'; risk = 'Medium Risk'; riskColor = 'var(--wo-warning)'; }
-  else if (score >= 50) { grade = 'D'; risk = 'Medium Risk'; riskColor = 'var(--wo-warning)'; }
-  else { grade = 'F'; risk = 'High Risk'; riskColor = 'var(--wo-danger)'; }
-  if (!hasSession && score >= 78) { risk = 'No sign-in detected'; riskColor = 'var(--wo-popup-neutral-risk)'; }
+  let grade;
+  if (score >= 90) grade = 'A';
+  else if (score >= 78) grade = 'B';
+  else if (score >= 65) grade = 'C';
+  else if (score >= 50) grade = 'D';
+  else grade = 'F';
 
-  return { score, grade, risk, riskColor, reasons, credits, hasSession, capped };
+  /* What is known about the site comes before how it stores a sign in: a scam page can store one perfectly. */
+  const strongUrl = findings.some((f) => isUrl(f) && confOf(f) === 'high');
+  const site = ck && ck.site;
+  const readable = solidFindings.some((f) => !isUrl(f)) || !!(ck && Array.isArray(ck.weak) && ck.weak.some((c) => !c.httpOnly));
+  let verdict;
+  if (site && site.level === 'malicious') {
+    verdict = { tone: 'danger', title: 'Do not sign in here', line: site.label + '.' };
+  } else if (data && data.sendsPlain) {
+    verdict = { tone: 'danger', title: 'Passwords leave this page unencrypted', line: 'Anyone on the same network could read what you type.' };
+  } else if (!data || !data.onHttps) {
+    verdict = hasSession
+      ? { tone: 'danger', title: 'Your sign in can be read here', line: 'This page is not encrypted, so anyone on the same network can read it.' }
+      : { tone: 'warning', title: 'This page is not encrypted', line: 'Do not type a password here.' };
+  } else if (urlHits) {
+    verdict = { tone: strongUrl ? 'danger' : 'warning', title: 'Your sign in is in the address',
+      line: 'Do not share this link. Someone who opens it may be able to use your sign in.' };
+  } else if (site) {
+    verdict = { tone: 'warning', title: 'Be careful signing in here', line: site.label + '.' };
+  } else if (data.sendsTo) {
+    verdict = { tone: 'warning', title: 'Passwords here go to another site',
+      line: 'This page sends them to ' + data.sendsTo + '. Only sign in if you know that name.' };
+  } else if (readable) {
+    verdict = { tone: 'note', title: 'Scripts here may be able to read your sign in',
+      line: 'That is how this site was built. A bad script on the page could copy it.' };
+  } else if (weakCookies) {
+    verdict = { tone: 'note', title: 'Your sign in is missing a protection',
+      line: 'A cookie that looks like your sign in could be sent over an unencrypted connection.' };
+  } else if (!ck) {
+    verdict = { tone: 'none', title: 'I could only check part of this page', line: 'Its cookies could not be read. Try checking again.' };
+  } else if (!hasSession) {
+    verdict = { tone: 'none', title: 'No sign in found here', line: 'That is not a sign the site is safe.' };
+  } else {
+    verdict = { tone: 'ok', title: 'Your sign in is stored well', line: 'This is about storage only, not about whether to trust the site.' };
+  }
+
+  return { score, grade, verdict, reasons, credits, hasSession, capped };
 }
 
 function gradeColor(g) {
@@ -3787,7 +3961,7 @@ function finishClear(ok, rowEl, btnEl, f) {
 // LocalStorage has no equivalent: same-origin app and injected code share access. Watch exfiltration instead.
 function hardenSiteCookies(btnEl, statusEl) {
   if (!confirm('Hide this site\'s session cookies from page scripts?\n\n'
-    + 'They keep working — the browser still sends them — but scripts on the page can no longer read them.\n\n'
+    + 'They keep working (the browser still sends them) but scripts on the page can no longer read them.\n\n'
     + 'CSRF tokens are skipped, because sites are meant to read those.\n'
     + 'The site can undo this the next time it sets the cookie.')) return;
   if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Hiding…'; }
@@ -3806,7 +3980,7 @@ function hardenSiteCookies(btnEl, statusEl) {
       const bits = [];
       if (r.hardened) bits.push(r.hardened + ' cookie' + (r.hardened > 1 ? 's' : '') + ' now hidden from scripts');
       if (r.skippedCsrf) bits.push(r.skippedCsrf + ' CSRF cookie' + (r.skippedCsrf > 1 ? 's' : '') + ' left alone on purpose');
-      if (!r.hardened && !r.skippedCsrf) bits.push('Nothing to change — no readable session cookies here.');
+      if (!r.hardened && !r.skippedCsrf) bits.push('Nothing to change: no readable session cookies here.');
       statusEl.style.color = r.hardened ? 'var(--wo-success)' : 'var(--ink-faint)';
       statusEl.textContent = bits.join(' · ');
       if (r.hardened) setTimeout(() => runSessionScan(true), 500);
@@ -3840,7 +4014,7 @@ function clearAllStorageTokens(btnEl) {
       const n = (res && res[0] && res[0].result) || 0;
       if (btnEl) {
         btnEl.disabled = false;
-        btnEl.textContent = n > 0 ? ('Removed ' + n + ' token' + (n > 1 ? 's' : '') + ' — reload page') : 'Nothing to remove';
+        btnEl.textContent = n > 0 ? ('Removed ' + n + ' token' + (n > 1 ? 's' : '') + ', reload page') : 'Nothing to remove';
         btnEl.style.color = 'var(--wo-success)';
         btnEl.style.borderColor = 'rgba(46,158,91,.4)';
       }
@@ -3878,6 +4052,12 @@ function makeCheckCircleIcon(size) {
   svg.appendChild(svgEl('path', { d: 'M8.5 12.2l2.4 2.4 4.6-5', stroke: 'var(--wo-success)', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   return svg;
 }
+function makeInfoIcon(size) {
+  const svg = svgIcon(size || 18);
+  svg.appendChild(svgEl('circle', { cx: '12', cy: '12', r: '9', stroke: 'currentColor', 'stroke-width': '2' }));
+  svg.appendChild(svgEl('path', { d: 'M12 11.5v5M12 7.6v.2', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round' }));
+  return svg;
+}
 function makeTrashIcon(size) {
   const svg = svgIcon(size || 12);
   svg.appendChild(svgEl('path', { d: 'M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
@@ -3912,53 +4092,49 @@ function makeFindingIcon(where) {
 
 function renderSession(out, data, cookies) {
   out.textContent = '';
-  if (!data) {
-    out.appendChild(makeLine('SessionShield is off, or this page hasn\'t finished loading. Turn it on above and reload the page.', 'var(--ink-faint)'));
+  const siteFinding = cookies && cookies.site;
+  if (!data && !siteFinding) {
+    out.appendChild(makeLine('I could not check this page yet. Reload it, and make sure Watch for exposed sign ins is on under SessionShield.', 'var(--ink-faint)'));
     return;
   }
 
-  // ---- report card: overall grade + risk level (top of the results) ----
-  const sc = computeScore(data, cookies);
-  const card = document.createElement('div');
-  card.style.cssText = 'display:flex;align-items:center;gap:13px;padding:12px 13px;border-radius:13px;margin-bottom:10px;background:var(--wo-card-gradient);border:1px solid var(--line-2);';
-  const badge = document.createElement('div');
-  badge.style.cssText = 'flex:none;width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-family:var(--display,"Quicksand");font-weight:700;font-size:26px;color:var(--wo-on-brand);background:' + gradeColor(sc.grade) + ';box-shadow:var(--wo-shadow-soft);';
-  badge.textContent = sc.grade;
-  card.appendChild(badge);
-  const info = document.createElement('div');
-  info.style.cssText = 'flex:1;min-width:0;';
-  const t1 = document.createElement('div');
-  t1.style.cssText = 'font-family:var(--display,"Quicksand");font-weight:700;font-size:13px;color:var(--ink);';
-  t1.textContent = 'Session Security: ' + sc.grade;
-  info.appendChild(t1);
-  const t2 = document.createElement('div');
-  t2.style.cssText = 'font-weight:700;font-size:11.5px;margin-top:2px;color:' + sc.riskColor + ';';
-  t2.textContent = sc.risk;
-  info.appendChild(t2);
-  /* What the letter is ABOUT. Without this it reads as a verdict on the site --
-     "Medium Risk" on YouTube sounds like a warning to leave, when the grade is
-     about how the site stores your sign-in and nothing else. Saying so costs one
-     line and removes the fright without removing a single fact. */
-  const t2b = document.createElement('div');
-  t2b.style.cssText = 'font-size:10.5px;margin-top:3px;color:var(--ink-faint);line-height:1.45;';
-  t2b.textContent = 'How this site stores your sign-in — not whether the site is safe to use.';
-  info.appendChild(t2b);
-  // Say what the site did WELL, not only what it got wrong. A grade with no
-  // explanation reads as an accusation; this is the difference between "D" and
-  // "D, because your session token is in the address bar".
-  const why = (sc.reasons && sc.reasons.length) ? sc.reasons[0] : (sc.credits[0] || '');
-  const t3 = document.createElement('div');
-  t3.style.cssText = 'font-size:10.5px;margin-top:3px;color:var(--ink-faint);line-height:1.4;';
-  t3.textContent = sc.capped ? 'Signed in over plain HTTP — anyone on this network can read it' : why;
-  info.appendChild(t3);
-  card.appendChild(info);
-  out.appendChild(card);
+  const sc = computeScore(data || { onHttps: true }, cookies);
+  const tone = { danger: 'var(--wo-danger)', warning: 'var(--wo-warning)', ok: 'var(--wo-success)' }[sc.verdict.tone] || 'var(--ink)';
+  const head = document.createElement('div');
+  head.className = 'login-verdict';
+  head.style.color = tone;
+  head.appendChild(/danger|warning/.test(sc.verdict.tone) ? makeWarnIcon(16) : sc.verdict.tone === 'ok' ? makeCheckCircleIcon(16) : makeInfoIcon(16));
+  const said = document.createElement('div');
+  const title = document.createElement('strong');
+  title.textContent = sc.verdict.title;
+  said.appendChild(title);
+  if (sc.verdict.line) {
+    const line = document.createElement('div');
+    line.className = 'desc';
+    line.textContent = sc.verdict.line;
+    said.appendChild(line);
+  }
+  head.appendChild(said);
+  out.appendChild(head);
+  if (!data) return;
+
+  const more = document.createElement('details');
+  more.className = 'login-more';
+  more.open = sc.verdict.tone === 'danger';
+  const moreLabel = document.createElement('summary');
+  moreLabel.textContent = 'Details';
+  more.appendChild(moreLabel);
+  const panel = out;
+  out = document.createElement('div');
+  more.appendChild(out);
+  panel.appendChild(more);
+  out.appendChild(makeLine('This is about how the site stores your sign in, not whether the site is safe to use.', 'var(--ink-faint)'));
 
   // a compact "report card" list of the key facts
   const facts = document.createElement('div');
-  facts.style.cssText = 'background:var(--wo-surface-wash);border-radius:10px;padding:9px 11px;margin-bottom:10px;font-size:11px;line-height:1.7;';
+  facts.style.cssText = 'padding:6px 0;font-size:11px;line-height:1.8;';
   const jwtFound = data.findings && data.findings.some((f) => f.jwt);
-  const storedIn = data.findings && data.findings.length ? Array.from(new Set(data.findings.map((f) => f.where))).slice(0, 3).join(', ') : '—';
+  const storedIn = data.findings && data.findings.length ? Array.from(new Set(data.findings.map((f) => f.where))).slice(0, 3).join(', ') : 'none';
   const cookieVerdict = !cookies ? 'not checked'
     : (cookies.sessionLike === 0 ? 'no session cookies'
       : (cookies.weak && cookies.weak.length ? cookies.weak.length + ' weak' : 'good (HttpOnly + Secure)'));
@@ -3972,49 +4148,34 @@ function renderSession(out, data, cookies) {
   addFact('Connection', data.onHttps ? 'HTTPS' : 'HTTP (insecure)', data.onHttps ? 'var(--wo-success)' : 'var(--wo-danger)');
   addFact('JWT found', jwtFound ? 'Yes' : 'No');
   addFact('Tokens stored in', storedIn);
-  /* Colored by the VERDICT, not by whether any finding exists at all. Painting
-     every weak cookie danger-red made a C look like an emergency: on YouTube the
-     panel showed a red row and a red seven-item list, which is a frightening way
-     to describe a site whose own scripts read its own session. Red is for the
-     grades that have earned it. */
+  /* Colored by the verdict, not by whether anything was found. Red is kept for D and F. */
   const severeColor = /^[DF]$/.test(sc.grade) ? 'var(--wo-danger)' : 'var(--wo-warning)';
   addFact('Cookie security', cookieVerdict, (cookies && cookies.weak && cookies.weak.length) ? severeColor : (cookies && cookies.sessionLike ? 'var(--wo-success)' : null));
   if (data.isSensitivePage) addFact('3rd-party scripts', String((data.thirdPartyScripts || []).length));
-  addFact('Risk', sc.risk, sc.riskColor);
+  if (!siteFinding) addFact('Storage grade', sc.grade);
+  if (!siteFinding && sc.reasons.length) addFact('Main reason', sc.reasons[0]);
   out.appendChild(facts);
 
   // ---- detail section below the card ----
-  out.appendChild(makeLine(data.readableCookieCount + ' cookie(s) readable by scripts. (HttpOnly cookies are correctly invisible to scripts — that\'s the safe state.)', 'var(--ink-soft)'));
+  out.appendChild(makeLine(data.readableCookieCount + ' cookie(s) readable by scripts. (HttpOnly cookies are correctly invisible to scripts, that\'s the safe state.)', 'var(--ink-soft)'));
   if (cookies && cookies.weak && cookies.weak.length) {
     out.appendChild(makeLine('Flags these session cookies do not set:', severeColor, true));
     cookies.weak.forEach((w) => {
       const miss = [];
       if (!w.httpOnly) miss.push('not HttpOnly');
       if (!w.secure) miss.push('not Secure');
-      out.appendChild(makeLine('• ' + w.name + ' — ' + miss.join(', '), 'var(--ink-soft)'));
+      out.appendChild(makeLine('• ' + w.name + ': ' + miss.join(', '), 'var(--ink-soft)'));
     });
-    /* Proportion, on the grades that deserve it. A list of missing flags with no
-       context reads as "this site is unsafe", when for most of the web it means
-       "this site's own scripts read its own session" -- weaker than hiding them,
-       and not a sign that anything is wrong here. Withheld at D and F, where the
-       reader should stay worried. */
-    if (!/^[DF]$/.test(sc.grade)) {
-      out.appendChild(makeLine('A site\'s own scripts often need to read its session cookies. '
-        + 'That is a weaker design than hiding them from scripts entirely — it is not a sign that '
-        + 'anything is wrong with this site, or that your account is in danger.', 'var(--ink-faint)'));
+    /* Withheld on a bad grade or a suspect site, where the reader should stay worried. */
+    if (!siteFinding && !/^[DF]$/.test(sc.grade)) {
+      out.appendChild(makeLine('Letting scripts read a session cookie is weaker than hiding it from them. '
+        + 'On its own it does not mean your account is in danger, and it does not prove the site is safe.', 'var(--ink-faint)'));
     }
   }
 
   // token findings
   if (!data.tokenCount) {
-    const ok = document.createElement('div');
-    ok.style.cssText = 'display:flex;align-items:center;gap:9px;margin-top:4px;padding:11px 12px;border-radius:11px;background:var(--wo-success-bg);border:1px solid var(--wo-success-line);';
-    ok.appendChild(makeCheckCircleIcon(18));
-    const okt = document.createElement('span');
-    okt.style.cssText = 'font-weight:700;font-size:12px;color:var(--wo-success);';
-    okt.textContent = 'No exposed login tokens found';
-    ok.appendChild(okt);
-    out.appendChild(ok);
+    out.appendChild(makeLine('No exposed login tokens found.', 'var(--ink-soft)', true));
   } else {
     // collapsible token list
     const section = document.createElement('div');
@@ -4067,20 +4228,13 @@ function renderSession(out, data, cookies) {
       let accent = 'var(--wo-line-strong)';
       if (inUrl) accent = 'var(--wo-danger)';
       else if (j && (j.expired || j.longLived)) accent = 'var(--wo-warning)';
-      // Everything the scan can find, it can now act on. Cookies go through the
-      // cookies API, URL values are stripped from the address bar. Previously
-      // only storage had a button, which meant the two most exposed places -- a
-      // readable cookie and the URL itself -- were the two you could not clear.
+      // Cookies go through the cookies API and URL values are stripped from the address bar, so every finding can be
+      // cleared.
       const canClear = /storage/i.test(f.where) || /window\.name/.test(f.where)
         || /^cookie/i.test(f.where) || /^URL/.test(f.where);
 
       const row = document.createElement('div');
-      row.style.cssText = 'position:relative;margin:7px 0 0;padding:10px 12px 10px 15px;background:var(--wo-surface-raised);border-radius:12px;box-shadow:0 1px 6px rgba(140,70,175,.07);';
-
-      // left accent bar (rounded)
-      const stripe = document.createElement('div');
-      stripe.style.cssText = 'position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:' + accent + ';';
-      row.appendChild(stripe);
+      row.style.cssText = 'padding:9px 2px;border-bottom:1px solid var(--wo-line);';
 
       // header row: icon + location label, with a clear (x) button on the right
       const top = document.createElement('div');
@@ -4145,7 +4299,7 @@ function renderSession(out, data, cookies) {
         warn.style.cssText = 'display:flex;align-items:center;gap:5px;color:var(--wo-danger);font-size:9.5px;font-weight:600;margin-top:6px;';
         warn.appendChild(makeWarnIcon(11));
         const wt = document.createElement('span');
-        wt.textContent = 'Exposed in the URL — can leak via history or sharing';
+        wt.textContent = 'Exposed in the URL, can leak via history or sharing';
         warn.appendChild(wt);
         row.appendChild(warn);
       }
@@ -4183,14 +4337,14 @@ function renderSession(out, data, cookies) {
       body.appendChild(hstatus);
       const hnote = document.createElement('div');
       hnote.style.cssText = 'font-size:9.5px;color:var(--ink-faint);margin-top:5px;line-height:1.5;';
-      hnote.textContent = 'Marks them HttpOnly, so the browser still sends them but page scripts can no longer read them — you stay signed in. CSRF cookies are skipped. The site can undo it next time it sets the cookie.';
+      hnote.textContent = 'Marks them HttpOnly, so the browser still sends them but page scripts can no longer read them. You stay signed in. CSRF cookies are skipped. The site can undo it next time it sets the cookie.';
       body.appendChild(hnote);
     }
   }
 
   // login-page third-party scripts
   if (data.isSensitivePage && data.thirdPartyScripts && data.thirdPartyScripts.length) {
-    out.appendChild(makeLine('This looks like a login/checkout page loading ' + data.thirdPartyScripts.length + ' third-party script source(s). Make sure you recognize them:', 'var(--wo-warning)', true));
+    out.appendChild(makeLine('This looks like a login/checkout page loading ' + data.thirdPartyScripts.length + ' third party script source(s). Make sure you recognize them:', 'var(--wo-warning)', true));
     const list = document.createElement('div');
     list.style.cssText = 'font-size:10.5px;color:var(--ink-soft);margin-top:2px;';
     list.textContent = data.thirdPartyScripts.join(', ');
@@ -4213,7 +4367,7 @@ $('ss-clear').addEventListener('click', () => {
   chrome.runtime.sendMessage({ kind: 'clear-site-data', origin: ssCurrentOrigin }, (res) => { void chrome.runtime.lastError;
     btn.disabled = false;
     if (res && res.ok) {
-      btn.textContent = 'Cleared — reload the page';
+      btn.textContent = 'Cleared. Reload the page';
       btn.style.color = 'var(--plum)';
       const out = $('ss-panic-result');
       if (out) {
@@ -4222,7 +4376,7 @@ $('ss-clear').addEventListener('click', () => {
         out.textContent = 'Cleared this site\'s cookies, storage, cache, and service workers.' + permissionResetSummary(res.permissionsReset);
       }
     } else {
-      btn.textContent = 'Clear failed — try again';
+      btn.textContent = 'Clear failed. Try again';
     }
   });
 });
@@ -4262,7 +4416,7 @@ $('ss-sitebreach').addEventListener('click', () => {
         : null;
       if (!res.breaches || !res.breaches.length) {
         out.style.color = 'var(--wo-success)';
-        out.appendChild(makeLine('Good news — ' + checked + ' has no known data breaches.', 'var(--wo-success)', true));
+        out.appendChild(makeLine('Good news: ' + checked + ' has no known data breaches.', 'var(--wo-success)', true));
         if (noteDiff) out.appendChild(noteDiff);
         out.appendChild(makeLine('It has never appeared in the HaveIBeenPwned breach database. This checks the site itself, not your personal account.', 'var(--ink-soft)'));
         return;
@@ -4297,7 +4451,7 @@ $('ss-sitebreach').addEventListener('click', () => {
 
 // ----- SessionShield: emergency "log out of everything" -----
 $('ss-panic').addEventListener('click', () => {
-  if (!confirm('Log out of EVERYTHING?\n\nThis clears cookies and session data for ALL sites on this device — you will be signed out everywhere. Use this if you think your browser may be compromised.\n\nThis cannot be undone.')) return;
+  if (!confirm('Log out of EVERYTHING?\n\nThis clears cookies and session data for ALL sites on this device. You will be signed out everywhere. Use this if you think your browser may be compromised.\n\nThis cannot be undone.')) return;
   const btn = $('ss-panic');
   const out = $('ss-panic-result');
   btn.disabled = true; btn.textContent = 'Logging out everywhere…';
@@ -4305,12 +4459,12 @@ $('ss-panic').addEventListener('click', () => {
   chrome.runtime.sendMessage({ kind: 'panic-logout' }, (res) => { void chrome.runtime.lastError;
     btn.disabled = false;
     if (res && res.ok) {
-      btn.textContent = 'Done — signed out everywhere';
+      btn.textContent = 'Done. Signed out everywhere';
       btn.style.background = 'linear-gradient(135deg,var(--wo-success-solid),#277a49)';
       out.style.color = 'var(--wo-success)';
-      out.textContent = 'Cleared. Reload your tabs — you\'ll need to sign back in.' + permissionResetSummary(res.permissionsReset);
+      out.textContent = 'Cleared. Reload your tabs. You\'ll need to sign back in.' + permissionResetSummary(res.permissionsReset);
     } else {
-      btn.textContent = 'Failed — try again';
+      btn.textContent = 'Failed. Try again';
     }
   });
 });
@@ -4373,15 +4527,15 @@ function loadExtensionAlerts() {
     const visibleChanges = unread.filter((a) => !urgentIds.has(a.id));
     if (summaryEl) {
       const decisions = Number(summary.attention) || 0;
-      summaryEl.textContent = (Number(summary.installed) || 0) + ' monitored · '
-        + decisions + ' decision' + (decisions === 1 ? '' : 's')
+      const watched = Number(summary.installed) || 0;
+      summaryEl.textContent = 'Watching ' + watched + ' extension' + (watched === 1 ? '' : 's')
+        + (decisions ? ' · ' + decisions + ' to review' : '')
         + (status.lastChecked ? ' · checked ' + fmtAlertAge(status.lastChecked) : '');
     }
     if (databaseEl) {
-      databaseEl.style.color = database.available ? '' : 'var(--wo-popup-soft-danger)';
-      databaseEl.textContent = database.available
-        ? (Number(database.verifiedIdentityRecordCount) || 0) + ' publisher-verified identities · '
-          + (Number(database.catalogedListingRecordCount) || 0) + ' catalog references · local only'
+      databaseEl.hidden = !!database.available;
+      databaseEl.style.color = 'var(--wo-popup-soft-danger)';
+      databaseEl.textContent = database.available ? ''
         : 'The local database is unavailable; access and change analysis still works, but no reassuring match result is shown.';
     }
     emptyEl.style.color = '';
@@ -4396,13 +4550,7 @@ function loadExtensionAlerts() {
       } else if (status.state === 'disabled' || status.enabled === false) {
         emptyEl.textContent = 'Extension Watch is turned off. Existing timeline entries are kept locally.';
       } else {
-
-        const watched = Number(status.watchedCount) || 0;
-        const known = Number(summary.recognized) || 0;
-        emptyEl.textContent = 'Watching ' + watched + ' installed extension' + (watched === 1 ? '' : 's')
-          + (known ? ' · ' + known + ' verified with expected access' : '')
-          + (status.lastChecked ? ' · checked ' + fmtAlertAge(status.lastChecked) : '')
-          + '. Nothing needs you.';
+        emptyEl.textContent = 'Nothing needs you.';
       }
       return;
     }
@@ -4415,25 +4563,17 @@ function loadExtensionAlerts() {
     if (status.state === 'error') {
       watchState.style.color = 'var(--wo-popup-soft-danger)';
       watchState.textContent = 'Latest inventory check failed: ' + (status.lastError || 'Chrome did not return the extension list.') + ' Earlier changes are shown below.';
-    } else {
-      const watched = Number(status.watchedCount) || 0;
-      watchState.textContent = 'Watching ' + watched + ' extension' + (watched === 1 ? '' : 's') +
-        (status.lastChecked ? ' · checked ' + fmtAlertAge(status.lastChecked) : '');
+      listEl.appendChild(watchState);
     }
-    listEl.appendChild(watchState);
     ackBtn.style.display = unread.length ? '' : 'none';
     if (urgent.length) {
-      const heading = document.createElement('div');
-      heading.style.cssText = 'font-weight:700;font-size:11px;color:var(--wo-text);margin:6px 1px 5px;';
-      heading.textContent = 'Needs attention';
-      listEl.appendChild(heading);
       urgent.forEach((item) => {
-        /* Show severity at the edge; a full warning wash made routine reviews look urgent. */
+        /* Only a real danger gets a warning color; a routine review stays calm. */
         const card = document.createElement('div');
         const dangerous = item.verdict.tone === 'danger';
-        const accent = dangerous ? 'var(--wo-danger)' : 'var(--wo-warning)';
-        card.style.cssText = 'border:1px solid var(--wo-line);border-left:3px solid ' + accent
-          + ';background:var(--wo-surface);border-radius:8px;padding:8px 10px;margin-bottom:5px;';
+        const accent = dangerous ? 'var(--wo-danger)' : 'var(--wo-line)';
+        card.style.cssText = 'border:1px solid ' + accent
+          + ';border-radius:12px;padding:9px 11px;margin-bottom:6px;font-size:11px;';
         const top = document.createElement('div');
         top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:2px;';
         const name = document.createElement('div');
@@ -4443,7 +4583,7 @@ function loadExtensionAlerts() {
         name.title = item.name;
         top.appendChild(name);
         const badge = document.createElement('span');
-        badge.style.cssText = 'flex:none;font-size:9.5px;font-weight:700;letter-spacing:.02em;color:' + accent + ';';
+        badge.style.cssText = 'flex:none;font-size:9.5px;font-weight:700;letter-spacing:.02em;color:' + (dangerous ? 'var(--wo-danger)' : 'var(--wo-brand-text)') + ';';
         badge.textContent = String(item.verdict.label || '').toLowerCase()
           .replace(/^./, (c) => c.toUpperCase());
         top.appendChild(badge);
@@ -4477,8 +4617,8 @@ function loadExtensionAlerts() {
         : (level === 'medium'
           ? ['var(--wo-warning)', 'var(--wo-warning)']
           : ['var(--wo-line)', 'var(--wo-text-soft)']);
-      card.style.cssText = 'border:1px solid var(--wo-line);border-left:3px solid ' + palette[0]
-        + ';background:var(--wo-surface);border-radius:8px;padding:8px 10px;margin-bottom:5px;';
+      card.style.cssText = 'border:1px solid ' + palette[0]
+        + ';border-radius:12px;padding:9px 11px;margin-bottom:6px;';
       const top = document.createElement('div');
       top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;align-items:flex-start;';
       const name = document.createElement('div');
@@ -4551,7 +4691,7 @@ function renderStartupReport(report) {
     });
   };
   section('Risky open tabs', tabs, (t) => (t.host || 'Tab') + ' (' + t.why + ')');
-  section('Extension changes', extensions, (e) => e.name + (e.change ? ' — ' + e.change : (e.risky ? ' — important access change' : '')) + (e.enabled ? '' : ' (disabled)'));
+  section('Extension changes', extensions, (e) => e.name + (e.change ? ': ' + e.change : (e.risky ? ': important access change' : '')) + (e.enabled ? '' : ' (disabled)'));
 }
 function loadStartupReport() {
   chrome.runtime.sendMessage({ kind: 'get-startup-report' }, (res) => {
@@ -4626,8 +4766,8 @@ $('ext-review')?.addEventListener('click', () => {
       ? attention.length + ' decision' + (attention.length === 1 ? '' : 's') + ' need you'
       : 'No action needed', attention.length ? 'var(--wo-warning)' : 'var(--wo-success)', true));
     out.appendChild(makeLine(extensions.length + ' monitored · '
-      + (Number(summary.verifiedIdentities) || 0) + ' publisher-verified · '
-      + (Number(summary.cataloged) || 0) + ' catalog-only · '
+      + (Number(summary.verifiedIdentities) || 0) + ' publisher verified · '
+      + (Number(summary.cataloged) || 0) + ' catalog only · '
       + incidents + ' incident match' + (incidents === 1 ? '' : 'es'), 'var(--wo-text-soft)'));
     if (!database.available) {
       out.appendChild(makeLine('The local database is unavailable. Access and change analysis still works, but no identity result is assumed.',
@@ -4640,14 +4780,14 @@ $('ext-review')?.addEventListener('click', () => {
     if (!attention.length) {
       out.appendChild(makeLine((Number(summary.recognized) || 0)
         ? (Number(summary.recognized) || 0) + ' verified extension' + ((Number(summary.recognized) || 0) === 1 ? '' : 's')
-          + ' currently match their evidence-backed access contract.'
+          + ' currently match their evidence backed access contract.'
         : 'No documented incident, unexpected powerful capability, or unreviewed risky change was found.', 'var(--wo-text)'));
     }
     attention.slice(0, 5).forEach((item) => {
       const card = document.createElement('div');
       const tone = item.verdict && item.verdict.tone;
       const accent = tone === 'danger' ? 'var(--wo-danger)' : 'var(--wo-warning)';
-      card.style.cssText = 'margin:7px 0 0;padding:8px 10px;border:1px solid var(--wo-line);border-left:3px solid '
+      card.style.cssText = 'margin:7px 0 0;padding:8px 10px;border:1px solid '
         + accent + ';background:var(--wo-surface);border-radius:8px;';
       const top = document.createElement('div');
       top.style.cssText = 'display:flex;justify-content:space-between;gap:7px;align-items:flex-start;';
@@ -4848,7 +4988,7 @@ function reconcileForgetHistoryPermission() {
 
   toggle.addEventListener('change', () => {
     if (toggle.checked) {
-      const ok = window.confirm('Turn on "Never let sites remember me"?\n\nWhen you close a site, WardenOne will clear its cookies and stored data — so you\'ll be logged out and it can\'t recognize you next time. Sites on your allowlist are left alone.');
+      const ok = window.confirm('Turn on "Never let sites remember me"?\n\nWhen you close a site, WardenOne will clear its cookies and stored data, so you\'ll be logged out and it can\'t recognize you next time. Sites on your allowlist are left alone.');
       if (!ok) { toggle.checked = false; return; }
       config.forgetMeMode = 'all';
       config.forgetMeAllConfirmedAt = Date.now();
@@ -4917,7 +5057,7 @@ function reconcileForgetHistoryPermission() {
         if (nowRes) {
           nowRes.style.display = 'block';
           nowRes.textContent = (r && r.ok)
-            ? ('Cleared ' + (r.domain || host) + ' — reload the tab to see it logged out.' + permissionResetSummary(r.permissionsReset))
+            ? ('Cleared ' + (r.domain || host) + '. Reload the tab to see it logged out.' + permissionResetSummary(r.permissionsReset))
             : ('Could not clear: ' + ((r && r.error) || 'unknown error'));
         }
       });
@@ -5095,7 +5235,7 @@ function paintWebGLSaver() {
   list.replaceChildren();
   if (mode === 'off') {
     explain.textContent = 'WebGL works normally on every site.';
-    current.textContent = 'Choose a mode to use a current-site action';
+    current.textContent = 'Choose a mode to use a current site action';
     current.disabled = true;
   } else if (mode === 'selected') {
     explain.textContent = 'WebGL is disabled only on the sites listed below. Other sites keep normal 3D graphics.';
@@ -5179,11 +5319,8 @@ function changeWebglSaverHost(raw, addHost) {
 }());
 
 // ----- Memory Shield UI -----
-/* The build profile (CWS-03). The Store package includes EyeShield, Memory Shield and Tab Limit;
-   every element marked data-feature for an omitted utility is
-   removed before the popup paints, a heading with a fallback label is relabeled, and nothing
-   below asks the worker for a feature this package does not carry. In the full build the omitted
-   list is empty and this does nothing. */
+/* Removes every element marked data-feature for a utility this build omits, before the popup paints (CWS-03). The full
+   build omits nothing. */
 function applyBuildProfile() {
   let omitted = [];
   try { omitted = (typeof WARDENONE_BUILD === 'object' && WARDENONE_BUILD && Array.isArray(WARDENONE_BUILD.omitted)) ? WARDENONE_BUILD.omitted : []; } catch (_) { omitted = []; }
@@ -5234,7 +5371,7 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.textContent = 'Remove';
-      remove.setAttribute('aria-label', 'Remove ' + host + ' from never-sleep sites');
+      remove.setAttribute('aria-label', 'Remove ' + host + ' from never sleep sites');
       remove.disabled = siteBusy;
       remove.addEventListener('click', () => changeSite(host, false));
       row.append(name, remove);
@@ -5247,7 +5384,7 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
     chrome.runtime.sendMessage({ kind: 'memory-never-sleep-list' }, (result) => {
       if (request !== siteRequest) return;
       if (chrome.runtime.lastError || !result || !result.ok || !Array.isArray(result.hosts)) {
-        showSiteStatus('Could not load never-sleep sites.');
+        showSiteStatus('Could not load never sleep sites.');
         return;
       }
       savedHosts = result.hosts;
@@ -5308,15 +5445,10 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
     chrome.runtime.sendMessage({ kind: 'memory-score' }, (r) => {
       if (chrome.runtime.lastError || !r || !r.ok) { el.textContent = 'Memory status unavailable.'; return; }
       el.textContent = '';
-      el.append('Browser memory: ');
-      const level = document.createElement('strong');
-      level.style.color = r.level === 'High' ? 'var(--wo-danger)' : r.level === 'Medium' ? 'var(--wo-warning)' : 'var(--wo-success)';
-      level.textContent = r.level;
-      el.appendChild(level);
-      el.appendChild(document.createElement('br'));
-      el.append(r.total + ' tabs open \u00b7 ' + r.sleeping + ' sleeping \u00b7 ' + r.heavy + ' heavy');
-      el.appendChild(document.createElement('br'));
-      el.append(r.sleepable > 0 ? ('Can sleep ' + r.sleepable + ' now \u00b7 estimated saving: ' + r.saved) : 'Nothing to sleep right now');
+      const open = document.createElement('strong');
+      open.textContent = r.total + (r.total === 1 ? ' tab open' : ' tabs open');
+      el.append(open, r.sleeping ? ', ' + r.sleeping + ' asleep. ' : '. ',
+        r.sleepable > 0 ? r.sleepable + ' more can sleep, saving about ' + r.saved + '.' : 'Nothing else needs to sleep.');
     });
   };
   loadScore();
@@ -5327,21 +5459,8 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
     if (!box) return;
     chrome.runtime.sendMessage({ kind: 'memory-heavy-tabs' }, (r) => {
       if (chrome.runtime.lastError || !r || !r.ok || !r.heavy || !r.heavy.length) { box.textContent = ''; return; }
-      box.textContent = '';
-      const head = document.createElement('div');
-      head.style.cssText = 'font-weight:700;color:var(--ink);margin-bottom:4px;';
-      head.textContent = r.heavy.length + ' heavy tab' + (r.heavy.length === 1 ? '' : 's') + ' open:';
-      box.appendChild(head);
-      r.heavy.slice(0, 8).forEach((t) => {
-        const row = document.createElement('div');
-        row.style.cssText = 'color:var(--ink-soft);padding:2px 0;';
-        row.textContent = '• ' + t.host + (t.audible ? ' (audio)' : t.active ? ' (active)' : '');
-        box.appendChild(row);
-      });
-      const note = document.createElement('div');
-      note.style.cssText = 'color:var(--ink-faint);margin-top:3px;font-size:10.5px;';
-      note.textContent = 'These use more RAM/CPU. They sleep when inactive (unless active/audio).';
-      box.appendChild(note);
+      box.textContent = 'Using the most: ' + r.heavy.slice(0, 4).map((t) => t.host + (t.audible ? ' (audio)' : t.active ? ' (active)' : '')).join(', ')
+        + (r.heavy.length > 4 ? ' and ' + (r.heavy.length - 4) + ' more' : '');
     });
   };
   loadHeavy();
@@ -5350,10 +5469,10 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
   if (tabUsageBtn) tabUsageBtn.addEventListener('click', () => {
     const out = $('mem-tab-usage-result');
     tabUsageBtn.disabled = true;
-    tabUsageBtn.textContent = 'Checking tabs...';
+    tabUsageBtn.textContent = 'Checking…';
     chrome.runtime.sendMessage({ kind: 'memory-tabs' }, (r) => {
       tabUsageBtn.disabled = false;
-      tabUsageBtn.textContent = 'Show all tabs';
+      tabUsageBtn.textContent = 'Refresh';
       if (!out) return;
       out.style.display = 'block';
       out.textContent = '';
@@ -5361,7 +5480,7 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
       const summary = document.createElement('div');
       summary.style.cssText = 'font-weight:700;color:var(--ink);margin-bottom:5px;';
       const s = r.summary || {};
-      summary.textContent = (s.high || 0) + ' high-pressure tab(s) | ' + (s.sleepable || 0) + ' can sleep | ' + (s.sleeping || 0) + ' already sleeping';
+      summary.textContent = (s.high || 0) + ' heavy, ' + (s.sleepable || 0) + ' can sleep, ' + (s.sleeping || 0) + ' asleep';
       out.appendChild(summary);
       const tabs = Array.isArray(r.tabs) ? r.tabs : [];
       if (!tabs.length) { out.append('No normal web tabs to show.'); return; }
@@ -5418,13 +5537,13 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
     const out = $('mem-zombies-result');
     zBtn.disabled = true; zBtn.textContent = 'Scanning…';
     chrome.runtime.sendMessage({ kind: 'memory-zombie-tabs', hours: 6 }, (r) => {
-      zBtn.disabled = false; zBtn.textContent = 'Find zombie tabs (idle 6h+)';
+      zBtn.disabled = false; zBtn.textContent = 'Find';
       if (!out) return;
       out.style.display = 'block'; out.textContent = '';
       if (!r || !r.ok) { out.textContent = 'Could not scan.'; return; }
-      if (!Array.isArray(r.zombies) || !r.zombies.length) { out.textContent = 'No zombie tabs — nothing idle for 6+ hours.'; return; }
+      if (!Array.isArray(r.zombies) || !r.zombies.length) { out.textContent = 'Nothing has been left for 6 hours.'; return; }
       const head = document.createElement('div');
-      head.textContent = r.zombies.length + ' tab(s) idle for 6+ hours:';
+      head.textContent = r.zombies.length + (r.zombies.length === 1 ? ' forgotten tab:' : ' forgotten tabs:');
       head.style.marginBottom = '5px';
       out.appendChild(head);
       r.zombies.slice(0, 10).forEach((z) => {
@@ -5469,10 +5588,10 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
 
   const freeBtn = $('mem-free');
   if (freeBtn) freeBtn.addEventListener('click', () => {
-    freeBtn.disabled = true; freeBtn.textContent = 'Freeing…';
+    freeBtn.disabled = true; freeBtn.textContent = 'Putting tabs to sleep…';
     const out = $('mem-free-result');
     chrome.runtime.sendMessage({ kind: 'memory-free-ram' }, (r) => { void chrome.runtime.lastError;
-      freeBtn.disabled = false; freeBtn.textContent = 'Free RAM now';
+      freeBtn.disabled = false; freeBtn.textContent = 'Sleep unused tabs';
       if (out) {
         out.style.display = 'block';
         if (r && r.ok) {
@@ -5480,7 +5599,7 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
           out.textContent = 'Slept ' + r.slept + ' tab' + (r.slept === 1 ? '' : 's') + '. Kept ' + r.kept
             + ' (active, pinned, audio, forms, etc.).'
             + (refused ? ' Chrome refused to sleep ' + refused + ' of the kept tabs.' : '');
-        } else { out.textContent = 'Could not free RAM right now.'; }
+        } else { out.textContent = 'Could not put tabs to sleep right now.'; }
       }
       setTimeout(loadScore, 400);
     });
@@ -5491,7 +5610,7 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
     const out = $('mem-dupes-result');
     dupBtn.disabled = true; dupBtn.textContent = 'Checking…';
     chrome.runtime.sendMessage({ kind: 'memory-duplicates' }, (r) => {
-      dupBtn.disabled = false; dupBtn.textContent = 'Find matching tabs';
+      dupBtn.disabled = false; dupBtn.textContent = 'Find';
       if (!out) return;
       out.style.display = 'block';
       if (!r || !r.ok) { out.textContent = 'Could not check matching tabs.'; return; }
@@ -5508,7 +5627,7 @@ function featureOmitted(id) { return OMITTED_FEATURES.indexOf(id) !== -1; }
       close.style.cssText = 'width:100%;font-size:11px;border:1px solid var(--wo-popup-soft-danger-line);color:var(--wo-popup-soft-danger);';
       close.textContent = 'Close eligible matching tabs';
       close.addEventListener('click', () => {
-        if (!confirm('Matching addresses can still hold different in-page work. WardenOne keeps active, protected, busy or unverified tabs, but cannot detect every app’s unsaved state. Close eligible matches?')) return;
+        if (!confirm('Matching addresses can still hold different in page work. WardenOne keeps active, protected, busy or unverified tabs, but cannot detect every app’s unsaved state. Close eligible matches?')) return;
         close.disabled = true; close.textContent = 'Closing…';
         chrome.runtime.sendMessage({ kind: 'memory-close-duplicates' }, (rr) => { void chrome.runtime.lastError;
           out.textContent = (rr && rr.ok)
@@ -5541,7 +5660,7 @@ function runPermScan(isAuto) {
     let hostname = '';
     try { hostname = new URL(tab.url).hostname; } catch {}
     permScanUrl = tab.url;
-    host.textContent = 'Permissions for ' + hostname + ' — open the list below to change each one.';
+    host.textContent = 'Permissions for ' + hostname + '. Open the list below to change each one.';
     let done = false;
     const finishScan = (res, err) => {
       if (done) return;
@@ -5574,7 +5693,7 @@ function runPermScan(isAuto) {
 function resetSitePermissions() {
   const btn = $('perm-reset');
   const out = $('perm-result');
-  const ok = confirm('Reset all readable site permissions for this site?\n\nThis returns camera, microphone, location, notifications, clipboard, pop-ups, downloads, and other browser-exposed site settings back to defaults for this site.\n\nThe site may ask again next time it needs access.');
+  const ok = confirm('Reset all readable site permissions for this site?\n\nThis returns camera, microphone, location, notifications, clipboard, popups, downloads, and other browser exposed site settings back to defaults for this site.\n\nThe site may ask again next time it needs access.');
   if (!ok) return;
   btn.disabled = true;
   btn.textContent = 'Resetting…';
@@ -5742,7 +5861,7 @@ if ($('ss-pick')) {
           out.textContent = 'This page does not allow WardenOne to run here.';
           return;
         }
-        out.textContent = 'Zapper started — click the thing you want gone.';
+        out.textContent = 'Zapper started. Click the thing you want gone.';
         /* The popup closes the moment focus moves to the page, which is the
            point: the reader is choosing over there now, not in here. */
         setTimeout(() => window.close(), 250);
@@ -5821,7 +5940,7 @@ $('ss-pwned').addEventListener('click', async () => {
       out.style.color = 'var(--ink-faint)';
       out.textContent = res && res.status === 429
         ? 'The service is busy right now. Wait a minute and try again.'
-        : 'Could not check right now — this is not an all-clear. Try again shortly.';
+        : 'Could not check right now. This is not an all clear. Try again shortly.';
       finish();
       return;
     }
@@ -5850,8 +5969,8 @@ $('ss-pwned').addEventListener('click', async () => {
   } catch (err) {
     out.style.color = 'var(--ink-faint)';
     out.textContent = (err && err.name === 'AbortError')
-      ? 'The service took too long to answer — this is not an all-clear. Try again shortly.'
-      : 'Could not check right now — this is not an all-clear. Try again shortly.';
+      ? 'The service took too long to answer. This is not an all clear. Try again shortly.'
+      : 'Could not check right now. This is not an all clear. Try again shortly.';
   } finally {
     hash = '';
     finish();
@@ -5876,15 +5995,15 @@ $('ss-domage').addEventListener('click', () => {
     const tab = tabs[0];
     let domain = '';
     try { domain = new URL(tab.url).hostname; } catch {}
-    if (!domain) { btn.disabled = false; btn.textContent = 'Check domain age'; out.textContent = 'Open a normal web page first.'; return; }
+    if (!domain) { btn.disabled = false; btn.textContent = 'Check'; out.textContent = 'Open a normal web page first.'; return; }
     chrome.runtime.sendMessage({ kind: 'domain-age', domain }, (res) => { void chrome.runtime.lastError;
-      btn.disabled = false; btn.textContent = 'Check domain age';
+      btn.disabled = false; btn.textContent = 'Check';
       out.textContent = '';
       if (!res || !res.ok) {
         out.style.color = 'var(--ink-faint)';
         out.textContent = (res && res.noDate) ? 'The registry didn\'t publish a registration date for this domain.'
           : (res && res.status === 404) ? 'No registration record found (it may be a subdomain or an unusual TLD).'
-          : 'Could not reach the domain-age service right now. Try again shortly.';
+          : 'Could not reach the domain age service right now. Try again shortly.';
         return;
       }
       // age + risk badge
@@ -5906,7 +6025,7 @@ $('ss-domage').addEventListener('click', () => {
       catch { reg.textContent = res.domain; }
       out.appendChild(reg);
       if (res.ageDays < 30) {
-        out.appendChild(makeLine('This domain is very new. Brand-new domains are common in scams and phishing — be cautious about entering personal or payment details.', 'var(--wo-danger)'));
+        out.appendChild(makeLine('This domain is very new. Brand new domains are common in scams and phishing. Be cautious about entering personal or payment details.', 'var(--wo-danger)'));
       }
     });
   });
@@ -5923,7 +6042,7 @@ $('verify-repair').addEventListener('click', () => {
   chrome.runtime.sendMessage({ kind: 'verify-repair' }, (report) => { void chrome.runtime.lastError;
     btn.disabled = false;
     btn.textContent = 'Verify & repair';
-    if (!report) { out.style.color = 'var(--rose)'; out.textContent = 'Could not run the check — try reloading the extension.'; return; }
+    if (!report) { out.style.color = 'var(--rose)'; out.textContent = 'Could not run the check. Try reloading the extension.'; return; }
     const checks = Array.isArray(report.checks) ? report.checks : [];
     const repaired = Array.isArray(report.repaired) ? report.repaired : [];
     const failed = checks.filter((c) => !c.ok);
@@ -5952,7 +6071,7 @@ $('verify-repair').addEventListener('click', () => {
       addStrong('All healthy.');
       /* Says what was checked (FEAT-06). "Every component" claimed the helpers that start with a
          page -- mail, sign-in, search and Twitch -- which this tool does not look at. */
-      addText(' WardenOne’s files, saved settings and lists checked out, and the page engine answered in every open tab it runs on. Helpers that start with a page — mail, sign-in, search and Twitch — are not checked here; they start fresh when a page reloads.');
+      addText(' WardenOne’s files, saved settings and lists checked out, and the page engine answered in every open tab it runs on. Helpers that start with a page (mail, sign-in, search and Twitch) are not checked here; they start fresh when a page reloads.');
     } else {
       out.style.color = 'var(--ink-soft)';
       addStrong('Check complete.');
@@ -5987,11 +6106,11 @@ if (permissionsLink) permissionsLink.addEventListener('click', (event) => {
 const SITE_DASH_CATEGORIES = [
   { id: 'trackers', label: 'Trackers', a: 'a tracker', many: 'trackers' },
   { id: 'ads', label: 'Ads', a: 'an ad', many: 'ads' },
-  { id: 'popups', label: 'Pop-ups & redirects', a: 'a pop-up or redirect', many: 'pop-ups and redirects' },
+  { id: 'popups', label: 'Popups & redirects', a: 'a popup or redirect', many: 'popups and redirects' },
   { id: 'cleaned', label: 'Tracking cleaned from links', a: 'a tracking link', many: 'tracking links' },
   { id: 'annoyances', label: 'Overlays & clutter removed', a: 'an overlay', many: 'overlays' },
   { id: 'consent', label: 'Cookie banners rejected', a: 'a cookie banner', many: 'cookie banners' },
-  { id: 'security', label: 'Threats & risky requests', a: 'a threat', many: 'threats' },
+  { id: 'security', label: 'Risky requests', a: 'a risky request', many: 'risky requests' },
   /* A token-shaped value kept from leaving the page. On big sites that is often an ordinary
      embedded-service call (the worker says so on the event), so it is never counted as a threat. */
   { id: 'sensitive', label: 'Sensitive requests protected', a: 'a sensitive request', many: 'sensitive requests' },
@@ -6027,16 +6146,16 @@ const SITE_DASH_HOSTED_APP_PAUSED = new Set(['removeOverlays', 'autoRejectConsen
 const SITE_DASH_PROTECTIONS = [
   { key: 'adShield', label: 'AdShield' },
   { key: 'blockTrackers', label: 'Tracker blocking' },
-  { key: 'blockFingerprintScripts', label: 'Fingerprinting-script blocking' },
+  { key: 'blockFingerprintScripts', label: 'Fingerprinting script blocking' },
   { key: 'blockMalwareSites', label: 'Malware & scam site blocking' },
   { key: 'detectPhishing', label: 'Phishing detection' },
-  { key: 'blockForcedPopups', label: 'Pop-up & redirect guard' },
-  { key: 'blockThirdPartyCookies', label: 'Third-party cookie blocking' },
+  { key: 'blockForcedPopups', label: 'Popup & redirect guard' },
+  { key: 'blockThirdPartyCookies', label: 'Third party cookie blocking' },
   { key: 'stripTrackingParams', label: 'Link cleaning' },
-  { key: 'blockTokenExfil', label: 'Sign-in & token protection' },
+  { key: 'blockTokenExfil', label: 'Sign in & token protection' },
 ];
 const SITE_DASH_EVENT_LABELS = {
-  blocked_popup: 'Blocked a pop-up',
+  blocked_popup: 'Blocked a popup',
   blocked_ad_resource: 'Blocked an ad script or frame',
   blocked_gestureless_nav: 'Stopped a redirect you didn’t click',
   blocked_meta_refresh: 'Stopped an automatic redirect',
@@ -6046,7 +6165,7 @@ const SITE_DASH_EVENT_LABELS = {
   blocked_frame_top_redirect: 'Stopped a frame redirecting the tab',
   blocked_ad_auction_redirect: 'Stopped a forced ad click',
   cleaned_history_url: 'Removed tracking from the address',
-  stripped_link_ping: 'Removed click-tracking from links',
+  stripped_link_ping: 'Removed click tracking from links',
   cleaned_copied_link: 'Cleaned a link you copied',
   consent_rejected: 'Rejected a cookie banner for you',
   google_search_cleanup: 'Hid search clutter',
@@ -6058,33 +6177,43 @@ const SITE_DASH_EVENT_LABELS = {
   cleaned_site_cookies: 'Cleared cookies after you left',
   cleaned_site_storage: 'Cleared tracking IDs as you left',
   blocked_overlay: 'Hid an overlay or nag',
+  blocked_google_prompt: 'Hid Google\'s sign in popup',
   blocked_confirm_bait: 'Removed a fake confirm box',
+  blocked_app_link: 'Stopped a risky app link',
+  warned_app_link: 'Warned about a risky app link',
+  blocked_countdown: 'Faded a fake countdown timer',
+  warned_free_trial: 'Warned what a free trial will cost',
+  warned_new_shop: 'Warned about a brand new shop',
+  warned_sign_in_code: 'Warned about a sign in code',
+  warned_ready_ticked: 'Pointed out ready ticked extras',
+  blocked_ready_ticked: 'Turned off extras for you',
+  blocked_hidden_script: 'Stopped a hidden script',
   blocked_overlay_ad_frame: 'Removed a floating ad frame',
   blocked_autoplay_media: 'Stopped autoplaying media',
   blocked_hidden_media: 'Stopped hidden media',
-  blocked_tracker_request: 'Blocked a first-party tracker',
-  blocked_thirdparty_cookie: 'Blocked a third-party cookie',
+  blocked_tracker_request: 'Blocked a first party tracker',
+  blocked_thirdparty_cookie: 'Blocked a third party cookie',
   blocked_token_exfil: 'Protected a sensitive request',
   blocked_skimmer_exfil: 'Blocked card or password theft',
-  blocked_phishing: 'Blocked a phishing look-alike',
+  blocked_phishing: 'Blocked a phishing lookalike',
   blocked_clipboard_hijack: 'Blocked a clipboard hijack',
   blocked_clipboard_swap: 'Stopped a wallet address swap',
   blocked_cryptominer: 'Stopped a cryptominer',
-  blocked_grabber_fetch: 'Blocked an IP-grabber request',
-  blocked_grabber_xhr: 'Blocked an IP-grabber request',
-  blocked_grabber_beacon: 'Blocked an IP-grabber beacon',
-  blocked_grabber_pixel: 'Blocked an IP-logging image',
-  blocked_grabber_network: 'Blocked an IP-logging image request',
-  blocked_grabber_navigation: 'Blocked an IP-logger visit',
-  warned_grabber_image: 'Warned about a possible IP-logging image',
+  blocked_grabber_fetch: 'Blocked an IP grabber request',
+  blocked_grabber_xhr: 'Blocked an IP grabber request',
+  blocked_grabber_beacon: 'Blocked an IP grabber beacon',
+  blocked_grabber_pixel: 'Blocked an IP logging image',
+  blocked_grabber_network: 'Blocked an IP logging image request',
+  blocked_grabber_navigation: 'Blocked an IP logger visit',
+  warned_grabber_image: 'Warned about a possible IP logging image',
   blocked_safe_browsing_link: 'Blocked a dangerous link',
   blocked_safe_browsing_form: 'Blocked a dangerous form',
   blocked_media_capture: 'Blocked camera or mic access',
   blocked_screen_capture: 'Blocked screen capture',
-  detected_thirdparty_tracker: 'Noticed a third-party tracker',
+  detected_thirdparty_tracker: 'Noticed a third party tracker',
   detected_beacon: 'Noticed data sent in the background',
-  detected_download_gate: 'Noticed a download-gate ad',
-  warned_back_trap: 'Noticed a back-button trap',
+  detected_download_gate: 'Noticed a download gate ad',
+  warned_back_trap: 'Noticed a back button trap',
   warned_logger_api: 'Noticed a possible tracker request',
   warned_shortener: 'Noticed a shortened link',
   warned_redirect_param: 'Noticed a redirecting link',
@@ -6092,15 +6221,13 @@ const SITE_DASH_EVENT_LABELS = {
   warned_idle_watch: 'Noticed presence tracking',
   warned_media_capture: 'Noticed a camera or mic request',
   warned_phishing: 'Warned: possibly a fake or phishing site',
-  warned_insecure_login: 'Warned about an insecure sign-in',
+  warned_insecure_login: 'Warned about an insecure sign in',
   warned_notification_bait: 'Warned about notification bait',
   behavioral_risk: 'Site reputation warning',
 };
 let siteDashLast = null;
-/* Brave Shields runs before any extension's network rules: measured in Brave 154, it served its
-   own stand-ins for Google Analytics, Tag Manager, DoubleClick and AdSense and blocked the Facebook
-   pixel outright, so WardenOne's rules never saw a request to count. A low number there is true,
-   and the dashboard says why rather than leaving a bare zero. */
+/* Brave Shields runs before extension network rules, so WardenOne never sees those requests. The dashboard says why instead
+   of showing a bare zero. */
 let siteDashIsBrave = false;
 let siteDashScrollY = 0;
 let siteDashTimelineOpen = false;
@@ -6129,6 +6256,7 @@ function siteDashSummarize(res) {
     host: res.host || '',
     web: !!res.web,
     since: Number(res.since) || 0,
+    countedFrom: Number(res.countedFrom) || 0,
     net,
     cats: counted.cats,
     events,
@@ -6138,21 +6266,61 @@ function siteDashSummarize(res) {
     noticed: counted.noticed,
     total: counted.total,
     retained: res.retained || null,
+    page: res.protection || null,
+    block: res.block || null,
   };
 }
 
-function siteDashState(host) {
+/* `page` is what the open page itself answered. Settings alone never earn "Running". */
+function siteDashState(host, page) {
   if (config.enabled === false) return { cls: 'is-off', text: 'Off', line: 'WardenOne is switched off everywhere.' };
   if ((config.allowlist || []).includes(host)) return { cls: 'is-paused', text: 'Allowlisted', line: 'You allowlisted this site, so WardenOne steps back here.' };
   const until = pausedUntilFor(host);
   if (until) return { cls: 'is-paused', text: 'Paused', line: 'Paused here for another ' + describeRemaining(until - Date.now()) + '.' };
-  return { cls: '', text: 'Protected', line: '' };
+  if (page && page.blockedByYou) return { cls: 'is-paused', text: 'Blocked', line: 'You blocked this site, so it doesn’t load.' };
+  const state = String((page && page.state) || '');
+  const reason = String((page && page.reason) || '');
+  if (state === 'verified') return { cls: '', text: 'Running', line: '' };
+  if (state === 'paused') return { cls: 'is-paused', text: 'Allowlisted', line: 'This site is on your allowlist, so WardenOne steps back here.' };
+  if (state === 'excluded') return { cls: 'is-paused', text: 'Partly on', line: 'Page checks stay off here so the site works. Network blocking still runs.', partial: true };
+  if (state === 'restricted') return { cls: 'is-idle', text: 'Not allowed', line: 'Browsers don’t let extensions run on this page.' };
+  if (state === 'sleeping') return { cls: 'is-idle', text: 'Asleep', line: 'This tab is asleep. WardenOne checks it when it wakes.' };
+  if (state === 'unconfigured' || reason === 'loading') return { cls: 'is-idle', text: 'Starting', line: 'WardenOne is still starting on this page.' };
+  if (reason === 'timeout') return { cls: 'is-paused', text: 'No answer', line: 'This page is too busy to answer, so I can’t tell if WardenOne is running.', reload: true, partial: true };
+  if (state === 'failed' || reason === 'no-answer' || reason === 'stale') {
+    return { cls: 'is-off', text: 'Not running', line: page && page.restarted
+      ? 'WardenOne restarted while this page was open, so only network blocking works here. Reload the page to bring the rest back.'
+      : 'Only network blocking works on this page right now. Reload it to bring the rest back.', reload: true };
+  }
+  return { cls: 'is-idle', text: 'Checking', line: '' };
+}
+
+/* The one thing to press when WardenOne is not running here. */
+function paintSiteCardAction(host, state) {
+  const box = $('site-card-act');
+  const button = $('site-card-act-btn');
+  if (!box || !button) return;
+  const listed = config.enabled === false || !host ? [] : pausedSites().map((site) => site.host).filter((entry) => hostMatchesSite(host, entry));
+  box.hidden = !listed.length && !(state && state.reload);
+  if (box.hidden) return;
+  button.disabled = false;
+  button.textContent = listed.length ? 'Turn back on and reload' : 'Reload this page';
+  button.classList.toggle('primary', !listed.length);
+  button.onclick = () => {
+    button.disabled = true;
+    const reload = () => chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      void chrome.runtime.lastError;
+      if (tabs && tabs[0]) chrome.tabs.reload(tabs[0].id, {}, () => { void chrome.runtime.lastError; siteDashRechecks = 0; scheduleSiteDashRefresh(); });
+    });
+    if (listed.length) protectSitesAgain(listed, reload);
+    else reload();
+  };
 }
 
 /* What a protection is doing on this site, in the same order the engine decides it. */
 function siteDashProtectionState(key, host, state) {
-  if (state.cls === 'is-off') return { cls: 'is-off', text: 'WardenOne is off' };
-  if (state.cls === 'is-paused') return { cls: 'is-paused', text: state.text + ' here' };
+  if (state.cls === 'is-off') return { cls: 'is-off', text: state.reload ? 'Not running on this page' : 'WardenOne is off' };
+  if (state.cls === 'is-paused' && !state.partial) return { cls: 'is-paused', text: state.text + ' here' };
   if (config[key] === false) return { cls: 'is-off', text: 'Off in settings' };
   const overrides = siteOverridesFor(host);
   if (overrides && overrides[key] === false) {
@@ -6160,10 +6328,10 @@ function siteDashProtectionState(key, host, state) {
   }
   if (SITE_DASH_YT_PAUSED.has(key) && siteDashIsYouTube(host)) return { cls: 'is-paused', text: 'Paused here so videos play' };
   if (SITE_DASH_EDU_PAUSED.has(key) && siteDashIsEducation(host)) {
-    return { cls: 'is-paused', text: (SITE_DASH_EDU_PARTLY.has(key) ? 'Partly paused' : 'Paused') + ' here so sign-in and classes work' };
+    return { cls: 'is-paused', text: (SITE_DASH_EDU_PARTLY.has(key) ? 'Partly paused' : 'Paused') + ' here so sign in and classes work' };
   }
   if (SITE_DASH_HOSTED_APP_PAUSED.has(key) && siteDashIsHostedApp(host)) {
-    return { cls: 'is-paused', text: 'Paused here for editor and sign-in compatibility' };
+    return { cls: 'is-paused', text: 'Paused here for editor and sign in compatibility' };
   }
   return { cls: '', text: 'On' };
 }
@@ -6257,10 +6425,12 @@ function paintSiteCard(summary) {
     icon.className = 'site-card-ico is-idle';
     stats.hidden = true;
     say(failed ? 'Couldn’t read this page’s activity.' : 'WardenOne works on websites, not browser pages.');
+    paintSiteCardAction('', null);
     button.disabled = true;
     return;
   }
-  const state = siteDashState(summary.host);
+  const state = siteDashState(summary.host, summary.page);
+  paintSiteCardAction(summary.host, state);
   host.textContent = summary.host;
   host.title = summary.host;
   status.className = 'site-card-status' + (state.cls ? ' ' + state.cls : '');
@@ -6275,7 +6445,7 @@ function paintSiteCard(summary) {
   }
   stats.hidden = false;
   /* Trackers and ads are the two everyone looks for; everything else WardenOne stopped here --
-     pop-ups, cleaned links, overlays, threats, sensitive requests -- is Other, and the dashboard
+     popups, cleaned links, overlays, risky and sensitive requests -- is Other, and the dashboard
      breaks it down. */
   const trackers = summary.cats.trackers || 0;
   const ads = summary.cats.ads || 0;
@@ -6295,16 +6465,17 @@ function paintSiteCard(summary) {
 function renderSiteDashboard(summary) {
   if (!summary || summary.error || !summary.web) return;
   const host = summary.host;
-  const state = siteDashState(host);
+  const state = siteDashState(host, summary.page);
   $('site-dash-host').textContent = host;
   $('site-dash-host').title = host;
   const stateEl = $('site-dash-state');
   stateEl.className = 'site-state' + (state.cls ? ' ' + state.cls : '');
   stateEl.textContent = state.text;
   $('site-dash-since').textContent = state.line
-    || (summary.since ? 'Counting since this tab loaded the site at ' + siteDashTime(summary.since) : 'The last ten minutes on this site');
+    || (summary.countedFrom > summary.since ? 'Counting since ' + siteDashTime(summary.countedFrom) + '. Refresh the page to count everything.'
+      : summary.since ? 'Counting since this tab loaded the site at ' + siteDashTime(summary.since) : 'The last ten minutes on this site');
   $('site-dash-total').textContent = fmtCount(summary.total);
-  $('site-dash-label').textContent = summary.total ? 'WardenOne actions on this page' : 'no WardenOne actions recorded';
+  $('site-dash-label').textContent = summary.total ? 'WardenOne actions on this page' : 'No WardenOne actions recorded';
 
   const note = $('site-dash-note');
   const net = summary.net || {};
@@ -6367,8 +6538,8 @@ function renderSiteDashboard(summary) {
 
   const foot = $('site-dash-foot');
   const retained = summary.retained;
-  foot.textContent = 'Counts WardenOne’s matched blocking rules and logged page actions. Exact request addresses are not available from the browser’s matched-rule count. '
-    + 'Hidden page elements and Twitch’s in-player ad handling aren’t counted.'
+  foot.textContent = 'Counts WardenOne’s matched blocking rules and logged page actions. Exact request addresses are not available from the browser’s matched rule count. '
+    + 'Hidden page elements and Twitch’s in player ad handling aren’t counted.'
     + (retained && retained.total ? ' ' + fmtCount(retained.total) + ' event' + (retained.total === 1 ? '' : 's') + ' logged on ' + host + ' in the last 30 days.' : '');
 }
 
@@ -6458,19 +6629,23 @@ function renderSiteDashRecent(summary) {
   if (!kinds.length) {
     box.appendChild(siteDashEl('div', 'site-dash-empty', 'Nothing recorded on this site in the past week.'));
   } else {
+    /* Two equal columns read as a broken count, so the week shows once it holds something older. */
+    const older = kinds.some((c) => (day[c.id] || 0) !== (week[c.id] || 0));
     const head = siteDashEl('div', 'site-dash-recent-row is-head');
     head.appendChild(siteDashEl('span', '', 'Activity'));
     head.appendChild(siteDashEl('span', '', '24 hours'));
-    head.appendChild(siteDashEl('span', '', '7 days'));
+    if (older) head.appendChild(siteDashEl('span', '', '7 days'));
+    box.classList.toggle('is-day-only', !older);
     box.appendChild(head);
     kinds.forEach((c) => {
       const row = siteDashEl('div', 'site-dash-recent-row');
       row.appendChild(siteDashEl('span', '', c.label));
       const d = day[c.id] || 0;
       row.appendChild(siteDashEl('b', d ? '' : 'is-zero', fmtCount(d)));
-      row.appendChild(siteDashEl('b', '', fmtCount(week[c.id] || 0)));
+      if (older) row.appendChild(siteDashEl('b', '', fmtCount(week[c.id] || 0)));
       box.appendChild(row);
     });
+    if (!older) box.appendChild(siteDashEl('div', 'site-dash-note', 'All of this is from the last 24 hours. I have nothing older saved for this site, so the 7 day column appears once I do.'));
   }
   box.appendChild(siteDashEl('div', 'site-dash-note', 'Counted while WardenOne was running. Chrome keeps a closed page’s network blocks for only a few minutes, so one left behind while the browser sat idle can be missed.'));
 }
@@ -6484,8 +6659,8 @@ function renderSiteDashChecks(summary, state) {
   const checks = [
     { key: 'blockMalwareSites', needsNet: true, hit: summary.cats.security > 0, text: 'Threat blocklists recorded no match' },
     { key: 'detectPhishing', hit: seen(/phish|techsupport|clickfix|command_paste|fake_update|fake_window|fullscreen_spoof|form_trap/), text: 'No phishing or scam warning recorded' },
-    { key: 'blockTokenExfil', hit: seen(/token_exfil|skimmer|honeytoken|paste_protection/), text: 'No sensitive-request alert recorded' },
-    { key: 'blockForcedPopups', hit: summary.cats.popups > 0, text: 'No pop-up or redirect block recorded' },
+    { key: 'blockTokenExfil', hit: seen(/token_exfil|skimmer|honeytoken|paste_protection/), text: 'No sensitive request alert recorded' },
+    { key: 'blockForcedPopups', hit: summary.cats.popups > 0, text: 'No popup or redirect block recorded' },
     { key: 'blockTrackers', needsNet: true, hit: summary.cats.trackers > 0, text: 'Tracker blocker recorded no match' },
   ];
   let shown = 0;
@@ -6517,6 +6692,38 @@ function siteDashProtectionName(key) {
   return p ? p.label : protectionLabel(key);
 }
 
+/* An engine still marked in a page that no longer answers means WardenOne reloaded underneath it. */
+function explainCutOffPage(tabId, summary) {
+  try {
+    chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: () => !!window.__wardenOneReadyVersion }, (found) => {
+      void chrome.runtime.lastError;
+      if (summary !== siteDashLast || !(found && found[0] && found[0].result === true)) return;
+      summary.page.restarted = true;
+      paintSiteCard(summary);
+    });
+  } catch (_) {}
+}
+
+function pageAnswerKey(page) {
+  return page && page.state ? page.state + ':' + (page.reason || '') : '';
+}
+
+/* The health line and the site row ask the page separately. When they differ, the older one asks again,
+   once for each new answer. */
+const pageAnswersChased = { site: '', health: '' };
+function settlePageAnswers(newer) {
+  const page = siteDashLast && siteDashLast.page;
+  const site = page && !page.blockedByYou ? pageAnswerKey(page) : '';
+  if (!site || !healthPageAnswer) return;
+  if (site === healthPageAnswer) { pageAnswersChased.site = pageAnswersChased.health = ''; return; }
+  const answer = newer === 'site' ? site : healthPageAnswer;
+  if (pageAnswersChased[newer] === answer) return;
+  pageAnswersChased[newer] = answer;
+  if (newer === 'site') renderProtectionHealth();
+  else scheduleSiteDashRefresh();
+}
+
+let siteDashRechecks = 0;
 function refreshSiteDashboard() {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     void chrome.runtime.lastError;
@@ -6526,6 +6733,16 @@ function refreshSiteDashboard() {
       void chrome.runtime.lastError;
       siteDashLast = res && res.ok ? siteDashSummarize(res) : { error: true };
       paintSiteCard(siteDashLast);
+      paintPausedSites();
+      paintBlockSite();
+      settlePageAnswers('site');
+      /* A page that is still loading gets a few more looks, never a standing poll. */
+      const page = siteDashLast.page;
+      if (page && (page.state === 'unconfigured' || page.reason === 'loading') && siteDashRechecks < 8) {
+        siteDashRechecks++;
+        scheduleSiteDashRefresh();
+      }
+      if (page && (page.reason === 'no-answer' || page.reason === 'stale')) explainCutOffPage(tab.id, siteDashLast);
       const view = $('site-dash');
       if (view && !view.hidden) renderSiteDashboard(siteDashLast);
     });
@@ -6642,25 +6859,21 @@ function wireSiteDashboard() {
 document.addEventListener('DOMContentLoaded', wireSiteDashboard, { once: true });
 
 // ----- Section order -----
-/* The reader decides the order of the popup's sections. A section is a run of #groups'
-   children: its heading and everything up to the next heading.
-   Runs move whole and stay flat, never wrapped, because the search hides a heading by
-   looking at the sibling right before each card group. Only placement is stored; no
-   switch changes when a section moves. */
+/* A section is a heading and everything up to the next one. Runs move whole and stay flat, because search looks at the
+   sibling before each card group. Only placement is stored. */
 const POPUP_SECTION_ORDER_KEY = 'wardenone_popup_section_order';
-/* A saved order names sections by these ids, not by what the heading says, so a heading the
-   Store build relabels (Memory Shield shows as Resource Saver there) keeps its place. A heading
-   that is not listed still works under an id made from its text; renaming one only sends that
-   section back to its default place. */
+/* Saved orders use these ids, not heading text, so a relabeled heading keeps its place. An unlisted heading gets an id from
+   its text. */
 const POPUP_SECTION_IDS = {
   'script shield': 'script-shield', 'redirects & popups': 'redirects', 'ip protection': 'ip-protection',
   'download shield': 'downloads', 'privacy': 'privacy', 'adshield': 'adshield', 'memory shield': 'memory',
-  'resource saver': 'memory', 'forget me & logins': 'forget-me', 'media shield': 'media', 'adult-site safety': 'adult',
+  'resource saver': 'memory', 'forget me & logins': 'forget-me', 'media shield': 'media', 'adult-site safety': 'adult', 'adult site safety': 'adult',
   'advanced detection (catches rotating/custom domains)': 'advanced-detection',
-  'sessionshield \u2014 login & session protection': 'sessionshield', 'blocklist (auto-updating)': 'blocklist',
+  'sessionshield — login & session protection': 'sessionshield', 'sessionshield: login & session protection': 'sessionshield', 'blocklist (auto-updating)': 'blocklist', 'blocklist (auto updating)': 'blocklist',
   'eyeshield': 'eyeshield', 'what wardenone watches': 'watches', 'interface': 'interface',
   'settings backup': 'backup', 'privacy cleaner': 'cleaner',
-  'security center': 'security-center', 'browser health': 'browser-health'
+  'security center': 'security-center', 'browser health': 'browser-health',
+  'tools for this site': 'site-tools', 'accounts and passwords': 'accounts'
 };
 function popupSectionId(heading) {
   const text = (heading.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();

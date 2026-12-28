@@ -235,7 +235,7 @@ async function readArchive(entries) {
 
   const locked = await readArchive([{ name: 'payload.bin', encrypted: true }]);
   check('password-protected entries are reported',
-    locked.findings.some((f) => /password-protected/.test(f.title)));
+    locked.findings.some((f) => /password protected/.test(f.title)));
 
   const bomb = await readArchive([{ name: 'big.txt', compressed: 1000, size: 1000 * 1000 }]);
   check('an extreme compression ratio is reported',
@@ -591,7 +591,7 @@ async function readArchive(entries) {
     /tells VirusTotal that someone has that exact file/.test(HTML),
     'a hash identifies a rare file exactly');
   check('an unknown hash is not reported as clean',
-    /It is not a clean result; it is no result/.test(JS));
+    /do not read it as a clean result/.test(JS));
   check('a zero-detection result is not reported as clean either',
     /lowers suspicion rather than settling it/.test(JS));
 

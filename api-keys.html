@@ -124,17 +124,10 @@
   .brand-mark {
     width: 48px;
     height: 48px;
-    border-radius: 14px;
     display: grid;
     place-items: center;
-    background:
-      linear-gradient(150deg, rgba(176, 111, 214, .98), rgba(224, 122, 174, .96));
-    box-shadow:
-      0 10px 24px rgba(91, 43, 122, .28),
-      inset 0 1px 0 rgba(255, 255, 255, .32);
-    overflow: hidden;
   }
-  .brand-mark img { width: 34px; height: 34px; object-fit: contain; }
+  .brand-mark img { width: 44px; height: 44px; object-fit: contain; }
   .brand-name {
     display: block;
     color: #fff;
@@ -146,10 +139,8 @@
     display: block;
     margin-top: 2px;
     color: rgba(244, 224, 249, .72);
-    font-size: 10.5px;
-    font-weight: 900;
-    letter-spacing: .09em;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 700;
   }
   .top-links {
     position: relative;
@@ -225,14 +216,6 @@
     box-shadow: none;
     white-space: nowrap;
   }
-  .dev-credit::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #49c879;
-    box-shadow: 0 0 0 4px rgba(73, 200, 121, .16);
-  }
   .dev-credit strong {
     color: #fff;
     font-weight: 900;
@@ -275,24 +258,6 @@
     align-items: center;
   }
   .hero-inner > * { min-width: 0; }
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 18px;
-    color: #f8e6f1;
-    font: 900 11px/1 var(--display);
-    letter-spacing: .1em;
-    text-transform: uppercase;
-  }
-  .eyebrow::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #49c879;
-    box-shadow: 0 0 0 5px rgba(73, 200, 121, .16);
-  }
   h1 {
     max-width: 720px;
     color: #fff;
@@ -380,7 +345,7 @@
   }
   .hero-sigil::after {
     inset: 26%;
-    background: linear-gradient(150deg, rgba(176, 111, 214, .86), rgba(224, 122, 174, .82));
+    background: rgba(48, 22, 66, .5);
     border-radius: 28%;
     box-shadow:
       0 22px 70px rgba(71, 32, 96, .2),
@@ -393,35 +358,6 @@
     width: min(130px, 34%);
     height: auto;
     filter: drop-shadow(0 12px 30px rgba(47, 24, 65, .22));
-  }
-
-  .section-stats {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    margin-top: 14px;
-  }
-  .section-stat {
-    min-width: 112px;
-    padding: 10px 12px;
-    border: 1px solid rgba(200, 174, 223, .58);
-    border-radius: 13px;
-    background: rgba(255, 255, 255, .44);
-  }
-  .section-stat strong {
-    display: block;
-    color: var(--plum-deep);
-    font: 900 20px/1 var(--display);
-  }
-  .section-stat span {
-    display: block;
-    margin-top: 4px;
-    color: var(--ink-soft);
-    font-size: 11.5px;
-    font-weight: 900;
-    line-height: 1.15;
   }
 
   .section {
@@ -452,13 +388,6 @@
     justify-items: end;
   }
   .section-side p { text-align: left; }
-  .section-kicker {
-    margin-bottom: 10px;
-    color: var(--plum);
-    font: 900 11px/1 var(--display);
-    letter-spacing: .1em;
-    text-transform: uppercase;
-  }
   .section-head h2 {
     color: var(--ink);
     font: 800 38px/1.04 var(--display);
@@ -539,9 +468,7 @@
     padding: 5px 9px;
     color: rgba(255, 255, 255, .9);
     background: rgba(255, 255, 255, .12);
-    font: 900 10px/1 var(--display);
-    letter-spacing: .05em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
     justify-self: start;
   }
   .group-meta span.local { color: #e9fff1; background: rgba(73, 200, 121, .18); }
@@ -608,9 +535,7 @@
     padding: 5px 8px;
     color: var(--plum);
     background: rgba(176, 111, 214, .12);
-    font: 900 9.5px/1 var(--display);
-    letter-spacing: .04em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
   }
   .perm-id span.local { color: var(--green); background: rgba(46, 158, 91, .12); }
   .perm-id span.request { color: var(--amber); background: rgba(189, 122, 42, .12); }
@@ -695,9 +620,7 @@
     padding: 5px 9px;
     color: rgba(255, 255, 255, .9);
     background: rgba(255, 255, 255, .12);
-    font: 900 10px/1 var(--display);
-    letter-spacing: .05em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
   }
   .ledger-banner h3 {
     grid-column: 3;
@@ -728,9 +651,7 @@
   .service-name span {
     display: block;
     color: var(--plum);
-    font: 900 10.5px/1 var(--display);
-    letter-spacing: .08em;
-    text-transform: uppercase;
+    font: 700 12px/1 var(--display);
   }
   .service-name strong {
     display: block;
@@ -781,19 +702,6 @@
     color: var(--ink-soft);
     font-size: 14px;
     line-height: 1.6;
-  }
-  .control-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 20px;
-  }
-  .control-pills span {
-    border-radius: 999px;
-    padding: 7px 10px;
-    background: rgba(176, 111, 214, .12);
-    color: var(--plum);
-    font: 900 11px/1 var(--display);
   }
   .control-list { display: grid; gap: 10px; }
   .control-item {
@@ -855,7 +763,6 @@
     .hero-sigil { max-width: 360px; justify-self: start; opacity: .72; }
     .perm-row,
     .service-row { grid-template-columns: 1fr; gap: 10px; }
-    .section-stats { justify-content: flex-start; }
     .section-side { justify-items: start; }
   }
   @media (max-width: 760px) {
@@ -982,7 +889,7 @@
           <a href="#steps">Getting each key</a>
           <a href="#setup">Adding a key</a>
         </nav>
-        <div class="dev-credit">Developer <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
+        <div class="dev-credit">Made by <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
       </div>
     </div>
   </header>
@@ -991,16 +898,11 @@
     <section class="hero">
       <div class="wrap hero-inner">
         <div>
-          <div class="eyebrow">Optional provider keys</div>
-          <h1>How to get your API keys.</h1>
-          <p class="lead"><strong>Seven threat-intelligence services can plug into WardenOne.</strong> You get the keys from the providers themselves, on their own free tiers, and paste them into the popup. This page explains what each one adds and walks through the sign-up for every one of them.</p>
+          <h1>How to get your API keys</h1>
+          <p class="lead">WardenOne can ask seven outside services about risky links and files. They are all optional and have free plans. This page shows what each one adds and how to get its key.</p>
           <div class="hero-actions">
             <a class="btn primary" href="#steps">Get a key</a>
             <a class="btn" href="#providers">What each key adds</a>
-            <a class="btn" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer" aria-label="GitHub page">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 19c-4 1.2-4-2-5.5-2.5M15 22v-3.8c0-1 .1-1.4-.5-2 2.8-.3 5.8-1.4 5.8-6.3 0-1.4-.5-2.6-1.3-3.5.1-.3.6-1.7-.1-3.5 0 0-1.1-.4-3.6 1.3a12.4 12.4 0 00-6.6 0C6.2 2.5 5.1 2.9 5.1 2.9c-.7 1.8-.2 3.2-.1 3.5a5 5 0 00-1.3 3.5c0 4.9 3 6 5.8 6.3-.4.4-.6.9-.6 1.8V22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              GitHub page
-            </a>
           </div>
         </div>
 
@@ -1014,15 +916,10 @@
       <div class="wrap">
           <div class="section-head">
             <div>
-              <div class="section-kicker">Provider map</div>
-              <h2>What each key actually adds.</h2>
+              <h2>What each key adds</h2>
             </div>
             <div class="section-side">
-              <p>Every provider here is optional. WardenOne's blocklists, download grading, phishing heuristics, and page protection all run without a single key. A key turns on live lookups &mdash; and a lookup is not something you press. Once a provider is on, WardenOne asks it on its own, as you open pages, follow risky links, submit sensitive forms and start downloads, for as long as it stays on. What it is asked about is the address&rsquo;s scheme, host and path: never the query string, the <code>#fragment</code> or a user name in the address. Your IP address and the key travel with every request, as with any web request. Answers are cached on your device under a fingerprint of the address for up to 12 hours.</p>
-              <div class="section-stats" aria-label="Provider summary">
-                <div class="section-stat"><strong>7</strong><span>providers</span></div>
-                <div class="section-stat"><strong>6</strong><span>keys to collect</span></div>
-              </div>
+              <p>Every provider here is optional. WardenOne's blocklists, download grading, phishing heuristics, and page protection all run without a single key. A key turns on live lookups. And a lookup is not something you press. Once a provider is on, WardenOne asks it on its own, as you open pages, follow risky links, submit sensitive forms and start downloads, for as long as it stays on. What it is asked about is the address&rsquo;s scheme, host and path: never the query string, the <code>#fragment</code> or a user name in the address. Your IP address and the key travel with every request, as with any web request. Answers are cached on your device under a fingerprint of the address for up to 12 hours.</p>
             </div>
           </div>
 
@@ -1032,13 +929,12 @@
               <div class="meta-icon">
                 <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v4M12 16h0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               </div>
-              <span>Phishing</span>
-              <h3 id="group-phishing">Phishing intelligence</h3>
-              <p>Lists of URLs that are actively stealing logins right now. These sharpen fake-login detection on links, forms, pastes, page loads, and download flows.</p>
+                            <h3 id="group-phishing">Phishing intelligence</h3>
+              <p>Lists of URLs that are actively stealing logins right now. These sharpen fake login detection on links, forms, pastes, page loads, and download flows.</p>
             </div>
             <div class="perm-list">
-              <div class="perm-row"><div class="perm-id"><code>OpenPhish</code><span class="local">No key</span></div><p>A public feed of confirmed phishing URLs. WardenOne downloads the Community feed, keeps up to 25,000 URLs cached on your device, and refreshes it every 12 hours, so matching happens locally with no per-page request. This is the cheapest upgrade to fake-login detection on the list.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>No key required, and no field for one: turn it on and press its Test button. WardenOne uses the free Community feed only.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>PhishTank</code><span class="request">Approval</span></div><p>A community-verified phishing database, queried one URL at a time. It catches sites that are confirmed and still online, which is the case OpenPhish's snapshot can miss between refreshes. Verified current phishing URLs get blocked outright.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Free, but the application key is issued by approval rather than instantly. If PhishTank answers with a rate limit, WardenOne saves the key and retries later.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>OpenPhish</code><span class="local">No key</span></div><p>A public feed of confirmed phishing URLs. WardenOne downloads the Community feed, keeps up to 25,000 URLs cached on your device, and refreshes it every 12 hours, so matching happens locally with no per page request. This is the cheapest upgrade to fake login detection on the list.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>No key required, and no field for one: turn it on and press its Test button. WardenOne uses the free Community feed only.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>PhishTank</code><span class="request">Approval</span></div><p>A community verified phishing database, queried one URL at a time. It catches sites that are confirmed and still online, which is the case OpenPhish's snapshot can miss between refreshes. Verified current phishing URLs get blocked outright.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Free, but the application key is issued by approval rather than instantly. If PhishTank answers with a rate limit, WardenOne saves the key and retries later.</span></div></div>
             </div>
           </section>
 
@@ -1047,13 +943,12 @@
               <div class="meta-icon">
                 <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 12.5l2.3 2.3 4.8-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </div>
-              <span>Core</span>
-              <h3 id="group-reputation">URL and file reputation</h3>
+                            <h3 id="group-reputation">URL and file reputation</h3>
               <p>Verdicts on a specific link or file from engines that have already seen it. These are the two keys that most change what Download Shield knows.</p>
             </div>
             <div class="perm-list">
-              <div class="perm-row"><div class="perm-id"><code>Google Safe Browsing</code><span>Free key</span></div><p>The same list Chrome uses, queried directly for malware, social engineering, unwanted software, and harmful applications. With the key in place, WardenOne runs the check on downloads, dangerous page visits, suspicious links, and the destination a sensitive form is about to post to.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Free to use. Google does not publish a fixed free quota &mdash; each project gets an allowance you can see, and ask to raise, in the Cloud Console. Needs a Google Cloud project with the Safe Browsing API switched on.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>VirusTotal</code><span>Free key</span></div><p>Aggregated verdicts from dozens of antivirus engines. It powers three things: URL reports during download grading, the paste-a-link scanner in the popup, and the hash lookup for risky files. For the hash lookup WardenOne re-fetches up to 50 MB from the download URL, hashes it on your machine, and sends only that hash &mdash; the file itself is never uploaded.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The free public key allows 4 lookups a minute and 500 a day, and is for personal, non-commercial use. WardenOne caches results and only asks about things it already considers risky, so the limit is hard to reach.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>Google Safe Browsing</code><span>Free key</span></div><p>The same list Chrome uses, queried directly for malware, social engineering, unwanted software, and harmful applications. With the key in place, WardenOne runs the check on downloads, dangerous page visits, suspicious links, and the destination a sensitive form is about to post to.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Free to use. Google does not publish a fixed free quota. Each project gets an allowance you can see, and ask to raise, in the Cloud Console. Needs a Google Cloud project with the Safe Browsing API switched on.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>VirusTotal</code><span>Free key</span></div><p>Aggregated verdicts from dozens of antivirus engines. It powers three things: URL reports during download grading, the paste a link scanner in the popup, and the hash lookup for risky files. For the hash lookup WardenOne fetches up to 50 MB from the download URL, hashes it on your machine, and sends only that hash. The file itself is never uploaded.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The free public key allows 4 lookups a minute and 500 a day, and is for personal, noncommercial use. WardenOne caches results and only asks about things it already considers risky, so the limit is hard to reach.</span></div></div>
             </div>
           </section>
 
@@ -1068,7 +963,7 @@
             </div>
             <div class="perm-list">
               <div class="perm-row"><div class="perm-id"><code>URLhaus</code><span>Free key</span></div><p>abuse.ch's record of URLs and hosts caught distributing malware. WardenOne can ask about the exact URL or the host behind it, and blocks known malware delivery addresses in page, link, form, paste, and download flows. This is the check that catches a fresh payload on a host that no reputation engine has scored yet.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Free, but abuse.ch now requires an account and an Auth-Key even on the free tier.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>AbuseIPDB</code><span>Free key</span></div><p>Abuse reports for a raw IP address, covering the last 90 days. It applies when a link or download points at a bare IP instead of a domain, which is already a bad sign. An abuse confidence of 75 or higher blocks the request; 25 to 74 raises a warning; IPs on AbuseIPDB's own whitelist are left alone.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The free plan covers 1,000 checks and reports a day combined, and only raw-IP destinations are ever looked up.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>AbuseIPDB</code><span>Free key</span></div><p>Abuse reports for a raw IP address, covering the last 90 days. It applies when a link or download points at a bare IP instead of a domain, which is already a bad sign. An abuse confidence of 75 or higher blocks the request; 25 to 74 raises a warning; IPs on AbuseIPDB's own whitelist are left alone.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The free plan covers 1,000 checks and reports a day combined, and only raw IP destinations are ever looked up.</span></div></div>
             </div>
           </section>
 
@@ -1082,9 +977,9 @@
               <p>Background on the domain itself. One WhoisXML key unlocks three separate checks, and each one is switched on independently.</p>
             </div>
             <div class="perm-list">
-              <div class="perm-row"><div class="perm-id"><code>WhoisXML API</code><span>Free key</span></div><p>Registration detail for a domain: age, registrar, name servers, whether the ownership record is redacted, and which country it points at. Download Guard already estimates domain age through RDAP without any key &mdash; this replaces that thin answer with the full record, which is what separates a three-day-old download host from a boring old one.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign-up comes with a small free credit balance; check their pricing page for the current amount, as it changes. All three WhoisXML checks below draw on that same balance, so it goes three times as fast if you switch them all on.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>WhoisXML API</code><span>Free key</span></div><p>Registration detail for a domain: age, registrar, name servers, whether the ownership record is redacted, and which country it points at. Download Guard already estimates domain age through RDAP without any key. This replaces that thin answer with the full record, which is what separates a three day old download host from a boring old one.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign up comes with a small free credit balance; check their pricing page for the current amount, as it changes. All three WhoisXML checks below draw on that same balance, so it goes three times as fast if you switch them all on.</span></div></div>
               <div class="perm-row"><div class="perm-id"><code>WhoisXML Domain Reputation</code><span class="local">Same key</span></div><p>Scores a domain for safety and surfaces the malware and phishing blocklists it appears on. A low score or a blocklist hit raises the risk WardenOne assigns to the page or download rather than blocking on its own.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>No second key. Uses the WhoisXML key above, but stays off until you press its own Test button.</span></div></div>
-              <div class="perm-row"><div class="perm-id"><code>WhoisXML Threat Intelligence</code><span class="local">Same key</span></div><p>Indicator-of-compromise matching against known malicious domains, URLs, and IPs, with the threat type attached. An IoC match here is treated as confirmed and blocked.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>No second key. Uses the WhoisXML key above, and also stays off until you press its own Test button.</span></div></div>
+              <div class="perm-row"><div class="perm-id"><code>WhoisXML Threat Intelligence</code><span class="local">Same key</span></div><p>Indicator of compromise matching against known malicious domains, URLs, and IPs, with the threat type attached. An IoC match here is treated as confirmed and blocked.</p><div class="boundary"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>No second key. Uses the WhoisXML key above, and also stays off until you press its own Test button.</span></div></div>
             </div>
           </section>
         </div>
@@ -1095,10 +990,9 @@
       <div class="wrap">
         <div class="section-head">
           <div>
-            <div class="section-kicker">Sign-up</div>
-            <h2>How to get each key.</h2>
+            <h2>How to get each key</h2>
           </div>
-          <p>Every one of these is a free account on the provider's own site. WardenOne cannot issue keys and never sees your account &mdash; you register, copy the key, and bring it back to the popup. A provider can use that key to link any address checked to your account. Pasting or testing it saves it for checks you start; automatic checks require a separate switch in the popup.</p>
+          <p>Every one of these is a free account on the provider's own site. WardenOne cannot issue keys and never sees your account. You register, copy the key, and bring it back to the popup. A provider can use that key to link any address checked to your account. Pasting or testing it saves it for checks you start; automatic checks require a separate switch in the popup.</p>
         </div>
         <div class="external-ledger">
           <div class="ledger-banner">
@@ -1106,16 +1000,16 @@
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12h6M12 9v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </div>
             <span>Free tiers</span>
-            <h3>Seven providers, six sign-ups</h3>
+            <h3>Seven providers, six sign ups</h3>
             <p>Start with OpenPhish, which needs nothing at all. Safe Browsing and VirusTotal give the biggest lift after that.</p>
           </div>
-          <div class="service-row"><div class="service-name"><span>Nothing to get</span><strong>OpenPhish</strong></div><p>There is no sign-up and no key. Open the popup, turn OpenPhish on, and press <strong>Test OpenPhish feed</strong>. WardenOne fetches the Community feed and caches it locally. There is no token to paste: WardenOne uses the free Community feed only, so a paid OpenPhish subscription would not change anything here.</p><div class="hostline">openphish.com</div></div>
+          <div class="service-row"><div class="service-name"><span>Nothing to get</span><strong>OpenPhish</strong></div><p>There is no sign up and no key. Open the popup, turn OpenPhish on, and press <strong>Test OpenPhish feed</strong>. WardenOne fetches the Community feed and caches it locally. There is no token to paste: WardenOne uses the free Community feed only, so a paid OpenPhish subscription would not change anything here.</p><div class="hostline">openphish.com</div></div>
           <div class="service-row"><div class="service-name"><span>Free key</span><strong>Google Safe Browsing</strong></div><p>1. Sign in at the Google Cloud console and create a project (any name).<br>2. Open <strong>APIs &amp; Services &rarr; Library</strong>, search for <strong>Safe Browsing API</strong>, and enable it.<br>3. Go to <strong>APIs &amp; Services &rarr; Credentials</strong>, choose <strong>Create credentials &rarr; API key</strong>.<br>4. Copy the key. If the key is rejected later, it is almost always step 2 that was skipped.</p><div class="hostline">console.cloud.google.com</div></div>
-          <div class="service-row"><div class="service-name"><span>Free key</span><strong>VirusTotal</strong></div><p>1. Create a free community account at virustotal.com and confirm the email.<br>2. Click your avatar, top right, and choose <strong>API key</strong>.<br>3. Copy the key shown there. The same key covers URL reports, the popup's link scanner, and file-hash lookups.</p><div class="hostline">virustotal.com</div></div>
+          <div class="service-row"><div class="service-name"><span>Free key</span><strong>VirusTotal</strong></div><p>1. Create a free community account at virustotal.com and confirm the email.<br>2. Click your avatar, top right, and choose <strong>API key</strong>.<br>3. Copy the key shown there. The same key covers URL reports, the popup's link scanner, and file hash lookups.</p><div class="hostline">virustotal.com</div></div>
           <div class="service-row"><div class="service-name"><span>Free key</span><strong>URLhaus</strong></div><p>1. Create a free abuse.ch account at auth.abuse.ch.<br>2. Open your account profile after signing in.<br>3. Copy the <strong>Auth-Key</strong> listed there. It is one key for all abuse.ch APIs, including URLhaus.</p><div class="hostline">auth.abuse.ch, urlhaus.abuse.ch</div></div>
           <div class="service-row"><div class="service-name"><span>Free key</span><strong>AbuseIPDB</strong></div><p>1. Register a free account at abuseipdb.com and verify the email.<br>2. Open <strong>Account &rarr; API</strong>.<br>3. Choose <strong>Create Key</strong>, give it a name such as WardenOne, and copy it. The key is shown once, so paste it straight into the popup.</p><div class="hostline">abuseipdb.com</div></div>
-          <div class="service-row"><div class="service-name"><span>Free key</span><strong>WhoisXML API</strong></div><p>1. Sign up at whoisxmlapi.com with an email address.<br>2. Open the dashboard after confirming the account.<br>3. Copy the API key shown on the dashboard. One key covers domain records, domain reputation, and threat intelligence &mdash; you do not need three subscriptions.</p><div class="hostline">whoisxmlapi.com</div></div>
-          <div class="service-row"><div class="service-name"><span>Approval</span><strong>PhishTank</strong></div><p>1. Register an account at phishtank.org.<br>2. Sign in and open the developer section to request an <strong>application key</strong>.<br>3. Copy the key once it is issued. Unlike the others this is not instant, and PhishTank has periodically paused new registrations &mdash; if you cannot get a key, OpenPhish covers most of the same ground for free.</p><div class="hostline">phishtank.org, checkurl.phishtank.com</div></div>
+          <div class="service-row"><div class="service-name"><span>Free key</span><strong>WhoisXML API</strong></div><p>1. Sign up at whoisxmlapi.com with an email address.<br>2. Open the dashboard after confirming the account.<br>3. Copy the API key shown on the dashboard. One key covers domain records, domain reputation, and threat intelligence. You do not need three subscriptions.</p><div class="hostline">whoisxmlapi.com</div></div>
+          <div class="service-row"><div class="service-name"><span>Approval</span><strong>PhishTank</strong></div><p>1. Register an account at phishtank.org.<br>2. Sign in and open the developer section to request an <strong>application key</strong>.<br>3. Copy the key once it is issued. Unlike the others this is not instant, and PhishTank has periodically paused new registrations. If you cannot get a key, OpenPhish covers most of the same ground for free.</p><div class="hostline">phishtank.org, checkurl.phishtank.com</div></div>
         </div>
       </div>
     </section>
@@ -1124,8 +1018,7 @@
       <div class="wrap">
         <div class="section-head">
           <div>
-            <div class="section-kicker">Adding a key</div>
-            <h2>Where the key goes.</h2>
+            <h2>Where the key goes</h2>
           </div>
           <p>Keys live in the popup, under Download Shield. Each provider has its own field, its own switch, and its own Test button.</p>
         </div>
@@ -1140,20 +1033,14 @@
           </div>
           <div class="control-body">
             <div>
-              <h3>Paste the key, then press Test.</h3>
-              <p>Find the provider's row, paste the key into its field, and press its Test button. The status line underneath says whether the provider accepted it. A key that tests clean switches its check on; a rate-limited answer still counts as a working key and WardenOne retries later.</p>
-              <div class="control-pills" aria-label="Where keys are handled">
-                <span>Download Shield</span>
-                <span>Advanced providers</span>
-                <span>Test button</span>
-                <span>Stored locally</span>
-              </div>
+              <h3>Paste the key, then press Test</h3>
+              <p>Find the provider's row, paste the key into its field, and press its Test button. The status line underneath says whether the provider accepted it. A key that tests clean switches its check on; a rate limited answer still counts as a working key and WardenOne retries later.</p>
             </div>
             <div class="control-list">
               <div class="control-item"><h4>Keys are stored locally</h4><p>Provider keys are saved in Chrome's extension storage on your machine, alongside your other WardenOne settings. They are sent only to the provider they belong to, as part of a check you enabled. Google Safe Browsing, WhoisXML Domain Reputation and WhoisXML Threat Intelligence require the key in the HTTPS request URL, which provider or proxy logs may retain. Restrict a Google key to the Safe Browsing API and rotate any key exposed in a log.</p></div>
-              <div class="control-item"><h4>The two WhoisXML add-ons need their own Test</h4><p>Domain Reputation and Threat Intelligence reuse the WhoisXML key, but they do not switch themselves on when the key changes. Press their own Test buttons to enable them.</p></div>
-              <div class="control-item"><h4>Turning one off</h4><p>Flip the provider's switch off and its automatic lookups stop immediately. A right-click check you start can still use its saved key. Clearing the field removes the key. Everything WardenOne does without providers keeps running either way.</p></div>
-              <div class="control-item"><h4>Checking a link by hand</h4><p>With a VirusTotal key saved, the popup's URL scanner takes any pasted link and checks it before you visit &mdash; useful for a link someone sent you.</p></div>
+              <div class="control-item"><h4>The two WhoisXML extras need their own Test</h4><p>Domain Reputation and Threat Intelligence reuse the WhoisXML key, but they do not switch themselves on when the key changes. Press their own Test buttons to enable them.</p></div>
+              <div class="control-item"><h4>Turning one off</h4><p>Flip the provider's switch off and its automatic lookups stop immediately. A right click check you start can still use its saved key. Clearing the field removes the key. Everything WardenOne does without providers keeps running either way.</p></div>
+              <div class="control-item"><h4>Checking a link by hand</h4><p>With a VirusTotal key saved, the popup's URL scanner takes any pasted link and checks it before you visit, useful for a link someone sent you.</p></div>
             </div>
           </div>
         </div>
@@ -1164,7 +1051,7 @@
   <footer class="footer">
     <div class="wrap footer-inner">
       <span>Provider keys are optional. WardenOne protects you without them, and better with them.</span>
-      <span>Developer: <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></span>
+      <span>Made by <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></span>
     </div>
   </footer>
 </body>

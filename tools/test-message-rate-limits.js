@@ -77,8 +77,8 @@ function loadBackground(options = {}) {
     tabGroups: { query: () => Promise.resolve([]), update: () => Promise.resolve({}), onUpdated: ev(), TAB_GROUP_ID_NONE: -1 },
     windows: { getAll: () => Promise.resolve([]), get: () => Promise.resolve({}), onRemoved: ev(), onCreated: ev(), onFocusChanged: ev(), WINDOW_ID_NONE: -1 },
     action: {
-      setBadgeText: (o) => badge.push(o),
-      setBadgeBackgroundColor: () => {}, setTitle: () => {}, setIcon: () => {}, onClicked: ev(),
+      setBadgeText: () => {},
+      setBadgeBackgroundColor: () => {}, setTitle: (o) => badge.push(o), setIcon: () => {}, onClicked: ev(),
     },
     alarms: { create: () => {}, clear: () => Promise.resolve(true), clearAll: () => Promise.resolve(true), get: () => Promise.resolve(null), getAll: () => Promise.resolve([]), onAlarm: ev() },
     webNavigation: { onBeforeNavigate: ev(), onCommitted: ev(), onCompleted: ev(), onCreatedNavigationTarget: ev(), onHistoryStateUpdated: ev(), onErrorOccurred: ev(), onDOMContentLoaded: ev(), getAllFrames: () => Promise.resolve([]) },
@@ -183,8 +183,7 @@ function drive(kind, tabId, count, extra) {
   return refusals;
 }
 function badgeCountFor(tabId) {
-  const last = H.badge.filter((b) => b.tabId === tabId).pop();
-  return last ? Number(last.text || 0) : 0;
+  return Number(vm.runInContext('counts[' + Number(tabId) + ']', H.ctx)) || 0;
 }
 
 // ---------------------------------------------------------------------------

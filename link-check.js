@@ -40,7 +40,7 @@
     get('back').hidden = !Number.isInteger(sourceTabId);
     get('retry').disabled = report.checking === true || report.state === 'checking' || !report.target;
     get('copy').disabled = false;
-    document.title = (report.host ? report.host + ' — ' : '') + 'Link check — WardenOne';
+    document.title = (report.host ? report.host + ': ' : '') + 'Link check | WardenOne';
   }
   async function update(retry = false) {
     if (stopped) return;
@@ -68,6 +68,6 @@
     catch (_) { get('status').textContent = 'The clipboard was unavailable. You can select and copy the result text.'; }
   });
   addEventListener('pagehide', () => { stopped = true; clearTimeout(timer); });
-  if (!/^[a-f0-9-]{36}$/.test(id || '')) fail('Open this view using Check this link in WardenOne’s right-click menu.');
+  if (!/^[a-f0-9-]{36}$/.test(id || '')) fail('Open this view using Check this link in WardenOne’s right click menu.');
   else void update();
 })();

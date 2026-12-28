@@ -30,7 +30,7 @@ async function run() {
     { name: 'adult only', adult: 'all', state: 'warn', note: /Some filtering is active but not complete/ },
     { name: 'malware only', malware: true, state: 'warn', note: /Some filtering is active but not complete/ },
     { name: 'neither category', state: 'off', note: /No filtering detected/ },
-    { name: 'unreachable control', controlFails: true, state: 'err', note: /Could not reach control sites/ },
+    { name: 'unreachable control', controlFails: true, state: 'err', note: /Could not reach the test sites/ },
   ]) {
     const nodes = new Map(['run', 'result', 'back'].map((id) => [id, element()]));
     const calls = [];

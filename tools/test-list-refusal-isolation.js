@@ -67,7 +67,22 @@ async function run() {
   assert.equal(second.ok, true, 'one refused feed no longer refuses the whole refresh: ' + second.error);
   assert(installed('scam-fresh.feed-fixture.net'), 'the other feeds still update');
   assert(!installed('tv-swapped-0.feed-fixture.net'), 'the refused copy never lands');
-  assert(!installed('tv-real-0.feed-fixture.net'), 'the refused feed is set aside like an unreachable one, not mixed with its old copy');
+  assert(installed('tv-real-0.feed-fixture.net') && installed('tv-real-59.feed-fixture.net'), 'the refused feed keeps its last good copy');
+  assert(second.meta.sources.failures.find((f) => f.url === THREATVIEW).kept, 'and the status says so');
+  /* 2b. The next day it cannot be reached at all: the copy lasts through a second refresh, names other feeds have
+     dropped do not come back with it, and after seven days it goes. */
+  serve.set(THREATVIEW, null);
+  serve.set(SCAM, hosts('scam', 59).concat('scam-fresh.feed-fixture.net'));
+  const down = await refresh('updateRemoteListsCore');
+  assert.equal(down.ok, true, down.error);
+  assert(installed('tv-real-0.feed-fixture.net') && installed('tv-real-59.feed-fixture.net'), 'an unreachable feed keeps it too');
+  assert(!installed('scam-59.feed-fixture.net'), 'a name a healthy feed removed is gone');
+  assert.equal(down.meta.sources.succeeded, down.meta.sources.total - 1, 'a kept copy is not counted as a download');
+  const aged = await h.ctx.localGet('wardenone_list_integrity');
+  aged.wardenone_list_integrity.sources[THREATVIEW].acceptedAt = Date.now() - 8 * 24 * 60 * 60 * 1000;
+  await h.ctx.localSet(aged);
+  assert.equal((await refresh('updateRemoteListsCore')).ok, true);
+  assert(!installed('tv-real-0.feed-fixture.net'), 'a copy older than seven days is let go');
   assert.equal(second.meta.sources.rejected, 1);
   const held = second.meta.sources.failures.find((f) => f.url === THREATVIEW);
   assert(held && held.rejected === true && /overlap/.test(held.error), JSON.stringify(second.meta.sources.failures));

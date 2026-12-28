@@ -52,7 +52,9 @@ async function run() {
     async function until(page, expression, label) {
       const deadline = Date.now() + 10000;
       while (Date.now() < deadline) {
-        if (await value(page, expression)) return;
+        /* A question asked while a reload swaps the page is cut off, so ask again. A page that stays gone still times out. */
+        const answer = await value(page, expression).catch((error) => { if (/navigated or closed/.test(String(error))) return false; throw error; });
+        if (answer) return;
         await sleep(80);
       }
       throw new Error(`Timed out waiting for ${label}`);
@@ -164,8 +166,12 @@ async function run() {
     assert(aboutLinks.includes(`chrome-extension://${extension.id}/THIRD_PARTY_NOTICES.html`), 'credits open from the installed package');
     const notices = await open('THIRD_PARTY_NOTICES.html');
     await until(notices, "document.readyState === 'complete' && document.querySelector('h1')?.textContent === 'Third-party protection sources'", 'offline source notices');
-    assert(await value(notices, "document.body.textContent.includes('Phishing Army') && document.body.textContent.includes('MIT License') && document.body.textContent.includes('Mozilla Public License')"));
+    assert(await value(notices, "document.body.textContent.includes('Phishing Army')"));
     assert(await value(notices, "document.querySelectorAll('script,img,link[rel=stylesheet]').length === 0 && performance.getEntriesByType('resource').length === 0"), 'displaying notices loads no remote or runtime resources');
+    const licenses = await value(notices, "Promise.all([...document.querySelectorAll('a[href^=\"licenses/\"]')].map((a) => fetch(a.href).then((r) => r.text()))).then((all) => all.map((text) => text.length))");
+    assert(licenses.length >= 8 && licenses.every((size) => size > 500), 'every full license opens from the installed package');
+    const licenseText = await value(notices, "Promise.all(['MIT-NOTICES', 'MPL-2.0'].map((name) => fetch('licenses/' + name + '.txt').then((r) => r.text()))).then((all) => all.join('\\n'))");
+    assert(licenseText.includes('MIT License') && licenseText.includes('Mozilla Public License'));
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: false }, notices.sessionId);
     assert(await value(notices, 'document.documentElement.scrollWidth <= innerWidth + 1'), 'notices fit a narrow window');
     if (process.env.WARDENONE_SETTINGS_INFO_DIR) {

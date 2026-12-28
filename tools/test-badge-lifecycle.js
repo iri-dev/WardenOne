@@ -66,6 +66,7 @@ function harness() {
   document.body = document.documentElement.appendChild(new Node('body'));
   document.scrollingElement = { scrollHeight: 5000 };
   document.createElement = tag => new Node(tag);
+  document.createElementNS = (_, tag) => new Node(tag);
   document.getElementById = id => document.documentElement.getElementById(id);
   document.querySelectorAll = () => [];
   document.elementsFromPoint = () => [];

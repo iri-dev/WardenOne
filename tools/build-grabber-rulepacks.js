@@ -36,7 +36,7 @@ const packs = {
 };
 
 for (const [file, rules] of Object.entries(packs)) {
-  const output = JSON.stringify(rules, null, 2) + '\n';
+  const output = '[\n' + rules.map((rule) => JSON.stringify(rule)).join(',\n') + '\n]\n';
   const target = path.join(root, file);
   if (process.argv.includes('--check')) {
     assert.equal(fs.readFileSync(target, 'utf8'), output, file + ' is stale');

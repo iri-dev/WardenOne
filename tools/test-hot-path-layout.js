@@ -29,6 +29,11 @@ function slice(from, to, what) {
    stripped only when they own the whole line, so a "https://" inside real code survives. */
 const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
+/* The parentheses make V8 compile the engine's start function with the file. Bare, it was parsed twice,
+   the second time just before CNN first painted: about 9 ms (traced 2026-12-11). */
+assert(fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8').includes('const __woStartRuntime=(()=>{'),
+  'the shipped engine start function must stay in parentheses');
+
 /* ---- the click path -------------------------------------------------------- */
 const clickText = code(slice('clickText=el=>{', 'clickTarget=el=>{', 'clickText'));
 assert(!/\binnerText\b/.test(clickText),
@@ -108,8 +113,8 @@ const isVisible = code(consent.slice(isVisibleAt, consent.indexOf('function coll
     consent.indexOf('function mutationNodeMayAffectConsent(')));
   let frames = 0;
   const quiet = vm.createContext({ Date, woAbort: { signal: { aborted: false } },
-    requestAnimationFrame() { frames++; }, woTimeout() {}, scan() {} });
-  vm.runInContext('let scanQueued=false,active=true,needsTimedScan=false,lastScanAt=0,scanDeferred=null;const SCAN_MIN_GAP_MS=250;'
+    requestAnimationFrame() { frames++; }, woTimeout() {}, scan() {}, pagePainted() { return true; } });
+  vm.runInContext('let settled=true,scanQueued=false,active=true,needsTimedScan=false,lastScanAt=0,scanDeferred=null;const SCAN_MIN_GAP_MS=250;'
     + queueFunction + '\nqueueScan();', quiet);
   assert.strictEqual(frames, 0, 'startup timers must do no scanning after a completed choice');
   vm.runInContext('queueScan(true);', quiet);
@@ -158,7 +163,7 @@ const isVisible = code(consent.slice(isVisibleAt, consent.indexOf('function coll
     refreshHandledSurfaces() { visibilityChecks++; },
   };
   vm.createContext(sandbox);
-  vm.runInContext('let scanQueued = false, scanDeferred = null, active = true, observer = null, domVersion = 0;\n'
+  vm.runInContext('let scanQueued = false, scanDeferred = null, active = true, observer = null, domVersion = 0, firstScanAt = 1, needsTimedScan = true;\n'
     + observerSource + '\nstartObserver();this.version = () => domVersion;', sandbox);
   assert.strictEqual(typeof onMutation, 'function');
   {

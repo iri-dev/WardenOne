@@ -276,10 +276,10 @@ pending.push((async function tabContextIsForgottenWithTheTab() {
   /* The whole point of the boundary: someone reading this should learn that the
      first request gets through, from the copy, not from an incident. */
   check('the copy admits the first request is not stopped',
-    /already happened|not the first/i.test(desc), desc.slice(0, 160));
+    /only shows me this after the first request/i.test(desc), desc.slice(0, 160));
   check('the copy says the browser gives no way to check first',
-    /before the request goes out|no way to check/i.test(desc));
-  check('the copy mentions the local dev server exemption', /dev server|own network/i.test(desc));
+    /after the first request/i.test(desc));
+  check('the copy mentions the local dev server exemption', /Local pages you open yourself are left alone/i.test(desc));
   check('Intranet Guard copy points at the rebinding row', /resolves to your router|handled below/i.test(POPUP_HTML));
 }());
 

@@ -8,8 +8,8 @@
  * Page-level and packaging regressions for the dedicated Twitch ad blocker.
  *
  * This suite deliberately executes twitch-adblock.js in a small MAIN-world
- * harness. Playlist behavior lives in test-twitch-playlist-compatibility.js,
- * which executes the worker runtime emitted by this module.
+ * harness. What the worker does with playlists is in test-twitch-breaks.js,
+ * which runs the worker runtime of this module against a pretend Twitch.
  *
  * Run: node tools/test-twitch-adblock.js
  */
@@ -113,6 +113,33 @@ function harnessTimeRanges(ranges) {
   };
 }
 
+/* Enough of CSS for the selectors the module uses: lists of tags, classes and attributes, and descendants. */
+function matchesCompound(node, compound) {
+  const parts = compound.match(/^[a-z][\w-]*|\.[\w-]+|\[[^\]]+\]/gi) || [];
+  return parts.join('') === compound && parts.every((part) => {
+    if (part[0] === '.') return String(node.getAttribute('class') || '').split(/\s+/).includes(part.slice(1));
+    if (part[0] !== '[') return node.tagName === part.toUpperCase();
+    const [, name, how, wanted, fold] = /^\[([\w-]+)(?:([*^]?=)"([^"]*)"\s*(i)?)?\]$/.exec(part);
+    if (!node.hasAttribute(name)) return false;
+    if (!how) return true;
+    const [value, search] = [node.getAttribute(name), wanted].map((text) => (fold ? text.toLowerCase() : text));
+    return how === '=' ? value === search : how === '*=' ? value.includes(search) : value.startsWith(search);
+  });
+}
+
+function matchesSelector(node, selector) {
+  return selector.split(/,(?![^[]*\])/).some((one) => {
+    const chain = one.trim().split(/\s+(?![^[]*\])/);
+    if (!matchesCompound(node, chain.pop())) return false;
+    let above = node.parentElement;
+    while (chain.length && above) {
+      if (matchesCompound(above, chain[chain.length - 1])) chain.pop();
+      above = above.parentElement;
+    }
+    return !chain.length;
+  });
+}
+
 class ElementHarness extends EventTargetHarness {
   constructor(tagName) {
     super();
@@ -161,23 +188,25 @@ class ElementHarness extends EventTargetHarness {
     return this.attributes.has(String(name));
   }
 
+  matches(selector) {
+    return matchesSelector(this, selector);
+  }
+
   closest(selector) {
     let node = this;
-    while (node) {
-      if (selector === 'video' && node.tagName === 'VIDEO') return node;
-      node = node.parentElement;
-    }
-    return null;
+    while (node && !node.matches(selector)) node = node.parentElement;
+    return node;
+  }
+
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] || null;
   }
 
   querySelectorAll(selector) {
     const matches = [];
     const visit = (node) => {
       for (const child of node.children || []) {
-        if ((selector === 'video' && child.tagName === 'VIDEO') ||
-            (selector === 'source[src]' && child.tagName === 'SOURCE' && child.hasAttribute('src'))) {
-          matches.push(child);
-        }
+        if (child.matches(selector)) matches.push(child);
         visit(child);
       }
     };
@@ -214,6 +243,7 @@ function createPageHarness(config, harnessOptions) {
     mutationObservers: [],
     videos: [],
     streamDisplayAdSignal: !!harnessOptions.streamDisplayAdSignal,
+    onLine: true,
     documentHidden: !!harnessOptions.documentHidden,
     now: harnessOptions.now == null ? Date.now() : Number(harnessOptions.now),
   };
@@ -463,7 +493,7 @@ function createPageHarness(config, harnessOptions) {
       return state.videos.filter((video) => video.isConnected &&
         (selector === 'video' || video.inPlayer === true));
     }
-    return [];
+    return root.querySelectorAll(selector);
   };
   document.querySelector = (selector) => document.querySelectorAll(selector)[0] || null;
 
@@ -512,6 +542,8 @@ function createPageHarness(config, harnessOptions) {
     Request,
     Response,
     AbortController,
+    AbortSignal,
+    navigator: { get onLine() { return state.onLine; } },
     sessionStorage,
     Date: HarnessDate,
     setTimeout(callback, ms) {
@@ -611,31 +643,6 @@ function createPageHarness(config, harnessOptions) {
       }
     },
   };
-}
-
-function exposeWebpackRuntime(window, queueName, requireFn) {
-  const queue = [];
-  queue.push = function push(entry) {
-    Array.prototype.push.call(this, entry);
-    if (entry && typeof entry[2] === 'function') entry[2](requireFn);
-    return this.length;
-  };
-  window[queueName] = queue;
-  return queue;
-}
-
-function exposeWebpackAdManager(window, manager, queueName) {
-  const moduleId = 'fixture-twitch-ad-manager';
-  function fixtureAdManagerModuleFactory() {
-    return ['startProcessingRequests', 'declineReason'];
-  }
-  function requireFn(id) {
-    if (id !== moduleId) throw new Error('unknown fixture webpack module: ' + id);
-    return { AdManager: manager };
-  }
-  requireFn.m = { [moduleId]: fixtureAdManagerModuleFactory };
-  exposeWebpackRuntime(window, queueName || 'webpackChunkTwitchFixture', requireFn);
-  return requireFn;
 }
 
 function executeWorkerWrapper(source, queuedMessages, nativeFetch) {
@@ -910,101 +917,102 @@ test('the shared engine does not carry a second Twitch worker or watchdog', () =
     'dedicated module accidentally reintroduced a legacy Twitch hook/watchdog');
 });
 
-test('page hook preserves the current primary-channel token byte-for-byte while retaining template state', async () => {
-  const harness = createPageHarness();
-  const unrelated = {
-    operationName: 'ChannelShell',
-    variables: { login: 'fixturechannel' },
-    extensions: { persistedQuery: { version: 1, sha256Hash: 'unrelated-hash' } },
-  };
-  const token = playbackTokenOperation('site', 'android');
-  const originalBody = '[\n  ' + JSON.stringify(unrelated) + ',\n  ' + JSON.stringify(token) + '\n]';
-  const originalInit = {
-    method: 'POST',
-    headers: {
-      'Client-ID': 'captured-client-id',
-      'X-Device-Id': 'captured-device-id',
-      'Client-Version': 'captured-client-version',
-      'Client-Session-Id': 'captured-session-id',
-      'Client-Integrity': 'captured-integrity',
-      Authorization: 'OAuth captured-authorization',
-    },
-    body: originalBody,
-  };
-  await harness.window.fetch('https://gql.twitch.tv/gql', originalInit);
+const OWN_LOGIN = {
+  'Client-ID': 'captured-client-id',
+  'X-Device-Id': 'captured-device-id',
+  'Client-Version': 'captured-client-version',
+  'Client-Session-Id': 'captured-session-id',
+  'Client-Integrity': 'captured-integrity',
+  Authorization: 'OAuth captured-authorization',
+};
 
-  assert(harness.state.fetchCalls.length === 1, 'page GQL hook made extra requests');
-  const forwarded = harness.state.fetchCalls[0].init;
-  assert(forwarded === originalInit, 'ordinary primary token replaced the caller init');
-  assert(forwarded.body === originalBody,
-    'ordinary primary token was parsed or rewritten instead of remaining byte-exact');
+/* The page sends the viewer's own questions with these; the module may only look at them. */
+async function askAsSignedInViewer(harness, headers) {
+  const init = { method: 'POST', headers: Object.assign({}, OWN_LOGIN, headers), body: '[\n  ' +
+    JSON.stringify({ operationName: 'ChannelShell', variables: { login: 'fixturechannel' } }) + ',\n  ' +
+    JSON.stringify(playbackTokenOperation('site', 'android')) + '\n]' };
+  await harness.window.fetch('https://gql.twitch.tv/gql', init);
+  return init;
+}
 
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/fixture-player-worker');
-  assert(worker instanceof harness.NativeWorker, 'dedicated wrapper did not construct the native worker');
-  assert(/^blob:wardenone-twitch-/.test(worker.url), 'Twitch worker was not wrapped (url=' + worker.url +
-    ', instances=' + harness.state.workerInstances.length + ', blobs=' + harness.state.blobSources.size + ')');
-  const wrapper = harness.state.blobSources.get(worker.url) || '';
-  // The worker blob carries only the PUBLIC token state (hash/template). The
-  // sensitive page identity (Client-ID, device id, Authorization, integrity,
-  // session) is deliberately kept on the page and proxied to the worker on
-  // demand via 'gql-request' -- it must never be baked into the worker blob.
-  assert(wrapper.includes(JSON.stringify('captured-token-hash')),
-    'worker blob did not carry the captured public token hash');
-  for (const secret of [
-    'captured-client-id',
-    'captured-device-id',
-    'captured-client-version',
-    'captured-session-id',
-    'captured-integrity',
-    'captured-authorization',
-  ]) {
-    assert(!wrapper.includes(secret), 'worker blob leaked page identity into the worker: ' + secret);
-  }
-
-  const proxyBody = {
-    operationName: 'PlaybackAccessToken',
-    variables: {
-      isLive: true,
-      isVod: false,
-      login: 'fixturechannel',
-      playerType: 'popout',
-      platform: 'web',
-    },
-    extensions: { persistedQuery: { version: 1, sha256Hash: 'captured-token-hash' } },
-  };
+/* The player's worker asks its page for a token in the viewer's name, and gets this answer. */
+async function askPageForToken(harness, worker, question) {
+  const id = question.id || 1;
   worker.dispatchEvent({
     type: 'message',
-    data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'gql-request',
-      id: 'fixture-proxy-request',
-      body: proxyBody,
-    },
+    data: Object.assign({ __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'token', id: id,
+      login: 'fixturechannel', playerType: 'site', platform: 'android' }, question),
     stopImmediatePropagation() {},
   });
-  await new Promise((resolve) => setImmediate(resolve));
-  await new Promise((resolve) => setImmediate(resolve));
+  for (let round = 0; round < 6; round++) await new Promise((resolve) => setImmediate(resolve));
+  return worker.messages.filter((message) => message && message.type === 'token' && message.id === id).pop();
+}
 
-  assert(harness.state.fetchCalls.length === 2, 'worker GQL proxy did not make exactly one page fetch');
-  const proxied = harness.state.fetchCalls[1];
-  assert(proxied.input === 'https://gql.twitch.tv/gql', 'worker GQL proxy used the wrong endpoint');
-  assert(proxied.init && proxied.init.method === 'POST', 'worker GQL proxy was not a POST');
-  assert(proxied.init.credentials === 'omit', 'worker GQL proxy must omit browser credentials');
-  equal(JSON.parse(proxied.init.body), proxyBody, 'worker GQL proxy changed the requested token body');
-  const proxyHeaders = new Headers(proxied.init.headers);
-  for (const [name, value] of [
-    ['Client-ID', 'captured-client-id'],
-    ['X-Device-Id', 'captured-device-id'],
-    ['Client-Version', 'captured-client-version'],
-    ['Client-Session-Id', 'captured-session-id'],
-    ['Client-Integrity', 'captured-integrity'],
-    ['Authorization', 'OAuth captured-authorization'],
-  ]) {
-    assert(proxyHeaders.get(name) === value, 'worker GQL proxy lost captured ' + name);
+test('the viewer\'s own stream question is left alone and nothing of their login reaches the worker', async () => {
+  const harness = createPageHarness();
+  const init = await askAsSignedInViewer(harness);
+  const body = init.body;
+  assert(harness.state.fetchCalls.length === 1, 'page GQL hook made extra requests');
+  assert(harness.state.fetchCalls[0].init === init && init.body === body, 'the viewer\'s own token question was changed');
+
+  const worker = new harness.window.Worker('blob:https://www.twitch.tv/fixture-player-worker');
+  const wrapper = harness.state.blobSources.get(worker.url) || '';
+  assert(wrapper, 'Twitch worker was not wrapped');
+  announceWorkerReady(worker, harness.window.__wardenOneTwitchAdblockReady);
+  const known = wrapper + JSON.stringify(worker.messages);
+  for (const secret of Object.values(OWN_LOGIN)) assert(!known.includes(secret), 'the worker was told ' + secret);
+});
+
+test('a token in the viewer\'s name is asked for at Twitch alone, and only the token reaches the worker', async () => {
+  const harness = createPageHarness(null, {
+    nativeFetch: () => gqlJson({ data: { streamPlaybackAccessToken: { value: 'token-value', signature: 'token-signature', extra: 'no' } } }),
+  });
+  await askAsSignedInViewer(harness, { 'X-Not-Ours': 'other' });
+  const worker = new harness.window.Worker('blob:https://www.twitch.tv/own-token-worker');
+  for (const [playerType, platform] of [['site', 'android'], ['picture-by-picture', 'web'], ['autoplay', 'android']]) {
+    const before = harness.state.fetchCalls.length;
+    const answer = await askPageForToken(harness, worker, { id: playerType, playerType, platform });
+    equal(harness.state.fetchCalls.length, before + 1, playerType + ' was not asked for exactly once');
+    const { input, init } = harness.state.fetchCalls.at(-1);
+    equal([input, init.method, init.credentials], ['https://gql.twitch.tv/gql', 'POST', 'omit'], 'the question went out differently');
+    equal(init.headers, Object.assign({ 'Content-Type': 'application/json' },
+      Object.fromEntries(['Client-ID', 'X-Device-Id', 'Client-Version', 'Client-Session-Id', 'Client-Integrity', 'Authorization']
+        .sort().map((name) => [name, OWN_LOGIN[name]]))), 'the question carried other headers than Twitch\'s own');
+    equal(JSON.parse(init.body).variables, { login: 'fixturechannel', playerType, platform }, 'the question asked for something else');
+    equal([answer.signedIn, answer.token], [true, { value: 'token-value', signature: 'token-signature' }], 'the worker got a different answer');
   }
-  assert(worker.messages.some((message) => message && message.type === 'gql-response' &&
-    message.id === 'fixture-proxy-request' && message.response && message.response.status === 200),
-  'page proxy did not return the GQL response to the requesting worker');
+});
+
+test('no token in the viewer\'s name for other kinds, odd names, signed out viewers or a switched off ad blocker', async () => {
+  const harness = createPageHarness(null, {
+    nativeFetch: () => gqlJson({ data: { streamPlaybackAccessToken: { value: 'v', signature: 's' } } }),
+  });
+  const worker = new harness.window.Worker('blob:https://www.twitch.tv/refused-token-worker');
+  await harness.window.fetch('https://gql.twitch.tv/gql', { method: 'POST', headers: { 'Client-ID': 'anyone' }, body: '{}' });
+  equal(await askPageForToken(harness, worker, { id: 'signed out' }).then((answer) => [answer.signedIn, answer.token]), [false, null],
+    'a signed out viewer got a token');
+  await askAsSignedInViewer(harness);
+  const asked = harness.state.fetchCalls.length;
+  for (const question of [{ id: 'a', playerType: 'embed' }, { id: 'b', platform: 'ios' }, { id: 'c', login: 'a/b' }, { id: 'd', login: '' },
+    { id: 'e', login: 'x'.repeat(26) }]) {
+    equal((await askPageForToken(harness, worker, question)).token, null, 'a token was given for ' + JSON.stringify(question));
+  }
+  setTwitchConfig(harness, { twitchAdBlock: false });
+  equal((await askPageForToken(harness, worker, { id: 'off' })).token, null, 'a token was given with the ad blocker off');
+  equal(harness.state.fetchCalls.length, asked, 'a refused token was asked for at Twitch');
+});
+
+test('a token question that Twitch does not answer ends in no token', async () => {
+  for (const nativeFetch of [() => { throw new Error('offline'); }, () => new Response('nope', { status: 503 }), () => gqlJson({ data: {} }),
+    () => gqlJson({ errors: [{ message: 'failed' }], data: { streamPlaybackAccessToken: null } })]) {
+    let signedIn = false;
+    const harness = createPageHarness(null, { nativeFetch: (...args) => (signedIn ? nativeFetch(...args) : gqlJson([])) });
+    await askAsSignedInViewer(harness);
+    signedIn = true;
+    const worker = new harness.window.Worker('blob:https://www.twitch.tv/failed-token-worker');
+    equal(await askPageForToken(harness, worker, {}).then((answer) => [answer.signedIn, answer.token]), [true, null],
+      'a failed question did not end in no token');
+  }
 });
 
 test('embed, preview, and off-channel tokens remain byte-for-byte native', async () => {
@@ -1214,7 +1222,7 @@ test('a rejected mixed-PiP subset request propagates without replaying the origi
   assertMixedPipSubsetDispatchedOnce(harness, 'rejected request');
 });
 
-test('a Request-object AdRequest is byte-preserved and replayed to a replacement worker', async () => {
+test('a Request object with a question for Twitch itself is passed on byte for byte', async () => {
   const harness = createPageHarness();
   const originalBody = JSON.stringify([{
     operationName: 'AdRequest',
@@ -1255,108 +1263,56 @@ test('a Request-object AdRequest is byte-preserved and replayed to a replacement
     assert(await forwarded.input.clone().text() === originalBody,
       label + ' changed the Request body bytes');
   }
-
-  const replacement = new harness.window.Worker('blob:https://www.twitch.tv/request-ad-replacement');
-  replacement.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  assert(replacement.messages.some((message) => message && message.type === 'ad-imminent'),
-    'Request-object AdRequest was not replayed to the replacement worker');
 });
 
-test('current FetchAdsService warns the worker while identity cookie sync stays passive', async () => {
-  const harness = createPageHarness();
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/fetch-ads-warning-worker');
-  worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const warnings = () => worker.messages.filter((message) => message && message.type === 'ad-imminent').length;
-  const before = warnings();
-  const fetchAdsBody = JSON.stringify({
-    operationName: 'FetchAdsService_FetchAds',
-    variables: { channelLogin: 'fixturechannel' },
-  });
-  await harness.window.fetch('https://gql.twitch.tv/gql', { method: 'POST', body: fetchAdsBody });
-  assert(warnings() > before, 'current FetchAdsService operation did not arm the early clean stream');
-  const afterFetchAds = warnings();
-
-  const identityBody = JSON.stringify({
-    operationName: 'ConnectAdIdentityMutation',
-    variables: { opaqueIdentity: 'fixture' },
-  });
-  await harness.window.fetch('https://gql.twitch.tv/gql', { method: 'POST', body: identityBody });
-  assert(warnings() === afterFetchAds, 'identity cookie sync incorrectly armed live-stream withholding');
-  assert(harness.state.fetchCalls.length === 1 &&
-    harness.state.fetchCalls[0].init.body === identityBody,
-  'identity-cookie detection changed or duplicated the native GQL request');
-});
-
-test('FetchAdsService video and display creatives settle as GraphQL no-fill', async () => {
-  const fixtures = [
-    { label: 'video VAST', response: fetchedVideoAd('single-video') },
-    { label: 'display HTML', response: fetchedDisplayAd('single-display') },
-  ];
-  for (const fixture of fixtures) {
-    const harness = createPageHarness(null, {
-      nativeFetch() { return gqlJson(fixture.response); },
-    });
-    const worker = new harness.window.Worker('blob:https://www.twitch.tv/fetch-ads-' +
-      fixture.label.replace(/\W+/g, '-'));
-    worker.dispatchEvent({
-      type: 'message',
-      data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-      stopImmediatePropagation() {},
-    });
-    const requestBody = JSON.stringify(fetchAdsOperation('PREROLL'));
+test('FetchAdsService is answered with no ads, without asking Twitch', async () => {
+  const harness = createPageHarness(null, { nativeFetch: () => gqlJson(fetchedVideoAd('unexpected')) });
+  for (const batch of [false, true]) {
+    const operation = fetchAdsOperation('PREROLL');
     const response = await harness.window.fetch('https://gql.twitch.tv/gql', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: requestBody,
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(batch ? [operation] : operation),
     });
-    assert(response.status === 200, fixture.label + ' no-fill changed the successful GQL status');
-    assertFetchAdsNoFill(await response.json(), fixture.label);
-    assert(harness.state.fetchCalls.length <= 1,
-      fixture.label + ' response handling duplicated the native GQL request');
-    if (harness.state.fetchCalls.length) {
-      assert(harness.state.fetchCalls[0].init.body === requestBody,
-        fixture.label + ' response handling changed the native request body');
-    }
-    assert(worker.messages.some((message) => message && message.type === 'ad-imminent'),
-      fixture.label + ' did not arm the clean-stream fallback');
+    assert(response.status === 200, 'no ads changed the successful GQL status');
+    const answer = await response.json();
+    assert(Array.isArray(answer) === batch, 'the answer has another shape than the question');
+    assertFetchAdsNoFill(batch ? answer[0] : answer, 'FetchAdsService');
+  }
+  equal(harness.state.fetchCalls.length, 0, 'the ad question reached Twitch');
+});
+
+test('in a mixed batch only the ad questions are answered here and the order stays', async () => {
+  const operations = {
+    channel: { operationName: 'ChannelShell', variables: { login: 'fixturechannel' } },
+    identity: { operationName: 'ConnectAdIdentityMutation', variables: { opaqueIdentity: 'fixture' } },
+  };
+  const results = {
+    channel: { data: { channelShell: { id: 'channel-result', login: 'fixturechannel' } } },
+    identity: { data: { connectAdIdentity: { opaqueIdentity: 'identity-result' } } },
+  };
+  for (const [adOperation, check] of [[fetchAdsOperation('PREROLL'), assertFetchAdsNoFill], [videoAdDeclineOperation(), assertVideoAdDecline]]) {
+    const harness = createPageHarness(null, { nativeFetch: () => gqlJson([results.channel, results.identity]) });
+    const init = { method: 'POST', headers: { 'Client-ID': 'kept' },
+      body: JSON.stringify([operations.channel, adOperation, operations.identity, adOperation]) };
+    const answer = await (await harness.window.fetch('https://gql.twitch.tv/gql', init)).json();
+    equal(answer.length, 4, 'the answer has another length than the question');
+    equal([answer[0], answer[2]], [results.channel, results.identity], 'Twitch\'s own answers were changed or moved');
+    check(answer[1], 'first ad question');
+    check(answer[3], 'second ad question');
+    equal(harness.state.fetchCalls.length, 1, 'the rest of the batch was not asked exactly once');
+    const sent = harness.state.fetchCalls[0].init;
+    equal(JSON.parse(sent.body), [operations.channel, operations.identity], 'Twitch was asked something else than the rest');
+    equal([sent.method, sent.headers], [init.method, init.headers], 'the rest went out differently');
+    equal(JSON.parse(init.body).length, 4, 'the page\'s own request was changed');
   }
 });
 
-test('a mixed GQL batch redacts only FetchAdsService and preserves result order', async () => {
-  const channelResult = { data: { channelShell: { id: 'channel-result', login: 'fixturechannel' } } };
-  const identityResult = { data: { connectAdIdentity: { opaqueIdentity: 'identity-result' } } };
-  const nativeBatch = [channelResult, fetchedVideoAd('batched-video'), identityResult];
-  const harness = createPageHarness(null, {
-    nativeFetch() { return gqlJson(nativeBatch); },
-  });
-  const requestBatch = [
-    { operationName: 'ChannelShell', variables: { login: 'fixturechannel' } },
-    fetchAdsOperation('PREROLL'),
-    { operationName: 'ConnectAdIdentityMutation', variables: { opaqueIdentity: 'fixture' } },
-  ];
-  const requestBody = JSON.stringify(requestBatch);
-  const response = await harness.window.fetch('https://gql.twitch.tv/gql', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: requestBody,
-  });
-  const result = await response.json();
-  assert(Array.isArray(result) && result.length === nativeBatch.length,
-    'mixed GQL no-fill changed the response batch length');
-  equal(result[0], channelResult, 'mixed GQL no-fill changed the result before FetchAdsService');
-  assertFetchAdsNoFill(result[1], 'batched video VAST');
-  equal(result[2], identityResult, 'mixed GQL no-fill changed the result after FetchAdsService');
-  assert(harness.state.fetchCalls.length === 1, 'mixed GQL no-fill duplicated or swallowed the native batch');
-  assert(harness.state.fetchCalls[0].init.body === requestBody,
-    'mixed GQL no-fill changed the native request bytes');
+test('an answer that does not fit the rest of a batch reaches the page as it is', async () => {
+  for (const [body, status] of [['{"error":"nope"}', 500], ['not json', 200], ['[{"data":1},{"data":2}]', 200]]) {
+    const harness = createPageHarness(null, { nativeFetch: () => new Response(body, { status }) });
+    const response = await harness.window.fetch('https://gql.twitch.tv/gql', { method: 'POST',
+      body: JSON.stringify([{ operationName: 'ChannelShell' }, fetchAdsOperation('PREROLL')]) });
+    equal([response.status, await response.text()], [status, body], 'a failed answer was changed');
+  }
 });
 
 test('a Request-object FetchAds body stays unconsumed while its response becomes no-fill', async () => {
@@ -1430,70 +1386,14 @@ test('identity GQL and config-off FetchAds responses remain untouched', async ()
   'config-off FetchAds request was swallowed, duplicated, or changed');
 });
 
-test('page VideoAdRequestDecline settles locally and warns the current channel', async () => {
-  const harness = createPageHarness(null, {
-    nativeFetch() { return gqlJson(nativeVideoAdDecline('unexpected-native-page')); },
-  });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/page-video-ad-decline');
-  worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const warnings = () => worker.messages.filter((message) => message && message.type === 'ad-imminent');
-  const before = warnings().length;
-  const requestBody = JSON.stringify(videoAdDeclineOperation());
+test('VideoAdRequestDecline is answered here in Twitch\'s own words', async () => {
+  const harness = createPageHarness(null, { nativeFetch: () => gqlJson(nativeVideoAdDecline('unexpected')) });
   const response = await harness.window.fetch('https://gql.twitch.tv/gql', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: requestBody,
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(videoAdDeclineOperation()),
   });
-
-  assert(response.status === 200, 'page decline contract changed the successful GQL status');
+  assert(response.status === 200, 'the answer changed the successful GQL status');
   assertVideoAdDecline(await response.json(), 'page VideoAdRequestDecline');
-  assert(harness.state.fetchCalls.length === 0,
-    'page VideoAdRequestDecline reached the native network instead of settling locally');
-  const armedWarnings = warnings().slice(before);
-  assert(armedWarnings.length > 0 && armedWarnings.every((message) => message.channel === 'fixturechannel'),
-    'page VideoAdRequestDecline did not arm the current channel warning');
-});
-
-test('page mixed GQL batches replace only VideoAdRequestDecline and preserve unrelated entries', async () => {
-  const channelResult = { data: { channelShell: { id: 'decline-page-channel', login: 'fixturechannel' } } };
-  const identityResult = { data: { connectAdIdentity: { opaqueIdentity: 'decline-page-identity' } } };
-  const nativeBatch = [channelResult, nativeVideoAdDecline('native-page-batch'), identityResult];
-  const harness = createPageHarness(null, {
-    nativeFetch() { return gqlJson(nativeBatch); },
-  });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/page-mixed-video-ad-decline');
-  worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const warningsBefore = worker.messages.filter((message) => message && message.type === 'ad-imminent').length;
-  const requestBatch = [
-    { operationName: 'ChannelShell', variables: { login: 'fixturechannel' } },
-    videoAdDeclineOperation(),
-    { operationName: 'ConnectAdIdentityMutation', variables: { opaqueIdentity: 'fixture' } },
-  ];
-  const requestBody = JSON.stringify(requestBatch);
-  const response = await harness.window.fetch('https://gql.twitch.tv/gql', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: requestBody,
-  });
-  const result = await response.json();
-
-  assert(Array.isArray(result) && result.length === nativeBatch.length,
-    'page mixed decline response changed the batch length');
-  equal(result[0], channelResult, 'page mixed decline changed the result before VideoAdRequestDecline');
-  assertVideoAdDecline(result[1], 'page batched VideoAdRequestDecline');
-  equal(result[2], identityResult, 'page mixed decline changed the result after VideoAdRequestDecline');
-  assert(harness.state.fetchCalls.length === 1 && harness.state.fetchCalls[0].init.body === requestBody,
-    'page mixed decline duplicated, swallowed, or changed the native batch');
-  assert(worker.messages.filter((message) => message && message.type === 'ad-imminent').length > warningsBefore,
-    'page mixed decline did not arm an early warning');
+  equal(harness.state.fetchCalls.length, 0, 'VideoAdRequestDecline reached Twitch');
 });
 
 test('config-off page VideoAdRequestDecline remains byte- and response-preserving', async () => {
@@ -1512,149 +1412,6 @@ test('config-off page VideoAdRequestDecline remains byte- and response-preservin
     'config-off page VideoAdRequestDecline response was changed instead of passing through');
   assert(harness.state.fetchCalls.length === 1 && harness.state.fetchCalls[0].init.body === requestBody,
     'config-off page VideoAdRequestDecline request was swallowed, duplicated, or changed');
-});
-
-test('Twitch AdManager is declined with the exact player-size contract and follows config lifecycle', () => {
-  let manager;
-  const calls = [];
-  const harness = createPageHarness(null, {
-    fakeClock: true,
-    now: 1000,
-    configureWindow(window) {
-      manager = function FixtureAdManager() {};
-      manager.startProcessingRequests = function startProcessingRequests() {};
-      manager.declineReason = null;
-      manager.decline = function decline(reason, options) {
-        calls.push({ reason, options });
-        manager.declineReason = reason;
-      };
-      exposeWebpackAdManager(window, manager);
-    },
-  });
-
-  equal(calls, [{ reason: 'player_size', options: { sendEvent: false } }],
-    'AdManager decline used the wrong Twitch reason or event option');
-  assert(manager.declineReason === 'player_size',
-    'AdManager fixture did not enter the declined state');
-  assert(!harness.state.timeouts.some((timer) => !timer.cleared && !timer.fired && timer.ms === 500),
-    'successful AdManager discovery left the retry loop armed');
-
-  harness.window.__WO_CONFIG__.twitchAdBlock = false;
-  harness.sendConfig(harness.window.__WO_CONFIG__);
-  assert(manager.declineReason === null,
-    'config-off did not release the player_size decline owned by WardenOne');
-  assert(calls.length === 1, 'config-off issued another AdManager decline');
-
-  harness.window.__WO_CONFIG__.twitchAdBlock = true;
-  harness.sendConfig(harness.window.__WO_CONFIG__);
-  equal(calls[1], { reason: 'player_size', options: { sendEvent: false } },
-    'config-on did not reapply the exact AdManager decline contract');
-
-  manager.declineReason = 'twitch_owned_reason';
-  harness.window.__WO_CONFIG__.twitchAdBlock = false;
-  harness.sendConfig(harness.window.__WO_CONFIG__);
-  assert(manager.declineReason === 'twitch_owned_reason',
-    'config-off erased an AdManager decline reason WardenOne did not own');
-  harness.window.__WO_CONFIG__.twitchAdBlock = true;
-  harness.sendConfig(harness.window.__WO_CONFIG__);
-  assert(calls.length === 2,
-    'config-on overrode an existing Twitch-owned AdManager decline');
-});
-
-test('Twitch AdManager decline survives the SDK reset used by long-lived players', () => {
-  let manager;
-  let nativeReset;
-  const calls = [];
-  const resetReceivers = [];
-  const harness = createPageHarness(null, {
-    fakeClock: true,
-    now: 1000,
-    configureWindow(window) {
-      manager = function FixtureAdManager() {};
-      manager.startProcessingRequests = function startProcessingRequests() {};
-      manager.declineReason = null;
-      manager.decline = function decline(reason, options) {
-        calls.push({ reason, options });
-        manager.declineReason = reason;
-      };
-      nativeReset = function reset() {
-        resetReceivers.push(this);
-        manager.declineReason = null;
-        return 'native-reset-result';
-      };
-      manager.reset = nativeReset;
-      exposeWebpackAdManager(window, manager);
-    },
-  });
-
-  assert(manager.reset !== nativeReset,
-    'AdManager reset was not guarded after discovery');
-  assert(manager.reset() === 'native-reset-result',
-    'AdManager reset guard changed the native return value');
-  assert(resetReceivers.length === 1 && resetReceivers[0] === manager,
-    'AdManager reset guard changed the native receiver');
-  equal(calls, [
-    { reason: 'player_size', options: { sendEvent: false } },
-    { reason: 'player_size', options: { sendEvent: false } },
-  ], 'AdManager reset did not restore WardenOne decline');
-  assert(manager.declineReason === 'player_size',
-    'AdManager reset left the long-lived player able to request a creative');
-
-  harness.window.__WO_CONFIG__.twitchAdBlock = false;
-  harness.sendConfig(harness.window.__WO_CONFIG__);
-  assert(manager.reset === nativeReset,
-    'config-off did not restore Twitch native AdManager reset');
-  manager.reset();
-  assert(calls.length === 2 && manager.declineReason === null,
-    'native AdManager reset was still declined while protection was disabled');
-
-  manager.declineReason = 'twitch_owned_reason';
-  harness.window.__WO_CONFIG__.twitchAdBlock = true;
-  harness.sendConfig(harness.window.__WO_CONFIG__);
-  assert(calls.length === 2 && manager.declineReason === 'twitch_owned_reason',
-    'config-on overwrote a Twitch-owned decline before its lifecycle reset');
-  assert(manager.reset !== nativeReset,
-    'config-on did not restore the AdManager reset guard');
-  manager.reset();
-  equal(calls[2], { reason: 'player_size', options: { sendEvent: false } },
-    'AdManager reset did not take ownership after Twitch cleared its own reason');
-});
-
-test('Twitch AdManager discovery searches later webpackChunk runtimes', () => {
-  const calls = [];
-  let firstQueue;
-  let laterQueue;
-  const harness = createPageHarness(null, {
-    fakeClock: true,
-    now: 1000,
-    configureWindow(window) {
-      function ordinaryRequire(id) {
-        if (id !== 'ordinary-module') throw new Error('unknown ordinary module');
-        return { ordinaryExport: function ordinaryExport() {} };
-      }
-      ordinaryRequire.m = {
-        'ordinary-module': function ordinaryModuleFactory() { return 'ordinary-module'; },
-      };
-      firstQueue = exposeWebpackRuntime(window, 'webpackChunkAFirst', ordinaryRequire);
-
-      function LaterAdManager() {}
-      LaterAdManager.startProcessingRequests = function startProcessingRequests() {};
-      LaterAdManager.declineReason = null;
-      LaterAdManager.decline = function decline(reason, options) {
-        calls.push({ reason, options });
-        LaterAdManager.declineReason = reason;
-      };
-      exposeWebpackAdManager(window, LaterAdManager, 'webpackChunkZLater');
-      laterQueue = window.webpackChunkZLater;
-    },
-  });
-
-  equal(calls, [{ reason: 'player_size', options: { sendEvent: false } }],
-    'AdManager in a later webpack runtime was not declined');
-  assert(firstQueue.length === 1 && laterQueue.length === 1,
-    'AdManager discovery did not inspect each webpackChunk runtime exactly once');
-  assert(!harness.state.timeouts.some((timer) => !timer.cleared && !timer.fired && timer.ms === 500),
-    'later-runtime AdManager discovery left its retry timer armed');
 });
 
 /* Webpack caches a module before running its factory, so requiring the AdManager module before a dependency's chunk
@@ -1677,87 +1434,6 @@ function exposeLazyWebpackAdManager(window, manager) {
   return { requireFn, cache };
 }
 
-test('Twitch AdManager discovery never runs the module before its dependencies load', () => {
-  const calls = [];
-  let runtime;
-  function LazyAdManager() {}
-  LazyAdManager.startProcessingRequests = function startProcessingRequests() {};
-  LazyAdManager.declineReason = null;
-  LazyAdManager.decline = function decline(reason, options) {
-    calls.push({ reason, options });
-    LazyAdManager.declineReason = reason;
-  };
-  const harness = createPageHarness(null, {
-    fakeClock: true,
-    now: 1000,
-    configureWindow(window) { runtime = exposeLazyWebpackAdManager(window, LazyAdManager); },
-  });
-  for (let attempt = 0; attempt < 6; attempt++) harness.advance(500);
-  assert(!runtime.cache['588572'] && !runtime.cache['lazy-ad-manager'],
-    'AdManager discovery ran the module before its dependency chunk loaded and left an empty cached copy');
-  assert(calls.length === 0, 'AdManager was declined from a module that could not have loaded yet');
-
-  runtime.requireFn.m['588572'] = function adConstantsFactory(e) { e.exports = { headliner: 'headliner-slot' }; };
-  const ownLoad = runtime.requireFn('lazy-ad-manager');
-  assert(ownLoad.headliner === 'headliner-slot' && runtime.requireFn(588572).headliner === 'headliner-slot',
-    'Twitch could not load its own ad constants after WardenOne looked for the AdManager');
-  harness.advance(500);
-  equal(calls, [{ reason: 'player_size', options: { sendEvent: false } }],
-    'AdManager was not declined after Twitch loaded the module itself');
-});
-
-test('Twitch AdManager discovery requires the module early once every dependency has loaded', () => {
-  const calls = [];
-  let runtime;
-  function ReadyAdManager() {}
-  ReadyAdManager.startProcessingRequests = function startProcessingRequests() {};
-  ReadyAdManager.declineReason = null;
-  ReadyAdManager.decline = function decline(reason, options) {
-    calls.push({ reason, options });
-    ReadyAdManager.declineReason = reason;
-  };
-  createPageHarness(null, {
-    fakeClock: true,
-    now: 1000,
-    configureWindow(window) {
-      runtime = exposeLazyWebpackAdManager(window, ReadyAdManager);
-      runtime.requireFn.m['588572'] = function adConstantsFactory(e) { e.exports = { headliner: 'headliner-slot' }; };
-    },
-  });
-  equal(calls, [{ reason: 'player_size', options: { sendEvent: false } }],
-    'AdManager with every dependency loaded was not declined on the first attempt');
-  assert(runtime.cache['588572'].exports.headliner === 'headliner-slot',
-    'early AdManager discovery left its dependency half built');
-});
-
-test('Twitch AdManager discovery retries are bounded and can be rearmed by config', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 1000 });
-  for (let attempt = 1; attempt < 240; attempt++) harness.advance(500);
-  const retryTimers = harness.state.timeouts.filter((timer) => timer.ms === 500);
-  assert(retryTimers.length === 239 && retryTimers.every((timer) => timer.fired),
-    'AdManager discovery did not stop after its bounded 240 attempts');
-  const timersAtBound = harness.state.timeouts.length;
-  harness.advance(5000);
-  assert(harness.state.timeouts.length === timersAtBound,
-    'AdManager discovery scheduled work after reaching its retry bound');
-
-  const calls = [];
-  function LateAdManager() {}
-  LateAdManager.startProcessingRequests = function startProcessingRequests() {};
-  LateAdManager.declineReason = null;
-  LateAdManager.decline = function decline(reason, options) {
-    calls.push({ reason, options });
-    LateAdManager.declineReason = reason;
-  };
-  exposeWebpackAdManager(harness.window, LateAdManager);
-  harness.window.__WO_CONFIG__.twitchAdBlock = false;
-  harness.sendConfig(harness.window.__WO_CONFIG__);
-  harness.window.__WO_CONFIG__.twitchAdBlock = true;
-  harness.sendConfig(harness.window.__WO_CONFIG__);
-  equal(calls, [{ reason: 'player_size', options: { sendEvent: false } }],
-    'config cycle did not rearm bounded AdManager discovery');
-});
-
 test('worker-originated FetchAdsService settles locally without exposing a VAST creative', async () => {
   const nativeAdResult = fetchedVideoAd('worker-single-video');
   const runtime = createWorkerFetchHarness(() => gqlJson(nativeAdResult), true);
@@ -1774,53 +1450,15 @@ test('worker-originated FetchAdsService settles locally without exposing a VAST 
     'all-FetchAds worker request reached the native network instead of settling locally');
 });
 
-test('worker-originated FetchAds preserves a nested input.channel.login warning hint', async () => {
-  const targetChannel = 'guang233';
-  const runtime = createWorkerFetchHarness(() => gqlJson(fetchedVideoAd('unexpected-nested-worker')), true);
-  const operation = fetchAdsOperation('PREROLL');
-  operation.variables.input.channel = { login: targetChannel };
-  const requestBody = JSON.stringify(operation);
-  const response = await runtime.fetch('https://gql.twitch.tv/gql', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: requestBody,
-  });
-
-  assertFetchAdsNoFill(await response.json(), 'worker nested target-channel FetchAds');
-  assert(runtime.state.calls.length === 0,
-    'worker nested target-channel FetchAds reached native network instead of settling locally');
-  const warnings = runtime.state.messages.filter((message) => message && message.type === 'ad-imminent');
-  assert(warnings.length === 1 && warnings[0].channel === targetChannel,
-    'worker FetchAds lost its nested input.channel.login warning hint');
-});
-
-test('worker-originated mixed GQL batches redact only FetchAdsService and preserve result order', async () => {
-  const channelResult = { data: { channelShell: { id: 'worker-channel', login: 'fixturechannel' } } };
-  const identityResult = { data: { connectAdIdentity: { opaqueIdentity: 'worker-identity' } } };
-  const nativeBatch = [channelResult, fetchedVideoAd('worker-batched-video'), identityResult];
-  const runtime = createWorkerFetchHarness(() => gqlJson(nativeBatch), true);
-  const requestBatch = [
-    { operationName: 'ChannelShell', variables: { login: 'fixturechannel' } },
-    fetchAdsOperation('PREROLL'),
-    { operationName: 'ConnectAdIdentityMutation', variables: { opaqueIdentity: 'fixture' } },
-  ];
-  const requestBody = JSON.stringify(requestBatch);
-  const response = await runtime.fetch('https://gql.twitch.tv/gql', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: requestBody,
-  });
-  const result = await response.json();
-
-  assert(Array.isArray(result) && result.length === nativeBatch.length,
-    'worker mixed GQL no-fill changed the response batch length');
-  equal(result[0], channelResult, 'worker mixed GQL no-fill changed the result before FetchAdsService');
-  assertFetchAdsNoFill(result[1], 'worker batched video VAST');
-  equal(result[2], identityResult, 'worker mixed GQL no-fill changed the result after FetchAdsService');
-  assert(runtime.state.calls.length === 1,
-    'worker mixed GQL no-fill duplicated or swallowed the native batch');
-  assert(runtime.state.calls[0].init && runtime.state.calls[0].init.body === requestBody,
-    'worker mixed GQL no-fill changed the native request bytes');
+test('a worker\'s batch with other questions in it goes out and comes back as it is', async () => {
+  for (const [operation, result] of [[fetchAdsOperation('PREROLL'), fetchedVideoAd('worker-batch')],
+    [videoAdDeclineOperation(), nativeVideoAdDecline('worker-batch')]]) {
+    const native = [{ data: { channelShell: { id: 'worker-channel' } } }, result];
+    const runtime = createWorkerFetchHarness(() => gqlJson(native), true);
+    const init = { method: 'POST', body: JSON.stringify([{ operationName: 'ChannelShell', variables: { login: 'fixturechannel' } }, operation]) };
+    equal(await (await runtime.fetch('https://gql.twitch.tv/gql', init)).json(), native, 'the worker\'s mixed batch got another answer');
+    assert(runtime.state.calls.length === 1 && runtime.state.calls[0].init === init, 'the worker\'s mixed batch was changed or repeated');
+  }
 });
 
 test('config-off worker FetchAds traffic remains byte- and response-preserving', async () => {
@@ -1840,55 +1478,14 @@ test('config-off worker FetchAds traffic remains byte- and response-preserving',
   'config-off worker FetchAds request was swallowed, duplicated, or changed');
 });
 
-test('worker VideoAdRequestDecline settles locally with Twitch decline state and arms one warning', async () => {
+test('a worker\'s VideoAdRequestDecline is answered here in Twitch\'s own words', async () => {
   const runtime = createWorkerFetchHarness(() => gqlJson(nativeVideoAdDecline('unexpected-native-worker')), true);
-  const warnings = () => runtime.state.messages.filter((message) => message && message.type === 'ad-imminent');
-  const before = warnings().length;
-  const requestBody = JSON.stringify(videoAdDeclineOperation());
   const response = await runtime.fetch('https://gql.twitch.tv/gql', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: requestBody,
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(videoAdDeclineOperation()),
   });
-
   assert(response.status === 200, 'worker decline contract changed the successful GQL status');
   assertVideoAdDecline(await response.json(), 'worker VideoAdRequestDecline');
-  assert(runtime.state.calls.length === 0,
-    'worker VideoAdRequestDecline reached the native network instead of settling locally');
-  assert(warnings().length === before + 1,
-    'worker VideoAdRequestDecline did not arm exactly one early warning');
-});
-
-test('worker mixed GQL batches replace only VideoAdRequestDecline and preserve unrelated entries', async () => {
-  const channelResult = { data: { channelShell: { id: 'decline-worker-channel', login: 'fixturechannel' } } };
-  const identityResult = { data: { connectAdIdentity: { opaqueIdentity: 'decline-worker-identity' } } };
-  const nativeBatch = [channelResult, nativeVideoAdDecline('native-worker-batch'), identityResult];
-  const runtime = createWorkerFetchHarness(() => gqlJson(nativeBatch), true);
-  const warningsBefore = runtime.state.messages.filter((message) => message && message.type === 'ad-imminent').length;
-  const requestBatch = [
-    { operationName: 'ChannelShell', variables: { login: 'fixturechannel' } },
-    videoAdDeclineOperation(),
-    { operationName: 'ConnectAdIdentityMutation', variables: { opaqueIdentity: 'fixture' } },
-  ];
-  const requestBody = JSON.stringify(requestBatch);
-  const response = await runtime.fetch('https://gql.twitch.tv/gql', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: requestBody,
-  });
-  const result = await response.json();
-
-  assert(Array.isArray(result) && result.length === nativeBatch.length,
-    'worker mixed decline response changed the batch length');
-  equal(result[0], channelResult, 'worker mixed decline changed the result before VideoAdRequestDecline');
-  assertVideoAdDecline(result[1], 'worker batched VideoAdRequestDecline');
-  equal(result[2], identityResult, 'worker mixed decline changed the result after VideoAdRequestDecline');
-  assert(runtime.state.calls.length === 1 && runtime.state.calls[0].init &&
-    runtime.state.calls[0].init.body === requestBody,
-  'worker mixed decline duplicated, swallowed, or changed the native batch');
-  assert(runtime.state.messages.filter((message) => message && message.type === 'ad-imminent').length ===
-    warningsBefore + 1,
-  'worker mixed decline did not arm exactly one early warning');
+  equal(runtime.state.calls.length, 0, 'worker VideoAdRequestDecline reached Twitch');
 });
 
 test('config-off worker VideoAdRequestDecline remains byte- and response-preserving', async () => {
@@ -1967,7 +1564,7 @@ test('page master capture finishes before the native response is handed to Twitc
     'Twitch received the native master response before its clone populated the worker map');
 });
 
-test('replacement worker maps its first media fetch before the ready handshake', async () => {
+test('a new worker knows its channel when the very first list has an ad in it', async () => {
   const masterUrl = 'https://usher.ttvnw.net/api/v2/channel/hls/fixturechannel.m3u8' +
     '?allow_source=true&player_backend=mediaplayer';
   const mediaUrl = 'https://video-weaver.fixture.ttvnw.net/v2/fixturechannel/first-media.m3u8' +
@@ -1979,13 +1576,15 @@ test('replacement worker maps its first media fetch before the ready handshake',
     mediaUrl,
     '',
   ].join('\n');
-  const cleanMedia = [
+  const adMedia = [
     '#EXTM3U',
     '#EXT-X-VERSION:3',
     '#EXT-X-TARGETDURATION:2',
     '#EXT-X-MEDIA-SEQUENCE:100',
-    '#EXTINF:2.000,live',
-    'https://video-weaver.fixture.ttvnw.net/v2/fixturechannel/live-100.ts',
+    '#EXT-X-TWITCH-ELAPSED-SECS:200.000',
+    '#EXT-X-DATERANGE:ID="stitched-ad-1",CLASS="twitch-stitched-ad",START-DATE="2026-12-01T00:00:00.000Z",DURATION=30.000',
+    '#EXTINF:2.000,Amazon|577720843099905092',
+    'https://video-weaver.fixture.ttvnw.net/v2/fixturechannel/ad-1.ts',
     '',
   ].join('\n');
   const page = createPageHarness(null, {
@@ -2006,16 +1605,21 @@ test('replacement worker maps its first media fetch before the ready handshake',
   assert(wrapper, 'replacement Twitch worker was not wrapped');
 
   const runtime = executeWorkerWrapper(wrapper, replacement.messages.slice(), async (url) => {
-    return new Response(url === mediaUrl ? cleanMedia : '{}', {
+    return new Response(url === mediaUrl ? adMedia : '{}', {
       status: 200,
       headers: { 'content-type': url === mediaUrl ? 'application/vnd.apple.mpegurl' : 'application/json' },
     });
   });
-  await runtime.fetch(mediaUrl);
-  const firstState = runtime.state.messages.find((message) =>
-    message && message.type === 'ad-state' && message.state === 'clear');
-  assert(firstState && firstState.channel === 'fixturechannel',
-    'first media fetch ran without the cached master profile before ready/config replay');
+  const answer = runtime.fetch(mediaUrl);
+  const questions = () => runtime.state.calls.filter((call) => call.url === 'https://gql.twitch.tv/gql');
+  for (let round = 0; round < 100 && !questions().length; round++) await new Promise((resolve) => setTimeout(resolve, 10));
+  const question = questions()[0];
+  assert(question && JSON.parse(question.init.body).variables.login === 'fixturechannel',
+    'the worker did not look for another copy of the channel from its cached master');
+  equal([question.init.credentials, Object.keys(question.init.headers).sort()], ['omit', ['Client-ID', 'Content-Type']],
+    'the signed out question carried something of the viewer');
+  runtime.post({ __woTwitchAdblock: page.window.__wardenOneTwitchAdblockReady, type: 'config', enabled: false });
+  assert(!(await (await answer).text()).includes('ad-1.ts'), 'the first list handed the ad to the player');
 });
 
 test('a V2 master fetched before worker replacement is replayed byte-for-byte', async () => {
@@ -2307,94 +1911,6 @@ test('successive late Worker wrappers chain instead of replacing each other', ()
   assert(window.Worker === second, 'teardown did not hand back the newest late wrapper');
 });
 
-test('anonymous first-ad token proxy receives a page-scoped device id fallback', async () => {
-  const harness = createPageHarness();
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/anonymous-token-player');
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'gql-request',
-      id: 'anonymous-token',
-      body: {
-        operationName: 'PlaybackAccessToken',
-        variables: {
-          isLive: true,
-          login: 'fixturechannel',
-          isVod: false,
-          vodID: '',
-          playerType: 'embed',
-          platform: 'web',
-        },
-        extensions: { persistedQuery: { version: 1, sha256Hash: 'fixture-hash' } },
-      },
-    },
-    stopImmediatePropagation() {},
-  });
-  await new Promise((resolve) => setImmediate(resolve));
-  await new Promise((resolve) => setImmediate(resolve));
-  const proxied = harness.state.fetchCalls.at(-1);
-  const deviceId = new Headers(proxied.init && proxied.init.headers).get('X-Device-Id') || '';
-  assert(/^[a-z0-9]{32}$/.test(deviceId),
-    'anonymous backup token request omitted its valid device id fallback');
-});
-
-test('anonymous backup tokens ask as a new viewer each time, popout keeps the signed in identity', async () => {
-  const harness = createPageHarness();
-  await harness.window.fetch('https://gql.twitch.tv/gql', {
-    method: 'POST',
-    headers: {
-      'Client-ID': 'captured-client-id',
-      'X-Device-Id': 'captured-device-id',
-      'Client-Version': 'captured-client-version',
-      'Client-Session-Id': 'captured-session-id',
-      'Client-Integrity': 'captured-integrity',
-      Authorization: 'OAuth captured-authorization',
-    },
-    body: JSON.stringify({ operationName: 'ChannelShell', variables: { login: 'fixturechannel' } }),
-  });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/identity-split-player');
-  const ask = async (playerType, platform) => {
-    const before = harness.state.fetchCalls.length;
-    worker.dispatchEvent({
-      type: 'message',
-      data: {
-        __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-        type: 'gql-request',
-        id: 'split-' + playerType,
-        body: {
-          operationName: 'PlaybackAccessToken',
-          variables: { isLive: true, login: 'fixturechannel', isVod: false, vodID: '', playerType, platform },
-          extensions: { persistedQuery: { version: 1, sha256Hash: 'fixture-hash' } },
-        },
-      },
-      stopImmediatePropagation() {},
-    });
-    await new Promise((resolve) => setImmediate(resolve));
-    await new Promise((resolve) => setImmediate(resolve));
-    assert(harness.state.fetchCalls.length === before + 1, playerType + ' token was not exactly one page fetch');
-    return new Headers(harness.state.fetchCalls.at(-1).init.headers);
-  };
-  const devices = [];
-  for (const [playerType, platform] of [['mobile_feed', 'android'], ['autoplay', 'android'],
-    ['frontpage', 'web'], ['mobile_feed', 'android']]) {
-    const headers = await ask(playerType, platform);
-    for (const name of ['Authorization', 'Client-Integrity', 'Client-Session-Id', 'Client-Version']) {
-      assert(!headers.has(name), playerType + ' backup token carried the viewer ' + name);
-    }
-    const device = headers.get('X-Device-Id') || '';
-    assert(/^[a-z0-9]{32}$/.test(device) && device !== 'captured-device-id',
-      playerType + ' backup token reused the viewer device id');
-    assert(headers.get('Client-ID') === 'captured-client-id', playerType + ' backup token lost the public Client-ID');
-    devices.push(device);
-  }
-  assert(new Set(devices).size === devices.length,
-    'anonymous backups reused a device id, so one pre-roll can follow the next request');
-  const popout = await ask('popout', 'web');
-  assert(popout.get('Authorization') === 'OAuth captured-authorization', 'popout backup lost the signed in identity');
-  assert(popout.get('X-Device-Id') === 'captured-device-id', 'popout backup lost the viewer device id');
-});
-
 test('page config-off path forwards GQL and workers untouched', async () => {
   const harness = createPageHarness({ twitchAdBlock: false });
   const body = JSON.stringify([{
@@ -2439,174 +1955,6 @@ test('the client-side ad request is answered locally with Twitch own no-fill sta
     'the ad request was put on the network instead of being answered');
 });
 
-test('ad-service XHR stays exactly native while video requests still arm an early warning', () => {
-  const harness = createPageHarness();
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/xhr-ad-warning-player');
-  worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const warnings = () => worker.messages.filter((message) => message && message.type === 'ad-imminent').length;
-  const adRequests = [
-    ['https://edge.ads.twitch.tv/ads/format?afmt=STANDARD_VIDEO&bp=preroll', true],
-    ['https://edge.ads.twitch.tv/ads?afmt=SQUEEZEBACK', false],
-    ['https://edge.ads.twitch.tv/2018-01-01/ads?sid=current-session&afmt=STANDARD_VIDEO', true],
-    ['https://edge.ads.twitch.tv/2018-01-01/3p/ads?sid=current-session&afmt=STANDARD_VIDEO', true],
-    ['https://vaes.amazon-adsystem.com/2018-01-01/3p/ads?sid=current-session&afmt=STANDARD_VIDEO', true],
-  ];
-  for (let index = 0; index < adRequests.length; index++) {
-    const [url, warns] = adRequests[index];
-    const xhr = new harness.sandbox.XMLHttpRequest();
-    const opensBefore = harness.state.xhrOpens.length;
-    const sendsBefore = harness.state.xhrSends.length;
-    const warningsBefore = warnings();
-    const openArgs = ['pOsT', url, false, 'fixture-user-' + index, 'fixture-password-' + index];
-    xhr.open(...openArgs);
-    assert(warnings() === warningsBefore + (warns ? 1 : 0),
-      'ad-service XHR warning classification changed: ' + url);
-    const body = { fixture: 'ad-body-' + index };
-    xhr.send(body);
-    assert(harness.state.xhrOpens.length === opensBefore + 1,
-      'ad-service XHR did not reach native open exactly once: ' + url);
-    assert(harness.state.xhrSends.length === sendsBefore + 1,
-      'ad-service XHR did not reach native send exactly once: ' + url);
-    const opened = harness.state.xhrOpens.at(-1);
-    const sent = harness.state.xhrSends.at(-1);
-    equal(opened.args, openArgs, 'ad-service XHR changed native open arguments: ' + url);
-    assert(opened.xhr === xhr && sent.xhr === xhr && sent.body === body,
-      'ad-service XHR changed native receiver or send body: ' + url);
-    assert(xhr.responseText === 'native xhr response',
-      'ad-service XHR lost its native response: ' + url);
-  }
-
-  const ordinaryUrl = 'https://edge.ads.twitch.tv/health?fixture=ordinary';
-  const ordinary = new harness.sandbox.XMLHttpRequest();
-  ordinary.open('GET', ordinaryUrl, true);
-  ordinary.send('ordinary-body');
-  const ordinaryOpen = harness.state.xhrOpens.at(-1);
-  const ordinarySend = harness.state.xhrSends.at(-1);
-  assert(ordinaryOpen && ordinaryOpen.url === ordinaryUrl && ordinaryOpen.method === 'GET' &&
-    ordinaryOpen.async === true,
-  'ordinary HTTPS XHR was not passed to native open byte-for-byte');
-  assert(ordinarySend && ordinarySend.url === ordinaryUrl && ordinarySend.body === 'ordinary-body',
-    'ordinary HTTPS XHR was not passed to native send');
-  assert(ordinary.responseText === 'native xhr response',
-    'ordinary HTTPS XHR lost its native response');
-
-  const blobUrl = 'blob:https://www.twitch.tv/native-worker-source-fixture';
-  const blob = new harness.sandbox.XMLHttpRequest();
-  const sourceReadsBefore = harness.state.workerSourceReads;
-  blob.open('GET', blobUrl, false);
-  blob.overrideMimeType('application/javascript');
-  blob.send(null);
-  assert(harness.state.workerSourceReads === sourceReadsBefore + 1,
-    'blob worker-source XHR no longer used the native synchronous path');
-  assert(blob.responseText.includes('__wardenOneOriginalWorkerRan'),
-    'blob worker-source XHR lost its native source bytes');
-
-  const disabled = createPageHarness({ twitchAdBlock: false });
-  const disabledUrl = adRequests[0][0];
-  const disabledXhr = new disabled.sandbox.XMLHttpRequest();
-  disabledXhr.open('GET', disabledUrl, true);
-  disabledXhr.send(null);
-  assert(disabled.state.xhrOpens.length === 1 && disabled.state.xhrOpens[0].url === disabledUrl,
-    'config-off ad XHR did not reach native open');
-  assert(disabled.state.xhrSends.length === 1 && disabled.state.xhrSends[0].url === disabledUrl,
-    'config-off ad XHR did not reach native send');
-});
-
-test('video ad-format requests announce pre-roll and mid-roll before their local no-fill', async () => {
-  const harness = createPageHarness();
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/direct-ad-warning-player');
-  worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const warnings = () => worker.messages.filter((message) => message && message.type === 'ad-imminent').length;
-
-  for (const breakPosition of ['preroll', 'midroll']) {
-    const before = warnings();
-    const pending = harness.window.fetch(
-      'https://edge.ads.twitch.tv/ads/format?afmt=STANDARD_VIDEO&bp=' + breakPosition,
-    );
-    assert(warnings() === before + 1,
-      breakPosition + ' warning was posted after, rather than before, the local response settled');
-    const response = await pending;
-    assert(response.status === 204, breakPosition + ' video ad did not retain local no-fill handling');
-  }
-
-  const beforePause = warnings();
-  const pausePending = harness.window.fetch('https://edge.ads.twitch.tv/ads?afmt=PAUSE_ADS&bp=pause');
-  assert(warnings() === beforePause, 'pause-ad request incorrectly armed live-stream withholding');
-  assert((await pausePending).status === 204, 'pause-ad request lost its local no-fill handling');
-  assert(harness.state.fetchCalls.length === 0, 'direct ad warning path issued ad traffic on the network');
-});
-
-test('a cached ad warning is never replayed onto a different channel', async () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 1000 });
-  const first = new harness.window.Worker('blob:https://www.twitch.tv/first-channel-warning');
-  first.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  await harness.window.fetch('https://edge.ads.twitch.tv/ads/format?afmt=STANDARD_VIDEO&bp=preroll');
-  const firstWarning = first.messages.find((message) => message && message.type === 'ad-imminent');
-  assert(firstWarning && firstWarning.channel === 'fixturechannel',
-    'fixture did not cache the first channel warning');
-
-  harness.window.location.pathname = '/otherchannel';
-  harness.window.location.href = 'https://www.twitch.tv/otherchannel';
-  const replacement = new harness.window.Worker('blob:https://www.twitch.tv/other-channel-worker');
-  replacement.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  assert(!replacement.messages.some((message) => message && message.type === 'ad-imminent'),
-    'replacement worker inherited a recent warning from a different channel');
-});
-
-test('nested FetchAds input.channel.login targets the next channel before the pathname changes', async () => {
-  const targetChannel = 'guang233';
-  const harness = createPageHarness(null, { fakeClock: true, now: 1000 });
-  const existing = new harness.window.Worker('blob:https://www.twitch.tv/nested-channel-old-path-worker');
-  existing.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const operation = fetchAdsOperation('PREROLL');
-  operation.variables.input.channel = { login: targetChannel };
-  const requestBody = JSON.stringify(operation);
-  const response = await harness.window.fetch('https://gql.twitch.tv/gql', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: requestBody,
-  });
-
-  assertFetchAdsNoFill(await response.json(), 'nested target-channel FetchAds');
-  assert(harness.state.fetchCalls.length === 0,
-    'nested target-channel FetchAds reached native network instead of settling locally');
-  const liveWarnings = existing.messages.filter((message) => message && message.type === 'ad-imminent');
-  assert(liveWarnings.length > 0 && liveWarnings.every((message) => message.channel === targetChannel),
-    'old-path worker replaced the nested target-channel hint with the current pathname');
-
-  harness.window.location.pathname = '/' + targetChannel;
-  harness.window.location.href = 'https://www.twitch.tv/' + targetChannel;
-  const replacement = new harness.window.Worker('blob:https://www.twitch.tv/nested-channel-new-path-worker');
-  replacement.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const replayedWarnings = replacement.messages.filter((message) => message && message.type === 'ad-imminent');
-  assert(replayedWarnings.length === 1 && replayedWarnings[0].channel === targetChannel,
-    'replacement worker did not inherit the cached nested hint for its new target pathname');
-});
-
 test('the ad responder never intercepts ordinary Twitch traffic', async () => {
   const harness = createPageHarness();
   for (const url of [
@@ -2625,670 +1973,6 @@ test('with the Twitch ad block off, the ad request is left alone', async () => {
   await harness.window.fetch('https://edge.ads.twitch.tv/ads/format?afmt=STANDARD_VIDEO');
   assert(harness.state.fetchCalls.length === 1,
     'config-off path still answered the ad request locally');
-});
-
-test('only intervention-linked network/decode errors enter a short recovery window', async () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 1000 });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/fail-open-worker');
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'ready',
-    },
-    stopImmediatePropagation() {},
-  });
-  const configs = () => worker.messages.filter((message) => message && message.type === 'config');
-  assert(configs().length === 1 && configs()[0].enabled === true,
-    'ready worker did not receive the enabled user config');
-
-  const independent = harness.createVideo({
-    currentSrc: 'https://cdn.media-amazon.com/twitch/independent-ad.mp4',
-  });
-  harness.fireMedia('loadstart', independent);
-  independent.error = { code: 3 };
-  harness.document.dispatchEvent({ type: 'error', target: independent });
-  assert(configs().length === 1, 'independent ad-video error tripped the stream circuit breaker');
-
-  const primary = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/primary-playback',
-    inPlayer: true,
-  });
-  primary.error = { code: 2 };
-  harness.document.dispatchEvent({ type: 'error', target: primary });
-  assert(configs().length === 1,
-    'unrelated native player error disabled ad interception');
-
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'ad-state',
-      state: 'blocked-clean',
-    },
-    stopImmediatePropagation() {},
-  });
-  harness.document.dispatchEvent({ type: 'error', target: primary });
-  assert(configs().length === 2 && configs()[1].enabled === false,
-    'intervention-linked MEDIA_ERR_NETWORK did not temporarily disable worker interception');
-  assert(harness.document.documentElement.getAttribute('data-wo-twitch-fail-open') === 'network',
-    'network recovery state was not exposed for diagnostics');
-  assert(harness.document.documentElement.getAttribute('data-wo-twitch-adblock') === null,
-    'network recovery left the stale blocking state on the native stream');
-  assert(!/armStallWatch|nudgeStalledPlayback|STALL_POLL_MS/.test(MODULE_SOURCE),
-    'network recovery retained the intervention stall watchdog');
-
-  const nativeTokenBody = JSON.stringify([{
-    operationName: 'PlaybackAccessToken',
-    variables: {
-      isLive: true,
-      isVod: false,
-      login: 'fixturechannel',
-      playerType: 'site',
-      platform: 'web',
-    },
-  }]);
-  const nativeInit = {
-    method: 'POST',
-    headers: { 'Client-ID': 'recovery-client', 'X-Device-Id': 'recovery-device' },
-    body: nativeTokenBody,
-  };
-  await harness.window.fetch('https://gql.twitch.tv/gql', nativeInit);
-  const recoveryTokenCall = harness.state.fetchCalls.at(-1);
-  assert(recoveryTokenCall.init === nativeInit && recoveryTokenCall.init.body === nativeTokenBody,
-    'recovery changed an ordinary primary token request');
-  assert(new Headers(recoveryTokenCall.init.headers).get('Client-ID') === 'recovery-client',
-    'recovery token rewrite lost caller headers');
-
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'gql-request',
-      id: 'recovery-proxy-request',
-      body: JSON.parse(nativeTokenBody)[0],
-    },
-    stopImmediatePropagation() {},
-  });
-  await new Promise((resolve) => setImmediate(resolve));
-  await new Promise((resolve) => setImmediate(resolve));
-  const recoveryProxy = harness.state.fetchCalls.at(-1);
-  const recoveryHeaders = new Headers(recoveryProxy.init && recoveryProxy.init.headers);
-  assert(recoveryHeaders.get('Client-ID') === 'recovery-client' &&
-    recoveryHeaders.get('X-Device-Id') === 'recovery-device',
-  'recovery pass-through stopped passive client-state capture');
-
-  harness.advance(7999);
-  assert(configs().at(-1).enabled === false, 'worker interception resumed before the bounded recovery window');
-  harness.advance(1);
-  assert(configs().at(-1).enabled === true, 'worker interception did not automatically resume');
-  assert(harness.document.documentElement.getAttribute('data-wo-twitch-fail-open') === null,
-    'expired recovery state remained on the page');
-
-  primary.error = { code: 3 };
-  harness.document.dispatchEvent({ type: 'error', target: primary });
-  assert(configs().at(-1).enabled === true,
-    'one old intervention opened a second recovery window after its first bounded fail-open');
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'ad-state',
-      state: 'blocked-clean',
-      channel: 'fixturechannel',
-    },
-    stopImmediatePropagation() {},
-  });
-  harness.document.dispatchEvent({ type: 'error', target: primary });
-  assert(configs().at(-1).enabled === false &&
-    harness.document.documentElement.getAttribute('data-wo-twitch-fail-open') === 'decode',
-  'fresh intervention-linked MEDIA_ERR_DECODE did not trip the stream circuit breaker');
-  harness.window.__WO_CONFIG__.twitchAdBlock = false;
-  harness.sendConfig(harness.window.__WO_CONFIG__);
-  harness.advance(8000);
-  assert(configs().at(-1).enabled === false,
-    'circuit breaker expiry overrode the user-disabled configuration');
-});
-
-test('worker-owned MediaSourceHandle playback enters recovery on an intervention-linked stall', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 1000 });
-  harness.window.MediaSourceHandle = class MediaSourceHandle {};
-  const primary = harness.createVideo({ currentSrc: '', inPlayer: true, paused: false, currentTime: 100 });
-  primary.srcObject = new harness.window.MediaSourceHandle();
-  primary.setAttribute('aria-label', 'Twitch video player');
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/handle-worker');
-  const send = (type, state) => worker.dispatchEvent({ type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type, state, channel: 'fixturechannel' }, stopImmediatePropagation() {} });
-  send('ready');
-  send('ad-state', 'blocked-clean');
-  harness.document.dispatchEvent({ type: 'waiting', target: primary });
-  harness.advance(4000);
-  const configs = () => worker.messages.filter((message) => message && message.type === 'config');
-  assert(configs().at(-1).enabled === false && configs().at(-1).recovery === true,
-    'worker-owned playback bypassed the stall circuit breaker because currentSrc is empty');
-  primary.playTo(102, 106);
-  harness.document.dispatchEvent({ type: 'playing', target: primary });
-  primary.playTo(104, 108);
-  harness.advance(1200);
-  assert(configs().at(-1).enabled === true, 'advancing worker-owned playback could not finish recovery');
-  send('ad-state', 'blocked-clean');
-  primary.srcObject = new harness.window.MediaSourceHandle();
-  primary.error = { code: 3 };
-  harness.document.dispatchEvent({ type: 'error', target: primary });
-  assert(configs().at(-1).enabled === true, 'the previous handle attributed an error to a replacement player');
-  send('ad-state', 'blocked-clean');
-  harness.document.dispatchEvent({ type: 'error', target: primary });
-  assert(configs().at(-1).enabled === false,
-    'a fresh intervention on the replacement handle did not enter decode recovery');
-  assert(primary.pauseCalls === 0 && primary.playCalls === 0 && primary.seeks.length === 0,
-    'recognizing a worker-owned MediaSource manipulated playback controls');
-});
-
-test('a worker-owned primary is not mistaken for an independent display-ad video', () => {
-  const harness = createPageHarness();
-  harness.window.MediaSourceHandle = class MediaSourceHandle {};
-  const creative = harness.createVideo({ currentSrc: 'blob:https://www.twitch.tv/handle-creative',
-    inPlayer: true, label: 'Video advertisement', volume: 1 });
-  const primary = harness.createVideo({ currentSrc: '', inPlayer: true,
-    label: 'Twitch video player', volume: 0.7 });
-  primary.srcObject = new harness.window.MediaSourceHandle();
-  const initial = videoPresentation(primary);
-  harness.setStreamDisplayAdSignal(true);
-  harness.fireMedia('playing', primary);
-  harness.fireMedia('playing', creative);
-  equal(videoPresentation(primary), initial, 'the worker-owned live stream was hidden or muted as an ad');
-  assertGuarded(creative, 'display ad alongside a worker-owned primary');
-  assert(primary.pauseCalls === 0 && primary.playCalls === 0 && primary.seeks.length === 0,
-    'ad classification manipulated the primary player');
-});
-
-test('stable native playback ends intervention recovery early', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 1000 });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/early-resume-worker');
-  worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'ad-state',
-      state: 'blocked-clean',
-    },
-    stopImmediatePropagation() {},
-  });
-  const primary = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/early-resume-primary',
-    inPlayer: true,
-  });
-  primary.error = { code: 3 };
-  harness.document.dispatchEvent({ type: 'error', target: primary });
-  const configs = () => worker.messages.filter((message) => message && message.type === 'config');
-  assert(configs().at(-1).enabled === false, 'linked decode error did not enter recovery');
-
-  primary.error = null;
-  harness.document.dispatchEvent({ type: 'playing', target: primary });
-  harness.advance(1199);
-  assert(configs().at(-1).enabled === false, 'recovery ended before playback settled');
-  primary.playTo(1.2, 5);
-  harness.advance(1);
-  assert(configs().at(-1).enabled === true, 'stable native playback did not resume ad interception early');
-  assert(harness.document.documentElement.getAttribute('data-wo-twitch-fail-open') === null,
-    'early recovery completion left stale diagnostics');
-});
-
-test('unstable playback cancels the pending early recovery resume', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 1000 });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/unstable-resume-worker');
-  worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'ad-state',
-      state: 'blocked-clean',
-    },
-    stopImmediatePropagation() {},
-  });
-  const primary = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/unstable-resume-primary',
-    inPlayer: true,
-    error: { code: 2 },
-  });
-  harness.document.dispatchEvent({ type: 'error', target: primary });
-  const configs = () => worker.messages.filter((message) => message && message.type === 'config');
-  assert(configs().at(-1).enabled === false, 'linked error did not enter recovery');
-
-  primary.error = null;
-  harness.document.dispatchEvent({ type: 'playing', target: primary });
-  harness.advance(600);
-  harness.document.dispatchEvent({ type: 'waiting', target: primary });
-  harness.advance(600);
-  assert(configs().at(-1).enabled === false,
-    'stale settle timer re-enabled interception after playback became unstable');
-
-  harness.document.dispatchEvent({ type: 'playing', target: primary });
-  harness.advance(400);
-  primary.error = { code: 3 };
-  harness.document.dispatchEvent({ type: 'error', target: primary });
-  primary.error = null;
-  harness.advance(800);
-  assert(configs().at(-1).enabled === false,
-    'second media error re-enabled interception through a stale resume timer');
-
-  harness.advance(5600);
-  assert(configs().at(-1).enabled === true,
-    'unstable playback extended the original bounded recovery deadline');
-});
-
-test('persistent intervention-linked waiting enters bounded native fail-open without touching media', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 10000 });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/stall-fail-open-worker');
-  worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'ad-state',
-      state: 'blocked-clean',
-    },
-    stopImmediatePropagation() {},
-  });
-  const primary = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/stall-fail-open-primary',
-    inPlayer: true,
-    label: 'Twitch video player',
-    currentTime: 100,
-  });
-  const configs = () => worker.messages.filter((message) => message && message.type === 'config');
-
-  harness.document.dispatchEvent({ type: 'waiting', target: primary });
-  harness.advance(3999);
-  assert(configs().at(-1).enabled === true,
-    'brief buffering disabled interception before the bounded stall threshold');
-  harness.advance(1);
-  assert(configs().at(-1).enabled === false,
-    'persistent intervention-linked waiting did not release the worker to native playback');
-  assert(harness.document.documentElement.getAttribute('data-wo-twitch-fail-open') === 'stall',
-    'persistent waiting did not expose its bounded fail-open reason');
-  assert(primary.pauseCalls === 0 && primary.playCalls === 0 && primary.seeks.length === 0,
-    'stall fail-open paused, restarted, or sought the live video');
-
-  harness.document.dispatchEvent({ type: 'playing', target: primary });
-  primary.playTo(101.2, 105);
-  harness.advance(1200);
-  assert(configs().at(-1).enabled === true,
-    'stable native playback did not re-enable interception after stall recovery');
-});
-
-test('a playing event without playhead progress cannot end recovery early', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 1000 });
-  const primary = harness.createVideo({ currentSrc: 'blob:https://www.twitch.tv/no-progress', inPlayer: true });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/no-progress-worker');
-  worker.dispatchEvent({ type: 'message', data: {
-    __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-    type: 'ad-state', state: 'blocked-clean',
-  }, stopImmediatePropagation() {} });
-  primary.error = { code: 3 };
-  harness.document.dispatchEvent({ type: 'error', target: primary });
-  primary.error = null;
-  harness.document.dispatchEvent({ type: 'playing', target: primary });
-  harness.advance(1200);
-  const configs = () => worker.messages.filter((message) => message.type === 'config');
-  assert(configs().at(-1).enabled === false && configs().at(-1).recovery === true,
-    'a frozen playhead ended native recovery based only on an event');
-  harness.advance(6800);
-  assert(configs().at(-1).enabled === true, 'first recovery lost its bounded deadline');
-});
-
-test('repeated channel failures back off and their cooldown survives a page reload', () => {
-  const sessionValues = new Map();
-  const harness = createPageHarness(null, { fakeClock: true, now: 1000, sessionValues });
-  const primary = harness.createVideo({ currentSrc: 'blob:https://www.twitch.tv/repeated-failure', inPlayer: true });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/repeated-failure-worker');
-  const configs = () => worker.messages.filter((message) => message.type === 'config');
-  const fail = () => {
-    worker.dispatchEvent({ type: 'message', data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'ad-state', state: 'blocked-clean',
-    }, stopImmediatePropagation() {} });
-    primary.error = { code: 3 };
-    harness.document.dispatchEvent({ type: 'error', target: primary });
-    primary.error = null;
-  };
-  const play = () => {
-    harness.document.dispatchEvent({ type: 'playing', target: primary });
-    primary.playTo(primary.currentTime + 1.2, primary.currentTime + 5);
-    harness.advance(1200);
-  };
-  fail();
-  play();
-  assert(configs().at(-1).enabled === true, 'first recovery should still allow a quick successful retry');
-  fail();
-  const secondDeadline = Number(sessionValues.get('__woTwitchFailOpenUntil'));
-  assert(secondDeadline - harness.state.now === 30000, 'second channel failure did not back off for 30 seconds');
-  play();
-  assert(configs().at(-1).enabled === false, 'brief playback bypassed the repeated-failure cooldown');
-  const reloaded = createPageHarness(null, { fakeClock: true, now: harness.state.now, sessionValues });
-  reloaded.advance(28799);
-  assert(reloaded.document.documentElement.getAttribute('data-wo-twitch-fail-open') === 'recovery',
-    'reload shortened the repeated-failure cooldown');
-  reloaded.advance(1);
-  assert(reloaded.document.documentElement.getAttribute('data-wo-twitch-fail-open') === null,
-    'reloaded cooldown did not retain its original deadline');
-  harness.advance(28800);
-  fail();
-  assert(Number(sessionValues.get('__woTwitchFailOpenUntil')) - harness.state.now === 60000,
-    'third channel failure did not back off for 60 seconds');
-  harness.advance(60000);
-  harness.window.location.pathname = '/anotherchannel';
-  fail();
-  assert(Number(sessionValues.get('__woTwitchFailOpenUntil')) - harness.state.now === 8000,
-    'a different channel inherited the failing channel cooldown');
-  harness.advance(8000);
-  harness.window.location.pathname = '/fixturechannel';
-  harness.advance(300000);
-  fail();
-  assert(Number(sessionValues.get('__woTwitchFailOpenUntil')) - harness.state.now === 8000,
-    'old failures never aged out after stable playback');
-});
-
-test('brief or unrelated waiting never disables Twitch interception', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 20000 });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/brief-waiting-worker');
-  worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const primary = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/brief-waiting-primary',
-    inPlayer: true,
-    label: 'Twitch video player',
-    currentTime: 200,
-  });
-  const configs = () => worker.messages.filter((message) => message && message.type === 'config');
-
-  harness.document.dispatchEvent({ type: 'waiting', target: primary });
-  harness.advance(4000);
-  assert(configs().at(-1).enabled === true,
-    'an unrelated native buffering event disabled interception');
-
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'ad-state',
-      state: 'blocked-clean',
-    },
-    stopImmediatePropagation() {},
-  });
-  harness.document.dispatchEvent({ type: 'waiting', target: primary });
-  harness.advance(2000);
-  harness.document.dispatchEvent({ type: 'playing', target: primary });
-  harness.advance(2000);
-  assert(configs().at(-1).enabled === true &&
-    harness.document.documentElement.getAttribute('data-wo-twitch-fail-open') === null,
-  'a brief intervention-linked wait survived the playing event and entered fail-open');
-  assert(primary.pauseCalls === 0 && primary.playCalls === 0 && primary.seeks.length === 0,
-    'brief-wait handling touched the live media element');
-});
-
-test('buffered playback does not retire provenance before a frozen window is exhausted', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 10000 });
-  const ready = harness.window.__wardenOneTwitchAdblockReady;
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/delayed-freeze-worker');
-  worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: ready, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const primary = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/delayed-freeze-primary',
-    inPlayer: true,
-    label: 'Twitch video player',
-    currentTime: 100,
-  });
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: ready,
-      type: 'ad-state',
-      state: 'blocked-clean',
-      channel: 'fixturechannel',
-    },
-    stopImmediatePropagation() {},
-  });
-
-  harness.document.dispatchEvent({ type: 'playing', target: primary });
-  harness.advance(1200);
-  primary.playTo(108, 108);
-  harness.document.dispatchEvent({ type: 'waiting', target: primary });
-  harness.advance(4000);
-  const configs = worker.messages.filter((message) => message && message.type === 'config');
-  assert(configs.at(-1).enabled === false &&
-    harness.document.documentElement.getAttribute('data-wo-twitch-fail-open') === 'stall',
-  'buffered playback retired provenance before the frozen media window was exhausted');
-});
-
-test('a previous channel intervention cannot disable a replacement stream startup', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 10000 });
-  const ready = harness.window.__wardenOneTwitchAdblockReady;
-  const oldVideo = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/old-channel-primary',
-    inPlayer: true,
-    label: 'Twitch video player',
-    currentTime: 20,
-  });
-  const oldWorker = new harness.window.Worker('blob:https://www.twitch.tv/old-channel-worker');
-  const sendState = (worker, state, channel) => worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: ready, type: 'ad-state', state: state, channel: channel },
-    stopImmediatePropagation() {},
-  });
-  sendState(oldWorker, 'blocked-clean', 'fixturechannel');
-  sendState(oldWorker, 'clear', 'fixturechannel');
-  oldWorker.terminate();
-  oldVideo.isConnected = false;
-
-  harness.window.location.pathname = '/differentchannel';
-  harness.window.location.href = 'https://www.twitch.tv/differentchannel';
-  const newWorker = new harness.window.Worker('blob:https://www.twitch.tv/new-channel-worker');
-  newWorker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: ready, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const newVideo = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/new-channel-primary',
-    inPlayer: true,
-    label: 'Twitch video player',
-    currentTime: 0,
-  });
-  harness.document.dispatchEvent({ type: 'waiting', target: newVideo });
-  harness.advance(4000);
-  const configs = newWorker.messages.filter((message) => message && message.type === 'config');
-  assert(configs.at(-1).enabled === true &&
-    harness.document.documentElement.getAttribute('data-wo-twitch-fail-open') === null,
-  'old-channel intervention disabled the replacement stream during normal startup');
-});
-
-test('an active intervention cannot be rebound to a replacement media source', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 10000 });
-  const ready = harness.window.__wardenOneTwitchAdblockReady;
-  const oldVideo = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/old-source-primary',
-    inPlayer: true,
-    label: 'Twitch video player',
-    currentTime: 20,
-  });
-  const oldWorker = new harness.window.Worker('blob:https://www.twitch.tv/old-source-worker');
-  oldWorker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: ready,
-      type: 'ad-state',
-      state: 'blocked-clean',
-      channel: 'fixturechannel',
-    },
-    stopImmediatePropagation() {},
-  });
-  oldVideo.isConnected = false;
-
-  const newWorker = new harness.window.Worker('blob:https://www.twitch.tv/new-source-worker');
-  newWorker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: ready, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const newVideo = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/new-source-primary',
-    inPlayer: true,
-    label: 'Twitch video player',
-    currentTime: 0,
-  });
-  harness.document.dispatchEvent({ type: 'waiting', target: newVideo });
-  harness.advance(4000);
-  const configs = newWorker.messages.filter((message) => message && message.type === 'config');
-  assert(configs.at(-1).enabled === true &&
-    harness.document.documentElement.getAttribute('data-wo-twitch-fail-open') === null,
-  'old active worker rebound its intervention to a replacement MediaSource');
-});
-
-test('config-off clears a pending stall recovery on both configuration paths', () => {
-  for (const mode of ['page-event', 'bridge-message']) {
-    const harness = createPageHarness(null, { fakeClock: true, now: 10000 });
-    const ready = harness.window.__wardenOneTwitchAdblockReady;
-    const primary = harness.createVideo({
-      currentSrc: 'blob:https://www.twitch.tv/config-cycle-primary-' + mode,
-      inPlayer: true,
-      label: 'Twitch video player',
-      currentTime: 10,
-    });
-    const worker = new harness.window.Worker('blob:https://www.twitch.tv/config-cycle-worker-' + mode);
-    worker.dispatchEvent({
-      type: 'message',
-      data: { __woTwitchAdblock: ready, type: 'ready' },
-      stopImmediatePropagation() {},
-    });
-    worker.dispatchEvent({
-      type: 'message',
-      data: {
-        __woTwitchAdblock: ready,
-        type: 'ad-state',
-        state: 'blocked-clean',
-        channel: 'fixturechannel',
-      },
-      stopImmediatePropagation() {},
-    });
-    harness.document.dispatchEvent({ type: 'waiting', target: primary });
-    harness.advance(1000);
-
-    if (mode === 'bridge-message') {
-      harness.sendConfig({ enabled: true, twitchAdBlock: false });
-      harness.sendConfig({ enabled: true, twitchAdBlock: true });
-    } else {
-      harness.window.__WO_CONFIG__.twitchAdBlock = false;
-      harness.sendConfig(harness.window.__WO_CONFIG__);
-      harness.window.__WO_CONFIG__.twitchAdBlock = true;
-      harness.sendConfig(harness.window.__WO_CONFIG__);
-    }
-
-    harness.advance(3000);
-    const configs = worker.messages.filter((message) => message && message.type === 'config');
-    assert(configs.at(-1).enabled === true &&
-      harness.document.documentElement.getAttribute('data-wo-twitch-fail-open') === null,
-    mode + ' allowed a pre-disable stall timer to disable the re-enabled worker');
-  }
-});
-
-test('a queued blocked state cannot repopulate provenance during native fail-open', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 10000 });
-  const ready = harness.window.__wardenOneTwitchAdblockReady;
-  const primary = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/queued-state-primary',
-    inPlayer: true,
-    label: 'Twitch video player',
-    currentTime: 10,
-    error: { code: 2 },
-  });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/queued-state-worker');
-  worker.dispatchEvent({
-    type: 'message',
-    data: { __woTwitchAdblock: ready, type: 'ready' },
-    stopImmediatePropagation() {},
-  });
-  const sendBlockedState = () => worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: ready,
-      type: 'ad-state',
-      state: 'blocked-clean',
-      channel: 'fixturechannel',
-    },
-    stopImmediatePropagation() {},
-  });
-  sendBlockedState();
-  harness.document.dispatchEvent({ type: 'error', target: primary });
-  sendBlockedState();
-  assert(harness.document.documentElement.getAttribute('data-wo-twitch-adblock') === null,
-    'queued pre-disable state remounted blocking chrome during native fail-open');
-
-  primary.error = null;
-  harness.document.dispatchEvent({ type: 'playing', target: primary });
-  primary.playTo(11.2, 15);
-  harness.advance(1200);
-  harness.document.dispatchEvent({ type: 'waiting', target: primary });
-  harness.advance(4000);
-  const configs = worker.messages.filter((message) => message && message.type === 'config');
-  assert(configs.at(-1).enabled === true &&
-    harness.document.documentElement.getAttribute('data-wo-twitch-fail-open') === null,
-  'queued blocked state opened a second recovery window after native playback resumed');
-});
-
-test('removed stall watchdog can never pause or restart Twitch media', () => {
-  const harness = createPageHarness(null, { fakeClock: true, now: 10000 });
-  const creative = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/first-display-ad-creative',
-    inPlayer: true,
-    label: 'Video Advertisement',
-    currentTime: 25,
-  });
-  const live = harness.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/primary-live-player',
-    inPlayer: true,
-    label: 'Twitch video player',
-    currentTime: 100,
-  });
-  const worker = new harness.window.Worker('blob:https://www.twitch.tv/stall-primary-player-worker');
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: harness.window.__wardenOneTwitchAdblockReady,
-      type: 'ad-state',
-      state: 'blocked-gap',
-    },
-    stopImmediatePropagation() {},
-  });
-
-  harness.advance(1000);
-  assert(creative.pauseCalls === 0 && creative.playCalls === 0,
-    'legacy gap state paused or restarted the first ad creative');
-  assert(live.pauseCalls === 0 && live.playCalls === 0,
-    'legacy gap state retained the freeze-prone live-player pause/play nudge');
-  assert(!/armStallWatch|nudgeStalledPlayback|STALL_POLL_MS/.test(MODULE_SOURCE),
-    'legacy gap state retained the self-scheduling stall watchdog');
 });
 
 test('Twitch visibility recovery preserves native events and resumes only the same stream that was playing', () => {
@@ -3367,55 +2051,6 @@ test('a page opened in a background tab keeps the native hidden surface and safe
     'background-opened stream that had started was not resumed on first focus');
 });
 
-test('the fail-open deadline survives Twitch recovery reloads without extending itself', () => {
-  const sessionValues = new Map();
-  const first = createPageHarness(null, { fakeClock: true, now: 1000, sessionValues });
-  const primary = first.createVideo({
-    currentSrc: 'blob:https://www.twitch.tv/reload-primary',
-    inPlayer: true,
-  });
-  const firstWorker = new first.window.Worker('blob:https://www.twitch.tv/first-recovery-worker');
-  firstWorker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: first.window.__wardenOneTwitchAdblockReady,
-      type: 'ad-state',
-      state: 'blocked-clean',
-    },
-    stopImmediatePropagation() {},
-  });
-  primary.error = { code: 2 };
-  first.document.dispatchEvent({ type: 'error', target: primary });
-  const storedDeadline = Number(sessionValues.get('__woTwitchFailOpenUntil'));
-  assert(storedDeadline === 9000, 'page did not persist the bounded recovery deadline');
-
-  // Simulate Twitch/content recovery reloading the document three seconds later.
-  const reloaded = createPageHarness(null, { fakeClock: true, now: 4000, sessionValues });
-  assert(reloaded.document.documentElement.getAttribute('data-wo-twitch-fail-open') === 'recovery',
-    'reloaded page did not resume the stored pass-through window');
-  const worker = new reloaded.window.Worker('blob:https://www.twitch.tv/reloaded-player-worker');
-  const wrapper = reloaded.state.blobSources.get(worker.url) || '';
-  assert(wrapper.includes(JSON.stringify(reloaded.window.__wardenOneTwitchAdblockReady) + ',false,'),
-    'replacement worker did not start pass-through before its ready handshake');
-  worker.dispatchEvent({
-    type: 'message',
-    data: {
-      __woTwitchAdblock: reloaded.window.__wardenOneTwitchAdblockReady,
-      type: 'ready',
-    },
-    stopImmediatePropagation() {},
-  });
-  const configs = () => worker.messages.filter((message) => message && message.type === 'config');
-  assert(configs().length === 1 && configs()[0].enabled === false,
-    'reloaded worker resumed intervention inside the stored recovery window');
-
-  reloaded.advance(4999);
-  assert(configs().at(-1).enabled === false, 'reload shortened the stored recovery window');
-  reloaded.advance(1);
-  assert(configs().at(-1).enabled === true, 'stored recovery window did not expire at its original deadline');
-  assert(!sessionValues.has('__woTwitchFailOpenUntil'), 'expired recovery deadline remained in session storage');
-});
-
 test('independent-video guard uses one targeted observer plus delegated media events', () => {
   const harness = createPageHarness();
   assert(harness.state.mutationObservers.length === 1,
@@ -3431,8 +2066,7 @@ test('independent-video guard uses one targeted observer plus delegated media ev
     ['aria-label', 'src', 'class', 'aria-hidden', 'data-a-target', 'data-test-selector'],
     'independent-video observer watches unexpected attributes');
   for (const eventName of ['loadstart', 'loadedmetadata', 'play', 'playing', 'volumechange']) {
-    const expected = eventName === 'playing' ? 2 : 1;
-    assert((harness.document.listeners.get(eventName) || []).length === expected,
+    assert((harness.document.listeners.get(eventName) || []).length === 1,
       'independent-video guard is missing delegated ' + eventName + ' handling');
   }
   assert((MODULE_SOURCE.match(/new\s+MutationObserver\s*\(/g) || []).length === 1,
@@ -4078,32 +2712,30 @@ test('steadier playback does not restore a hook replaced by the page', () => {
    hooks on frozen settings while reporting the new version as ready. */
 const STANDARD_VIDEO_AD_URL = 'https://edge.ads.twitch.tv/ads/format?afmt=STANDARD_VIDEO&bp=preroll';
 
-test('teardown hands fetch, XHR open and Worker back exactly as it found them', () => {
+test('teardown hands fetch and Worker back exactly as it found them, and XHR is never touched', () => {
   const harness = createPageHarness();
   const { window, natives } = harness;
   const XHR = harness.sandbox.XMLHttpRequest;
-  assert(window.fetch !== natives.fetch && XHR.prototype.open !== natives.xhrOpen &&
-    window.Worker !== harness.NativeWorker, 'precondition: all three hooks are installed');
+  assert(window.fetch !== natives.fetch && window.Worker !== harness.NativeWorker, 'precondition: both hooks are installed');
+  assert(XHR.prototype.open === natives.xhrOpen, 'the module replaced the browser\'s XHR open');
 
   window.__wardenOneTwitchAdblockDispose();
   assert(window.fetch === natives.fetch, 'teardown left the Twitch fetch hook installed');
-  assert(XHR.prototype.open === natives.xhrOpen, 'teardown left the Twitch XHR open hook installed');
+  assert(XHR.prototype.open === natives.xhrOpen, 'teardown changed the browser\'s XHR open');
   equal(Object.getOwnPropertyDescriptor(window, 'Worker'), natives.workerDescriptor,
     'teardown did not restore the original Worker property');
   assert(window.Worker === harness.NativeWorker, 'teardown left the Twitch Worker accessor installed');
 });
 
-test('a newer copy replaces the fetch, XHR and Worker hooks of the copy it releases', async () => {
+test('a newer copy replaces the fetch and Worker hooks of the copy it releases', async () => {
   const harness = createPageHarness();
   const { window, state } = harness;
-  const XHR = harness.sandbox.XMLHttpRequest;
-  const released = { fetch: window.fetch, open: XHR.prototype.open, Worker: window.Worker };
+  const released = { fetch: window.fetch, Worker: window.Worker };
 
   const replacementVersion = loadReplacementTwitchModule(harness);
   assert(window.__wardenOneTwitchAdblockReady === replacementVersion, 'replacement Twitch module did not install');
   for (const [name, hook, old] of [
     ['fetch', window.fetch, released.fetch],
-    ['XHR open', XHR.prototype.open, released.open],
     ['Worker', window.Worker, released.Worker],
   ]) {
     assert(hook !== old, name + ' still runs the released copy\'s hook');
@@ -4123,10 +2755,6 @@ test('a newer copy replaces the fetch, XHR and Worker hooks of the copy it relea
   /* The replacement's settings are the ones in force. The released copy stopped listening, so any
      hook of its still in the chain would keep answering ads after the switch-off. */
   announceWorkerReady(worker, replacementVersion);
-  const warnings = () => worker.messages.filter((message) => message && message.type === 'ad-imminent').length;
-  const xhr = new XHR();
-  xhr.open('GET', STANDARD_VIDEO_AD_URL, true);
-  assert(warnings() === 1, 'the replacement copy did not hear an ad-service XHR');
   assert((await window.fetch(STANDARD_VIDEO_AD_URL)).status === 204 && state.fetchCalls.length === 1,
     'the replacement copy did not answer the ad request locally');
 
@@ -4137,11 +2765,6 @@ test('a newer copy replaces the fetch, XHR and Worker hooks of the copy it relea
   const offWorker = new window.Worker('blob:https://www.twitch.tv/replacement-player-off');
   assert(offWorker.url === 'blob:https://www.twitch.tv/replacement-player-off',
     'switching the ad blocker off left player workers wrapped by a stale hook');
-  const opens = state.xhrOpens.length;
-  const warned = warnings();
-  new XHR().open('GET', STANDARD_VIDEO_AD_URL, true);
-  assert(state.xhrOpens.length === opens + 1 && warnings() === warned,
-    'a switched-off ad-service XHR did not pass straight through to native open');
 });
 
 /* A released copy stops hearing settings, so a stylesheet it left mounted kept hiding and reshaping
@@ -4482,12 +3105,223 @@ test('a player worker made before settings arrive is switched on when they say o
     [true], 'the early worker was not switched on by verified settings');
 });
 
+/* Measured on a browser that had just started: the settings reached one page after 1.6 s and the next not within 9 s. */
+test('until settings arrive the ad blocker is as it was on the last visit', async () => {
+  const { harness, window } = storageHarness({ __configReady: false }, { seedStorage: { __woTwitchAdBlock: '1' } });
+  const inTime = (promise) => Promise.race([promise, settle().then(() => { throw new Error('it waited for settings'); })]);
+  equal((await inTime(window.fetch(STANDARD_VIDEO_AD_URL))).status, 204, 'an ad request went out');
+  const small = playbackTokenOperation('picture-by-picture', 'web');
+  const answer = await inTime(window.fetch(GQL_FIXTURE_URL, { method: 'POST', body: JSON.stringify([small]) }));
+  equal((await answer.json())[0].data.streamPlaybackAccessToken, null, 'the small player got a stream');
+  equal(harness.state.fetchCalls.length, 0, 'a request about ads reached the network');
+  const worker = new window.Worker('blob:https://www.twitch.tv/remembered-on');
+  announceWorkerReady(worker, window.__wardenOneTwitchAdblockReady);
+  assert(!worker.messages.some((message) => message && message.type === 'config'), 'a remembered answer was sent as the verified one');
+  const mediaUrl = 'https://video-edge-fixture.ttvnw.net/v1/playlist/remembered.m3u8';
+  const slot = '#EXT-X-DATERANGE:ID="slot",CLASS="twitch-maf-ad",START-DATE="2026-12-25T12:00:00.000Z"\n';
+  const list = '#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:7\n' + slot +
+    '#EXT-X-PROGRAM-DATE-TIME:2026-12-25T12:00:00.000Z\n#EXTINF:2.000,live\nhttps://video-edge-fixture.ttvnw.net/v1/segment/7.ts\n';
+  const runtime = executeWorkerWrapper(harness.state.blobSources.get(worker.url), [], async (input) =>
+    new Response(/usher/.test(String(input)) ? '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,VIDEO="chunked"\n' + mediaUrl + '\n' : list, { status: 200 }));
+  await runtime.fetch('https://usher.ttvnw.net/api/v2/channel/hls/fixturechannel.m3u8?p=remembered');
+  const told = await (await inTime(runtime.fetch(mediaUrl))).text();
+  assert(told.includes('/segment/7.ts') && !told.includes('twitch-maf-ad'), 'the worker was not working before settings arrived');
+});
+
+test('settings that say off end a remembered on, and are remembered', async () => {
+  const { harness, window } = storageHarness({ __configReady: false }, { seedStorage: { __woTwitchAdBlock: '1' } });
+  const worker = new window.Worker('blob:https://www.twitch.tv/remembered-wrong');
+  announceWorkerReady(worker, window.__wardenOneTwitchAdblockReady);
+  setTwitchConfig(harness, { __configReady: true, twitchAdBlock: false });
+  equal(worker.messages.filter((message) => message && message.type === 'config').map((message) => message.enabled), [false],
+    'the worker was not switched off');
+  equal((await window.fetch(STANDARD_VIDEO_AD_URL)).status, 200, 'the ad request was still answered here');
+  equal(window.localStorage.getItem('__woTwitchAdBlock'), '0', 'off was not remembered');
+  setTwitchConfig(harness, { twitchAdBlock: true });
+  equal(window.localStorage.getItem('__woTwitchAdBlock'), '1', 'on was not remembered');
+});
+
+test('a remembered off, or nothing remembered, waits for the settings', async () => {
+  for (const seedStorage of [{ __woTwitchAdBlock: '0' }, {}]) {
+    const { harness, window } = storageHarness({ __configReady: false }, { seedStorage: seedStorage });
+    const held = window.fetch(STANDARD_VIDEO_AD_URL);
+    await settle();
+    equal(harness.state.fetchCalls.length, 0, 'the request did not wait');
+    setTwitchConfig(harness, { __configReady: true, twitchAdBlock: true });
+    equal((await held).status, 204, 'settings that say on were not followed');
+  }
+});
+
 test('the remembered Low Latency answer follows the ad blocker switch', () => {
   const { harness, window } = storageHarness({ __configReady: false, twitchSteadyPlayback: true });
   setTwitchConfig(harness, { __configReady: true, twitchAdBlock: false, twitchSteadyPlayback: true });
   equal(window.localStorage.getItem('__woTwitchSteadyPlayback'), '0',
     'the next start-up would answer Low Latency off with Twitch blocking switched off');
   equal(window.localStorage.getItem('lowLatencyModeEnabled'), null, 'the preference was answered with the ad blocker off');
+});
+
+/* ---- What the page does around a break ---- */
+
+/* A player as Twitch builds it: a container, the live video in it, and a worker that reports to the page. */
+function createPlayer(options) {
+  const harness = createPageHarness(null, Object.assign({ fakeClock: true, now: 1000000 }, options));
+  const container = harness.document.createElement('div');
+  container.setAttribute('class', 'video-player__container');
+  harness.root.appendChild(container);
+  const live = harness.createVideo({ currentSrc: 'blob:https://www.twitch.tv/live', inPlayer: true, label: 'Twitch video player',
+    currentTime: 42, volume: 0.65 });
+  live.parentElement = container;
+  const worker = new harness.window.Worker('blob:https://www.twitch.tv/player');
+  const ready = harness.window.__wardenOneTwitchAdblockReady;
+  const say = (state, soon) => worker.dispatchEvent({ type: 'message', stopImmediatePropagation() {},
+    data: { __woTwitchAdblock: ready, type: 'ad-state', state: state, soon: !!soon } });
+  announceWorkerReady(worker, ready);
+  const notes = () => container.children.filter((node) => node.getAttribute('role') === 'status').map((node) => node.textContent);
+  return { harness, container, live, worker, say, notes };
+}
+
+test('trouble in the player never switches the ad blocker off and never touches the video', async () => {
+  const { harness, live, worker, say } = createPlayer();
+  say('blocked-clean');
+  const configs = () => worker.messages.filter((message) => message && message.type === 'config').map((message) => message.enabled);
+  const before = configs().length;
+  for (let round = 0; round < 40; round++) {
+    for (const type of ['waiting', 'stalled', 'pause', 'emptied', 'playing']) harness.fireMedia(type, live);
+    live.error = { code: round % 2 ? 2 : 4 };
+    harness.fireMedia('error', live);
+    harness.advance(3000);
+  }
+  assert(configs().slice(before).every((enabled) => enabled === true), 'the worker was switched off');
+  equal((await harness.window.fetch(STANDARD_VIDEO_AD_URL)).status, 204, 'ad questions are no longer answered');
+  assert(!Array.from(harness.root.attributes.keys()).some((name) => /fail-open/.test(name)), 'the page says that ads may show');
+  equal([live.pauseCalls, live.playCalls, live.seeks.length, live.playbackRate, live.volume, live.muted], [0, 0, 0, 1, 0.65, false],
+    'the live video was touched');
+});
+
+test('the module leaves the code Twitch loads alone', () => {
+  const loaded = [];
+  createPageHarness(null, { configureWindow(window) {
+    const queue = window.webpackChunktwitch_twilight = [];
+    queue.push = (entry) => { loaded.push(entry); return loaded.length; };
+  } });
+  equal(loaded.length, 0, 'the module put something into Twitch\'s module loader');
+  assert(!/webpackChunk|webpackJsonp/.test(MODULE_SOURCE), 'the module knows of Twitch\'s module loader');
+});
+
+test('a viewer who has to wait is told why, but not for a moment\'s wait', () => {
+  const { harness, say, notes } = createPlayer();
+  say('waiting');
+  harness.advance(1000);
+  equal(notes(), [], 'the note came up right away');
+  say('blocked-clean');
+  harness.advance(5000);
+  equal(notes(), [], 'the note came up although the picture went on');
+  say('waiting', true);
+  harness.advance(1600);
+  equal(notes(), ['WardenOne is keeping an ad off your screen. The stream carries on in a few seconds.'], 'the viewer was not told');
+  say('waiting', false);
+  equal(notes(), ['WardenOne is keeping an ad off your screen. The stream carries on as soon as the ad is over.'], 'the note was not kept true');
+  say('clear');
+  equal(notes(), [], 'the note stayed after the wait');
+});
+
+test('the note goes when the ad blocker is switched off, the player closes or the module is replaced', () => {
+  for (const end of [({ harness }) => setTwitchConfig(harness, { twitchAdBlock: false }), ({ worker }) => worker.terminate(),
+    ({ harness }) => harness.window.__wardenOneTwitchAdblockDispose()]) {
+    const player = createPlayer();
+    player.say('waiting');
+    player.harness.advance(1600);
+    equal(player.notes().length, 1, 'precondition: the note is shown');
+    end(player);
+    equal(player.notes(), [], 'the note stayed');
+  }
+});
+
+/* The panel Twitch lays over a player that gave up, with its reload button. */
+function showGate(player, text, buttons) {
+  const gate = player.harness.document.createElement('div');
+  gate.setAttribute('data-a-target', 'player-overlay-content-gate');
+  gate.textContent = text;
+  const pressed = [];
+  for (let index = 0; index < (buttons === undefined ? 1 : buttons); index++) {
+    const button = player.harness.document.createElement('button');
+    button.click = () => pressed.push(player.harness.state.now);
+    gate.appendChild(button);
+  }
+  player.container.appendChild(gate);
+  player.harness.state.mutationObservers[0].trigger([{ type: 'childList', target: player.container, addedNodes: [gate], removedNodes: [] }]);
+  return { gate, pressed };
+}
+
+test('a player that gave up is reloaded with its own button, more and more seldom', () => {
+  for (const number of ['1000', '2000', '3000']) {
+    const player = createPlayer();
+    const { gate, pressed } = showGate(player, 'There was a network error. Please try again. (Error #' + number + ')');
+    const began = player.harness.state.now;
+    player.harness.advance(1400);
+    equal(pressed.length, 0, 'the button was pressed at once');
+    player.harness.advance(200);
+    equal(pressed.length, 1, 'the button was not pressed for #' + number);
+    for (let second = 0; second < 200; second++) player.harness.advance(1000);
+    const waits = pressed.map((at, index) => at - (index ? pressed[index - 1] : began));
+    assert(waits.length >= 4 && waits.length <= 6 && waits.every((wait, index) => !index || wait >= waits[index - 1]),
+      'pressed after ' + waits);
+    gate.remove();
+    const count = pressed.length;
+    player.harness.advance(200000);
+    equal(pressed.length, count, 'pressed a button that is gone');
+  }
+});
+
+test('no other panel over the player is ever pressed', () => {
+  for (const [text, buttons] of [['The broadcaster indicated that the channel is intended for mature audiences.', 1],
+    ['This video is only available to subscribers.', 1], ['Error #4000', 1], ['Error #2000', 2], ['Error #2000', 0], ['Order #120001', 1]]) {
+    const player = createPlayer();
+    const { pressed } = showGate(player, text, buttons);
+    player.harness.advance(120000);
+    equal(pressed.length, 0, 'pressed a button of: ' + text);
+  }
+});
+
+test('without a connection or with the ad blocker off the button is left to the viewer', () => {
+  const offline = createPlayer();
+  offline.harness.state.onLine = false;
+  const gate = showGate(offline, 'Error #2000');
+  offline.harness.advance(120000);
+  equal(gate.pressed.length, 0, 'pressed without a connection');
+  offline.harness.state.onLine = true;
+  offline.harness.window.dispatchEvent({ type: 'online' });
+  offline.harness.advance(1600);
+  equal(gate.pressed.length, 1, 'not pressed once the connection was back');
+
+  const off = createPlayer();
+  setTwitchConfig(off.harness, { twitchAdBlock: false });
+  const other = showGate(off, 'Error #2000');
+  off.harness.advance(120000);
+  equal(other.pressed.length, 0, 'pressed with the ad blocker off');
+});
+
+test('a recording the browser cannot decode is not used again on this page', () => {
+  const decodeError = (player, code) => { player.live.error = { code: code }; player.harness.fireMedia('error', player.live); };
+  const recording = (player) => player.worker.messages.filter((message) => message && message.type === 'config').at(-1).recording;
+  const player = createPlayer();
+  decodeError(player, 3);
+  equal(recording(player), true, 'a decode error without a break was put down to the recording');
+  player.say('blocked-clean');
+  decodeError(player, 2);
+  equal(recording(player), true, 'a network error was put down to the recording');
+  decodeError(player, 3);
+  equal(recording(player), false, 'the recording is still used after a decode error in a break');
+  const next = new player.harness.window.Worker('blob:https://www.twitch.tv/next-player');
+  announceWorkerReady(next, player.harness.window.__wardenOneTwitchAdblockReady);
+  equal(next.messages.filter((message) => message.type === 'config').at(-1).recording, false, 'the next player uses the recording again');
+
+  const later = createPlayer();
+  later.say('blocked-clean');
+  later.say('clear');
+  later.harness.advance(30000);
+  decodeError(later, 3);
+  equal(recording(later), false, 'a decode error soon after a break was not put down to the recording');
 });
 
 (async () => {

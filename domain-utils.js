@@ -477,7 +477,12 @@ const WARDENONE_OPAQUE_TENANT_SUFFIXES = Object.freeze([
   'storage.googleapis.com',
 ]);
 
+const __woRegDomainCache = new Map();
 function regDomain(host) {
+  if (typeof host === 'string' && host.length > 0 && host.length <= 253) {
+    const cached = __woRegDomainCache.get(host);
+    if (cached !== undefined) return cached;
+  }
   let value = String(host || '').trim().toLowerCase().replace(/\.+$/, '');
   try {
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) value = new URL(value).hostname.toLowerCase();
@@ -487,7 +492,12 @@ function regDomain(host) {
   value = value.replace(/\.+$/, '');
   const bare = value.replace(/^www\./, '');
   // A www label can itself be a tenant or PSL exception, rather than an alias.
-  return bare !== value && wardenOneIsPublicSuffix(bare) ? value : bare;
+  const out = bare !== value && wardenOneIsPublicSuffix(bare) ? value : bare;
+  if (typeof host === 'string' && host.length > 0 && host.length <= 253) {
+    if (__woRegDomainCache.size >= 1024) __woRegDomainCache.clear();
+    __woRegDomainCache.set(host, out);
+  }
+  return out;
 }
 
 function wardenOneSuffixMatch(host, suffixes) {
@@ -564,27 +574,52 @@ function wardenOnePslSuffix(host, includeIcann = false) {
     return wardenOneCompactSuffix(host, WARDENONE_PRIVATE_GROUPS, wardenOnePrivateCache, includeIcann,
       includeIcann ? WARDENONE_ICANN_GROUPS : null, wardenOneIcannCache);
   }
-  const labels = String(host || '').split('.');
-  for (let i = 0; i < labels.length; i++) {
-    if (index.exception.has(labels.slice(i).join('.'))) return labels.slice(i + 1).join('.');
-  }
+  /* Runs for every line of every block list, so it walks the dots instead of building arrays. */
   let best = '';
-  for (let i = 0; i < labels.length; i++) {
-    const candidate = labels.slice(i).join('.');
-    if (candidate.length <= best.length) break;   // shorter than what is already found
-    if (index.plain.has(candidate) || (i + 1 < labels.length && index.wildcard.has(labels.slice(i + 1).join('.')))) best = candidate;
+  for (let candidate = String(host || ''); candidate;) {
+    const dot = candidate.indexOf('.');
+    const parent = dot < 0 ? '' : candidate.slice(dot + 1);
+    if (index.exception.has(candidate)) return parent;
+    if (!best && (index.plain.has(candidate) || (parent && index.wildcard.has(parent)))) best = candidate;
+    candidate = parent;
   }
   return best;
 }
 
+const __woIsPslCache = new Map();
 function wardenOneIsPublicSuffix(host) {
-  const h = String(host || '').trim().toLowerCase().replace(/\.+$/, '');
-  if (!h || h.includes(':') || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(h)) return false;
+  let h = typeof host === 'string' ? host : String(host || '');
+  if (!h) return false;
+  const first = h.charCodeAt(0);
+  const last = h.charCodeAt(h.length - 1);
+  if (first <= 32 || last <= 32) h = h.trim();
+  if (!h) return false;
+  h = h.toLowerCase();
+  if (h.charCodeAt(h.length - 1) === 46) h = h.replace(/\.+$/, '');
+  if (!h || h.includes(':')) return false;
+  const tail = h.charCodeAt(h.length - 1);
+  if (tail >= 48 && tail <= 57 && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(h)) return false;
   const index = wardenOnePslIndex(true);
+  if (index.loaded) {
+    const cached = __woIsPslCache.get(h);
+    if (cached !== undefined) return cached;
+  }
+  const cacheAndReturn = (res) => {
+    if (index.loaded) {
+      if (__woIsPslCache.size >= 2048) __woIsPslCache.clear();
+      __woIsPslCache.set(h, res);
+    }
+    return res;
+  };
+  /* Under a listed ending, only a host the list names, or one a wildcard covers, can be a suffix itself. */
+  if (index.loaded && !index.plain.has(h) && !index.wildcard.has(h)) {
+    const dot = h.indexOf('.');
+    if (dot > 0 && index.plain.has(h.slice(h.lastIndexOf('.') + 1)) && !index.wildcard.has(h.slice(dot + 1))) return cacheAndReturn(false);
+  }
   const suffix = wardenOnePslSuffix(h, true) || wardenOneIcannSuffix(h);
   // A wildcard root would also exempt the unrelated registrants below it.
-  if (h === suffix || index.wildcard.has(h)) return true;
-  if (index.loaded) return false;
+  if (h === suffix || index.wildcard.has(h)) return cacheAndReturn(true);
+  if (index.loaded) return cacheAndReturn(false);
   const labels = h.split('.');
   const tld = labels.pop();
   const wildcard = labels.length ? '*.' + labels.join('.') : '*';

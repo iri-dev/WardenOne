@@ -219,7 +219,7 @@ function is(name, got, want, extra) {
       && /id="site-controls"/.test(siteSection)
       && /id="site-pause-15"/.test(siteSection)
       && /id="site-off-pick"/.test(siteSection)
-      && siteSectionEnd < POPUP_HTML.indexOf('<div class="foot">', siteSectionEnd)
+      && siteSectionEnd < POPUP_HTML.indexOf('<div class="foot site-foot">', siteSectionEnd)
       && siteSectionEnd < POPUP_HTML.indexOf('<section class="site-dash"', siteSectionEnd),
     'the direct controls should appear before the footer and outside the dashboard');
   check('the controls have one set of handlers and IDs',

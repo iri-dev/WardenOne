@@ -88,3 +88,27 @@ const lateHelper = vm.createContext({});
 vm.runInContext(searchCode + '\nthis.site=registrable;', lateHelper);
 assert.strictEqual(lateHelper.site('x.or.jp'), 'x.or.jp', 'registration ordering cannot broaden trust');
 console.log('ICANN boundaries passed: reported suffixes, consumers and ' + checked + ' full-list comparisons');
+
+/* The list reader asks this for every entry, so the quick lookup must agree with the plain algorithm everywhere. */
+{
+  const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+  const read = (name) => fs.readFileSync(path.resolve(__dirname, '..', name), 'utf8');
+  const box = vm.createContext({ URL });
+  vm.runInContext(read('domain-utils.js') + '\n' + read('psl-private.js') + '\nthis.api = { wardenOnePslSuffix, wardenOneIsPublicSuffix, wardenOnePslIndex };', box);
+  const { api } = box, index = api.wardenOnePslIndex(true);
+  const plainWay = (host) => {
+    const labels = host.split('.'), from = (i) => labels.slice(i).join('.');
+    for (let i = 0; i < labels.length; i++) if (index.exception.has(from(i))) return from(i + 1);
+    for (let i = 0; i < labels.length; i++) if (index.plain.has(from(i)) || (i + 1 < labels.length && index.wildcard.has(from(i + 1)))) return from(i);
+    return '';
+  };
+  const hosts = new Set(['', 'com', 'a..com', 'a.com.', 'one.unlisted-ending', 'unlisted-ending', 'www.ck', 'x.ck', 'y.x.ck']);
+  for (const rule of [...index.plain, ...index.wildcard, ...index.exception]) for (const front of ['', 'a.', 'b.a.', 'www.']) hosts.add(front + rule);
+  assert(hosts.size > 30000, 'every listed ending is covered');
+  for (const host of hosts) {
+    const suffix = plainWay(host), bare = host.replace(/\.+$/, '');
+    assert.equal(api.wardenOnePslSuffix(host, true), suffix, 'ending of ' + host);
+    if (plainWay(bare)) assert.equal(api.wardenOneIsPublicSuffix(host), plainWay(bare) === bare || index.wildcard.has(bare), 'whether ' + host + ' is an ending');
+  }
+  console.log('  ok  the quick ending lookup agrees with the plain one on ' + hosts.size + ' hosts');
+}

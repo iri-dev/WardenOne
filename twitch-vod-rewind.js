@@ -349,9 +349,9 @@
   }
 
   var REASONS = {
-    'offline': 'the streamer is offline right now — there is no live broadcast to rewind',
-    'no-vod': "no saved broadcast is listed yet for this stream — retrying in 60s",
-    'stale-vod': "this streamer isn't saving the current broadcast (past broadcasts off, or subs-only listing) — nothing to rewind to",
+    'offline': 'the streamer is offline right now, so there is no live broadcast to rewind',
+    'no-vod': "no saved broadcast is listed yet for this stream, retrying in 60s",
+    'stale-vod': "this streamer isn't saving the current broadcast (past broadcasts off, or subs only listing), so there is nothing to rewind to",
     'no-user': 'Twitch returned no channel for this page',
     'no-data': 'the Twitch data request came back empty (query may have failed)'
   };

@@ -52,7 +52,7 @@ for (const surface of ['fetch', 'XMLHttpRequest', 'sendBeacon', 'WebSocket', 'HT
 const SHIELDS = [
   ['blockTokenExfil', 'Protect session tokens'],
   ['detectSkimmers', 'Detect &amp; block form skimmers'],
-  ['paymentCardGuard', 'Payment card guard'],
+  ['paymentCardGuard', 'Protect card details at checkout'],
 ];
 
 for (const [key, label] of SHIELDS) {

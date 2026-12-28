@@ -811,6 +811,18 @@ test('login compatibility DNR covers Google and university federation plumbing',
   }
 });
 
+/* Blocked, signin.autodesk.com leaves hCaptcha out and its server answers hcaptcha_required ("Request error"). */
+test('LaunchDarkly answers only its flag lookup, and only on the Autodesk sign in page', () => {
+  const entries = extractArrayLiteral(BACKGROUND, 'LOGIN_COMPAT_FILTERS')
+    .filter((value) => JSON.stringify(value).includes('launchdarkly'));
+  if (entries.length !== 1) throw new Error('expected one LaunchDarkly entry, found ' + entries.length);
+  const [entry] = entries;
+  if (Array.from(entry.initiatorDomains || []).join() !== 'signin.autodesk.com') throw new Error('the lookup is allowed beyond signin.autodesk.com');
+  if (Array.from(entry.requestDomains || []).join() !== 'app.launchdarkly.com' || entry.urlFilter !== '||app.launchdarkly.com/sdk/evalx/') {
+    throw new Error('more than the flag lookup is allowed');
+  }
+});
+
 test('expanded OAuth providers get narrow authorization-route compatibility', () => {
   const entries = extractArrayLiteral(BACKGROUND, 'LOGIN_COMPAT_FILTERS');
   const filters = entries.filter((value) => typeof value === 'string').map(String);

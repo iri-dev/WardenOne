@@ -25,11 +25,18 @@ The extension includes offline attribution and license notices in
 
 - **TwitchAdSolutions** (pixeltris): <https://github.com/pixeltris/TwitchAdSolutions>
 
-  WardenOne's Twitch stream ad blocker (`twitch-adblock.js`) is a smaller, clean
-  re-implementation whose clean-stream strategy is informed by the project's VAFT
-  and TTV-AB scripts: player-type substitution to obtain an ad-free HLS playlist
-  and GQL access-token proxying. It uses no remote proxy and none of the upstream
-  React/player-reload machinery.
+  The idea at the heart of WardenOne's Twitch ad blocker (`twitch-adblock.js`) comes
+  from this project's VAFT script: Twitch hands out the same stream to several types
+  of player, and an ad is often only in some of those copies. The code that finds a
+  copy and fits it into the running player is WardenOne's own. It uses no remote
+  proxy.
+
+  The forks people keep working on today, by
+  [ryanbr](https://github.com/ryanbr/TwitchAdSolutions),
+  [Helli24](https://github.com/Helli24/TwitchAdSolutions) and
+  [ahizechi](https://github.com/ahizechi/TwitchAdSolutions), write down what Twitch
+  changes. Their changelogs told me which copies still come without ads and that a
+  channel's recording has to be looked up signed out. No source was copied from them.
 
   TwitchAdSolutions is distributed under the permissive **MIT License**:
   copyright © 2020–present TwitchAdSolutions Contributors. The upstream project
@@ -37,20 +44,16 @@ The extension includes offline attribution and license notices in
 
 - **TwitchAdBlock** (scamorza), v2.0.5: <https://github.com/scamorza/TwitchAdBlock/tree/v2.0.5>
 
-  WardenOne adapts its current `mobile_feed/android` identity, ordered alternate
-  session search, compatible-rendition probing, `PROGRAM-DATE-TIME`-anchored HLS
-  sequence renumbering, Twitch AdManager decline, and mixed-batch-safe PiP token
-  denial. WardenOne keeps its own worker lifecycle, fail-open circuit breaker,
-  request preservation, and no-proxy policy; it does not use the upstream empty
-  segment, React, reload, or recovery-loop paths.
+  WardenOne asks for its `mobile_feed/android` copy first, tries the other types of
+  player in a fixed order, matches qualities between copies and declines the
+  picture in picture ad's token the way this project showed. It does not use the
+  upstream empty segment, React, reload, or recovery loop paths.
 
   The September 19 stability audit also consulted commit
   [`a145302`](https://github.com/scamorza/TwitchAdBlock/tree/a1453021869b43870e30fac4c384d09b60bef435).
-  Its broadcast `EXT-X-TWITCH-LIVE-SEQUENCE` alignment informed WardenOne's
-  preference for broadcast positions over timestamps from different sessions,
-  including ending an inferred live sequence at a discontinuity. WardenOne
-  implements this within its existing playlist adapter; it does not copy the
-  upstream merged segment ledger or synthetic clock.
+  Its use of `EXT-X-TWITCH-LIVE-SEQUENCE` is why WardenOne lines copies up by their
+  position in the broadcast, not by timestamps from different sessions. It does not
+  copy the upstream merged segment ledger or synthetic clock.
 
   TwitchAdBlock is distributed under the **MIT License**:
   copyright © 2020–present TwitchAdSolutions Contributors; copyright ©
@@ -75,15 +78,23 @@ The extension includes offline attribution and license notices in
 
 - **TTV-AB** (GosuDRM): <https://github.com/GosuDRM/TTV-AB>
 
-  WardenOne's two-second, warning-time verified-playlist handoff is informed by
-  TTV-AB's fresh-backup cache and revalidation work. WardenOne independently
-  implements the idea inside its existing fail-open worker and does not adopt
-  TTV-AB's synthetic hold-media, player-rebuild, telemetry-spoofing, or recovery
-  machinery.
+  TTV-AB and Purple AdBlock (below) were the first I found that play a channel's own
+  live recording when every copy of the stream has the ad. WardenOne does that too,
+  in its own code. It does not adopt TTV-AB's synthetic hold media, player rebuilds,
+  telemetry spoofing, or recovery machinery.
 
   TTV-AB uses an **MIT-based license with an explicit repository-attribution
   requirement**. Copyright © 2025 GosuDRM. Original repository:
   <https://github.com/GosuDRM/TTV-AB>.
+
+- **Purple AdBlock** (arthurbolsoni): <https://github.com/arthurbolsoni/Purple-adblock>
+
+  Its published [findings](https://github.com/arthurbolsoni/Purple-adblock/tree/main/docs/findings)
+  measure how Twitch places its ads, break by break. They are why WardenOne falls
+  back to the live recording, and how it knows which copies are worth asking for with
+  the viewer's own login. Facts and ideas only; no source was copied.
+
+  Purple AdBlock is distributed under the **Apache License 2.0**.
 
 - **uBlock Origin uAssets**: <https://github.com/uBlockOrigin/uAssets>
 
@@ -239,6 +250,8 @@ directly for these lists or package their source data in the extension.
   not imply URLAbuse endorsement.
 - **Phishunt**: <https://phishunt.io/> ·
   [CC0 feed terms](https://phishunt.io/tos/). Phishing Army uses its public feed.
+- **PhishStats**: <https://phishstats.info/>. Phishing Army includes these domains in its feed.
+- **urlscan.io**: <https://urlscan.io/>. Phishing Army includes these domains in its feed.
 - **StalkPhish**: <https://stalkphish.com/>. Thomas Damonneville confirmed by
   email to iri that WardenOne may use its open data through Phishing Army,
   provided the data is not resold. WardenOne fetches the Phishing Army feed at
@@ -263,7 +276,7 @@ WardenOne uses independently maintained protection lists. Their maintainers reta
 Published licenses and written permissions are separate permission grants; no personal reply is needed when the applicable license covers the use.
 The inventory records exact addresses, local processing, evidence and any specific scope exception.
 
-[48 runtime feeds](https://github.com/iri-dev/WardenOne/blob/main/docs/source-inventory.json) · [Packaged notices](https://github.com/iri-dev/WardenOne/blob/main/THIRD_PARTY_NOTICES.html) · [Review and exceptions](https://github.com/iri-dev/WardenOne/blob/main/docs/source-usage.md)
+[50 runtime feeds](https://github.com/iri-dev/WardenOne/blob/main/docs/source-inventory.json) · [Packaged notices](https://github.com/iri-dev/WardenOne/blob/main/THIRD_PARTY_NOTICES.html) · [Review and exceptions](https://github.com/iri-dev/WardenOne/blob/main/docs/source-usage.md)
 
 | Source | Runtime feeds | License or permission |
 | --- | --- | --- |
@@ -275,7 +288,8 @@ The inventory records exact addresses, local processing, evidence and any specif
 | [malware-filter URLhaus hosts and online URLs](https://gitlab.com/malware-filter/urlhaus-filter) | 3 | MIT OR CC0-1.0 |
 | [malware-filter VN Badsite hosts](https://gitlab.com/malware-filter/vn-badsite-filter) | 1 | MIT OR CC0-1.0 |
 | [Peter Lowe ad and tracking servers](https://pgl.yoyo.org/adservers/) | 1 | Written permission (2026-10) |
-| [Phishing Army](https://phishing.army/) | 1 | Written permission (2026-10); An open question about how this source may be used, recorded in the source review |
+| [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) | 1 | MIT |
+| [Phishing Army](https://phishing.army/) | 1 | Written permission (2026-10) |
 | [Phishunt](https://phishunt.io) | 1 | CC0-1.0 |
 | [TweetFeed](https://tweetfeed.live) | 1 | CC0-1.0 |
 | [AdAway hosts](https://github.com/AdAway/adaway.github.io) | 1 | CC-BY-3.0 |
@@ -286,14 +300,15 @@ The inventory records exact addresses, local processing, evidence and any specif
 | [Discord-AntiScam / DSP Project scam-links](https://github.com/Discord-AntiScam/scam-links) | 1 | Written permission (2026-10-15) |
 | [Scam Blocklist](https://github.com/durablenapkin/scamblocklist) | 1 | MIT |
 | [dnss-blocklists malicious domains](https://github.com/flinteger/dnss-blocklists) | 1 | Written permission (2026-10-16); An open question about how this source may be used, recorded in the source review |
+| [FMHY unsafe sites, Basic](https://github.com/fmhy/FMHYFilterlist) | 1 | GPL-3.0 |
 | [HaGeZi Light, Pro and Threat Intelligence Feed](https://github.com/hagezi/dns-blocklists) | 3 | GPL-3.0; Written permission (2026-10-20) |
 | [Emerging Malicious Domain Blocklist](https://github.com/manic-code/Emerging-Malicious-Domain-Blocklist) | 1 | MIT |
 | [MetaMask eth-phishing-detect](https://github.com/MetaMask/eth-phishing-detect) | 1 | LicenseRef-DBAD-1.2 |
-| [Phishing.Database](https://github.com/mitchellkrogza/Phishing.Database) | 1 | MIT |
 | [OpenPhish Community Feed](https://github.com/openphish/public_feed/) | 1 | LicenseRef-OpenPhish-Terms; Written permission (2026-11-03) |
 | [PhishDestroy Destroylist](https://github.com/phishdestroy/destroylist) | 1 | MIT |
 | [uBlock-Origin-dev-filter domains](https://github.com/quenhus/uBlock-Origin-dev-filter) | 1 | Unlicense |
 | [malicious-hash MalwareBazaar and URLhaus SHA-256 feeds](https://github.com/romainmarcoux/malicious-hash) | 2 | MIT; Written permission (2026-10-24) |
+| [ScamSniffer crypto phishing domains](https://github.com/scamsniffer/scam-database) | 1 | GPL-3.0 |
 | [oisd big](https://oisd.nl) | 1 | GPL-3.0 |
 | [StevenBlack porn-only hosts](https://github.com/StevenBlack/hosts) | 1 | MIT AND CC-BY-4.0 |
 | [StevenBlack unified hosts](https://github.com/StevenBlack/hosts) | 1 | MIT AND upstream terms |

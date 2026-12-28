@@ -363,16 +363,23 @@ async function extensionReady(cdp, port, expectedVersion, browserContextId, poll
   const wakeAt = Date.now() + 8000;
   let lastWorkerError = '';
   let wakeTarget = null;
+  /* A worker caught in the middle of a restart may never answer. Give up on that one and look again. */
+  const answer = (asked) => {
+    let timer;
+    const quiet = new Promise((_resolve, reject) => { timer = setTimeout(() => reject(new Error('the worker did not answer')), 10000); });
+    return Promise.race([asked, quiet]).finally(() => clearTimeout(timer));
+  };
   for (;;) {
     const { targetInfos } = await cdp.send('Target.getTargets');
     const inContext = (target) => browserContextId === undefined || target.browserContextId === browserContextId;
     const workers = targetInfos.filter((t) => inContext(t) && t.type === 'service_worker' && /^chrome-extension:\/\/[a-p]{32}\/background\.js$/.test(t.url));
     for (const w of workers) {
-      const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: w.targetId, flatten: true });
+      let sessionId = null;
       let manifest = null;
       try {
-        await cdp.send('Runtime.enable', {}, sessionId);
-        const r = await cdp.send('Runtime.evaluate', { expression: 'JSON.stringify({ name: chrome.runtime.getManifest().name, version: chrome.runtime.getManifest().version, id: chrome.runtime.id })', returnByValue: true }, sessionId);
+        ({ sessionId } = await answer(cdp.send('Target.attachToTarget', { targetId: w.targetId, flatten: true })));
+        await answer(cdp.send('Runtime.enable', {}, sessionId));
+        const r = await answer(cdp.send('Runtime.evaluate', { expression: 'JSON.stringify({ name: chrome.runtime.getManifest().name, version: chrome.runtime.getManifest().version, id: chrome.runtime.id })', returnByValue: true }, sessionId));
         manifest = JSON.parse((r && r.result && r.result.value) || 'null');
       } catch (error) { manifest = null; lastWorkerError = String(error.message || error); }
       if (manifest && manifest.name === 'WardenOne') {
@@ -387,7 +394,7 @@ async function extensionReady(cdp, port, expectedVersion, browserContextId, poll
            the worker to sleep (a cold wake) calls releaseWorker first. */
         return { id: manifest.id, workerSession: workerMetrics ? sessionId : null, workerTargetId: w.targetId, workerMetrics, attachedSession: sessionId };
       }
-      try { await cdp.send('Target.detachFromTarget', { sessionId }); } catch (_) {}
+      if (sessionId) try { await answer(cdp.send('Target.detachFromTarget', { sessionId })); } catch (_) {}
     }
     if (Date.now() > deadline) throw new Error('no running WardenOne worker was found: '
       + JSON.stringify({ targets: targetInfos.map(t => ({ type: t.type, url: t.url })), lastWorkerError }));

@@ -120,6 +120,7 @@ function makeDom() {
     body,
     readyState: 'complete',
     createElement: (tag) => makeNode(tag),
+    createElementNS: (_, tag) => makeNode(tag),
     getElementById(id) {
       const walk = (n) => {
         if (n.id === id) return n;
@@ -521,7 +522,7 @@ function loadCookieEscape() {
   // The panel may keep its blur: it is display:none until deliberately opened,
   // and an undisplayed element is never composited. This pins that reasoning --
   // if the panel ever became visible by default the blur would cost the same.
-  const panelRule = (shadowCss.match(/\.panel\{[^}]*\}/) || [''])[0];
+  const panelRule = (shadowCss.match(/\.panel\{position:fixed[^}]*\}/) || [''])[0];
   check('the panel is not displayed until opened', /display:none/.test(panelRule),
     'its backdrop-filter is only free while it is undisplayed');
 

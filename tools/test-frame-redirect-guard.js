@@ -653,6 +653,21 @@ async function main() {
         && !ownFor('bit.ly', 'x.com') && !ownFor('constructor', 'x.com')
         && /WO\.warnShorteners&&!\(OWN_SHORTENER_SITES\.get\(dest\)\|\|\[\]\)\.includes\(here\)&&SHORTENERS\.some\(/.test(ENGINE));
   }
+  /* Chrome can report the new tab before, or after, the page's own word of the press. */
+  {
+    const from = BG.indexOf('function noteOpenedFrom('), read = BG.indexOf('    const latePress = opener'), stop = BG.indexOf('\n    const carryClick', read);
+    const pressSeen = (pressAt, openedAt) => {
+      const box = { Date: { now: () => openedAt }, FORCED_NAV_GESTURE_MS: 5000, OPENED_FROM: {}, LAST_TOP_URL: { 1: 'https://games.example/post' }, LAST_GESTURE_AT: pressAt <= openedAt ? { 1: pressAt } : {} };
+      vm.createContext(box);
+      vm.runInContext(BG.slice(from, BG.indexOf('\n}\n', from) + 3) + 'noteOpenedFrom({ tabId: 2, sourceTabId: 1 });', box);
+      box.LAST_GESTURE_AT[1] = pressAt;
+      return vm.runInContext('(() => { const details = { tabId: 2 }, opener = OPENED_FROM[2] || null;' + BG.slice(read, stop) + 'return clickAt; })()', box);
+    };
+    const t0 = 1800000000000;
+    check('a press reported just before its tab counts', pressSeen(t0, t0 + 40) === t0);
+    check('and just after it', pressSeen(t0 + 60, t0) === t0 + 60);
+    check('a press made long before or after the tab opened does not', !pressSeen(t0, t0 + 9000) && !pressSeen(t0 + 3000, t0));
+  }
   check('a tab opened by a click starts with that click and the page that opened it',
     /onCreatedNavigationTarget\?\.addListener\(\(details\) => \{\s*noteOpenedFrom\(details\);/.test(BG)
       && /const opener = !LAST_TOP_URL\[details\.tabId\] \? OPENED_FROM\[details\.tabId\] : null;/.test(BG)
@@ -760,6 +775,37 @@ async function main() {
     await w.forced(1, toUrl);
     check('invite redirect ' + (expected ? 'allowed' : 'still checked') + ': ' + fromUrl + ' -> ' + toUrl,
       (w.updates.length === 0) === expected, w.updates);
+  }
+
+  /* A pressed "join us" link that passes through a page of its own site before the chat app. */
+  const viaOwnPage = async (label, expected, { leaving = 'https://games.example/post', middle = 'https://join.games.example/telegram/', to = 'https://t.me/+AbCdEf123', pressedAgo = 900 }) => {
+    const w = world();
+    w.sandbox.noteInvitePress(1, leaving, middle, pressedAgo === null ? 0 : Date.now() - pressedAgo);
+    w.committed(1, middle);
+    await w.forced(1, to);
+    check('chat invite: ' + label, (w.updates.length === 0) === expected, w.updates);
+  };
+  await viaOwnPage('a pressed Telegram invite opens', true, {});
+  await viaOwnPage('an older Telegram invite', true, { to: 'https://t.me/joinchat/AbCdEf123' });
+  await viaOwnPage('a Telegram channel', true, { to: 'https://t.me/gamesexample' });
+  await viaOwnPage('a Discord invite', true, { to: 'https://discord.gg/abc123' });
+  await viaOwnPage('nobody pressed anything', false, { pressedAgo: null });
+  await viaOwnPage('the press was too long ago', false, { pressedAgo: 6000 });
+  await viaOwnPage('the page in between belongs to someone else', false, { middle: 'https://join.elsewhere.example/telegram/' });
+  await viaOwnPage('any other site', false, { to: 'https://prizes.example/AbCdEf' });
+  await viaOwnPage('a Telegram lookalike', false, { to: 'https://t.me.evil.example/+AbCdEf123' });
+  await viaOwnPage('a Telegram bot', false, { to: 'https://t.me/free_prize_bot' });
+  await viaOwnPage('a bot start link', false, { to: 'https://t.me/gamesexample?start=ref1' });
+  for (const [label, hops, expected] of [
+    ['through two pages of its own', ['https://games.example/join', 'https://join.games.example/telegram/'], true],
+    ['after a stop at another site', ['https://elsewhere.example/', 'https://join.games.example/telegram/'], false],
+  ]) {
+    const w = world();
+    w.sandbox.noteInvitePress(1, 'https://games.example/post', hops[0], Date.now() - 400);
+    w.sandbox.noteInvitePress(1, hops[0], hops[1], 0);
+    w.committed(1, hops[1]);
+    await w.forced(1, 'https://t.me/+AbCdEf123');
+    check('chat invite: ' + label, (w.updates.length === 0) === expected, w.updates);
   }
 
   {

@@ -135,6 +135,7 @@ function healthExtensionDrop(item) {
   drop.appendChild(body);
   return drop;
 }
+let healthPageAnswer = '';
 function renderProtectionHealth() {
   const panel = $('protection-health-panel');
   if (!panel) return;
@@ -165,6 +166,8 @@ function renderProtectionHealth() {
       if (issues) { issues.textContent = ''; issues.classList.add('is-visible'); issues.appendChild(healthNote('Could not read local protection health: ' + (err || 'unknown error'), 'danger')); }
       return;
     }
+    healthPageAnswer = pageAnswerKey(res.tab);
+    settlePageAnswers('health');
     const level = res.level === 'danger' ? 'danger' : res.level === 'warning' ? 'warning' : 'ok';
     const items = Array.isArray(res.needsAttention) ? res.needsAttention : [];
     setLevel(level);
@@ -425,6 +428,7 @@ function renderListMeta() {
           const why = document.createElement('span');
           why.className = 'list-failure-why';
           why.textContent = f.rejected ? 'Held back: it changed too much at once to trust. Your other lists still updated.' : (f.error || 'failed');
+          if (f.kept) why.textContent += (f.rejected ? '' : '.') + ' Its last good copy stays on for up to 7 days.';
           if (f.rejected) { why.title = String(f.error || ''); why.classList.add('is-held'); }
           row.append(name, why);
           failEl.appendChild(row);

@@ -63,7 +63,9 @@ async function main() {
   for (const scenario of [
     { name: 'confirmed missing download', missing: true, obsolete: true },
     { name: 'confirmed interrupted download', state: 'interrupted', obsolete: true },
-    { name: 'paused download completed externally', state: 'complete', obsolete: true },
+    { name: 'paused download resumed and completed externally', state: 'complete', paused: false, obsolete: true },
+    { name: 'tiny file that finished while paused', state: 'complete', obsolete: false },
+    { name: 'tiny file that finished as it was paused', state: 'complete', paused: false, endTime: new Date().toISOString(), obsolete: false },
     { name: 'download still paused', state: 'in_progress', obsolete: false },
     { name: 'saved file awaiting a decision', state: 'complete', review: { paused: false, finishedBeforeStop: true }, obsolete: false },
     { name: 'unconfirmed cleanup with no Chrome entry', missing: true,
@@ -72,7 +74,7 @@ async function main() {
       review: { removed: { removedFile: true }, autoBlocked: true }, obsolete: false },
   ]) {
     const { guard, sandbox } = world();
-    if (!scenario.missing) sandbox.downloadItems.push(download(611, 'https://files.example/tool.exe', { state: scenario.state, paused: true }));
+    if (!scenario.missing) sandbox.downloadItems.push(download(611, 'https://files.example/tool.exe', { state: scenario.state, paused: scenario.paused !== false, endTime: scenario.endTime }));
     await addReview(sandbox, 611, scenario.review);
     const items = await sandbox.downloadSearch({ id: 611 });
     assert(Array.isArray(items), scenario.name + ': successful lookups return an array');

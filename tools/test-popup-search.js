@@ -201,7 +201,9 @@ const footerButtons = [
   ['open-activity', 'Activity log'], ['open-notifications', 'Notification center'], ['open-network', 'Network (DNS)'],
 ].map(([id, text]) => new FakeElement({ id, tagName: 'BUTTON', text }));
 
+const masterState = new FakeElement({ id: 'master-state', text: 'Enabled' });
 const byId = new Map([
+  [masterState.id, masterState],
   ...footerButtons.map((button) => [button.id, button]),
   [searchInput.id, searchInput],
   [clearButton.id, clearButton],
@@ -266,6 +268,7 @@ assert(!eyePanel.classList.contains('wo-hidden'), 'Dark must keep the EyeShield 
 for (const control of [normalMode, lightMode, darkMode, ultraMode, brightnessLabel, brightnessRange, extras]) {
   assert(!control.classList.contains('wo-hidden'), 'Dark must keep the compound EyeShield control intact');
 }
+assert(!masterState.classList.contains('wo-hidden'), 'the master switch must stay visible during any search');
 assert(!interfaceTheme.classList.contains('wo-hidden'), 'Dark must surface the Interface theme row');
 assert(rewindDetails.classList.contains('wo-hidden'), 'an unmatched rewind summary must not be orphaned in results');
 

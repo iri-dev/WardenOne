@@ -72,19 +72,33 @@ const W = sandbox.__W;
       BRIDGE.includes("'" + id + "'") && src.includes('__woWarn.mark("' + id + '"'));
   }
   check('bridge requires an engine signature before creating the isolated copy',
-    /type === 'warning_panel'[\s\S]*?d\.src === 'engine' && eventSigned\(d\)[\s\S]*?showOwnedMainWarning/.test(BRIDGE));
+    /type === 'warning_panel'[\s\S]*?d\.src === 'engine'[^\n]*eventSigned\(d\)[\s\S]*?showOwnedMainWarning/.test(BRIDGE));
   check('isolated warning relay captures before page listeners can stop propagation',
     BRIDGE.includes("woOn(window, 'wo-event', (e) => {")
       && /woOn\(window, 'wo-event',[\s\S]*?\}, true\);/.test(BRIDGE));
   check('isolated warning uses a closed-shadow owned overlay and trusted dismissal',
     BRIDGE.includes("woOwnedOverlay('wo-owned-main-warning')")
       && BRIDGE.includes('if (!e.isTrusted || mainWarningOverlay !== overlay || !overlay.owns(button)) return;'));
+  /* One warning, one box: the isolated copy waits behind the engine's own panel. tools/browser-warning-integrity.js
+     drives this in a real browser. */
+  {
+    const phrases = [.../^    '(wo-[a-z-]+)': '([^']+)',$/gm[Symbol.matchAll](
+      BRIDGE.slice(BRIDGE.indexOf('const engineWarningPhrase'), BRIDGE.indexOf('const engineWarnings')))];
+    check('every warning except the paste one waits behind the engine panel',
+      phrases.map((m) => m[1]).sort().join() === OWNED_WARNINGS.filter((id) => id !== 'wo-paste-warn').sort().join());
+    for (const [, id, phrase] of phrases) check(id + ' is recognized by words its panel really shows', src.includes(phrase), phrase);
+    check('the paste warning always uses the isolated copy, and hides the page panel behind it',
+      BRIDGE.includes('if (mainWarningOverlay || !engineWarningPhrase[id]) return false;')
+        && BRIDGE.indexOf('standBehindEngineWarning(id, detail)) return;') < BRIDGE.indexOf('    retireEngineCard(id);'));
+    check('only a real press closes a watched panel quietly',
+      /const onPress = \(e\) => \{\s*if \(e\.isTrusted && /.test(BRIDGE) && BRIDGE.includes('if (Date.now() - pressedAt > 3000) { takeOver(); return; }'));
+  }
   /* 2026-11-26 (ollama.com): both copies sat at top:24px, so the isolated card covered the engine's own. */
   {
     const owned = BRIDGE.slice(BRIDGE.indexOf('function showOwnedMainWarning'), BRIDGE.indexOf('const mainToastCopy'));
-    check('the isolated copy stacks under the engine card instead of over it, kept on screen',
-      /const engineCard = document\.getElementById\(id\);/.test(owned)
-        && /top = Math\.min\(Math\.round\(rect\.bottom\) \+ 12, Math\.round\(window\.innerHeight \* 0\.5\)\)/.test(owned)
+    check('the isolated copy stacks under another warning still on screen instead of over it',
+      /for \(const \{ card: engineCard \} of engineWarnings\.values\(\)\)/.test(owned)
+        && /top = Math\.max\(top, Math\.min\(Math\.round\(rect\.bottom\) \+ 12, Math\.round\(window\.innerHeight \* 0\.5\)\)\)/.test(owned)
         && /'top:' \+ top \+ 'px!important;/.test(owned)
         && /max-height:min\(70vh,calc\(100vh - ' \+ \(top \+ 16\) \+ 'px\)\)/.test(owned));
   }
@@ -98,9 +112,28 @@ const W = sandbox.__W;
   check('every high-stakes toast emitted by MAIN has fixed isolated copy',
     emittedToasts.length >= 10 && JSON.stringify(emittedToasts) === JSON.stringify(ownedToasts)
       && emittedToasts.every((type) => src.includes(type + ':{')));
-  check('owned toast is sent only after MAIN preference and dedupe gates, and accepted only with an engine signature',
-    src.indexOf('toastSeen.add(key);') < src.indexOf('if(OWNED_TOAST_TYPES.has(type))__woEmit({type:"warning_toast"')
-      && /type === 'warning_toast'[\s\S]*?d\.src === 'engine' && eventSigned\(d\)[\s\S]*?showOwnedMainToast/.test(BRIDGE)
+  check('the notice code asks for the isolated copy only after its own card was removed or hidden by the page',
+    src.split('type:"warning_toast"').length === 2
+      && /if\(card\.isConnected\)\{\s*if\(document\.hidden\|\|__woBridge\.warningVisible\(card\)\)return[^}]*\}\s*done=!0;\s*watcher\.disconnect\(\);\s*__woEmit\(\{type:"warning_toast"/.test(src)
+      && src.includes('OWNED_TOAST_TYPES.has(type)&&guardToast(card,wrap,type,()=>closing)')
+      && src.includes('if(event&&!1===event.isTrusted)return;'));
+  const deferred = fs.readFileSync(path.join(ROOT, 'src', 'content-deferred.js'), 'utf8');
+  check('waiting warnings are claimed when the notice code starts, not while it still waits for settings',
+    deferred.split('claimPendingToasts()').length === 2
+      && deferred.indexOf('claimPendingToasts()') > deferred.indexOf('const __woStartDeferred=')
+      && deferred.indexOf('claimPendingToasts()') < deferred.indexOf('@wardenone-include DEFERRED-UI'));
+  {
+    /* The first settings can arrive without these, and a missing fallback threw away every notice. */
+    const built = fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
+    const from = deferred.indexOf('const DEFAULTS={') + 'const DEFAULTS='.length;
+    const defaults = vm.runInNewContext('(' + deferred.slice(from, deferred.indexOf('};', from) + 1) + ')');
+    const used = [...new Set([...built.matchAll(/(?<![A-Z_])DEFAULTS\.([A-Za-z]+)/g)].map((m) => m[1]))];
+    const missing = used.filter((key) => !Object.prototype.hasOwnProperty.call(defaults, key));
+    check('every fallback setting the notice code reads exists in its own defaults', used.length > 0 && !missing.length, missing.join());
+  }
+  check('the bridge accepts signed warnings from the deferred file that really draws them',
+    /type === 'warning_toast'\) \{\s*if \(d\.src === 'deferred' && eventSigned\(d\)\) showOwnedMainToast/.test(BRIDGE)
+      && /type === 'warning_panel'\) \{\s*if \(\(d\.src === 'engine' \|\| d\.src === 'deferred'\) && eventSigned\(d\)\)/.test(BRIDGE)
       && BRIDGE.includes("woOwnedOverlay('wo-owned-security-toast')"));
   check('warnings raised before the toast listener is ready are delivered after it registers',
     src.includes('const __woToastPending=[];')

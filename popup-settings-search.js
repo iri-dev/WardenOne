@@ -321,11 +321,8 @@
         var eyeH3=eyePanel.previousElementSibling;
         if(eyeH3&&/^H[1-6]$/.test(eyeH3.tagName))eyeH3.classList.toggle('wo-hidden',!eyeVisible);
       }
-      var masterArea=document.querySelector('.master');
-      if(masterArea){
-        var masterVisible=!q||!masterArea.querySelector('.wo-hidden');
-        masterArea.classList.toggle('wo-hidden',!masterVisible);
-      }
+      /* The master switch stays in reach whatever the search says. */
+      if(masterEl)masterEl.classList.remove('wo-hidden');
       var topQuick=document.querySelector('.top-quick');
       if(topQuick){
         var tqVisible=!q||!topQuick.querySelector('.wo-hidden');

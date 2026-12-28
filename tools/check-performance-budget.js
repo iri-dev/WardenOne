@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { indexTree } = require('./index-tree.js');
 const { stagedZip } = require('./check-package-archive.js');
 const { zipFiles } = require('./build-store-candidate.js');
 
@@ -44,7 +45,7 @@ function budgetFailures(metrics, limits) {
 }
 
 function collect() {
-  const tree = git(['write-tree']);
+  const tree = indexTree(ROOT);
   const zip = stagedZip();
   const files = zipFiles(zip);
   const manifest = JSON.parse(git(['show', ':manifest.json']));

@@ -259,7 +259,8 @@ check('the engine\'s notice card, page badge and risk score believe only signed 
     '"detected_download_gate"===t||!__woEventTrusted(d,e))return;'].every((tail) => CONTENT.split(tail).length === 2));
 check('the media-active flag and the reload-loop panel need a signed report',
   /pageNoticeSigned\('media', e\.data, e\.data\.active \? '1' : '0'\)/.test(BRIDGE) && /pageNoticeSigned\('reload-loop', e\.data, ''\)/.test(BRIDGE));
-check('the permission-chain relay needs a signed signal', /!permissionChainGuardOn\(\) \|\| !permissionSignalSigned\(d\)\) return;/.test(BRIDGE));
+check('the permission-chain relay needs a signed signal', BRIDGE.split("woOn(document, 'wo-permission-signal'").length === 3
+  && (BRIDGE.match(/d\.token !== TOKEN \|\|(?: d\.action !== 'granted' \|\|)? !permissionSignalSigned\(d\)\) return;/g) || []).length === 2);
 check('requested results stay isolated from the page and retain a delivery fallback',
   /func: renderWardenManualNotice/.test(read('background.js'))
     && /host\.attachShadow\(\{ mode: 'closed' \}\)/.test(read('background.js'))
@@ -311,10 +312,21 @@ console.log('notice mutes');
   relay.navigator.userActivation.isActive = true;
   check('...and the same mute during a click still passes',
     !!relay.allowed(JSON.parse(JSON.stringify(e.request({ kind: 'mute-toast', type: 'blocked_popup', minutes: 60 })))));
+  const open = (url) => JSON.parse(JSON.stringify(e.request({ kind: 'open-anyway', url })));
+  const opened = relay.allowed(open('https://shop.example/a'));
+  check('"Open anyway" is relayed when signed and clicked', !!opened && opened.kind === 'open-anyway' && opened.url === 'https://shop.example/a');
+  check('...but not without the signature', relay.allowed({ kind: 'open-anyway', url: 'https://shop.example/a' }) === null);
+  check('...nor for an address changed on the way', relay.allowed(Object.assign(open('https://shop.example/a'), { url: 'https://evil.example/' })) === null);
+  check('...nor for anything but a web address', ['javascript:alert(1)', 'file:///c:/x', 'search-ms:query=x', 'chrome://settings'].every((url) => relay.allowed(open(url)) === null));
+  relay.navigator.userActivation.isActive = false;
+  check('...nor with no click behind it', relay.allowed(open('https://shop.example/a')) === null);
+  relay.navigator.userActivation.isActive = true;
   vm.runInContext('keySharedWithRelative = true;', relay);
   const asked = relay.allowed(JSON.parse(JSON.stringify(e.request({ kind: 'mute-toast', type: 'blocked_popup', minutes: 60 }))));
   check('a key handed out while a same-origin relative could listen cannot mute by itself: the reader is asked',
     !!asked && asked.kind === 'mute-toast-confirm' && asked.type === 'blocked_popup' && asked.minutes === 60, JSON.stringify(asked));
+  const openAsked = relay.allowed(JSON.parse(JSON.stringify(e.request({ kind: 'open-anyway', url: 'https://shop.example/a' }))));
+  check('...nor open a stopped link by itself', !!openAsked && openAsked.kind === 'open-anyway-confirm');
   check('...nor mark a notice as shown',
     relay.allowed(JSON.parse(JSON.stringify(e.request({ kind: 'toast-shown', type: 'blocked_popup' })))) === null);
   vm.runInContext('keySharedWithRelative = false;', relay);

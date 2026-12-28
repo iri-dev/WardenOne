@@ -568,7 +568,7 @@ const encoded = encodeURIComponent(payload);
   assert.strictEqual(result.warnings[0].detail.level, 'Suspicious');
   assert.strictEqual(result.warnings[0].detail.learningEligible, false,
     'XSS evidence alone became eligible for automatic blocklist learning');
-  assert(/XSS Behavior Guard/.test(result.warnings[0].detail.why) && /not proof/.test(result.warnings[0].detail.why),
+  assert(/WardenOne linked data/.test(result.warnings[0].detail.why) && /not proof/.test(result.warnings[0].detail.why),
     'the warning does not explain its detection-only confidence');
   assert(result.risk.behavioralReasons.some((reason) => /sensitive sink/.test(reason)));
   assert.strictEqual(result.activities.length, 1, 'high-confidence flow did not reach Activity Center routing');
@@ -1753,8 +1753,8 @@ const encoded = encodeURIComponent(payload);
 
 assert(/xssBehaviorGuard:\s*true/.test(BACKGROUND) && /xssBehaviorGuard:\s*true/.test(POPUP),
   'fresh-install defaults do not enable the detection-only guard');
-const xssRow = (POPUP_HTML.match(/XSS Behavior Guard<\/div><div class="desc">([^<]*)/) || [])[1] || '';
-assert(xssRow, 'the XSS Behavior Guard row is no longer findable in the popup');
+const xssRow = (POPUP_HTML.match(/Warn about injected code<\/div><div class="desc">([^<]*)/) || [])[1] || '';
+assert(xssRow, 'the injected code row is no longer findable in the popup');
 assert(/\bwarns?\b/i.test(xssRow),
   'the XSS row must say it warns, so nobody reads it as prevention');
 assert(!/\bblocks?\b|\bprevents?\b|\bstops?\b|\bprotects? (?:you )?(?:from|against)\b|complete|full protection/i
@@ -1810,10 +1810,10 @@ assert(/untrustedMessage&&registerMessageData/.test(SOURCE),
   'trusted same-origin message data is still registered as attacker-controlled input');
 for (const [type, label] of [
   ['warned_potential_dom_xss', 'Potential DOM XSS detected'],
-  ['warned_potential_xss_code_execution', 'Potential dynamic-code injection'],
-  ['warned_potential_xss_navigation', 'Suspicious source-controlled navigation'],
+  ['warned_potential_xss_code_execution', 'Potential dynamic code injection'],
+  ['warned_potential_xss_navigation', 'Suspicious source controlled navigation'],
   ['warned_potential_xss_script_injection', 'Potential script injection'],
-  ['warned_potential_xss_privileged_action', 'Suspicious message-driven action'],
+  ['warned_potential_xss_privileged_action', 'Suspicious message driven action'],
 ]) {
   assert(HISTORY.includes(type + ": '" + label + "'"), 'missing Activity Center title: ' + label);
   assert(!/blocked/i.test(label), 'XSS warning title falsely claims blocking: ' + label);

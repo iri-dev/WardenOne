@@ -164,7 +164,7 @@ if (hardened.some((rule) => tldAgnosticLabelFilter.test(String(rule.condition &&
   throw new Error('TLD-agnostic label filters remain after rewrite');
 }
 
-const output = JSON.stringify(hardened, null, 2) + '\n';
+const output = '[\n' + hardened.map((rule) => JSON.stringify(rule)).join(',\n') + '\n]\n';
 if (process.argv.includes('--check')) {
   if (fs.readFileSync(RULES_PATH, 'utf8') !== output) {
     console.error('rules/rules.json is not in the hardened deterministic form');

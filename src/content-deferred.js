@@ -41,7 +41,7 @@
     return out
   }
   let __woToastReady=!1;
-  const __woToastPending=__woBridge.claimPendingToasts()||[];
+  const __woToastPending=[];
   function __woEmit(detail){
     if(!__woToastReady&&detail&&/^(?:blocked_|detected_|warned_)/.test(String(detail.type||""))){
       __woToastPending.push({type:String(detail.type),detail:detail.detail&&"object"==typeof detail.detail?{...detail.detail}:detail.detail});
@@ -63,8 +63,20 @@
   const __woWarn={
     seen:new Map(),
     up(id){const el=this.seen.get(id);return!!(el&&el.isConnected)},
+    sign(card){
+      try{
+        const name=document.createElement("div");
+        name.setAttribute("style","position:absolute!important;top:24px!important;right:22px!important;color:#6b5183!important;font:700 12px/1.4 Quicksand,system-ui,sans-serif!important;");
+        name.textContent="WardenOne";
+        card.insertBefore(name,card.firstChild);
+        card.style.setProperty("color","#7a3fa8","important");
+        /* Reset every part first, or the page's own button and div styles pull the card apart. */
+        for(const part of card.querySelectorAll("*"))part.setAttribute("style","all:unset!important;display:block!important;box-sizing:border-box!important;"+("BUTTON"===part.tagName?"text-align:center!important;":"")+(part.getAttribute("style")||""))
+      }catch(_){}
+    },
     mark(id,el,decisionId){
       this.seen.set(id,el);
+      this.sign(el);
       try{
         const detail={id:String(id).slice(0,64)};
         if(Number.isInteger(decisionId)&&decisionId>0)detail.decisionId=decisionId;
@@ -85,7 +97,7 @@
     if(!d||d.type!=="badge_theme"||d.src!=="bridge"||!detail||typeof detail.dark!=="boolean"||!__woEventTrusted(d,event))return;
     __woBadgeThemeDark=detail.dark;__woBadgeThemeReady=!0;__woBadgeThemeChanged()
   });
-  const DEFAULTS={enabled:!0,showBadge:!0,showToasts:!0,removeOverlays:!0,fakeWindowGuard:!0,socialWidgetGuard:!0,adShield:!0,blockSearchAiAnswers:!0,blockSponsoredSearchResults:!0,googleSearchResultCleanup:!0,toastMutes:{},notificationRules:{}};
+  const DEFAULTS={enabled:!0,showBadge:!0,showToasts:!0,removeOverlays:!0,fakeWindowGuard:!0,socialWidgetGuard:!0,signInCodeGuard:!0,readyTickedExtras:!0,untickReadyTicked:!0,adShield:!0,blockSearchAiAnswers:!0,blockSponsoredSearchResults:!0,googleSearchResultCleanup:!0,toastMutes:{},notificationRules:{},notificationSettings:{version:4,defaultDuration:"reading",position:"top-right",retentionDays:30,groupSimilar:!0,badgeEnabled:!1,soundEnabled:!1,soundMode:"important",volume:.55,rules:{}}};
   const __woConfigStore=Object.assign({},DEFAULTS,{__configReady:!1});
   const WO=__woConfigStore;
   const WO_TOP=(()=>{try{return window.top===window.self}catch(_){return!1}})();
@@ -153,8 +165,12 @@
   const __woStartDeferred=()=>{
     if(__woDeferredStarted||!WO.enabled)return;
     __woDeferredStarted=!0;
+    /* Claimed here, not at load: a warning raised while the settings are still on their way would be lost. */
+    __woToastPending.push(...__woBridge.claimPendingToasts()||[]);
     /* @wardenone-include DEFERRED-SOCIAL */
     /* @wardenone-include DEFERRED-BITB */
+    /* @wardenone-include DEFERRED-EXTRAS */
+    /* @wardenone-include DEFERRED-CODES */
     /* @wardenone-include DEFERRED-UI */
     const lastAct=__woBridge.getBadgeActivity();
     if(lastAct&&null!==__woKey){

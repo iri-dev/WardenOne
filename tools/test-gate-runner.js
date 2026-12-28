@@ -120,6 +120,16 @@ const ok = (cond, msg) => { assert(cond, msg); checks++; };
       'check-maintainability.js routes Firefox testing through resolveOptionalFirefoxTest and passes no workflow text');
     ok(/hasBuilder: exists\('tools\/build-firefox\.js'\)/.test(gate) && /hasTest: exists\('tools\/test-build-firefox\.js'\)/.test(gate),
       'and tells it about both files');
+    /* Two suites asking for the staged tree at once must not collide on git's lock. */
+    const root = path.resolve(__dirname, '..');
+    const { spawnSync } = require('child_process');
+    const busyIndex = path.join(tmp, 'shared-index');
+    fs.copyFileSync(path.resolve(root, process.env.GIT_INDEX_FILE
+      || spawnSync('git', ['rev-parse', '--git-path', 'index'], { cwd: root, encoding: 'utf8' }).stdout.trim()), busyIndex);
+    fs.writeFileSync(busyIndex + '.lock', '');
+    const env = Object.assign({}, process.env, { GIT_INDEX_FILE: busyIndex });
+    const ask = spawnSync(process.execPath, ['-e', "console.log(require('./tools/index-tree.js').indexTree(process.cwd()))"], { cwd: root, env, encoding: 'utf8' });
+    ok(/^[0-9a-f]{40}$/.test(ask.stdout.trim()), 'the staged tree can be read while another git command holds the lock: ' + ask.stderr.slice(0, 200));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

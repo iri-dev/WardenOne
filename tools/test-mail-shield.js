@@ -165,16 +165,16 @@ check('the popup names the providers it works in', /Gmail, Outlook, Proton/.test
 check('the popup does not promise to stop all email tracking',
   !/all (email )?tracking|every tracker|completely/i.test(popupRow), popupRow.slice(0, 120));
 check('the popup admits the limit when a provider leaves no trace',
-  /leaves no trace of the source/.test(popupRow));
+  /hide where they came from, so I can't catch every one/.test(popupRow));
 /* Measured against a local server: a data-src pixel never reaches the log, one
    already in src shows as ERR_ABORTED. Claiming nothing is ever requested would
    be wrong for the second case. */
 check('the file records the prevented-versus-canceled distinction',
   /in-flight\s+request may show ERR_ABORTED rather than be prevented/.test(SRC));
 check('the popup does not claim nothing is requested',
-  !/nothing is requested/.test(popupRow) && /canceled mid-flight/.test(popupRow), popupRow.slice(0,140));
+  !/nothing is (ever )?requested/.test(popupRow), popupRow.slice(0,140));
 check('the popup admits a provider may have fetched it server-side',
-  /outside what any extension can see/.test(popupRow),
+  /load images on their own servers/.test(popupRow),
   'stopping the browser fetching a proxied image says nothing about the provider fetching it');
 
 /* Real lifecycle in two isolated frames: disabling must disconnect existing

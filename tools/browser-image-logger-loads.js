@@ -198,7 +198,7 @@ async function run() {
         assert.equal(warning.host, LOGGER_HOST);
         assert(warning.hostVisible && warning.cardVisible, 'warning and destination are visible');
         assert.equal(warning.back, 'Go back');
-        assert.equal(warning.activity, 'View Activity Center');
+        assert.equal(warning.activity, 'Open activity');
         assert(!arrived(LOGGER_HOST, 'visit'), 'protected logger navigation never reached the server');
         await evaluate(nav, "document.getElementById('back').click(); true");
         await waitFor(nav, `location.href === ${JSON.stringify(safeUrl)}`, 'Go back returned to the safe page');
@@ -206,7 +206,7 @@ async function run() {
         await waitFor(nav, warningReady, 'warning rendered on a second visit');
         await evaluate(nav, "document.getElementById('activity').click(); true");
         await waitFor(nav, `location.href === ${JSON.stringify(activityUrl)} && document.readyState === 'complete'`,
-          'View Activity Center opened history');
+          'Open activity opened history');
         activityTab = nav;
         assert(!arrived(LOGGER_HOST, 'visit'), 'neither protected navigation reached the server');
       }
@@ -289,7 +289,7 @@ async function run() {
         assert(notices.some((item) => item.type === 'blocked_grabber_network'
           && item.matched === LOGGER_HOST), 'the stopped image has a confirmed-block Activity entry: ' + JSON.stringify(notices));
         await waitFor(activityTab, `Array.from(document.querySelectorAll('#rows .row')).some((row) =>
-          row.querySelector('.rtitle')?.textContent === 'IP-logging image request blocked' &&
+          row.querySelector('.rtitle')?.textContent === 'IP logging image request blocked' &&
           row.querySelector('.rmeta')?.textContent.includes(${JSON.stringify(LOGGER_HOST)}))`,
         'Activity Center rendered the confirmed image block');
         assert(!notices.some((item) => item.matched === CLEAN_HOST), 'ordinary pixels did not trigger an IP-logger alert');

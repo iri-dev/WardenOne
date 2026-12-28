@@ -14,6 +14,7 @@ var WardenBadgeControls = typeof window === 'object' && window !== window.top ? 
     let beaconReadFailed = false;
     let beaconLoading = false, beaconVersion = 0, beaconMutating = 0;
     let theme = 'light';
+    const networkTitles = { trackers: 'Trackers', ads: 'Ads', security: 'Unsafe or unwanted sites', yours: 'Your own rules', other: 'Other requests' };
     const observationTitles = { detected_beacon: 'Third-party beacon', detected_thirdparty_tracker: 'Third-party tracker request' };
     const palettes = {
       light: '--wo-surface:#fffafd;--wo-surface-alt:#f4ebfb;--wo-text:#33223f;--wo-text-soft:#5f476f;--wo-line:#ddcce9;--wo-brand-text:#6f2f8a;--wo-control-hover:#d9c3e9;--wo-focus:#8b43ad;--wo-violet:#783593;--wo-on-brand:#ffffff;--wo-success:#17633a;--wo-shadow-soft:0 6px 24px rgba(72,38,96,.13);',
@@ -68,6 +69,17 @@ var WardenBadgeControls = typeof window === 'object' && window !== window.top ? 
       const timer = setTimeout(() => finish(onSlow ? { ok: false, error: 'The browser has not confirmed this change. Reopen the badge to check its saved state.' } : { ok: false }), onSlow ? 60000 : 8000);
       try { send(message, finish); } catch (_) { finish({ ok: false, reloadRequired: true }); }
     }
+    /* The worker can take longer than one timeout to wake, so a read asks again before it gives up. */
+    function read(message, callback, attempt = 0) {
+      request(message, result => {
+        if (result?.ok === true || result?.reloadRequired === true || attempt >= 3 || !root) { callback(result); return; }
+        setTimeout(() => { if (root) read(message, callback, attempt + 1); else callback(result); }, 2000);
+      });
+    }
+    function networkRows() {
+      return (Array.isArray(snapshot?.network) ? snapshot.network : []).slice(0, 5)
+        .filter(row => Object.hasOwn(networkTitles, row?.category) && Number.isInteger(row.count) && row.count > 0);
+    }
     function failedAction(result, fallback) {
       if (result?.reloadRequired === true) {
         reconnect = true; needsReload = true;
@@ -108,14 +120,16 @@ var WardenBadgeControls = typeof window === 'object' && window !== window.top ? 
       if (beaconLoading || beaconMutating || reconnect) return;
       beaconLoading = true;
       const version = beaconVersion, destinations = (records.get('detected_beacon')?.destinations || []).slice(0, 5);
-      request({ kind: 'badge-beacon-state', destinations }, result => {
+      read({ kind: 'badge-beacon-state', destinations }, result => {
         beaconLoading = false;
         if (version !== beaconVersion) { if (root) refreshBeaconState(); return; }
         if (result?.ok === true && Array.isArray(result.beacons)) {
-          adoptBeaconStates(result.beacons); beaconReadFailed = false;
+          adoptBeaconStates(result.beacons);
+          if (beaconReadFailed) status = '';
+          beaconReadFailed = false;
         } else {
-          beaconReadFailed = true; needsReload = true;
-          status = failedAction(result, 'Saved beacon rules could not be read. Reload to retry.');
+          beaconReadFailed = true;
+          status = result?.reloadRequired === true ? failedAction(result, '') : 'Your saved beacon blocks are not available right now. Open the badge again in a moment.';
         }
         render();
       });
@@ -151,10 +165,20 @@ var WardenBadgeControls = typeof window === 'object' && window !== window.top ? 
     function refresh(force = false) {
       if (loading || !force && snapshot && Date.now() - fetchedAt < 15000) return;
       loading = true; render();
-      request({ kind: 'badge-activity' }, result => {
+      read({ kind: 'badge-activity' }, result => {
         loading = false;
         if (!update(result)) { unavailable = true; reconnect = reconnect || result?.reloadRequired === true; needsReload = needsReload || reconnect; render(); }
       });
+    }
+    /* Opened mid-load, the first count is partial: ask once more when the page has settled. */
+    function recountWhenLoaded() {
+      const opened = root, view = document.defaultView;
+      if (!view || document.readyState === 'complete') return;
+      const recount = () => {
+        if (root !== opened) return;
+        if (loading) setTimeout(recount, 500); else refresh(true);
+      };
+      view.addEventListener('load', () => setTimeout(recount, 2000), { once: true });
     }
     function configure(value) {
       if (!value || typeof value !== 'object' || !registry) return;
@@ -207,7 +231,7 @@ var WardenBadgeControls = typeof window === 'object' && window !== window.top ? 
       if (!root) return;
       root.replaceChildren();
       const sheet = new CSSStyleSheet();
-      sheet.replaceSync(':host{all:initial}.panel{font:12px/1.45 system-ui,sans-serif;color:var(--wo-text);background:var(--wo-surface);border:1px solid var(--wo-line);border-radius:13px;box-shadow:var(--wo-shadow-soft);width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 76px);overflow:auto;padding:8px 12px;box-sizing:border-box;pointer-events:auto}.head,.brand,.row,.footer{display:flex;align-items:center;gap:6px}.head,.footer{justify-content:space-between}.head{gap:10px;margin-bottom:4px}.head .summary{margin:0;text-align:right}.head .brand{flex:1;min-width:0;font-size:11px}.head .brand span{overflow-wrap:anywhere}.brand{font-size:12px;font-weight:700}.brand svg{color:var(--wo-brand-text);width:17px;height:17px}.site,.summary,.note,.status{color:var(--wo-text-soft);font-size:10px;margin:4px 0 7px;overflow-wrap:anywhere}.site{margin-top:0}.summary{color:var(--wo-text-soft)}.rules{max-height:206px;overflow:auto}.row{border-top:1px solid var(--wo-line);padding:7px 0}.name{flex:1;min-width:0}.name code{display:block;font-size:10px;color:var(--wo-text-soft);overflow-wrap:anywhere;margin-top:0}.count{color:var(--wo-text-soft);min-width:12px;text-align:right;font-size:10px}button{font:inherit;cursor:pointer;border:1px solid var(--wo-line);border-radius:7px;color:var(--wo-brand-text);background:var(--wo-surface-alt);min-width:26px;min-height:26px;display:inline-flex;align-items:center;justify-content:center;padding:4px}button:disabled{opacity:.55;cursor:default}button:hover:not(:disabled){background:var(--wo-control-hover)}button:focus-visible{outline:3px solid var(--wo-focus);outline-offset:2px}svg{width:14px;height:14px;pointer-events:none}.reload{background:var(--wo-violet);color:var(--wo-on-brand);padding:5px 10px}.status:empty{margin:0}.paused{flex-basis:100%;font-size:9px;color:var(--wo-success);display:block;margin-top:2px}.footer{border-top:1px solid var(--wo-line);padding-top:6px;margin-top:3px}.link{background:transparent;border:0;font-size:10px;padding:2px;min-height:24px}.status{margin-top:7px}.panel{background:linear-gradient(150deg,var(--wo-surface),var(--wo-surface-alt));border-color:var(--wo-line);box-shadow:var(--wo-shadow-soft)}.rule-title{display:block;font-weight:600}.rule-link{display:flex;justify-content:flex-start;align-items:baseline;gap:8px;flex-wrap:wrap;border:0;background:transparent;color:inherit;min-width:0;min-height:0;padding:4px 5px;margin:-4px -5px;text-align:left;align-self:stretch}.rule-link:hover:not(:disabled){background:var(--wo-control-hover)}.rule-link:focus-visible{outline-offset:0}.panel{padding:6px 12px}.head{margin-bottom:2px}.row{padding:5px 0}.note,.status{margin:2px 0 4px}.footer{padding-top:4px;margin-top:2px}.beacon-heading{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}.beacon-heading code{font-size:9px}.beacon-line{display:flex;align-items:center;gap:6px;margin-top:4px}.beacon-info{flex:1;min-width:0}.beacon-hint{font-size:9px;color:var(--wo-text-soft)}.beacon-btn{font-size:10px;min-height:22px;padding:2px 6px}.panel,.rules{scrollbar-width:thin;scrollbar-color:var(--wo-brand-text) var(--wo-surface-alt)}.rules{max-height:190px;scrollbar-gutter:stable;padding-inline-end:8px}');
+      sheet.replaceSync(':host{all:initial}.panel{font:12px/1.45 system-ui,sans-serif;color:var(--wo-text);background:var(--wo-surface);border:1px solid var(--wo-line);border-radius:13px;box-shadow:var(--wo-shadow-soft);width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 76px);overflow:auto;padding:8px 12px;box-sizing:border-box;pointer-events:auto}.head,.brand,.row,.footer{display:flex;align-items:center;gap:6px}.head,.footer{justify-content:space-between}.head{gap:10px;margin-bottom:4px}.head .summary{margin:0;text-align:right}.head .brand{flex:1;min-width:0;font-size:11px}.head .brand span{overflow-wrap:anywhere}.brand{font-size:12px;font-weight:700}.brand svg{color:var(--wo-brand-text);width:17px;height:17px}.site,.summary,.note,.status{color:var(--wo-text-soft);font-size:10px;margin:4px 0 7px;overflow-wrap:anywhere}.site{margin-top:0}.summary{color:var(--wo-text-soft)}.rules{max-height:206px;overflow:auto}.row{border-top:1px solid var(--wo-line);padding:7px 0}.name{flex:1;min-width:0}.name code{display:block;font-size:10px;color:var(--wo-text-soft);overflow-wrap:anywhere;margin-top:0}.count{color:var(--wo-text-soft);min-width:12px;text-align:right;font-size:10px}button{font:inherit;cursor:pointer;border:1px solid var(--wo-line);border-radius:7px;color:var(--wo-brand-text);background:var(--wo-surface-alt);min-width:26px;min-height:26px;display:inline-flex;align-items:center;justify-content:center;padding:4px}button:disabled{opacity:.55;cursor:default}button:hover:not(:disabled){background:var(--wo-control-hover)}button:focus-visible{outline:3px solid var(--wo-focus);outline-offset:2px}svg{width:14px;height:14px;pointer-events:none}.reload{background:var(--wo-violet);color:var(--wo-on-brand);padding:5px 10px}.status:empty{margin:0}.paused{flex-basis:100%;font-size:9px;color:var(--wo-success);display:block;margin-top:2px}.footer{border-top:1px solid var(--wo-line);padding-top:6px;margin-top:3px}.link{background:transparent;border:0;font-size:10px;padding:2px;min-height:24px}.status{margin-top:7px}.panel{background:linear-gradient(150deg,var(--wo-surface),var(--wo-surface-alt));border-color:var(--wo-line);box-shadow:var(--wo-shadow-soft)}.rule-title{display:block;font-weight:600}.rule-link{display:flex;justify-content:flex-start;align-items:baseline;gap:8px;flex-wrap:wrap;border:0;background:transparent;color:inherit;min-width:0;min-height:0;padding:4px 5px;margin:-4px -5px;text-align:left;align-self:stretch}.rule-link:hover:not(:disabled){background:var(--wo-control-hover)}.rule-link:focus-visible{outline-offset:0}.panel{padding:6px 12px}.head{margin-bottom:2px}.row{padding:5px 0}.note,.status{margin:2px 0 4px}.footer{padding-top:4px;margin-top:2px}.beacon-heading{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}.beacon-heading code{font-size:9px}.beacon-line{display:flex;align-items:center;gap:6px;margin-top:4px}.beacon-info{flex:1;min-width:0}.beacon-hint{font-size:9px;color:var(--wo-text-soft)}.beacon-btn{font-size:10px;min-height:22px;padding:2px 6px}.part{margin:0;padding:7px 0 3px;border-top:1px solid var(--wo-line);font-size:10px;font-weight:600;color:var(--wo-text-soft)}.panel,.rules{scrollbar-width:thin;scrollbar-color:var(--wo-brand-text) var(--wo-surface-alt)}.rules{max-height:min(320px,50vh);scrollbar-gutter:stable;padding-inline-end:8px}');
       root.adoptedStyleSheets = [sheet, themeSheet()];
       const panel = element('section', 'panel');
       panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'WardenOne protection controls');
@@ -217,8 +241,11 @@ var WardenBadgeControls = typeof window === 'object' && window !== window.top ? 
       const current = snapshot?.current;
       const partial = !!current && !current.networkAvailable;
       const beaconCount = records.get('detected_beacon')?.count || 0;
-      if (current || beaconCount) {
-        const summary = element('span', 'summary', current?.total ? current.total + (partial ? '+' : '') + ' blocked' : beaconCount ? beaconCount + (beaconCount === 1 ? ' beacon' : ' beacons') : 'Guard active');
+      /* Added up from the rows below, so the total and the list cannot disagree. */
+      const stopped = networkRows().reduce((sum, row) => sum + row.count, 0)
+        + [...records.values()].reduce((sum, entry) => sum + (entry.kind === 'noticed' ? 0 : entry.count), 0);
+      if (current || beaconCount || stopped) {
+        const summary = element('span', 'summary', stopped ? stopped + (partial ? '+' : '') + ' blocked' : beaconCount ? beaconCount + (beaconCount === 1 ? ' beacon' : ' beacons') : 'Guard active');
         summary.title = current ? 'This page: ' + current.trackers + ' trackers · ' + current.ads + ' ads · ' + current.other + ' other actions. Recorded beacons are not counted as blocks.' : 'Recorded beacon attempts. Network counts update separately.';
         head.appendChild(summary);
       }
@@ -229,7 +256,17 @@ var WardenBadgeControls = typeof window === 'object' && window !== window.top ? 
       if (beaconStates.size && !actions.some(([type]) => type === 'detected_beacon'))
         actions.push(['detected_beacon', { count: 0, kind: 'noticed', destinations: [] }]);
       const rules = element('div', 'rules');
-      for (const [type, entry] of actions) {
+      const noticed = actions.filter(([, entry]) => entry.kind === 'noticed'), acted = actions.filter(([, entry]) => entry.kind !== 'noticed');
+      const network = networkRows();
+      for (const item of network) {
+        const row = element('div', 'row'), name = element('div', 'name');
+        name.appendChild(element('span', 'rule-title', networkTitles[item.category]));
+        const sources = (Array.isArray(item.sources) ? item.sources : []).filter(source => typeof source === 'string').slice(0, 4).join(', ');
+        name.appendChild(element('span', 'note', 'Stopped' + (sources ? ' by ' + sources : '') + ' before loading'));
+        row.appendChild(name); row.appendChild(element('span', 'count', item.count)); rules.appendChild(row);
+      }
+      for (const [type, entry] of [...acted, ...noticed]) {
+        if (noticed.length && type === noticed[0][0] && (network.length || acted.length)) rules.appendChild(element('p', 'part', 'Noticed, not blocked'));
         const keys = registry ? registry.keysFor(type) : [], pauseKeys = registry ? registry.pauseKeysFor(type) : [];
         const key = pauseKeys.length === 1 ? pauseKeys[0] : '';
         const row = element('div', 'row');
@@ -287,9 +324,8 @@ var WardenBadgeControls = typeof window === 'object' && window !== window.top ? 
         rules.appendChild(row);
       }
       panel.appendChild(rules);
-      if (!actions.length && current) panel.appendChild(element('p', 'note', current.total
-        ? 'See Activity for network rule details.' : partial ? 'No page blocks recorded.' : 'No blocks on this page.'));
-      if (!actions.length && !current) panel.appendChild(element('p', 'note', 'Page events appear here as they occur.'));
+      if (!actions.length && !network.length && current) panel.appendChild(element('p', 'note', partial ? 'No page blocks recorded.' : 'No blocks on this page.'));
+      if (!actions.length && !current) panel.appendChild(element('p', 'note', loading ? 'Counting what was blocked here…' : 'Page events appear here as they occur.'));
       const footer = element('div', 'footer');
       const activity = button('Open Activity Center', () => request({ kind: 'badge-open-activity' }, result => {
         if (!result || result.ok !== true) { needsReload = true; status = failedAction(result, 'Refresh this page to reconnect WardenOne, then open Activity.'); render(); }
@@ -331,7 +367,7 @@ var WardenBadgeControls = typeof window === 'object' && window !== window.top ? 
         host.style.cssText = 'all:initial!important;position:fixed!important;bottom:52px!important;right:16px!important;width:0!important;height:0!important;z-index:2147483647!important;pointer-events:none!important;';
         root = host.attachShadow({ mode: 'closed' });
         host.style.setProperty('width', 'max-content', 'important'); host.style.setProperty('height', 'auto', 'important');
-        (document.body || document.documentElement).appendChild(host); render(); refresh(); refreshBeaconState(); return true;
+        (document.body || document.documentElement).appendChild(host); render(); refresh(); recountWhenLoaded(); refreshBeaconState(); return true;
       },
       close,
     });

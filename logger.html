@@ -17,7 +17,7 @@
   .log-count { font-size:12px; color:var(--guide-faint); font-variant-numeric:tabular-nums; }
 
   .log-table { width:100%; border-collapse:collapse; font-size:12.5px; color:var(--guide-ink); }
-  .log-table th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+  .log-table th { text-align:left; font-size:12px;
     color:var(--guide-faint); font-weight:700; padding:8px; background:var(--guide-paper);
     border-bottom:1px solid var(--guide-line-strong); position:sticky; top:0; z-index:1; }
   .log-table td { padding:7px 8px; border-bottom:1px solid var(--guide-line); vertical-align:top; }
@@ -57,7 +57,7 @@
         <a href="history.html">Activity</a>
         <a href="notifications.html">Notifications</a>
       </nav>
-      <div class="guide-credit">Developer <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
+      <div class="guide-credit">Made by <strong><a class="creator-profile" href="https://github.com/iri-dev" target="_blank" rel="noopener noreferrer">iri-dev</a></strong></div>
     </div>
   </div>
 </header>
@@ -66,23 +66,16 @@
   <section class="guide-hero">
     <div class="guide-wrap guide-hero-inner">
       <div>
-        <div class="guide-eyebrow">Advanced tool</div>
-        <h1>Every request, and the rule behind it.</h1>
-        <p class="guide-lead"><strong>The Activity Center says a security event happened. This says
-          which request it was, whether WardenOne blocked or allowed it, and which rule decided.</strong>
-          Use it when a site breaks and you need to know what stopped it.</p>
+        <h1>See every request a page makes</h1>
+        <p class="guide-lead">If a site breaks, this shows which request WardenOne blocked and which rule did it.
+          It only records while this page is open, and nothing is saved to disk.</p>
         <div class="guide-hero-actions">
           <a class="guide-btn primary" href="#rows">See the requests</a>
           <a class="guide-btn" href="history.html">Activity center</a>
         </div>
-        <div class="guide-pills" aria-label="How the logger behaves">
-          <span>Records only while open</span>
-          <span>Memory only</span>
-          <span>Secrets removed</span>
-        </div>
       </div>
       <aside class="guide-summary" aria-label="Capture summary">
-        <div class="summary-label">This session</div>
+        <div class="summary-label">While this page is open</div>
         <div class="metric-grid">
           <div class="metric"><div class="n" id="m-total">0</div><div class="l">Seen</div></div>
           <div class="metric"><div class="n" id="m-blocked">0</div><div class="l">Blocked</div></div>
@@ -96,7 +89,7 @@
   <section class="guide-section">
     <div class="guide-wrap">
       <div class="guide-section-head">
-        <div><div class="guide-kicker">Live capture</div><h2>What each request did, and why.</h2></div>
+        <div><h2>Requests</h2></div>
         <p>Click any row for the full detail and to turn it into a rule. Rules made here go into
           <strong>My rules</strong> in the popup, so nothing this page does is hidden from you.</p>
       </div>
@@ -146,10 +139,10 @@
 
       <p class="log-note" style="margin-top:14px;" id="exact-note"></p>
       <p class="log-note" id="tracker-catalog-status"></p>
-      <p class="log-note">Sign-in details, query values, the fragment and any part of a path that is not plain route vocabulary are removed
+      <p class="log-note">Sign in details, query values, the fragment and any part of a path that is not plain route vocabulary are removed
         before the request is stored, so this log can never become the leak. What stays is the scheme, the host, the route
         and the parameter names, plus a value only when it is a flag, a small number or a plain word.
-        Nothing is written to disk unless you press Export &mdash; and an export is still a list of the sites you visited.</p>
+        Nothing is written to disk unless you press Export, and an export is still a list of the sites you visited.</p>
     </div>
   </section>
 </main>

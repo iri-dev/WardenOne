@@ -13,6 +13,7 @@ const os = require('os');
 const path = require('path');
 const vm = require('vm');
 const { spawnSync } = require('child_process');
+const { indexTree } = require('./index-tree.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const PROFILE_FILE = 'build-profile.js';
@@ -110,13 +111,19 @@ function rewriteStoreRuntime(name, source) {
     text = text.replaceAll('rewind-drop', 'foldout-drop').replaceAll('rewind-caret', 'foldout-caret');
   } else if (name === 'permissions.html') {
     text = replaceExact(text, '<strong>Twitch ad blocking and rewind</strong>', '<strong>Twitch ad blocking</strong>', 1, name);
-    text = replaceExact(text, ' <strong>Twitch rewind</strong> asks whether the channel has an in-progress recording of the broadcast, and sends the channel name with no credentials at all.', '', 1, name);
+    const rewindSentence = text.includes('has an in-progress recording')
+      ? ' <strong>Twitch rewind</strong> asks whether the channel has an in-progress recording of the broadcast, and sends the channel name with no credentials at all.'
+      : ' <strong>Twitch rewind</strong> asks whether the channel has an in progress recording of the broadcast, and sends the channel name with no credentials at all.';
+    text = replaceExact(text, rewindSentence, '', 1, name);
   } else if (name === 'eyeshield.js') {
     text = replaceExact(text, ', html video[data-wardenone-replay]', '', 1, name);
   } else if (name === 'PRIVACY.md') {
     text = replaceExact(text, 'for the ad-blocking and rewind features.', 'for ad blocking.', 1, name);
     text = replaceExact(text, "The opt-in Twitch local rewind feature makes short, high-bitrate clips of video and audio\nalready playing in the current tab and keeps up to five minutes in volatile browser\nmemory. The clips are used only for the in-player replay, are never uploaded or saved to\ndisk by WardenOne, and are discarded when the channel, page, or tab closes. To control\nmemory use, the oldest clips may be discarded before five minutes on unusually high-\nbitrate streams.\n\n", '', 1, name);
-    text = replaceExact(text, "Two Twitch features talk to Twitch's own API at `gql.twitch.tv`, and only while you are on\na Twitch page:", "Twitch ad blocking talks to Twitch's own API at `gql.twitch.tv`, and only while you are on\na Twitch page:", 1, name);
+    const twitchIntro = text.includes("Twitch's own API at `gql.twitch.tv`")
+      ? ["Two Twitch features talk to Twitch's own API at `gql.twitch.tv`, and only while you are on\na Twitch page:", "Twitch ad blocking talks to Twitch's own API at `gql.twitch.tv`, and only while you are on\na Twitch page:"]
+      : ["Two Twitch features talk to Twitch's own servers, and only while you are on a Twitch page:", "Twitch ad blocking talks to Twitch's own servers, and only while you are on a Twitch page:"];
+    text = replaceExact(text, twitchIntro[0], twitchIntro[1], 1, name);
     text = replaceExact(text, '- **Twitch rewind** asks whether the channel you are watching has an in-progress recording\n  of the live broadcast, so it can open it at the point you joined. That request sends the\n  channel name and no credentials at all.\n', '', 1, name);
     text = replaceExact(text, 'rather than a disclosure of anything new. Both features are described in the popup and\nboth can be turned off there.', 'rather than a disclosure of anything new. This feature is described in the popup and\ncan be turned off there.', 1, name);
   }
@@ -271,7 +278,7 @@ function writeZip(tree, outPath) {
     // The commit's own time, so two builds of one commit are byte-identical. A build from the
     // staged tree (--check) has no commit of its own and takes HEAD's.
     const when = git(['log', '-1', '--format=%cI', /^[0-9a-f]{40}$/.test(tree.treeish) ? 'HEAD' : tree.treeish]).trim();
-    gitBuffer(['archive', '--format=zip', '--mtime=' + when, '-o', outPath, treeId]);
+    gitBuffer(['archive', '--format=zip', '-9', '--mtime=' + when, '-o', outPath, treeId]);
     return { treeId, when };
   } finally {
     try { fs.unlinkSync(indexFile); } catch (_) {}
@@ -362,7 +369,7 @@ function check() {
   // And the build itself, dry, from the staged candidate tree -- the same tree the package
   // completeness check inspects, so a change that is not yet committed is judged before it is.
   try {
-    const tree = buildStoreTree({ treeish: git(['write-tree']).trim() });
+    const tree = buildStoreTree({ treeish: indexTree(ROOT) });
     if (tree.dangling.length) problems.push('the Store tree has dangling references: ' + tree.dangling.join('; '));
     if (tree.stray.length) problems.push('the Store tree still names omitted files: ' + tree.stray.join('; '));
     if (tree.deadRewind.length) problems.push('the Store tree still contains Twitch Rewind paths: ' + tree.deadRewind.join(', '));
@@ -390,7 +397,7 @@ function main() {
   const out = path.resolve(outAt >= 0 ? args[outAt + 1] : path.join(ROOT, 'WardenOne-store.zip'));
   const staged = args.includes('--staged');
   const tree = buildStoreTree({
-    treeish: staged ? git(['write-tree']).trim() : 'HEAD',
+    treeish: staged ? indexTree(ROOT) : 'HEAD',
     profileSource: git(['show', staged ? ':build-profile.js' : 'HEAD:build-profile.js']),
   });
   if (tree.dangling.length || tree.stray.length || tree.deadRewind.length) {
