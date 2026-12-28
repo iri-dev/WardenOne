@@ -304,12 +304,29 @@ console.log('[ok] phishing false-positive checks passed');
   expect('paypal.com.evil.net', true, 'an official domain in the subdomain labels');
   expect('g00gle.ca', true, 'a typo on a country suffix');
 
-  // Regression: restricted authoritative TLDs (.gov, .mil, .edu, .gov.*, .ac.*, .edu.*)
-  // must not fire pure brand typosquatting blocks (e.g. www.cisa.gov vs visa.com).
-  for (const host of ['www.cisa.gov', 'cisa.gov', 'nasa.gov', 'mit.edu', 'www.gov.uk', 'www.gov.ie', 'surrey.ac.uk', 'adelaide.edu.au']) {
+  // Regression: restricted authoritative TLDs (.gov, .mil, .edu, .gov.*, .go.*, .ac.*, .edu.*)
+  // must not fire pure brand typosquatting blocks (e.g. www.cisa.gov vs visa.com, jsps.go.jp vs usps.com).
+  for (const host of ['www.cisa.gov', 'cisa.gov', 'nasa.gov', 'mit.edu', 'www.gov.uk', 'www.gov.ie', 'surrey.ac.uk', 'adelaide.edu.au', 'jsps.go.jp']) {
     expect(host, false, 'restricted government/academic TLD is not a brand typosquat');
     assert.strictEqual(sandbox.__phishingTest.loginBrandRiskForHost(host, ''), null, host + ' should not trigger background brand risk');
   }
+  // Verified official brand domains and major unrelated sites must not be falsely blocked or warned.
+  for (const host of ['whatsapp.net', 'adobe.io', 'adobelogin.com', 'playstation.net', 'github.blog', 'github.dev',
+    'amazon.dev', 'amazon.jobs', 'google.dev', 'google.org', 'google.jp', 'microsoft.us', 'microsoft.de',
+    'microsoftonline.us', 'microsoftonline.de', '1password.eu', 'bitwarden.eu', 'spotify.dev', 'wal-mart.com',
+    'samsung.co.kr', 'samsung.de', 'zelle.com', 'twitch.com', 'idverify.amazon', 'paypal.de', 'facebook.fr',
+    'instagram.de', 'yahoo.co.uk', 'airbnb.org', 'nintendo.eu', 'proton.ch', 'logistics.dhl',
+    'securityaffairs.co', 'isbank.com.tr', 'elle.com', 'switch.ch', 'wish.com', 'loft.com',
+    'esri.com', 'etsi.org', 'nber.org', 'sber.ru', 'wbay.com', 'cbox.ws', 'stern.de', 'finance.blog']) {
+    expect(host, false, 'verified official or unrelated legitimate site is allowed');
+    assert.strictEqual(sandbox.__phishingTest.loginBrandRiskForHost(host, ''), null, host + ' should not trigger background brand risk');
+  }
+  // Real lookalikes and unverified domains must stay caught.
+  for (const host of ['sansung.net', 'googll.store', 'tawitter.com', 'metamask.com', 'irs-login.com',
+    'mlcrosoft.vip', 'intagram.com', 'facebok.com', 'crypt0.link', 'telegram.io']) {
+    expect(host, true, 'real lookalike or unverified domain must stay caught');
+  }
+  assert(sandbox.__phishingTest.loginBrandRiskForHost('stre4m.net', ''), 'stre4m.net must stay caught by background brand risk');
   // Short common-word brand QWERTY adjacency (c/v) on an ordinary .org must not promote to high-confidence block,
   // while digit substitution (v1sa.com / paypa1.com) still warns and throwaway TLDs (cisa.xyz) stay high confidence.
   const cisaOrg = verdictFor('cisa.org');

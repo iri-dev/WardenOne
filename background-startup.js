@@ -49,32 +49,33 @@ async function extensionUiAllowed() {
 }
 
 var LOGIN_BRAND_PROFILES = [
-  { label: 'PayPal', token: 'paypal', domains: ['paypal.com', 'paypal.me', 'paypalobjects.com'] },
-  { label: 'Google', token: 'google', domains: ['google.com', 'google.co.uk', 'g.co', 'goo.gle', 'withgoogle.com', 'googleblog.com', 'accounts.google.com', 'googleapis.com', 'gstatic.com', 'googleusercontent.com', 'googlemail.com', 'youtube.com', 'gmail.com'] },
-  { label: 'Microsoft', token: 'microsoft', domains: ['microsoft.com', 'microsoft365.com', 'live.com', 'outlook.com', 'office.com', 'office365.com', 'microsoftonline.com', 'sharepoint.com', 'onmicrosoft.com', 'msftauth.net', 'msauth.net', 'azure.com', 'azureedge.net', 'aka.ms', 'windows.com', 'xbox.com'] },
+  { label: 'PayPal', token: 'paypal', domains: ['paypal.com', 'paypal.de', 'paypal.me', 'paypalobjects.com'] },
+  { label: 'Google', token: 'google', domains: ['google.com', 'google.co.uk', 'google.us', 'google.dev', 'google.org', 'google.net', 'google.eu', 'google.in', 'google.hk', 'google.jp', 'google.co', 'google.play', 'g.co', 'goo.gle', 'googl.com', 'googleapps.com', 'withgoogle.com', 'googleblog.com', 'accounts.google.com', 'googleapis.com', 'googleapis.cn', 'gstatic.com', 'googleusercontent.com', 'googlemail.com', 'youtube.com', 'gmail.com'] },
+  { label: 'Microsoft', token: 'microsoft', domains: ['microsoft.com', 'microsoft.us', 'microsoft.net', 'microsoft.ai', 'microsoft.de', 'microsoft.design', 's-microsoft.com', 'microsoft365.com', 'live.com', 'outlook.com', 'office.com', 'office365.com', 'microsoftonline.com', 'microsoftonline.us', 'microsoftonline.cn', 'microsoftonline.de', 'microsoftonline-p.com', 'microsoftonline-p.net', 'sharepoint.com', 'onmicrosoft.com', 'msftauth.net', 'msauth.net', 'azure.com', 'azureedge.net', 'aka.ms', 'windows.com', 'xbox.com'] },
   { label: 'Apple', token: 'apple', domains: ['apple.com', 'icloud.com'] },
-  { label: 'Amazon', token: 'amazon', domains: ['amazon.com', 'amazon.co.uk', 'amazon.ca', 'amazon.de', 'amazon.in', 'amazon.co.jp', 'amazon.com.au', 'amazon.fr', 'amazon.it', 'amazon.es', 'amazonaws.com', 'amzn.com', 'amzn.to', 'amazonpay.com'] },
-  { label: 'Facebook', token: 'facebook', domains: ['facebook.com', 'fb.com', 'fb.me', 'messenger.com', 'meta.com', 'facebookmail.com', 'fbcdn.net'] },
-  { label: 'Instagram', token: 'instagram', domains: ['instagram.com'] },
-  { label: 'Netflix', token: 'netflix', domains: ['netflix.com'] },
-  { label: 'Discord', token: 'discord', domains: ['discord.com', 'discordapp.com'] },
+  { label: 'Amazon', token: 'amazon', domains: ['amazon.com', 'amazon.co.uk', 'amazon.ca', 'amazon.de', 'amazon.in', 'amazon.co.jp', 'amazon.jp', 'amazon.com.au', 'amazon.fr', 'amazon.it', 'amazon.es', 'amazon.eu', 'amazon.dev', 'amazon.jobs', 'amazon.work', 'amazonaws.com', 'amazonaws.com.cn', 'amazonaws.eu', 'amazonaws.cn', 'amzn.com', 'amzn.to', 'amazonpay.com'] },
+  { label: 'Facebook', token: 'facebook', domains: ['facebook.com', 'facebook.net', 'facebook.de', 'facebook.fr', 'facebook.pl', 'facebook.com.br', 'fb.com', 'fb.me', 'messenger.com', 'meta.com', 'facebookmail.com', 'fbcdn.net'] },
+  { label: 'Instagram', token: 'instagram', domains: ['instagram.com', 'instagram.com.br', 'instagram.de'] },
+  { label: 'Netflix', token: 'netflix', domains: ['netflix.com', 'netflix.net'] },
+  { label: 'Discord', token: 'discord', domains: ['discord.com', 'discordapp.com', 'discordapp.net'] },
   { label: 'Steam', token: 'steam', domains: ['steampowered.com', 'steamcommunity.com'] },
   { label: 'Coinbase', token: 'coinbase', domains: ['coinbase.com'] },
-  { label: 'Binance', token: 'binance', domains: ['binance.com'] },
+  { label: 'Binance', token: 'binance', domains: ['binance.com', 'binance.us', 'binance.vision'] },
   { label: 'MetaMask', token: 'metamask', domains: ['metamask.io'] },
-  { label: 'GitHub', token: 'github', domains: ['github.com', 'githubusercontent.com', 'githubassets.com', 'github.io'] },
+  { label: 'GitHub', token: 'github', domains: ['github.com', 'github.blog', 'github.dev', 'githubusercontent.com', 'githubassets.com', 'github.io'] },
   { label: 'Dropbox', token: 'dropbox', domains: ['dropbox.com', 'dropboxusercontent.com'] },
-  { label: '1Password', token: '1password', domains: ['1password.com'] },
-  { label: 'Bitwarden', token: 'bitwarden', domains: ['bitwarden.com'] },
-  { label: 'Proton', token: 'proton', domains: ['proton.me', 'protonvpn.com'] },
+  { label: '1Password', token: '1password', domains: ['1password.com', '1password.eu', '1password.ca'] },
+  { label: 'Bitwarden', token: 'bitwarden', domains: ['bitwarden.com', 'bitwarden.eu', 'bitwarden.net'] },
+  { label: 'Proton', token: 'proton', domains: ['proton.me', 'proton.ch', 'protonvpn.com', 'protonvpn.ch', 'protonvpn.net'] },
   { label: 'Bank of America', token: 'bankofamerica', domains: ['bankofamerica.com', 'bofa.com'] },
-  { label: 'Chase', token: 'chase', domains: ['chase.com', 'jpmorganchase.com'] },
+  { label: 'Chase', token: 'chase', domains: ['chase.com', 'jpmorganchase.com', 'chasepaymentech.com'] },
   { label: 'Wells Fargo', token: 'wellsfargo', domains: ['wellsfargo.com'] },
 ];
 
 function loginHostMatchesOfficialBrand(host, profile) {
   const h = String(host || '').replace(/^www\./, '').toLowerCase();
   return (profile.domains || []).some((d) => h === d || h.endsWith('.' + d))
+    || ((profile.token === 'google' || profile.token === 'microsoft' || profile.token === 'apple' || profile.token === 'amazon') && h.endsWith('.' + profile.token))
     || (typeof wardenOneBrandCountrySite === 'function' && wardenOneBrandCountrySite(h, profile.token));
 }
 
@@ -149,10 +150,11 @@ function loginBrandTokens(profile) {
    A brand substring or an independent site’s /login path alone is not impersonation evidence. */
 function loginBrandRiskForHost(host, url) {
   const h = String(host || '').replace(/^www\./, '').toLowerCase();
-  if (/\.(gov|mil|edu|gov\.[a-z]{2}|gob\.[a-z]{2}|gouv\.[a-z]{2}|gv\.at|ac\.[a-z]{2}|edu\.[a-z]{2})$/i.test(h)) return null;
+  if (/\.(gov|mil|edu|(?:gov|gob|gouv|go|govt|gv|ac|edu)\.[a-z]{2}|gc\.ca)$/i.test(h)) return null;
   const rd = (typeof registrableDomainBg === 'function' ? registrableDomainBg : regDomainBg)(h);
   if (!rd) return null;
   const core = rd.split('.')[0] || '';
+  if ((core === 'stern' || core === 'finance') && !/(login|signin|verify|account|secure)/i.test(h)) return null;
   const compact = normalizeBrandish(core);
   const fullCompact = normalizeBrandish(rd);
   const labels = h.split('.').filter(Boolean);
