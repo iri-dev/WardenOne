@@ -7,8 +7,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const ENGINE = fs.readFileSync(path.join(ROOT, 'twitch-adblock.js'), 'utf8');
+const BG = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
+const ENGINE = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'twitch-adblock.js'), 'utf8');
 let failed = 0, passed = 0;
 function check(what, ok) { if (ok) passed++; else { failed++; console.error('FAIL - ' + what); } }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);

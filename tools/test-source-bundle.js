@@ -1,5 +1,6 @@
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
@@ -33,7 +34,7 @@ try {
   const requiredFiles = ['.gitattributes', '.node-version', 'README.md', 'PRIVACY.md',
     'docs/permissions.md', 'src/content.js', 'tools/check-maintainability.js', 'manifest.json'];
   for (const file of requiredFiles) {
-    const target = path.join(root, file);
+    const target = layoutPath(root, file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, file === '.gitattributes' ? 'docs/ export-ignore\nsrc/ export-ignore\n' : 'public fixture\n');
   }
@@ -48,8 +49,8 @@ try {
   assert.deepStrictEqual(forbiddenPaths(entries), [], 'private material reached the bundle');
   assert.strictEqual(result.files, entries.length);
   assert.throws(() => buildSourceBundle({ root, output, committed: true }), /Output already exists/);
-  fs.mkdirSync(path.join(root, 'tools/contracts'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'tools/contracts/storage-inventory.json'),
+  fs.mkdirSync(layoutPath(root, 'tools/contracts'), { recursive: true });
+  fs.writeFileSync(layoutPath(root, 'tools/contracts/storage-inventory.json'),
     JSON.stringify({ schemaVersion: 1, entries: [{ private: 'fixture' }] }));
   git('add', '--all');
   git('-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=' + path.join(temporary, 'hooks'),
@@ -57,7 +58,7 @@ try {
   assert.throws(() => buildSourceBundle({ root, output: path.join(temporary, 'invalid.zip'), committed: true }),
     /Committed public contract contains a full report/);
   git('rm', '--', 'tools/contracts/storage-inventory.json');
-  fs.writeFileSync(path.join(root, 'docs/local-audit.md'), 'private fixture\n');
+  fs.writeFileSync(layoutPath(root, 'docs/local-audit.md'), 'private fixture\n');
   git('add', '--all');
   git('-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=' + path.join(temporary, 'hooks'),
     'commit', '-qm', 'Add private report fixture');

@@ -8,18 +8,19 @@
    Run: node tools/test-owned-ui.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
 const TEST_KEY = require('crypto').randomBytes(32).toString('hex');
 /* The engine's request for the reload-loop panel, signed as it signs it (__woSignedNotice). */
 const signedReloadLoop = (sandbox) => ({ source: 'wardenone-reload-loop', token: 'tok-123', seq: 1,
   mac: sandbox.__woAuth.hmac(TEST_KEY, 'reload-loop\n1\n') });
-const ENGINE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
+const ENGINE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const MIN = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8') + '\n' + fs.readFileSync(layoutPath(ROOT, 'content-deferred.min.js'), 'utf8');
 
 let failures = 0;
 function check(name, cond, detail) {
@@ -400,7 +401,7 @@ function loadCookieEscape() {
 //    with it. It was the last interstitial still built as a plain div on document.body.
 // ---------------------------------------------------------------------------
 {
-  const OAUTH = fs.readFileSync(path.join(ROOT, 'oauth-guard.js'), 'utf8');
+  const OAUTH = fs.readFileSync(layoutPath(ROOT, 'oauth-guard.js'), 'utf8');
   const live = OAUTH.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
 
   check('oauth warning: rendered into an owned overlay',

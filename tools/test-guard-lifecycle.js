@@ -8,13 +8,14 @@
    Run: node tools/test-guard-lifecycle.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 
 // The three MAIN-world security guards follow a different contract since SEC-03: the page
 // shares their world, so a published disposer was a page-callable kill switch and a
@@ -45,7 +46,7 @@ function check(name, cond, detail) {
 }
 
 const sources = new Map();
-for (const g of GUARDS) sources.set(g.file, fs.readFileSync(path.join(ROOT, g.file), 'utf8'));
+for (const g of GUARDS) sources.set(g.file, fs.readFileSync(layoutPath(ROOT, g.file), 'utf8'));
 
 // The region of twitch-adblock.js that is stringified into a Worker via toString(). Nothing in
 // there may reference the helpers -- they do not exist inside a worker, and injecting a
@@ -316,7 +317,7 @@ for (const g of GUARDS) {
 //    document_start hand-off. This section pins that the old machinery stays gone.
 // ---------------------------------------------------------------------------
 {
-  const bg = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const bg = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   check('repair no longer marks install flags stale', !bg.includes('markWardenOneCopiesStale'));
   check('repair no longer keeps a component table to re-execute', !bg.includes('REPAIR_COMPONENTS'));
   check('repair no longer writes a stale sentinel into the page', !bg.includes('WO_STALE_SENTINEL'));
@@ -326,7 +327,7 @@ for (const g of GUARDS) {
     !/executeScript\(\{ target, world: 'MAIN', files/.test(bg));
   check('repair leaves alone the tabs the engine is meant to skip',
     /engineExcludedByManifest\(url\) \|\| isMainWorldRepairExcludedUrl\(url\)/.test(bg) && /t\.discarded/.test(bg));
-  const bridge = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+  const bridge = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
   check('the bridge answers the status question with the challenge, top frame only',
     /msg\.kind === 'wo-engine-status' && window === window\.top[\s\S]{0,200}alive = bridgeEngineSeen && engineAnswers\(\)/.test(bridge));
 }
@@ -398,7 +399,7 @@ for (const g of GUARDS.filter((x) => !x.refreshes && !x.versionExpr)) {
 //     bridge. A page could force that with window.__wardenOneBridgeReplay = 1.
 // ---------------------------------------------------------------------------
 {
-  const bridge = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+  const bridge = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
   const decl = bridge.match(/const BRIDGE_VERSION = '([^']+)';/);
   check('bridge: version constant matches manifest',
     !!decl && decl[1] === MANIFEST.version, decl ? decl[1] : 'not found');
@@ -499,14 +500,14 @@ for (const g of GUARDS.filter((x) => !x.refreshes && !x.versionExpr)) {
   // Scoped to scripts that publish a dispose, which is what makes them reinstallable content
   // scripts. Extension pages -- popup.js, history.js, download-review.js -- also add Chrome
   // listeners, but their listeners die with the page, so requiring removal there would be noise.
-  const injected = fs.readdirSync(ROOT)
+  const injected = fs.readdirSync(require('./lib/layout.js').extensionRoot(ROOT))
     .filter((f) => f.endsWith('.js'))
-    .filter((f) => fs.statSync(path.join(ROOT, f)).isFile())
-    .filter((f) => /__wardenOne\w*Dispose = /.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+    .filter((f) => fs.statSync(layoutPath(ROOT, f)).isFile())
+    .filter((f) => /__wardenOne\w*Dispose = /.test(fs.readFileSync(layoutPath(ROOT, f), 'utf8')));
 
   const offenders = [];
   for (const file of injected) {
-    const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const src = fs.readFileSync(layoutPath(ROOT, file), 'utf8');
     const adds = (src.match(/chrome\.[a-zA-Z.]*\.addListener\(/g) || []).length;
     if (!adds) continue;
     if (!/removeListener\(/.test(src)) {

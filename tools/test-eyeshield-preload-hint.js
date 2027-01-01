@@ -14,10 +14,10 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = (f) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, f), 'utf8');
 const EYESHIELD = read('eyeshield.js');
 const BG = read('background.js');
-const WOEyeShieldProfiles = require('../eyeshield-profiles.js');
+const WOEyeShieldProfiles = require('../extension/eyeshield-profiles.js');
 const MODES = ['dark', 'ultra', 'light'];
 const HINT = '__wardenOneEyeShieldPreloadMode';
 const LEGACY_KEY = '__woEyeShieldMode';
@@ -62,7 +62,7 @@ check('the script reads the hint from its own isolated world', EYESHIELD.include
 /* ---- 2. the three hint files ------------------------------------------------------------- */
 for (const mode of MODES) {
   const file = 'eyeshield-preload-' + mode + '.js';
-  const text = fs.existsSync(path.join(ROOT, file)) ? read(file) : '';
+  const text = fs.existsSync(require('./lib/layout.js').layoutPath(ROOT, file)) ? read(file) : '';
   const statements = text.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.trim()).filter((l) => l && l !== "'use strict';");
   check(file + ' exists and is a single statement', text.length > 0 && statements.length === 1, statements);
   check(file + ' sets the hint to ' + mode, statements[0] === "window." + HINT + " = '" + mode + "';", statements[0]);

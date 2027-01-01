@@ -41,7 +41,7 @@ function audioFixture() {
   return bytes;
 }
 async function run() {
-  const evidence = path.join(root, '.private-review', 'spotify-controls'); fs.mkdirSync(evidence, { recursive: true });
+  const evidence = require('./lib/layout.js').layoutPath(root, '.private-review', 'spotify-controls'); fs.mkdirSync(evidence, { recursive: true });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wo-spotify-controls-'));
   const port = await profile.freePort(); let cdp;
   const server = http.createServer((request, response) => {
@@ -52,7 +52,7 @@ async function run() {
   try {
     const browser = await profile.launch(process.env.WARDENONE_BROWSER_PATH || profile.edgePath(), 'on', root, port, dir, []);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl); await cdp.connect();
-    const extension = await profile.extensionReady(cdp, port, require('../manifest.json').version); const worker = extension.attachedSession;
+    const extension = await profile.extensionReady(cdp, port, require('../extension/manifest.json').version); const worker = extension.attachedSession;
     const evaluate = async (session, expression) => {
       const result = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, session);
       if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));

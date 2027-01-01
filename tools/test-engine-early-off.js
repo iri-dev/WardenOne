@@ -3,15 +3,16 @@
 /* P3-1 (2026-11-20): where the reader switched WardenOne off, the engine hears it before page code runs. The settings
    reached a page about 150 ms after it started, worker awake or not, so the first scripts met protections the reader
    had turned off for that site. */
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 let checks = 0;
 const ok = (cond, label) => { assert(cond, label); checks++; };
 
@@ -22,7 +23,7 @@ ok(start > 0 && stop > start, 'the early registration planner is where the test 
 const ctx = { Object, Set, URL, activeAllowlist: (cfg) => cfg.allowlist || [], FINGERPRINT_EARLY_SCRIPT_ID: 'wo-fingerprint-early',
   FINGERPRINT_STANDARD_SCRIPT_ID: 'wo-fingerprint-early-standard', FINGERPRINT_HOSTED_APP_MATCHES: ['*://docs.google.com/*'] };
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'psl-private.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8') + '\n' + fs.readFileSync(layoutPath(ROOT, 'psl-private.js'), 'utf8'), ctx);
 vm.runInContext(BG.slice(start, stop) + '\nthis.plan = fingerprintEarlyRegistrations;', ctx);
 const EXCLUDES = ['*://*.excluded.example/*'];
 const engineOff = (cfg) => JSON.parse(JSON.stringify(ctx.plan(cfg, EXCLUDES))).find((e) => e.id === 'wo-engine-early-off') || null;
@@ -49,9 +50,9 @@ r = styleOff({ xssBehaviorGuard: false });
 ok(r && r.matches[0] === '<all_urls>' && r.js[0] === 'hidden-style-early-off.js' && r.world === 'MAIN' && r.runAt === 'document_start', 'switched off everywhere, every page hears it first');
 r = styleOff({ siteOverrides: { 'shop.example': { xssBehaviorGuard: false } } });
 ok(r && JSON.stringify(r.matches) === '["*://*.shop.example/*"]', 'switched off on one site, only that site');
-ok(/const ids = \[[^\]]*HIDDEN_STYLE_OFF_SCRIPT_ID\]/.test(BG) && fs.readFileSync(path.join(ROOT, 'hidden-style-early-off.js'), 'utf8').includes("new Event('wo-hidden-style-early-off')"), 'and it is cleaned up and announced the same way');
+ok(/const ids = \[[^\]]*HIDDEN_STYLE_OFF_SCRIPT_ID\]/.test(BG) && fs.readFileSync(layoutPath(ROOT, 'hidden-style-early-off.js'), 'utf8').includes("new Event('wo-hidden-style-early-off')"), 'and it is cleaned up and announced the same way');
 ok(/const ids = \[[^\]]*ENGINE_OFF_SCRIPT_ID[,\]]/.test(BG), 'the reconcile knows its id, so a stale one is removed');
-ok(fs.readFileSync(path.join(ROOT, 'engine-early-off.js'), 'utf8').includes("document.dispatchEvent(new Event('wo-engine-early-off'));"),
+ok(fs.readFileSync(layoutPath(ROOT, 'engine-early-off.js'), 'utf8').includes("document.dispatchEvent(new Event('wo-engine-early-off'));"),
   'the file only announces');
 
 /* 2. The engine's handler, run with stand-ins. */

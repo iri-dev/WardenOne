@@ -2,13 +2,14 @@
 'use strict';
 /* Bare IP program guard: the DNR expressions must block exactly what ipProgramWarningTarget names,
    public addresses only, and "Continue anyway" may only open that one address in that one tab. */
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const source = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const source = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 const slice = (from, to) => {
   const start = source.indexOf(from), end = source.indexOf(to, start);
   assert(start > 0 && end > start, 'missing ' + from);
@@ -348,9 +349,9 @@ const eq = (a, b, message) => { assert.equal(a, b, message); checks++; };
   ok(/IP_PROGRAM_RULE_BASE && id < IP_PROGRAM_RULE_BASE \+ IP_PROGRAM_RULES_BUDGET/.test(source), 'master off removes the band');
   ok(/const TOTAL_DYNAMIC_BUDGET = [^;]*\+ IP_PROGRAM_RULES_BUDGET\b/.test(source)
     && /const TOTAL_SESSION_BUDGET = [^;]*\+ IP_PROGRAM_ONCE_RULES_BUDGET\b/.test(source), 'both bands are in the rule budget');
-  ok(/blocked_ip_program: '/.test(fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8'))
-    && /blocked_repo_program: '/.test(fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8')), 'Activity Center labels');
-  ok(/add\('blocked_ip_program blocked_repo_program', 'downloadReputation'\)/.test(fs.readFileSync(path.join(ROOT, 'protection-event-settings.js'), 'utf8')), 'events owned by Download Shield');
+  ok(/blocked_ip_program: '/.test(fs.readFileSync(layoutPath(ROOT, 'history.js'), 'utf8'))
+    && /blocked_repo_program: '/.test(fs.readFileSync(layoutPath(ROOT, 'history.js'), 'utf8')), 'Activity Center labels');
+  ok(/add\('blocked_ip_program blocked_repo_program', 'downloadReputation'\)/.test(fs.readFileSync(layoutPath(ROOT, 'protection-event-settings.js'), 'utf8')), 'events owned by Download Shield');
 
   /* 8. The block page copy, run against a small fake document. */
   async function renderPage(record) {
@@ -363,7 +364,7 @@ const eq = (a, b, message) => { assert.equal(a, b, message); checks++; };
       chrome: { runtime: { lastError: null, getURL: (f) => f, sendMessage() {} }, tabs: { create() {} },
         storage: { session: { get: (key, cb) => cb({ [key]: record }) } } },
     });
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'safe-browsing-block.js'), 'utf8'), ctx);
+    vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'safe-browsing-block.js'), 'utf8'), ctx);
     await new Promise((resolve) => setImmediate(resolve));
     return { els, doc };
   }
@@ -392,8 +393,8 @@ const eq = (a, b, message) => { assert.equal(a, b, message); checks++; };
     provider: 'Google Safe Browsing', threats: 'MALWARE', context: 'page' });
   eq(external.els.provider.textContent, 'Blocked by WardenOne + Google Safe Browsing', 'external providers keep the pairing');
   eq(external.els.foot.textContent, '', 'external hits keep the page\'s own footnote');
-  const pageCopy = fs.readFileSync(path.join(ROOT, 'safe-browsing-block.html'), 'utf8')
-    + fs.readFileSync(path.join(ROOT, 'safe-browsing-block.js'), 'utf8').replace(/^\/\*[\s\S]*?\*\//, '');
+  const pageCopy = fs.readFileSync(layoutPath(ROOT, 'safe-browsing-block.html'), 'utf8')
+    + fs.readFileSync(layoutPath(ROOT, 'safe-browsing-block.js'), 'utf8').replace(/^\/\*[\s\S]*?\*\//, '');
   ok(!/&mdash;|—/.test(pageCopy), 'no em dashes in the page copy (the license header keeps its own)');
 
   console.log('[ok] bare IP program guard: ' + checks + ' checks');

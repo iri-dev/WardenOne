@@ -14,7 +14,7 @@ const vm = require('vm');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const CONTENT = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 function between(start, end) {
   const from = CONTENT.indexOf(start);

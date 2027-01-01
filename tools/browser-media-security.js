@@ -43,7 +43,7 @@ async function run() {
   const infrastructure = ['github.com', 'raw.githubusercontent.com', 'objects.githubusercontent.com', 'accounts.google.com', 'login.live.com'];
   const tenants = ['alice.webflow.io', 'bob.webflow.io', 'analytics.alice.webflow.io', 'analytics.bob.webflow.io', 'alice.netlify.app', 'bob.netlify.app'];
   const hits = [];
-  const media = fs.readFileSync(path.join(root, 'spotify-silent-1s.mp4'));
+  const media = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'spotify-silent-1s.mp4'));
   const server = https.createServer(tls, (request, response) => {
     const host = String(request.headers.host).replace(/:\d+$/, '');
     hits.push(host + request.url);
@@ -81,7 +81,7 @@ async function run() {
         '--host-resolver-rules=' + hosts.map((host) => 'MAP ' + host + ' 127.0.0.1').join(', ')]);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const extension = await profile.extensionReady(cdp, port, require('../manifest.json').version);
+    const extension = await profile.extensionReady(cdp, port, require('../extension/manifest.json').version);
     await profile.closeExtensionTabs(cdp, port, extension.id);
     const worker = extension.attachedSession;
     const evaluate = async (sessionId, expression) => {
@@ -210,7 +210,7 @@ async function run() {
         assert.equal(await probe(tabId, 0, deniedUrl), 'blocked', 'replacing legacy rules repairs an already loaded document');
         assert(!hits.slice(before).some((hit) => hit.includes('/denied-migration')));
         console.log('[ok] legacy frame-wide exemption reproduces the bypass; migration restores blocking without reloading');
-        await until(page, 'window.__wardenOneYouTubeReadyVersion===' + JSON.stringify(require('../manifest.json').version));
+        await until(page, 'window.__wardenOneYouTubeReadyVersion===' + JSON.stringify(require('../extension/manifest.json').version));
         const probeAds = `Object.hasOwn(JSON.parse('{"adPlacements":[{}],"playerAds":[{}],"videoDetails":{"videoId":"auth-fixture"}}'),'adPlacements')`;
         await until(page, '!' + probeAds);
         await evaluate(page, `window.__ytFixtureConfigs=[];

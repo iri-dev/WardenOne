@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'onboarding.html'), 'utf8');
+const html = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'onboarding.html'), 'utf8');
 const styleMatch = /<style>([\s\S]*?)<\/style>/.exec(html);
 assert(styleMatch, 'onboarding keeps its page styles inline');
 const css = styleMatch[1].replace(/\/\*[\s\S]*?\*\//g, '');

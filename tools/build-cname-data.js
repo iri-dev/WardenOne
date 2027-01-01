@@ -1,14 +1,15 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '..');
-const SNAPSHOT = path.join(ROOT, 'docs/cname-source-snapshot.json.gz');
-const OUT = path.join(ROOT, 'cname-trackers.json');
-const CATALOG = path.join(ROOT, 'rules/rules-cname.json');
+const SNAPSHOT = layoutPath(ROOT, 'docs/cname-source-snapshot.json.gz');
+const OUT = layoutPath(ROOT, 'cname-trackers.json');
+const CATALOG = layoutPath(ROOT, 'rules/rules-cname.json');
 const CNAME_SOURCE_URL = 'https://github.com/AdguardTeam/cname-trackers';
 const TRACKERS = 'data/trackers/';
 /* The small runtime mapping keeps its reviewed four-provider scope for logging and learning. */
@@ -39,7 +40,7 @@ const licenseHash = text => crypto.createHash('sha1').update('blob ' + Buffer.by
 
 function helpers() {
   const context = vm.createContext({ URL, console });
-  for (const file of ['domain-utils.js', 'psl-private.js', 'cname-utils.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context);
+  for (const file of ['domain-utils.js', 'psl-private.js', 'cname-utils.js']) vm.runInContext(fs.readFileSync(layoutPath(ROOT, file), 'utf8'), context);
   return vm.runInContext('({WOCname, siteIdentity, normalizeSiteTarget})', context);
 }
 
@@ -52,7 +53,7 @@ function shippedLiteral(source, pattern, name) {
 /* Mirrors isProtectedTrackerDomain and isMediaCompatDomain; tools/test-cname-catalog.js runs the
    shipped functions over the output to catch drift. */
 function compatibility({ normalizeSiteTarget }) {
-  const background = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const background = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   const login = shippedLiteral(background, /const LOGIN_COMPAT_NEVER_BLOCK_DOMAINS = (\[[\s\S]*?\]);/, 'login compatibility hosts');
   const media = shippedLiteral(background, /const MEDIA_COMPAT_DOMAINS = new Set\((\[[\s\S]*?\])\);/, 'media compatibility hosts');
   const sites = new Set(shippedLiteral(background, /const TRACKER_PROTECTED_DOMAINS = new Set\((\[[\s\S]*?\])\);/, 'protected tracker sites'));

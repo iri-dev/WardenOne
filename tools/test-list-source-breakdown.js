@@ -4,9 +4,9 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
 
-const health = fs.readFileSync('popup-health.js', 'utf8');
-const background = fs.readFileSync('background.js', 'utf8');
-const html = fs.readFileSync('popup.html', 'utf8');
+const health = fs.readFileSync('extension/popup-health.js', 'utf8');
+const background = fs.readFileSync('extension/background.js', 'utf8');
+const html = fs.readFileSync('extension/popup.html', 'utf8');
 const start = health.indexOf('function listSourceBreakdown(');
 const end = health.indexOf('function renderListPublishers(', start);
 assert(start >= 0 && end > start);
@@ -106,7 +106,7 @@ assert.equal(elements['list-source-table'].hidden, true);
 assert.match(elements['list-source-note'].textContent, /Update/);
 assert(html.includes('id="list-source-details"') && html.includes('<th scope="col">In list</th>'));
 assert(health.slice(health.indexOf('function renderListMeta(')).includes('renderListSources(meta)'));
-assert(fs.readFileSync('popup.js', 'utf8').includes('renderListSources(meta)'));
+assert(fs.readFileSync('extension/popup.js', 'utf8').includes('renderListSources(meta)'));
 
 const metaStart = background.indexOf('function buildListMeta(');
 const metaEnd = background.indexOf('function refreshListMetaCounts(', metaStart);
@@ -121,7 +121,7 @@ result = worker.buildListMeta({ remoteCount: 20, activeRuleCount: 18, packagedDo
 assert.equal(result.activeCount, 22);
 assert.equal(result.activeLearnedCount, 2);
 assert.deepEqual(Array.from(result.activePackagedRulesets), ['base']);
-const coverage = require('../list-coverage.js');
+const coverage = require('../extension/list-coverage.js');
 const installed = { acceptedEntries: 40, listedDomains: 20, coveredDomains: 18, installedHostEntries: 15,
   installedDomainRules: 2, installedOptionRules: 9, installedRedirectRules: 1, installedCspRules: 0 };
 assert.deepEqual(coverage.rows(installed).map(row => row.count), [40, 20, 18, 15, 2, 9, 1, 0]);
@@ -136,5 +136,5 @@ assert.equal(headline({ count: 3109274 }), 'Blocking 3109274 domains');
 assert.equal(headline({ totalCount: 3200000, activeCount: 3109274 }), 'Blocking 3109274 domains', 'enforced leads, not merely known');
 assert.equal(headline(null), 'Blocking 162 domains (built-in)');
 assert(!health.includes('feed hostnames covered at last update'));
-assert(fs.readFileSync('settings.js', 'utf8').includes('WO_LIST_COVERAGE.rows(meta.feedCoverage, meta.optionRuleSelection)'));
+assert(fs.readFileSync('extension/settings.js', 'utf8').includes('WO_LIST_COVERAGE.rows(meta.feedCoverage, meta.optionRuleSelection)'));
 console.log('[ok] source contributions, disabled lists, saved-data validation and popup refresh');

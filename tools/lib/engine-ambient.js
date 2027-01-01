@@ -20,7 +20,7 @@ const PREAMBLE_START = 'if("string"==typeof window.__wardenOneReadyVersion&&wind
 const PREAMBLE_END = '  const GRABBER_DOMAINS=';
 
 function enginePreamble(src) {
-  const source = src || fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+  const source = src || fs.readFileSync(require('./layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
   const from = source.indexOf(PREAMBLE_START);
   const to = source.indexOf(PREAMBLE_END, from);
   if (from < 0 || to < 0) return '';
@@ -124,7 +124,7 @@ SHIMS.__woInheritedRealm = 'var __woInheritedRealm=function(){return null};';
 // against the copy. If the declaration is ever renamed or removed, this throws at require time
 // with the name in the message, which is the failure worth having.
 {
-  const source = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+  const source = fs.readFileSync(require('./layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
   const decl = /const\s+__woAmazonHost=(\/(?:\\.|\[[^\]]*\]|[^/\\\n])+\/[a-z]*);/.exec(source);
   if (!decl) throw new Error('engine-ambient: __woAmazonHost declaration not found in src/content.js');
   SHIMS.__woAmazonHost = 'var __woAmazonHost=' + decl[1] + ';';

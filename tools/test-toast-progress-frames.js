@@ -18,7 +18,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
+const CONTENT = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'content-deferred.min.js'), 'utf8');
 
 let pass = 0;
 const failures = [];

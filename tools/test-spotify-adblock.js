@@ -17,19 +17,20 @@
  */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const auth = require('./lib/wo-auth');
 
 const ROOT = path.resolve(__dirname, '..');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'spotify-adblock.js'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'spotify-adblock.js'), 'utf8');
 const WORKER_AD_NOTICE = (SOURCE.match(/const WORKER_AD_NOTICE = '([^']+)'/) || [])[1];
 const WORKER_AD_CURRENT_NOTICE = (SOURCE.match(/const WORKER_AD_CURRENT_NOTICE = '([^']+)'/) || [])[1];
 if (!WORKER_AD_NOTICE || !WORKER_AD_CURRENT_NOTICE) throw new Error('the worker ad URL markers were not found');
 const SILENT_CLIP = (SOURCE.match(/const SILENT_CLIP = '(data:video\/mp4;base64,[A-Za-z0-9+/=]+)'/) || [])[1];
 if (!SILENT_CLIP) throw new Error('the inlined silent clip was not found');
-const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version;
+const VERSION = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8')).version;
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -510,7 +511,7 @@ function controlShape(payload) {
   {
     const clip = SILENT_CLIP;
     check('the inlined silent clip is byte-for-byte the packaged one-second MP4',
-      Buffer.from(clip.slice(clip.indexOf(',') + 1), 'base64').equals(fs.readFileSync(path.join(ROOT, 'spotify-silent-1s.mp4'))) &&
+      Buffer.from(clip.slice(clip.indexOf(',') + 1), 'base64').equals(fs.readFileSync(layoutPath(ROOT, 'spotify-silent-1s.mp4'))) &&
       clip.startsWith('data:video/mp4;base64,'));
     const h = makeHarness();
     const nativeThen = h.inContext('Promise.prototype.then');
@@ -637,7 +638,7 @@ function controlShape(payload) {
   }
 
   {
-    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
     const entry = (manifest.content_scripts || []).find((cs) => (cs.js || []).includes('spotify-adblock.js'));
     check('manifest injects in the MAIN world at document_start on Spotify only',
       !!entry && entry.world === 'MAIN' && entry.run_at === 'document_start' && (entry.matches || []).join(',') === 'https://open.spotify.com/*');

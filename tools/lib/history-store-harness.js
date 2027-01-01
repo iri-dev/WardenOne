@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const source = fs.readFileSync(path.resolve(__dirname, '../../history-store.js'), 'utf8');
+const source = fs.readFileSync(require('./layout.js').layoutPath(path.resolve(__dirname, '..', '..'), 'history-store.js'), 'utf8');
 function install(box) {
   box.chrome ||= {};
   box.chrome.storage ||= {};

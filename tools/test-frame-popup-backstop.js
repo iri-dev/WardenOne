@@ -5,11 +5,12 @@
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const source = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+const source = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8');
 const start = source.indexOf('function chainAbuseTld(host) {');
 const end = source.indexOf('// The key a chain is remembered under', start);
 assert(start >= 0 && end > start, 'frame popup backstop source is present');
@@ -24,8 +25,8 @@ assert(/tabs\.onCreated\.addListener[\s\S]{0,350}maybeCloseOverlaySpawnedPopup\(
   'new blank tabs are checked against the signed player-overlay signal');
 assert(/windows\.onCreated\.addListener[\s\S]{0,500}maybeCloseOverlaySpawnedPopup\(tabs\[0\]\)/.test(source),
   'new popup windows provide a second creation event for the same signed-overlay check');
-assert(/signal\('popup-overlay'\)/.test(fs.readFileSync(path.join(__dirname, '..', 'anti-redirect.js'), 'utf8')));
-assert(/d\.kind === 'popup-overlay'/.test(fs.readFileSync(path.join(__dirname, '..', 'bridge.js'), 'utf8')));
+assert(/signal\('popup-overlay'\)/.test(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'anti-redirect.js'), 'utf8')));
+assert(/d\.kind === 'popup-overlay'/.test(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'bridge.js'), 'utf8')));
 
 function world(config = {}, sourceUrl = 'https://playmogo.com/d/1s8i3o0preys', windowType = 'popup') {
   const removed = [], created = [], history = [], scheduled = [], notices = [];
@@ -138,7 +139,7 @@ const attempt = (w, overrides = {}, armed = true) => {
   assert.strictEqual(asked[0].options.frameId, 0, 'only the top frame is asked');
   assert.strictEqual(asked[0].message.url, 'https://fileditchfiles.st/balpha5/677b/Game.rar');
   assert.deepStrictEqual(w.created, [], 'a page that navigates itself needs no tab opened for it');
-  assert(/kind === 'open-pressed-download' && window === window\.top/.test(fs.readFileSync(path.join(__dirname, '..', 'bridge.js'), 'utf8')),
+  assert(/kind === 'open-pressed-download' && window === window\.top/.test(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'bridge.js'), 'utf8')),
     'the bridge obeys it only in the top frame');
   w = world({ capReferrer: true }, 'https://steamrip.com/game');
   w.sandbox.PRESSED_LINK_AT[11] = Date.now();

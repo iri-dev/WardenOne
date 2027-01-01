@@ -8,14 +8,15 @@
    Run: node tools/test-fingerprint-surfaces.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -233,7 +234,7 @@ pending.push((async function missingApisAreHandled() {
   const standardReturn = SOURCE.indexOf('if("standard"===__woLevel){', noiseStart);
   check('they stay in the shared fingerprint function and follow the setting',
     noiseStart > 0 && fontsAt > noiseStart && fontsAt < noiseEnd && noiseAt > noiseEnd && standardReturn > noiseStart && standardReturn < fontsAt);
-  const popup = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
+  const popup = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
   check('no new toggle was added for any of them',
     !/data-key="(queryLocalFonts|localFonts|screenDetails|keyboardLayout|speechVoices)/i.test(popup));
 

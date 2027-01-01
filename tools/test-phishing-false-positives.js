@@ -21,10 +21,10 @@ const assert = require('assert');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const source = fs.readFileSync('src/content.js', 'utf8');
-const domainScript = new vm.Script(fs.readFileSync('domain-utils.js', 'utf8'));
-const min = fs.readFileSync('content.min.js', 'utf8');
-const startup = fs.readFileSync('background-startup.js', 'utf8');
-const idnSource = fs.readFileSync('idn-utils.js', 'utf8');
+const domainScript = new vm.Script(fs.readFileSync('extension/domain-utils.js', 'utf8'));
+const min = fs.readFileSync('extension/content.min.js', 'utf8');
+const startup = fs.readFileSync('extension/background-startup.js', 'utf8');
+const idnSource = fs.readFileSync('extension/idn-utils.js', 'utf8');
 const brandStart = source.indexOf('const BRANDS={');
 const brandEnd = brandStart >= 0 ? source.indexOf('};\n      try{', brandStart) : -1;
 assert(brandStart >= 0 && brandEnd > brandStart, 'content phishing brand table not found');

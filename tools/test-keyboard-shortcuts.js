@@ -8,15 +8,16 @@
    Run: node tools/test-keyboard-shortcuts.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
 
 let failed = 0;
 function check(what, ok, why) {
@@ -100,8 +101,8 @@ function makeRunner(world) {
   const resolverFrom = BG.indexOf('function sitePausedUntil(cfg, host) {');
   const resolverTo = BG.indexOf('function hostMatchesAllowlist(', resolverFrom);
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8') + '\n'
-    + fs.readFileSync(path.join(ROOT, 'psl-private.js'), 'utf8'), sandbox);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8') + '\n'
+    + fs.readFileSync(layoutPath(ROOT, 'psl-private.js'), 'utf8'), sandbox);
   /* The pause shortcut writes through the worker's config write path. */
   vm.runInContext(require('./config-write-harness.js').WORKER_WRITE_WITH_MOCK_READ, sandbox, { filename: 'config-write-harness' });
   vm.runInContext(BG.slice(resolverFrom, resolverTo) + BLOCK
@@ -264,7 +265,7 @@ function makeRunner(world) {
 
   /* ---- the tool's own keys, once it is open --------------------------------- */
   {
-    const PICKER = fs.readFileSync(path.join(ROOT, 'element-picker.js'), 'utf8');
+    const PICKER = fs.readFileSync(layoutPath(ROOT, 'element-picker.js'), 'utf8');
     check('Escape leaves and keeps what was hidden',
       /if \(e\.key === 'Escape'\) \{[\s\S]{0,400}stop\(\);/.test(PICKER));
     check('the arrows walk the tree',

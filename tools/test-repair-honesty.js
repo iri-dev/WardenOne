@@ -9,6 +9,7 @@
 // Repair trusts a signed challenge through the isolated bridge, not a page-writable
 // MAIN-world marker. These cases check when it reports success or reloads a tab.
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -45,7 +46,7 @@ function area() {
 // The engine version is read from the manifest rather than written out, because the scenario is
 // "this tab is running the shipped version" -- not "this tab is running 1.0.0". Hardcoding it
 // meant every version bump broke this suite for no reason at all.
-const SHIPPED_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version;
+const SHIPPED_VERSION = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8')).version;
 const TABS = [
   { id: 1, url: 'https://healthy.example/', bridgeAlive: true, alive: true },     // answers the challenge
   { id: 2, url: 'https://orphan.example/', bridgeAlive: false },                  // bridge from a previous lifetime
@@ -62,7 +63,7 @@ function load() {
     runtime: {
       id: 'repairhonestytestid',
       getURL: (p) => 'chrome-extension://repairhonestytestid/' + String(p || '').replace(/^\/+/, ''),
-      getManifest: () => JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')),
+      getManifest: () => JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8')),
       lastError: undefined,
       onMessage: ev(), onInstalled: ev(), onStartup: ev(), onSuspend: ev(),
       sendMessage: (m, cb) => { if (cb) setImmediate(() => cb(undefined)); },
@@ -155,16 +156,16 @@ function load() {
     fetch: async (u) => {
       const m = String(u).match(/^chrome-extension:\/\/repairhonestytestid\/(.*)$/);
       if (m) {
-        const txt = fs.readFileSync(path.join(ROOT, decodeURIComponent(m[1])), 'utf8');
+        const txt = fs.readFileSync(layoutPath(ROOT, decodeURIComponent(m[1])), 'utf8');
         return { ok: true, status: 200, headers: new Map(), text: async () => txt, json: async () => JSON.parse(txt), clone() { return this; } };
       }
       throw new Error('network disabled');
     },
-    importScripts(...files) { for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f }); },
+    importScripts(...files) { for (const f of files) vm.runInContext(fs.readFileSync(layoutPath(ROOT, f), 'utf8'), ctx, { filename: f }); },
   };
   const ctx = vm.createContext(sandbox);
   vm.runInContext('globalThis.self = globalThis;', ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8'), ctx, { filename: 'background.js' });
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8'), ctx, { filename: 'background.js' });
   return chrome;
 }
 
@@ -210,14 +211,14 @@ new Promise((resolve) => {
   check('the tab check does NOT pass while a tab could not be reloaded', !!tabCheck && tabCheck.ok === false, tabCheck && ('ok=' + tabCheck.ok));
 
   // Source guards against the old assume-success shape returning.
-  const bg = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const bg = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   check('success is decided by the bridge\'s signed challenge, not a MAIN-world marker',
     /\{ kind: 'wo-engine-status' \}/.test(bg) && !/engineVersionInTab/.test(bg) && !/markWardenOneCopiesStale/.test(bg));
   check('the worker never executes a MAIN-world file into a live tab', !/executeScript\(\{ target, world: 'MAIN', files/.test(bg));
   /* FEAT-06: the success line claimed "every component" while page-start helpers (mail, sign-in,
      search, Twitch) are not looked at. It has to name what was checked, and say what was not. */
-  const popupJs = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-  const popupHtml = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
+  const popupJs = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+  const popupHtml = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
   check('the all-healthy line says what was checked and what was not',
     !/Every component checked out/.test(popupJs) && /page engine answered in every open tab it runs on/.test(popupJs)
       && /are not checked here/.test(popupJs));

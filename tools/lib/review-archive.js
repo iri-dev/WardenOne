@@ -99,7 +99,7 @@ function extract(files, directory) {
   if (fs.existsSync(root)) throw Error('Preserve existing snapshot: ' + root);
   fs.mkdirSync(root, { recursive: true });
   for (const [name, content] of files) {
-    const target = path.resolve(root, name);
+    const target = require('./layout.js').layoutPath(root, name);
     if (!target.startsWith(root + path.sep)) throw Error('Archive escaped snapshot');
     fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(target, content);
   }

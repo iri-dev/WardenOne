@@ -6,7 +6,7 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-const source = fs.readFileSync('download-review.js', 'utf8');
+const source = fs.readFileSync('extension/download-review.js', 'utf8');
 const start = source.indexOf('const PROVIDER_RENDERERS = new Map([');
 const end = source.indexOf('\nfunction formatBytes(', start);
 assert(start >= 0 && end > start);

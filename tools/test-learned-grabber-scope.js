@@ -11,9 +11,9 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const BG = fs.readFileSync('background.js', 'utf8');
-const BRIDGE = fs.readFileSync('bridge.js', 'utf8');
-const MIN = fs.readFileSync('content.min.js', 'utf8');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const BRIDGE = fs.readFileSync('extension/bridge.js', 'utf8');
+const MIN = fs.readFileSync('extension/content.min.js', 'utf8');
 let failed = 0;
 
 function check(what, ok, why) {
@@ -29,7 +29,7 @@ check('sanitizeLearnedForContent is where the slice expects it', s >= 0 && e > s
 if (s < 0 || e < s) { console.error('learned grabber scope: cannot continue'); process.exit(2); }
 const box = { String, Object, Array };
 vm.createContext(box);
-vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8'), box);
+vm.runInContext(fs.readFileSync('extension/domain-utils.js', 'utf8'), box);
 vm.runInContext(BG.slice(s, e) + ';globalThis.f=sanitizeLearnedForContent;', box,
   { filename: 'background.js:sanitizeLearnedForContent' });
 const shipped = box.f;

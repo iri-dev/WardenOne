@@ -3,13 +3,14 @@
    opt-in noise left canvas pixels, rendered audio and WebGL pictures untouched, so the three heaviest image signals
    stayed exact. The noise engine runs here as it ships, against small fake browser APIs. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 let failed = 0, passed = 0;
 function check(what, ok) { if (ok) passed++; else { failed++; console.error('FAIL - ' + what); } }
 
@@ -236,7 +237,7 @@ const painted = (g, w = 40, h = 10) => {
   const ctx2 = { Object, Set, URL, activeAllowlist: cfg => cfg.allowlist || [], normalizeAllowlistHost: h => String(h).toLowerCase(),
     FINGERPRINT_EARLY_SCRIPT_ID: 'wo-fingerprint-early', FINGERPRINT_STANDARD_SCRIPT_ID: 'wo-fingerprint-early-standard' };
   vm.createContext(ctx2);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'psl-private.js'), 'utf8'), ctx2);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8') + '\n' + fs.readFileSync(layoutPath(ROOT, 'psl-private.js'), 'utf8'), ctx2);
   vm.runInContext(BG.slice(start, stop) + '\nthis.plan = fingerprintEarlyRegistrations;', ctx2);
   const plan = cfg => JSON.parse(JSON.stringify(ctx2.plan(cfg, ['*://*.excluded.example/*'])));
   const byId = (list, id) => list.find(e => e.id === id);
@@ -267,7 +268,7 @@ const painted = (g, w = 40, h = 10) => {
   /* WardenOne off also settles the engine itself before page code runs (P3-1). */
   check('turning WardenOne off registers the two off scripts, everywhere', ids(allOff) === 'wo-engine-early-off,wo-fingerprint-early-off'
     && allOff.every(entry => JSON.stringify(entry.matches) === '["<all_urls>"]'));
-  check('the off file only announces the undo', fs.readFileSync(path.join(ROOT, 'fingerprint-early-off.js'), 'utf8')
+  check('the off file only announces the undo', fs.readFileSync(layoutPath(ROOT, 'fingerprint-early-off.js'), 'utf8')
     .includes("document.dispatchEvent(new Event('wo-fingerprint-early-off'));"));
   /* The engine side: armed at page start, settled by an early event or the settings, never undone by a page. */
   const early = SRC.slice(SRC.indexOf('let __woFpProvisional=null;'), SRC.indexOf('const __woStartRuntime=(()=>{'));
@@ -315,13 +316,13 @@ const painted = (g, w = 40, h = 10) => {
   check('settings for the stronger level after page code ran keep the standard arm rather than unwrap it', e.apply() === false && !e.calls.includes('restore'));
   e = engine({ WO: { fingerprintShield: true, antiFingerprintNoise: true } });
   check('settings for the stronger level before page code ran raise it', e.apply() === true && e.record().level === 'max');
-  const REALM_SRC = fs.readFileSync(path.join(ROOT, 'src', 'fingerprint-realm.js'), 'utf8');
-  const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+  const REALM_SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'fingerprint-realm.js'), 'utf8');
+  const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
   check('frames arm on either early event, before their settings arrive', REALM_SRC.includes("[['wo-fingerprint-early-on', 'max'], ['wo-fingerprint-early-standard', 'standard']]")
     && REALM_SRC.includes("if (!settled && document.readyState === 'loading') settle(true, false, adopt(), false, level);"));
   check('frames take the level from their signed settings', REALM_SRC.includes("config.frameNoiseLevel === 'standard' ? 'standard' : 'max'"));
   check('the bridge sends frames their level', BRIDGE.includes("'frameNoise', 'frameNoiseLevel',") && BRIDGE.includes('clean.frameNoiseLevel = bridgeFrameNoiseLevel(clean);'));
-  check('the standard early file only announces the level', fs.readFileSync(path.join(ROOT, 'fingerprint-early-standard.js'), 'utf8')
+  check('the standard early file only announces the level', fs.readFileSync(layoutPath(ROOT, 'fingerprint-early-standard.js'), 'utf8')
     .includes("document.dispatchEvent(new Event('wo-fingerprint-early-standard'));"));
 
   if (failed) { console.error(failed + ' fingerprint shield check(s) failed'); process.exit(1); }

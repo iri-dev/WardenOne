@@ -10,7 +10,7 @@ const path = require('path');
 const B = require('./build-filter-lists-dnr.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = (f) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, f), 'utf8');
 const BG = read('background.js');
 const manifest = JSON.parse(read('manifest.json'));
 const policy = require('./lib/network-policy.js');
@@ -116,7 +116,7 @@ test('redirects only serve resources WardenOne ships, and keep the filter types'
     { type: 'redirect', redirect: { extensionPath: '/surrogates/google-ima.js' } });
   const accessible = new Set(manifest.web_accessible_resources.flatMap((entry) => entry.resources));
   for (const [name, resource] of Object.entries(B.REDIRECTS)) {
-    assert(fs.existsSync(path.join(ROOT, resource.path)), name + ' points at a missing file ' + resource.path);
+    assert(fs.existsSync(require('./lib/layout.js').layoutPath(ROOT, resource.path)), name + ' points at a missing file ' + resource.path);
     assert(accessible.has(resource.path.slice(1)), resource.path + ' is not web accessible');
   }
 });

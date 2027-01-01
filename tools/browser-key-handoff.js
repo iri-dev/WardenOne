@@ -22,7 +22,7 @@ const host = 'keyhandoff.wardenone-audit.net';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function authBlock() {
-  const src = fs.readFileSync(path.join(root, 'bridge.js'), 'utf8');
+  const src = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'bridge.js'), 'utf8');
   const a = src.indexOf('const __woAuth=(function(){');
   const b = src.indexOf('})();', src.indexOf('return{hmac:hmac,same:same', a));
   if (a < 0 || b < 0) throw new Error('no __woAuth in bridge.js');
@@ -123,7 +123,7 @@ async function run() {
       ['--host-resolver-rules=MAP ' + host + ' 127.0.0.1']);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'manifest.json'), 'utf8'));
     const extension = await profile.extensionReady(cdp, port, manifest.version);
     await profile.closeExtensionTabs(cdp, port, extension.id);
 

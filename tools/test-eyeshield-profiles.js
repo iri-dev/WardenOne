@@ -6,9 +6,9 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const profiles = require('../eyeshield-profiles.js');
+const profiles = require('../extension/eyeshield-profiles.js');
 const root = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(root, file), 'utf8');
 
 function functionSource(source, name) {
   const start = source.indexOf('function ' + name + '(');

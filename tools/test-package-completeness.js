@@ -9,6 +9,7 @@
    mentioned only as detection data or export names. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -39,9 +40,9 @@ function check(name, condition, extra) {
   }
 }
 
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const shippedJs = fs.readdirSync(ROOT).filter((f) => /\.js$/.test(f));
-const shippedHtml = fs.readdirSync(ROOT).filter((f) => /\.html$/.test(f));
+const read = (f) => fs.readFileSync(layoutPath(ROOT, f), 'utf8');
+const shippedJs = fs.readdirSync(require('./lib/layout.js').extensionRoot(ROOT)).filter((f) => /\.js$/.test(f));
+const shippedHtml = fs.readdirSync(require('./lib/layout.js').extensionRoot(ROOT)).filter((f) => /\.html$/.test(f));
 
 // file -> the reasons it is required, so a failure says which load path wants it.
 const required = new Map();
@@ -113,7 +114,7 @@ try { releaseTree = indexTree(ROOT); } catch (error) {
   process.exit(1);
 }
 const archive = spawnSync('git', ['archive', '--format=tar', releaseTree], {
-  cwd: ROOT, encoding: 'buffer', maxBuffer: 1024 * 1024 * 256,
+  cwd: require('./lib/layout.js').extensionRoot(ROOT), encoding: 'buffer', maxBuffer: 1024 * 1024 * 256,
 });
 if (archive.status !== 0) {
   console.error('  FAIL - could not archive the staged release tree :: '
@@ -167,7 +168,7 @@ check('the scan covers a realistic surface', required.size >= 30, required.size 
 /* A reference to a file that is not even on disk is a typo or a deletion that took a caller with
  * it. Same scan, different failure, and cheap to add while the list is already built. */
 {
-  const absent = [...required.keys()].filter((f) => !fs.existsSync(path.join(ROOT, f))).sort();
+  const absent = [...required.keys()].filter((f) => !fs.existsSync(layoutPath(ROOT, f))).sort();
   check('every referenced asset exists on disk', absent.length === 0, absent.join(', '));
 }
 
@@ -189,7 +190,7 @@ check('the scan covers a realistic surface', required.size >= 30, required.size 
   check('the compiler source snapshot stays in the repository source', !packaged.has('docs/filter-source-snapshot.json.gz'));
   const strayDocs = [...packaged].filter((f) => !f.includes('/') && /\.(md|txt|markdown)$/i.test(f) && !INTENDED_DOCS.includes(f)).sort();
   check('no other document is in the package', strayDocs.length === 0, strayDocs.join(', ') + ' -- ships because nothing excludes it');
-  const attributes = fs.readFileSync(path.join(ROOT, '.gitattributes'), 'utf8');
+  const attributes = fs.readFileSync(layoutPath(ROOT, '.gitattributes'), 'utf8');
   const ignored = new Set([...attributes.matchAll(/^([^\s#]+)\s+export-ignore/gm)].map((m) => m[1]));
   for (const doc of ['CHANGELOG.md', 'SECURITY.md', 'SUPPORT.md', 'PRIVACY.md', 'README.md']) {
     check(doc + ' is excluded by a rule, not by default', ignored.has(doc));
@@ -219,13 +220,13 @@ check('the scan covers a realistic surface', required.size >= 30, required.size 
     ['.github/workflows/gate.yml', '.github/workflows/gate.yml'],
   ];
   for (const [label, file] of sources) {
-    const full = path.join(ROOT, file);
+    const full = layoutPath(ROOT, file);
     if (!fs.existsSync(full)) continue;
     const text = fs.readFileSync(full, 'utf8');
     // Only real invocations -- prose mentions "git archive" too, and matching those just prints
     // the same check three times.
     const commands = text.split(/\r?\n/).filter((line) =>
-      /git archive/.test(line) && /--format|\s-o\s/.test(line) && !/^\s*#/.test(line));
+      /git (?:-C extension )?archive/.test(line) && /--format|\s-o\s/.test(line) && !/^\s*#/.test(line));
     check('a git archive command was found in ' + label, commands.length > 0,
       'the packaging recipe moved or was renamed, so this guard stopped guarding anything');
     for (const line of commands) {

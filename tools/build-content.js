@@ -4,21 +4,22 @@
    Upstream filter-list attribution: CREDITS.md
    Redistributing a modified copy? GPLv3 section 5(a) requires you to mark it as changed,
    with the date, and to keep these notices intact. */
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = path.join(ROOT, 'src', 'content.js');
-const OUT = path.join(ROOT, 'content.min.js');
+const SRC = layoutPath(ROOT, 'src', 'content.js');
+const OUT = layoutPath(ROOT, 'content.min.js');
 // The frame module (SEC-05): a hand-written bootstrap plus two regions copied out of
 // src/content.js, so the noise a child frame installs is byte for byte the engine's own.
-const REALM_SRC = path.join(ROOT, 'src', 'fingerprint-realm.js');
-const REALM_OUT = path.join(ROOT, 'fingerprint-realm.js');
-const DEFERRED_SRC = path.join(ROOT, 'src', 'content-deferred.js');
-const DEFERRED_OUT = path.join(ROOT, 'content-deferred.min.js');
+const REALM_SRC = layoutPath(ROOT, 'src', 'fingerprint-realm.js');
+const REALM_OUT = layoutPath(ROOT, 'fingerprint-realm.js');
+const DEFERRED_SRC = layoutPath(ROOT, 'src', 'content-deferred.js');
+const DEFERRED_OUT = layoutPath(ROOT, 'content-deferred.min.js');
 /* Separate world assets share one source; the isolated bridge must get its own load. */
-const DOMAIN_SRC = path.join(ROOT, 'domain-utils.js');
-const DOMAIN_ISOLATED_OUT = path.join(ROOT, 'domain-utils-isolated.js');
+const DOMAIN_SRC = layoutPath(ROOT, 'domain-utils.js');
+const DOMAIN_ISOLATED_OUT = layoutPath(ROOT, 'domain-utils-isolated.js');
 // Each region is delimited in src/content.js by a block comment opening with NAME-BEGIN and one
 // reading exactly NAME-END; the bootstrap names it in an @wardenone-include line.
 const REALM_REGIONS = ['AUTH', 'WEBGL-SAVER', 'CLIENT-HINTS', 'FINGERPRINT-NOISE'];
@@ -26,7 +27,7 @@ const DEFERRED_REGIONS = ['DEFERRED-SOCIAL', 'DEFERRED-BITB', 'DEFERRED-EXTRAS',
 const AUTH_OUTPUTS = ['bridge.js', 'anti-redirect.js', 'cookie-access.js', 'permission-chain.js', 'cryptominer-detect.js', 'spotify-adblock.js', 'yt-adblock.js', 'twitch-adblock.js'];
 
 function read(file) {
-  return fs.readFileSync(file, 'utf8');
+  return fs.readFileSync(require('./lib/layout.js').fromHere(file), 'utf8');
 }
 
 function write(file, text) {
@@ -456,7 +457,7 @@ function check() {
   }
   console.log('[ok] isolated domain helpers match the canonical source exactly');
   for (const file of AUTH_OUTPUTS) {
-    const target = read(path.join(ROOT, file));
+    const target = read(layoutPath(ROOT, file));
     if (buildAuth(source, target) !== target) {
       console.error('[fail] ' + file + ' authentication differs from src/content.js');
       process.exit(1);
@@ -498,7 +499,7 @@ if (arg === null) {
   write(DOMAIN_ISOLATED_OUT, read(DOMAIN_SRC));
   console.log('[ok] rebuilt domain-utils-isolated.js from domain-utils.js');
   for (const file of AUTH_OUTPUTS) {
-    const target = path.join(ROOT, file);
+    const target = layoutPath(ROOT, file);
     write(target, buildAuth(source, read(target)));
   }
   console.log('[ok] rebuilt shared authentication in page modules and bridge');

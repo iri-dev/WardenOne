@@ -8,15 +8,16 @@
    Run: node tools/test-main-world-authority.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const woAuth = require('./lib/wo-auth');
 
 const ROOT = path.resolve(__dirname, '..');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const MIN = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -167,7 +168,7 @@ function loadBridge(worlds, options) {
     },
   };
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'), sandbox);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'), sandbox);
   vm.runInContext([
     BRIDGE_AUTH, BRIDGE_RATE, BRIDGE_POST,
     'const sendConfig = (clean, hostLists = null) => {\n' + SEND_TAIL + '\n};',
@@ -652,7 +653,7 @@ function holdsKey(pads, hex) {
   check('the shipped engine uses the HMAC exactly eight times: verify, config lists, installed, pong, sign event, sign report, check event, sign request', minimized === 8, String(minimized));
   check('the other MAIN security consumers take their key from wo-key too',
     ['anti-redirect.js', 'permission-chain.js', 'cryptominer-detect.js'].every((f) => {
-      const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      const src = fs.readFileSync(layoutPath(ROOT, f), 'utf8');
       return /woOn\(document, 'wo-key'/.test(src) && !/'wardenone-handshake'/.test(src) && /__woAuth\.config\(/.test(src);
     }));
   check('the bridge signs config, both relays and the frame relay with one counter',
@@ -661,7 +662,7 @@ function holdsKey(pads, hex) {
   check('every shipped MAIN consumer asks for a replay once its own listeners exist',
     MIN.indexOf('document.dispatchEvent(new CustomEvent("wo-bridge-replay"))') > MIN.indexOf('woOn(document,"wo-key",')
     && ['anti-redirect.js', 'permission-chain.js', 'cryptominer-detect.js'].every((f) => {
-      const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      const src = fs.readFileSync(layoutPath(ROOT, f), 'utf8');
       return src.indexOf("new CustomEvent('wo-bridge-replay')") > src.indexOf("woOn(document, 'wo-key'");
     }));
   check('the bridge hands the key over last, after every listener exists',

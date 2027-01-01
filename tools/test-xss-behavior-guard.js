@@ -17,6 +17,7 @@
  */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -24,13 +25,13 @@ const vm = require('vm');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const domainScript = new vm.Script(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'));
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const HISTORY = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
+const domainScript = new vm.Script(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'));
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const BACKGROUND = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const HISTORY = fs.readFileSync(layoutPath(ROOT, 'history.js'), 'utf8');
 const XSS_ACTIVITY_TYPES = new Set([
   'warned_potential_dom_xss',
   'warned_potential_xss_code_execution',

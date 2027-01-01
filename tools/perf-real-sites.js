@@ -3,6 +3,7 @@
 /* Manual live-site comparison. It records only public URLs and aggregate browser metrics. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -21,7 +22,7 @@ const mb = (bytes) => Math.round(bytes / 1048576 * 100) / 100;
 
 function argsOf(argv) {
   const args = { sites: Object.keys(SITES), variants: ['head', 'current'], seconds: 120,
-    warmup: 20, skipRemoteWait: false, out: path.join(ROOT, 'docs', 'perf', 'real-sites-2026-10-12.json') };
+    warmup: 20, skipRemoteWait: false, out: layoutPath(ROOT, 'docs', 'perf', 'real-sites-2026-10-12.json') };
   for (let i = 0; i < argv.length; i++) {
     const value = () => argv[++i];
     if (argv[i] === '--sites') args.sites = value().split(',');
@@ -29,7 +30,7 @@ function argsOf(argv) {
     else if (argv[i] === '--seconds') args.seconds = Number(value());
     else if (argv[i] === '--warmup') args.warmup = Number(value());
     else if (argv[i] === '--skip-remote-wait') args.skipRemoteWait = true;
-    else if (argv[i] === '--out') args.out = path.resolve(ROOT, value());
+    else if (argv[i] === '--out') args.out = layoutPath(ROOT, value());
     else if (argv[i] === '--extension') args.extension = path.resolve(value());
     else if (argv[i] === '--noise') args.noise = true;
     else throw new Error('unknown option ' + argv[i]);
@@ -43,17 +44,17 @@ function argsOf(argv) {
 }
 
 function copyHead(to) {
-  const files = spawnSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const files = spawnSync('git', ['ls-files'], { cwd: require('./lib/layout.js').extensionRoot(ROOT), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (files.status !== 0) throw new Error('git ls-files failed');
   for (const rel of files.stdout.split('\n').map((s) => s.trim()).filter(Boolean)) {
-    const source = path.join(ROOT, rel);
+    const source = layoutPath(ROOT, rel);
     if (!fs.existsSync(source)) continue;
     const target = path.join(to, rel);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(source, target);
   }
   for (const rel of ['bridge.js', 'frame-image-logger.js']) {
-    const old = spawnSync('git', ['show', 'HEAD:' + rel], { cwd: ROOT, maxBuffer: 8 * 1024 * 1024 });
+    const old = spawnSync('git', ['show', 'HEAD:extension/' + rel], { cwd: ROOT, maxBuffer: 8 * 1024 * 1024 });
     if (old.status !== 0) throw new Error('git show HEAD:' + rel + ' failed');
     fs.writeFileSync(path.join(to, rel), old.stdout);
   }

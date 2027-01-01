@@ -2,13 +2,14 @@
    Licensed under the GNU General Public License v3 or later. See LICENSE. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const rootPath = path.join(__dirname, '..');
-const source = fs.readFileSync(path.join(rootPath, 'badge-controls.js'), 'utf8');
-const registrySource = fs.readFileSync(path.join(rootPath, 'protection-event-settings.js'), 'utf8');
+const source = fs.readFileSync(layoutPath(rootPath, 'badge-controls.js'), 'utf8');
+const registrySource = fs.readFileSync(layoutPath(rootPath, 'protection-event-settings.js'), 'utf8');
 
 function build({ site = 'catalog.example', throwSend = false, failReload = false, holdActivity = false, holdBeacons = false, beaconError = false, readyState = 'complete',
   activity = { ok: true, current: { total: 0, observed: 0, networkAvailable: true } } } = {}) {
@@ -494,7 +495,7 @@ check('global and inherited pauses cannot be overridden by a page control', () =
   }
 });
 check('both badge palettes use the shared theme tokens and appearance updates preserve active controls', () => {
-  const css = fs.readFileSync(path.join(rootPath, 'theme.css'), 'utf8');
+  const css = fs.readFileSync(layoutPath(rootPath, 'theme.css'), 'utf8');
   const t = build(); t.manager.observe('blocked_thirdparty_cookie'); t.manager.toggle();
   t.click(t.pause('blocked_thirdparty_cookie'));
   const pause = t.pause('blocked_thirdparty_cookie');

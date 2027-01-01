@@ -8,15 +8,16 @@
    Run: node tools/test-rule-cap-honesty.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const FW_JS = fs.readFileSync(path.join(ROOT, 'firewall.js'), 'utf8');
-const FW_HTML = fs.readFileSync(path.join(ROOT, 'firewall.html'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const FW_JS = fs.readFileSync(layoutPath(ROOT, 'firewall.js'), 'utf8');
+const FW_HTML = fs.readFileSync(layoutPath(ROOT, 'firewall.html'), 'utf8');
 const NL = '\n';
 
 let pass = 0;
@@ -60,8 +61,8 @@ const box = {
   USER_RULES_BUDGET: MAX,
 };
 vm.createContext(box);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8') + '\n'
-  + fs.readFileSync(path.join(ROOT, 'psl-private.js'), 'utf8'), box);
+vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8') + '\n'
+  + fs.readFileSync(layoutPath(ROOT, 'psl-private.js'), 'utf8'), box);
 vm.runInContext(
   region('const USER_RULE_BASE = 750000;', 'const USER_RULES_KEY =')
   + NL + region('function normalizeAllowlistHost(value) {', 'function normalizeAllowlistHosts(')

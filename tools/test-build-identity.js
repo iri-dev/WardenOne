@@ -1,6 +1,7 @@
 /* The GitHub ZIP carries its source commit without changing the manifest version. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const os = require('os');
@@ -10,8 +11,8 @@ const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
-const profile = fs.readFileSync(path.join(root, 'build-profile.js'), 'utf8');
-const attributes = fs.readFileSync(path.join(root, '.gitattributes'), 'utf8');
+const profile = fs.readFileSync(layoutPath(root, 'build-profile.js'), 'utf8');
+const attributes = fs.readFileSync(layoutPath(root, '.gitattributes'), 'utf8');
 assert(/^build-profile\.js export-subst$/m.test(attributes));
 assert(profile.includes("const WARDENONE_SOURCE_COMMIT = '$Format:%H$';"));
 
@@ -76,9 +77,9 @@ try {
   }
 }
 
-const settings = fs.readFileSync(path.join(root, 'settings.js'), 'utf8');
-const diagnostics = fs.readFileSync(path.join(root, 'popup-diagnostics.js'), 'utf8');
-const background = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
+const settings = fs.readFileSync(layoutPath(root, 'settings.js'), 'utf8');
+const diagnostics = fs.readFileSync(layoutPath(root, 'popup-diagnostics.js'), 'utf8');
+const background = fs.readFileSync(layoutPath(root, 'background.js'), 'utf8');
 const aboutStart = settings.indexOf('function aboutPage() {');
 const aboutEnd = settings.indexOf('\n/* Beside a category', aboutStart);
 assert(aboutStart > 0 && aboutEnd > aboutStart);

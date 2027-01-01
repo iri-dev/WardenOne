@@ -176,7 +176,7 @@ function edgePath(explicit) {
 
 function compareSource(ref) {
   if (fs.existsSync(ref)) return fs.readFileSync(ref, 'utf8');
-  const shown = spawnSync('git', ['show', ref + ':frame-image-logger.js'], { cwd: ROOT, encoding: 'utf8' });
+  const shown = spawnSync('git', ['show', ref + ':extension/frame-image-logger.js'], { cwd: ROOT, encoding: 'utf8' });
   if (shown.status !== 0) throw new Error('cannot read frame-image-logger.js at ' + ref);
   return shown.stdout;
 }
@@ -186,7 +186,7 @@ const quantile = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const detectors = { current: fs.readFileSync(path.join(ROOT, 'frame-image-logger.js'), 'utf8') };
+  const detectors = { current: fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'frame-image-logger.js'), 'utf8') };
   if (args.compare) detectors.compare = compareSource(args.compare);
   const variants = ['none', 'floor', ...Object.keys(detectors)];
   const isolation = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp',
@@ -265,7 +265,7 @@ async function main() {
     const compare = !args.compare ? null : (fs.existsSync(args.compare) ? path.basename(args.compare) : args.compare);
     const meta = { commit, compare, reps: args.reps, throttle: args.throttle, browser,
       cpu: (os.cpus()[0] || {}).model || '', date: new Date().toISOString() };
-    fs.writeFileSync(path.resolve(ROOT, args.out), JSON.stringify({ meta, summary, raw: result.results }, null, 2) + '\n');
+    fs.writeFileSync(require('./lib/layout.js').layoutPath(ROOT, args.out), JSON.stringify({ meta, summary, raw: result.results }, null, 2) + '\n');
     console.log('\nwritten: ' + args.out);
   }
 }

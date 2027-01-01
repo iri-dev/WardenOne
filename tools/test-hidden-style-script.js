@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'content.js'), 'utf8');
+const SRC = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'src', 'content.js'), 'utf8');
 const from = SRC.indexOf('/* HIDDEN-STYLE-BEGIN */'), to = SRC.indexOf('/* HIDDEN-STYLE-END */');
 assert(from > 0 && to > from, 'the guard is marked');
 assert(to < SRC.indexOf('const __woStartRuntime='), 'and set when the engine loads, not once settings arrive: the page unpacks these in its first lines');
@@ -76,5 +76,5 @@ for (const settings of [{ xssBehaviorGuard: false }, { enabled: false }]) {
   assert.strictEqual(p.read(value), value, 'and follows the switch without a reload');
   assert.throws(() => p.style.getPropertyValue.call({}, Symbol('x')).length.x.y, 'a native error still reaches the page');
 }
-assert(fs.readFileSync(path.join(__dirname, '..', 'content.min.js'), 'utf8').includes('blocked_hidden_script'), 'the shipped engine carries it');
+assert(fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'content.min.js'), 'utf8').includes('blocked_hidden_script'), 'the shipped engine carries it');
 console.log('hidden style scripts: held back in 6 disguises, 12 kinds of ordinary styling untouched');

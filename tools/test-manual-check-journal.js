@@ -7,7 +7,7 @@ const path = require('path');
 const vm = require('vm');
 const { createHash, webcrypto } = require('crypto');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8');
 const noticeSource = source.slice(source.indexOf('function renderWardenManualNotice('),
   source.indexOf('/* What WardenOne can say about a host'));
 const journalSource = source.slice(source.indexOf('const MANUAL_CHECK_JOURNAL_KEY ='),

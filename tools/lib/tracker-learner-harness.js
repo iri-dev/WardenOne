@@ -1,12 +1,13 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.resolve(__dirname, '../..');
-const WOLearner = require('../../tracker-learner-utils.js');
+const WOLearner = require('../../extension/tracker-learner-utils.js');
 function create(options = {}) {
-  const source = fs.readFileSync(options.background || path.join(ROOT, 'background.js'), 'utf8');
+  const source = fs.readFileSync(options.background || layoutPath(ROOT, 'background.js'), 'utf8');
   const data = options.data || require('../build-tracker-network-data.js').build();
   const state = { local: options.local || {}, session: {}, writes: [], history: [], rules: [], frames: {}, cookies: {}, cookieRemovals: [], scriptValues: {}, scriptCalls: [], ruleWrites: 0, now: Date.UTC(2026, 9, 26), listeners: {} };
   const event = name => ({
@@ -32,7 +33,7 @@ function create(options = {}) {
     writeDynamicRules: async change => { if (state.rejectNative) throw new Error('Native update rejected'); state.ruleWrites++; state.rules = change.addRules; },
     INCOGNITO_CONTEXT: false,
     trackerCookieCompatibility: cfg => ({ ...((cfg.allowlist || []).length ? { excludedInitiatorDomains: [...cfg.allowlist].sort() } : {}), excludedRequestDomains: ['accounts.google.com'] }),
-    loadKnownAliases: async () => context.WOCname.validateData(JSON.parse(fs.readFileSync(path.join(ROOT, 'cname-trackers.json')))),
+    loadKnownAliases: async () => context.WOCname.validateData(JSON.parse(fs.readFileSync(layoutPath(ROOT, 'cname-trackers.json')))),
     resolveKnownAlias: host => context.WOCname.resolve(context.mapping, host, 'fixture'),
     isMediaCompatDomain: host => /(^|\.)(youtube\.com|googlevideo\.com|twitch\.tv|ttvnw\.net)$/.test(host),
     cookieRemovalUrl: cookie => 'https://' + String(cookie.domain || '').replace(/^\./, '') + (cookie.path || '/'),
@@ -52,9 +53,9 @@ function create(options = {}) {
       webNavigation: { getFrame: async query => state.frames[query.tabId + ':' + query.frameId], onCompleted: event('onCompleted') },
       webRequest: { onBeforeRequest: event('onBeforeRequest'), onHeadersReceived: event('onHeadersReceived') } },
   });
-  for (const file of ['domain-utils.js', 'psl-private.js', 'cname-utils.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context);
+  for (const file of ['domain-utils.js', 'psl-private.js', 'cname-utils.js']) vm.runInContext(fs.readFileSync(layoutPath(ROOT, file), 'utf8'), context);
   context.WOCname = vm.runInContext('WOCname', context);
-  context.mapping = context.WOCname.validateData(JSON.parse(fs.readFileSync(path.join(ROOT, 'cname-trackers.json'))));
+  context.mapping = context.WOCname.validateData(JSON.parse(fs.readFileSync(layoutPath(ROOT, 'cname-trackers.json'))));
   const constants = source.slice(source.indexOf('const TRACKER_LEARNER_KEY ='), source.indexOf('let TRACKER_LEARNER ='));
   const code = source.slice(source.indexOf('function normalizeTrackerDomain('), source.indexOf('// In-memory set of known-bad domains'));
   vm.runInContext('function registrableDomainBg(host){return registrableDomain(host)};function siteIdentityBg(host){return siteIdentity(host)};\n'

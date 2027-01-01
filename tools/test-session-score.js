@@ -9,6 +9,7 @@
 /* Check session security scoring against representative events, reset and retention behavior.
    Run: node tools/test-session-score.js */
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -20,8 +21,8 @@ const ROOT = path.resolve(__dirname, '..');
 const CR = String.fromCharCode(13);
 const LF = String.fromCharCode(10);
 const lf = (s) => s.split(CR + LF).join(LF);
-const POPUP_JS = lf(fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8'));
-const CONTENT = lf(fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8'));
+const POPUP_JS = lf(fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8'));
+const CONTENT = lf(fs.readFileSync(layoutPath(ROOT, 'src/content.js'), 'utf8'));
 
 let passed = 0;
 function check(name, cond, extra) {
@@ -221,7 +222,7 @@ check('a token-named key still counts without a token-shaped value', /namedLikeT
 /* ---- clearing and hiding exposed tokens ----
  * These two handlers delete a user's session and rewrite their cookies, so the
  * guards around them matter more than the happy path does. */
-const BG = lf(fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8'));
+const BG = lf(fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8'));
 /* ---- what the worker says about the site ---- */
 const siteFn = BG.slice(BG.indexOf('async function loginSiteFinding('), BG.indexOf('\n}\n', BG.indexOf('async function loginSiteFinding(')) + 3);
 const finding = (over) => new Function('isLocalTrustHost', 'locallyBlockedReputationHost', 'urlReputationConfig', 'localPhishingUrlVerdict', 'searchResultVerdictForHost', 'searchResultAges', 'LEARNED',

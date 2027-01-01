@@ -5,7 +5,7 @@
 const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
-const WOLearner = require('../tracker-learner-utils.js');
+const WOLearner = require('../extension/tracker-learner-utils.js');
 const { create } = require('./lib/tracker-learner-harness.js');
 
 const NOW = Date.UTC(2026, 9, 26);
@@ -48,7 +48,7 @@ const decision = (extra = {}) => ({ state: 'learned', automatic: 'block', fullBl
   firstSeen: NOW, lastSeen: NOW, hits: 3, sites: 3, sessions: 2, ...extra });
 
 async function promotion() {
-  const background = fs.readFileSync('background.js', 'utf8');
+  const background = fs.readFileSync('extension/background.js', 'utf8');
   const defaults = vm.runInNewContext(background.slice(background.indexOf('const DEFAULT_CONFIG = {'),
     background.indexOf('\n};', background.indexOf('const DEFAULT_CONFIG = {')) + 3) + '\nDEFAULT_CONFIG');
   for (const stored of [undefined, {}, { trackerLearnerAuto: false }]) {
@@ -367,15 +367,15 @@ async function followHeaders(r, header = ID_HEADER) {
 }
 
 function wiring() {
-  const background = fs.readFileSync('background.js', 'utf8');
+  const background = fs.readFileSync('extension/background.js', 'utf8');
   assert(/\n  trackerLearnerAuto: true,\n/.test(background));
   assert(/trackerLearnerAuto: 'trackerLearner',/.test(background));
-  const popup = fs.readFileSync('popup.js', 'utf8'), html = fs.readFileSync('popup.html', 'utf8');
+  const popup = fs.readFileSync('extension/popup.js', 'utf8'), html = fs.readFileSync('extension/popup.html', 'utf8');
   assert(/<select[^>]*data-key="trackerLearnerAuto"[^>]*data-config-bool/.test(html));
   assert(!/<input[^>]*data-key="trackerLearnerAuto"/.test(html));
   assert(html.includes('Automatic tracker protection') && html.includes('tracker-history-open'));
   assert(popup.includes("pageSize: 5"), 'popup stays compact');
-  assert(/auto_blocked_tracker_domain: 'Tracker blocked automatically'/.test(fs.readFileSync('history.js', 'utf8')));
+  assert(/auto_blocked_tracker_domain: 'Tracker blocked automatically'/.test(fs.readFileSync('extension/history.js', 'utf8')));
   const start = popup.indexOf('function trackerModeLabel('), end = popup.indexOf('\nfunction renderTrackerLearner', start);
   for (const [config, expected] of [
     [{ enabled: true, trackerLearner: true, trackerLearnerAuto: true }, 'Blocked automatically'],

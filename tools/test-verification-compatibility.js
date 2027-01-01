@@ -25,8 +25,8 @@ const vm = require('vm');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const DOMAIN = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
+const SOURCE = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const DOMAIN = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'domain-utils.js'), 'utf8');
 
 function assignedIife(startMarker) {
   const start = SOURCE.indexOf(startMarker);

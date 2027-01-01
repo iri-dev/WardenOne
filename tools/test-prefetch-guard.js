@@ -9,7 +9,7 @@ const path = require('path');
 const vm = require('vm');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
-const MIN = fs.readFileSync(path.join(__dirname, '..', 'content.min.js'), 'utf8');
+const MIN = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'content.min.js'), 'utf8');
 const START = MIN.indexOf('if(WO.killPrefetch)try{');
 const END = MIN.indexOf('if(WO.throttleBackgroundTabs', START);
 assert(START >= 0 && END > START, 'prefetch guard markers not found in content.min.js');

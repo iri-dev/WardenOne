@@ -8,14 +8,15 @@
    Run: node tools/test-webgpu-shield.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -325,7 +326,7 @@ pending.push((async function absentWebGpuIsNotAnError() {
   check('it lives inside the existing fingerprint-noise feature, not a new toggle',
     noiseAt > 0 && shieldAt > noiseAt);
   check('no separate popup toggle was added for it',
-    !/data-key="webgpu/i.test(fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8')));
+    !/data-key="webgpu/i.test(fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8')));
 }());
 
 

@@ -4,6 +4,7 @@
 /* The gate's suite runner: results come back in the order given, failures keep their output, no more than the
    asked number of suites run at once, and suites marked alone run with nothing else running. */
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
@@ -81,12 +82,12 @@ const ok = (cond, msg) => { assert(cond, msg); checks++; };
     ok(defaultJobs({ WARDENONE_GATE_JOBS: 'lots' }) === Math.max(1, Math.min(8, os.cpus().length)), 'a bad value falls back to the default');
 
     /* The gate's own lists name suites it really runs, so a rename cannot quietly drop a timing suite into the crowd. */
-    const gate = fs.readFileSync(path.join(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
+    const gate = fs.readFileSync(layoutPath(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
     const listed = (name) => [...((new RegExp('const ' + name + ' = new Set\\(\\[([\\s\\S]*?)\\]\\)').exec(gate) || [])[1] || '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
     const alone = listed('ALONE_SUITES');
     ok(alone.includes('tools/test-xss-sink-cost.js'), 'the XSS sink cost suite, which fails under load, runs alone');
     for (const file of alone.concat(listed('FIRST_SUITES'))) {
-      ok(fs.existsSync(path.join(ROOT, file)) && new RegExp("checkCommand\\([^\\n]*'" + file.replace(/[.]/g, '\\.') + "'").test(gate), file + ' exists and is run by the gate');
+      ok(fs.existsSync(layoutPath(ROOT, file)) && new RegExp("checkCommand\\([^\\n]*'" + file.replace(/[.]/g, '\\.') + "'").test(gate), file + ' exists and is run by the gate');
     }
 
     /* Firefox gate: the builder and its tests travel together, and only an explicit request makes them required.
@@ -124,7 +125,7 @@ const ok = (cond, msg) => { assert(cond, msg); checks++; };
     const root = path.resolve(__dirname, '..');
     const { spawnSync } = require('child_process');
     const busyIndex = path.join(tmp, 'shared-index');
-    fs.copyFileSync(path.resolve(root, process.env.GIT_INDEX_FILE
+    fs.copyFileSync(layoutPath(root, process.env.GIT_INDEX_FILE
       || spawnSync('git', ['rev-parse', '--git-path', 'index'], { cwd: root, encoding: 'utf8' }).stdout.trim()), busyIndex);
     fs.writeFileSync(busyIndex + '.lock', '');
     const env = Object.assign({}, process.env, { GIT_INDEX_FILE: busyIndex });

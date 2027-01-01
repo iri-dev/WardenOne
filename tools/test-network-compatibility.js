@@ -12,6 +12,7 @@
  */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -25,8 +26,8 @@ const resourceTypes = require('./lib/resource-types.js');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8');
+const BACKGROUND = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'src/content.js'), 'utf8');
 
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
@@ -71,7 +72,7 @@ function loadNetworkParsers(realMedia = false) {
       + '\nthis.__media = { domains: Array.from(MEDIA_COMPAT_DOMAINS), isMediaCompatDomain, isMediaCompatDomainLowercase };', sandbox);
   }
   vm.runInContext(
-    fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8') + '\n'
+    fs.readFileSync(layoutPath(ROOT, 'idn-utils.js'), 'utf8') + '\n'
       + sourceBetween('const UBO_TYPE_MAP', '\nfunction getListMeta')
       + '\nthis.__api = { parseList, parseListInSlices, parseNetworkRules, remoteListBlockAllowed };',
     sandbox,
@@ -94,7 +95,7 @@ function loadRedirectPolicy() {
   installSessionIo(sandbox);
   installEngineAmbient(sandbox);
   vm.runInContext(
-    fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8') + '\n'
+    fs.readFileSync(layoutPath(ROOT, 'idn-utils.js'), 'utf8') + '\n'
       + sourceBetween('function isLoginCompatibilityUrl(', 'function isMainWorldRepairExcludedUrl(')
       + sourceBetween('function resetRedirectChain(', 'function redirectChainContainsKnownAuth(')
       + sourceBetween('function redirectChainContainsKnownAuth', '\nasync function evaluateRedirectChain')
@@ -186,7 +187,7 @@ function loadRemoteListCommitGuard(options = {}) {
 
 function runStoredConfigUpdateMigration(config) {
   const cfg = Object.assign({}, config || {});
-  const result = require('../upgrade-config.js').migrateStoredConfig(cfg, {});
+  const result = require('../extension/upgrade-config.js').migrateStoredConfig(cfg, {});
   return { cfg, changed: result !== false };
 }
 
@@ -882,7 +883,7 @@ test('trusted infrastructure covers hosts that are not siblings of the apex', ()
 
 
 test('an ad-block wall is told apart from an access gate and from a page that mentions one', () => {
-  const { looksLikeWall } = require('../anti-adblock-shield.js');
+  const { looksLikeWall } = require('../extension/anti-adblock-shield.js');
   // Wordings taken off real walls, including the two YouTube variants that never put the
   // words "ad blocker" in the sentence doing the blocking.
   for (const text of [
@@ -912,7 +913,7 @@ test('an ad-block wall is told apart from an access gate and from a page that me
 });
 
 test('only a blocked anti-adblock loader has its error stopped', () => {
-  const { isLoaderError } = require('../anti-adblock-shield.js');
+  const { isLoaderError } = require('../extension/anti-adblock-shield.js');
   class Script { constructor(src) { this.src = src; } }
   class Img { constructor(src) { this.src = src; } }
   const trusted = (target) => ({ isTrusted: true, target });
@@ -932,7 +933,7 @@ test('only a blocked anti-adblock loader has its error stopped', () => {
 });
 
 test('a blocked loader cannot run its inline page replacement handler', () => {
-  const { stopLoaderError } = require('../anti-adblock-shield.js');
+  const { stopLoaderError } = require('../extension/anti-adblock-shield.js');
   class Script {
     constructor(src) { this.src = src; this.onerror = () => {}; this.attributes = new Set(['onerror']); }
     removeAttribute(name) { this.attributes.delete(name); }
@@ -962,7 +963,7 @@ test('Anti-Adblock Shield registration follows the master and its own switch', a
     async unregisterContentScripts({ ids }) { for (const id of ids) registry.delete(id); },
   };
   const sandbox = {
-    chrome: { scripting }, WOAntiAdblockShield: require('../anti-adblock-shield.js'),
+    chrome: { scripting }, WOAntiAdblockShield: require('../extension/anti-adblock-shield.js'),
     activeAllowlist: cfg => cfg.allowlist || [], hostMatchesSite: (host, site) => host === site || host.endsWith('.' + site),
   };
   vm.runInNewContext(sourceBetween('function antiAdblockShieldOn(', '\nasync function reconcileConsentWallInjection('), sandbox);
@@ -990,9 +991,9 @@ test('Anti-Adblock Shield registration follows the master and its own switch', a
 test('Anti-Adblock rollback derives the site from the current top document', async () => {
   const current = { adShield: true, blockTrackers: true };
   const history = [];
-  const recovery = require('../site-recovery.js');
+  const recovery = require('../extension/site-recovery.js');
   const sandbox = {
-    URL, WOAntiAdblockShield: require('../anti-adblock-shield.js'), WOSiteRecovery: recovery, INCOGNITO_CONTEXT: false,
+    URL, WOAntiAdblockShield: require('../extension/anti-adblock-shield.js'), WOSiteRecovery: recovery, INCOGNITO_CONTEXT: false,
     messageSenderStillCurrent: async sender => sender.frameId === 0 && sender.current === true,
     localGet: async () => ({ wardenone_config: current }),
     activeAllowlist: cfg => cfg.allowlist || [], hostMatchesSite: (host, site) => host === site || host.endsWith('.' + site),

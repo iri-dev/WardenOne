@@ -8,13 +8,14 @@
    Run: node tools/test-dynamic-rule-reads.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(process.env.WARDENONE_BACKGROUND || path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(process.env.WARDENONE_BACKGROUND || layoutPath(ROOT, 'background.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -90,8 +91,8 @@ const REAL = [
   'userFilterBandStep', 'firewallBandStep', 'userBlocklistBandStep', 'refreshBlocklistRuleset',
 ];
 const LIFTED = [
-  fs.readFileSync(path.join(ROOT, 'background-cname.js'), 'utf8'),
-  fs.readFileSync(path.join(ROOT, 'network-policy.js'), 'utf8'),
+  fs.readFileSync(layoutPath(ROOT, 'background-cname.js'), 'utf8'),
+  fs.readFileSync(layoutPath(ROOT, 'network-policy.js'), 'utf8'),
   BAND_CONSTS.map(constLine).join('\n'),
   'let __httpsUpgradeRuleEnabled = null; let __linkCleanRulesEnabled = null; let __mediaCompatibilityRulesEnabled = null; let __scriptShieldRuleUpdate = Promise.resolve();',
   "let __blocklistRulesetStateKey = ''; let __blocklistRulesetError = ''; const STATIC_RULESET_ACTIVE = Object.create(null);",
@@ -452,9 +453,9 @@ function startup(b) {
     check('the helper drops the read when the write is sent and again when it settles',
       /__ownDynamicRulesRead = null;\s*WONetworkPolicy\.validate\(change, 'dynamic'\);/.test(inHelper)
       && /const forget = \(\) => \{\s*__ownDynamicRulesRead = null;/.test(inHelper) && /then\(forget, forget\)/.test(inHelper));
-    const others = fs.readdirSync(ROOT).filter((f) => f.endsWith('.js') && f !== 'background.js')
-      .concat(fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js')).map((f) => 'src/' + f))
-      .filter((f) => /updateDynamicRules\(/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+    const others = fs.readdirSync(require('./lib/layout.js').extensionRoot(ROOT)).filter((f) => f.endsWith('.js') && f !== 'background.js')
+      .concat(fs.readdirSync(layoutPath(ROOT, 'src')).filter((f) => f.endsWith('.js')).map((f) => 'src/' + f))
+      .filter((f) => /updateDynamicRules\(/.test(fs.readFileSync(layoutPath(ROOT, f), 'utf8')));
     check('nothing else in the extension writes dynamic rules, so only the worker can make the read stale', others.length === 0, others.join(', '));
   }
   {

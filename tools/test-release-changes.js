@@ -13,7 +13,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { releaseChanges } = require('./release-changes.js');
 
-const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'gate.yml'), 'utf8');
+const workflow = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), '.github', 'workflows', 'gate.yml'), 'utf8');
 assert.match(workflow, /node tools\/release-changes\.js "\$PREV_TAG" > changes\.txt/);
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wardenone-release-notes-'));

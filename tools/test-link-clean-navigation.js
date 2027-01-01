@@ -11,8 +11,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const BG = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
+const SRC = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 const start = BG.indexOf('// ---- Link cleaning on navigation');
 const end = BG.indexOf('let __linkCleanRulesEnabled', start);
 if (start < 0 || end < 0) { console.error('[fail] link cleaning code not found in background.js'); process.exit(1); }

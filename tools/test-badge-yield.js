@@ -14,7 +14,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 const discordHostPattern = (source.match(/discordAppHost=(\/\^.+?\/i)\.test\(location\.hostname\)/) || [])[1];
 assert(discordHostPattern, 'the Discord app host matcher is present');
 const isDiscordAppHost = vm.runInNewContext(discordHostPattern);

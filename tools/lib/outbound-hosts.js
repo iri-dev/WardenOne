@@ -17,10 +17,10 @@ const NOT_A_DESTINATION=Object.freeze({
 });
 const RESERVED=/(^|\.)example(\.|$)|\.(invalid|test|local|localhost)$/;
 function runtimeHosts(root){
-  const shipped=fs.readdirSync(root).filter(f=>f.endsWith('.js'));
+  const shipped=fs.readdirSync(require('./layout.js').extensionRoot(root)).filter(f=>f.endsWith('.js'));
   const hosts=new Map();
   for(const file of shipped){
-    const source=fs.readFileSync(path.join(root,file),'utf8');
+    const source=fs.readFileSync(require('./layout.js').layoutPath(root, file),'utf8');
     source.split('\n').forEach((line,index)=>{
       for(const match of line.matchAll(/(["'`])(https?:\/\/[^"'`\s]+)\1/g)){
         const url=match[2];if(url.includes('*'))continue;

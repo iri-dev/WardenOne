@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const background = fs.readFileSync('background.js', 'utf8');
+const background = fs.readFileSync('extension/background.js', 'utf8');
 function functionSource(signature) {
   const start = background.indexOf(signature);
   assert(start >= 0, signature);
@@ -76,7 +76,7 @@ async function main() {
       createElement: () => ({ set value(text) { value = text; }, select() {}, remove() { removes++; } }) },
   };
   vm.createContext(offscreen);
-  vm.runInContext(fs.readFileSync('offscreen.js', 'utf8'), offscreen);
+  vm.runInContext(fs.readFileSync('extension/offscreen.js', 'utf8'), offscreen);
   const message = { target: 'wardenone-offscreen', type: 'copy-clean-link', text: 'https://example.com/' };
   for (const untrusted of [{}, { ...sender, tab: { id: 1 } }, { ...sender, url: 'chrome-extension://extension/popup.html' }]) {
     listener(message, untrusted, result => { response = result; });

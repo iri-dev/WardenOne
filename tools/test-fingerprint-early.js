@@ -3,11 +3,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const manifest = require('../manifest.json');
+const manifest = require('../extension/manifest.json');
 
-const background = fs.readFileSync('background.js', 'utf8');
+const background = fs.readFileSync('extension/background.js', 'utf8');
 const source = fs.readFileSync('src/content.js', 'utf8');
-const script = fs.readFileSync('fingerprint-early-on.js', 'utf8');
+const script = fs.readFileSync('extension/fingerprint-early-on.js', 'utf8');
 assert(source.indexOf('wo-fingerprint-early-on') < source.indexOf('const __woStartRuntime='),
   'the early listener must exist before the settings dependent runtime');
 assert(source.indexOf('function __woFingerprintNoise(') < source.indexOf('const __woStartRuntime='),
@@ -31,7 +31,7 @@ const chrome = {
 };
 const context = vm.createContext({ chrome, console, URL, activeAllowlist: cfg => cfg.allowlist || [],
   normalizeAllowlistHost: value => String(value || '').toLowerCase() });
-vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8') + '\n' + fs.readFileSync('psl-private.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('extension/domain-utils.js', 'utf8') + '\n' + fs.readFileSync('extension/psl-private.js', 'utf8'), context);
 vm.runInContext(background.slice(from, to) + '\nthis.reconcile = reconcileFingerprintEarlyInjection;', context);
 
 const STRONG = 'wo-fingerprint-early', STANDARD = 'wo-fingerprint-early-standard', OFF = 'wo-fingerprint-early-off';

@@ -15,7 +15,7 @@ const vm = require('vm');
 const policy = require('./lib/network-policy.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, file), 'utf8');
 const domains = vm.createContext({ URL });
 vm.runInContext(read('domain-utils.js'), domains);
 const registrable = (host) => vm.runInContext('registrableDomain', domains)(host);

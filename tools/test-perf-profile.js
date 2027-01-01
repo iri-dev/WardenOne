@@ -8,13 +8,14 @@
    Run: node tools/test-perf-profile.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const harness = require('./perf-profile.js');
-const SRC = fs.readFileSync(path.join(ROOT, 'tools', 'perf-profile.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'tools', 'perf-profile.js'), 'utf8');
 require('assert').equal(harness.parseArgs(['--fingerprint-noise','on']).fingerprintNoise,true);
 require('assert').equal(harness.parseArgs(['--fingerprint-noise','off']).fingerprintNoise,false);
 require('assert').throws(()=>harness.parseArgs(['--fingerprint-noise','unknown']));
@@ -61,8 +62,8 @@ async function checkLaunchScheduling() {
     __dirname, module: mockedModule, process: mockProcess,
     require: (id) => {
       if (id === 'fs') return Object.assign({}, fs, {
-        mkdtempSync: () => path.join(ROOT, 'mock-profile'), rmSync: () => {},
-        existsSync: file => String(file).includes('mock-snapshot') || fs.existsSync(file),
+        mkdtempSync: () => layoutPath(ROOT, 'mock-profile'), rmSync: () => {},
+        existsSync: file => String(file).includes('mock-snapshot') || fs.existsSync(require('./lib/layout.js').fromHere(file)),
       });
       if (id === 'child_process') return Object.assign({}, require(id), {
         spawn: (_browser, args) => { launches.push(Array.from(args)); return { unref() {} }; },
@@ -89,7 +90,7 @@ async function checkLaunchScheduling() {
       features(shared).every((feature) => features(measured).includes(feature)));
   }
   for (const variant of ['base', 'on']) {
-    const snapshot = path.join(ROOT, 'mock-snapshot-' + variant);
+    const snapshot = layoutPath(ROOT, 'mock-snapshot-' + variant);
     try { await mocked.runVariant(variant, { edge: 'mock-browser', baseline: snapshot, candidate: snapshot, offline: true }); }
     catch (error) { if (error !== stop) throw error; }
     const measured = launches.pop();
@@ -123,7 +124,7 @@ check('an empty series is NaN, not zero', Number.isNaN(harness.median([])));
 
 /* ---- the known regression --------------------------------------------------------------- */
 {
-  const built = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+  const built = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
   let patched = null;
   let error = null;
   try { patched = harness.applyRegression(built, 'mutation-dedup'); } catch (e) { error = e; }
@@ -232,7 +233,7 @@ check('a regression the harness cannot see fails the run', /the harness is not s
 
 /* ---- validate local browser evidence when available -------------------------------------- */
 {
-  const dir = path.join(ROOT, 'docs', 'perf');
+  const dir = layoutPath(ROOT, 'docs', 'perf');
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^profile-[0-9a-f]+(?:-x\d+)?\.json$/.test(f)) : [];
   for (const f of files) {
     let p = null;
@@ -270,7 +271,7 @@ async function checkNavigationCounters() {
 }
 
 async function checkExtensionReadinessContexts() {
-  const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version;
+  const version = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8')).version;
   const id = 'a'.repeat(32);
   const workers = ['private', 'regular'].map((context) => ({
     type: 'service_worker', targetId: context + '-worker', browserContextId: context,

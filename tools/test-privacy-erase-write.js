@@ -1,7 +1,7 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
 const fs=require('fs'),assert=require('assert/strict'),vm=require('vm');
-const source=fs.readFileSync('background.js','utf8');
+const source=fs.readFileSync('extension/background.js','utf8');
 function lift(name){const start=source.indexOf('function '+name+'(');assert(start>=0,name);let depth=0,opened=false;for(let i=start;i<source.length;i++){if(source[i]==='{'){depth++;opened=true;}else if(source[i]==='}'&&--depth===0&&opened)return source.slice(start,i+1);}throw Error('Unterminated '+name);}
 const writes=[],sandbox={Promise,Symbol,Object,Error,INCOGNITO_CONTEXT:false,persistentLocalPayload:x=>x,contentConfigInputKeys:()=>[],invalidateContentConfigMemo:()=>{},__cfgCacheSet:()=>{},__cfgClone:x=>x,
   chrome:{runtime:{lastError:null},storage:{local:{set:(payload,done)=>{writes.push(payload);done();}}}}};

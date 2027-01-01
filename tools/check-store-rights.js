@@ -22,7 +22,7 @@ function documented(source) {
 }
 
 function unresolvedRights(inventory, fileHash = (file) => crypto.createHash('sha256')
-  .update(fs.readFileSync(path.join(ROOT, file))).digest('hex')) {
+  .update(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, file))).digest('hex')) {
   if (inventory?.schemaVersion !== 2 || !inventory.sources?.length || !inventory.generated?.length
     || !Array.isArray(inventory.buildSources)) return ['(source inventory missing, empty or obsolete)'];
   const issues = [];
@@ -41,7 +41,7 @@ function unresolvedRights(inventory, fileHash = (file) => crypto.createHash('sha
   return issues;
 }
 if (require.main === module) {
-  const inventory = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/source-inventory.json'), 'utf8'));
+  const inventory = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'docs/source-inventory.json'), 'utf8'));
   const issues = unresolvedRights(inventory);
   if (issues.length) {
     console.error('Store submission blocked by ' + issues.length + ' specific source exception(s). See docs/source-usage.md.');

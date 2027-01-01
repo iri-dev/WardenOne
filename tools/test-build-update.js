@@ -6,10 +6,10 @@ const fs = require('fs');
 const vm = require('vm');
 const { createHash, webcrypto } = require('node:crypto');
 
-const source = fs.readFileSync('build-update.js', 'utf8');
-const popup = fs.readFileSync('popup.html', 'utf8');
-const settings = fs.readFileSync('settings.html', 'utf8');
-const settingsCode = fs.readFileSync('settings.js', 'utf8');
+const source = fs.readFileSync('extension/build-update.js', 'utf8');
+const popup = fs.readFileSync('extension/popup.html', 'utf8');
+const settings = fs.readFileSync('extension/settings.html', 'utf8');
+const settingsCode = fs.readFileSync('extension/settings.js', 'utf8');
 const OLD = 'a'.repeat(40);
 const NEW = 'b'.repeat(40);
 

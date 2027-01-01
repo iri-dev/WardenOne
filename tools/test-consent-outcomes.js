@@ -2,8 +2,8 @@
 'use strict';
 const assert = require('assert/strict'), fs = require('fs'), vm = require('vm'), path = require('path');
 const { installPlatformGlobals } = require('./lib/engine-ambient.js');
-const state = require('../consent-state.js'), root = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'consent-reject.js'), 'utf8');
+const state = require('../extension/consent-state.js'), root = path.resolve(__dirname, '..');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'consent-reject.js'), 'utf8');
 assert(source.includes('woTimeout(() => queueScan(true), 800)'), 'one bounded discovery pass catches shadow roots attached without document mutations');
 const cases = [
   ['onetrust', 'groups=C0001:1,C0002:0,C0003:0,C0004:0', true],

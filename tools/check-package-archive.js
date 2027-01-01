@@ -67,7 +67,7 @@ function validateEntries(entries, expected = EXPECTED) {
 
 function stagedZip() {
   const archive = spawnSync('git', ['archive', '--format=zip', '-9', indexTree(ROOT)], {
-    cwd: ROOT, encoding: 'buffer', maxBuffer: 256 * 1024 * 1024,
+    cwd: require('./lib/layout.js').extensionRoot(ROOT), encoding: 'buffer', maxBuffer: 256 * 1024 * 1024,
   });
   if (archive.status !== 0) throw new Error('git archive failed: ' + String(archive.stderr || '').trim());
   return archive.stdout;

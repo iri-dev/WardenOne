@@ -84,7 +84,7 @@ function fixture(hits) {
         const kind=url.searchParams.get('kind'), ok=kind==='oauth'?url.searchParams.get('state')==='fixed':req.method==='POST'&&body==='SAMLResponse=fixture&RelayState=fixed';
         hits.push({flow:kind,method:req.method,ok});res.setHeader('Content-Type','text/html');res.end('<title>Login callback</title><p id="result">'+(ok?'LOGIN_OK:':'LOGIN_FAILED:')+kind+'</p>');
       });
-    } else if(url.pathname==='/media.mp4') {res.setHeader('Content-Type','video/mp4');res.end(fs.readFileSync(path.join(ROOT,'spotify-silent-1s.mp4')));}
+    } else if(url.pathname==='/media.mp4') {res.setHeader('Content-Type','video/mp4');res.end(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'spotify-silent-1s.mp4')));}
     else {res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Release rematch fixture</title><input id="editor" value="editable"><div id="rich" contenteditable>draft</div><video id="player" muted loop playsinline src="/media.mp4"></video>');}
   });
 }
@@ -171,8 +171,8 @@ async function runOne(build, repetition, snapshots, server, hits, recovery) {
       let replacement=localReplacement(network,ext?.id);
       if(replacement){
         const file=path.resolve(build.directory,'.'+replacement.path),relative=path.relative(build.directory,file);
-        if(!relative||relative.startsWith('..')||path.isAbsolute(relative)||!fs.existsSync(file)||!fs.statSync(file).isFile())replacement=null;
-        else replacement.sha256=sha256(fs.readFileSync(file));
+        if(!relative||relative.startsWith('..')||path.isAbsolute(relative)||!fs.existsSync(require('./lib/layout.js').fromHere(file))||!fs.statSync(require('./lib/layout.js').fromHere(file)).isFile())replacement=null;
+        else replacement.sha256=sha256(fs.readFileSync(require('./lib/layout.js').fromHere(file)));
       }
       let detection=null;
       if(build.product==='privacybadger')detection=await worker(`({action:badger.storage.getBestAction(${JSON.stringify(item.host)}),tabs:badger.tabData.getTrackers(${browserTabId})})`);
@@ -235,7 +235,7 @@ async function run() {
   const hits=[],server=fixture(hits);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const report={date:new Date().toISOString(),snapshotFile,snapshots,corpus:CORPUS,acceptance:ACCEPTANCE,runs:[],complete:false,
     harnessSha256:sha256(fs.readFileSync(__filename)),performancePolicySha256:sha256(fs.readFileSync(path.join(__dirname,'check-release-performance.js'))),
-    mediaSha256:sha256(fs.readFileSync(path.join(ROOT,'spotify-silent-1s.mp4'))),
+    mediaSha256:sha256(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'spotify-silent-1s.mp4'))),
     measurementProtocol:2,workerHeapState:'WardenOne packaged cosmetic cache explicitly warmed before GC; worker readiness polled every 100ms for both products.',
     limitations:['Offline loopback TLS with fixed host mapping, not live DNS CNAME resolution or real vendor script behavior.','No local-learning setting changed. Fixed harmless cookie identifiers and script responses.','Synthetic OAuth/SAML and playback fixtures do not establish live account or streaming compatibility.','PB packaged source attribution and page-reachable privileged exploit equivalence remain unscored.']};
   fs.mkdirSync(path.dirname(path.resolve(out)),{recursive:true});

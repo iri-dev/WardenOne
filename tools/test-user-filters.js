@@ -11,9 +11,9 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const BG = fs.readFileSync('background.js', 'utf8');
-const POPUP_HTML = fs.readFileSync('popup.html', 'utf8');
-const POPUP_JS = fs.readFileSync('popup.js', 'utf8');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const POPUP_HTML = fs.readFileSync('extension/popup.html', 'utf8');
+const POPUP_JS = fs.readFileSync('extension/popup.js', 'utf8');
 let failed = 0;
 
 function check(what, ok, why) {
@@ -52,7 +52,7 @@ const box = {
 };
 
 vm.createContext(box);
-vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8') + NL + fs.readFileSync('psl-private.js', 'utf8') + NL + consts + NL + hostFn + NL + lineFn
+vm.runInContext(fs.readFileSync('extension/domain-utils.js', 'utf8') + NL + fs.readFileSync('extension/psl-private.js', 'utf8') + NL + consts + NL + hostFn + NL + lineFn
   + ';globalThis.line=parseUserFilterLine;globalThis.parse=parseUserFilterText;'
   + 'globalThis.allocate=userFilterAllocation;'
   + 'globalThis.BASE=USER_RULE_BASE;globalThis.MAX=USER_RULE_MAX;', box,

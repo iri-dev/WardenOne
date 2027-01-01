@@ -4,7 +4,7 @@ const assert=require('assert/strict'),fs=require('fs'),zlib=require('zlib'),vm=r
 const {load}=require('./lib/tracker-attribution-harness.js');
 const {build}=require('./build-tracker-catalog.js');
 const api=load({chrome:new Proxy({},{get(){throw Error('Attribution must not access browser authority');}})});
-const data=JSON.parse(fs.readFileSync('tracker-catalog.json')),now=Date.parse(data.source.updatedAt)+10000;
+const data=JSON.parse(fs.readFileSync('extension/tracker-catalog.json')),now=Date.parse(data.source.updatedAt)+10000;
 const catalog=api.validate(data,now);
 const analytics=catalog.lookup('https://www.google-analytics.com/collect?secret=not-used'),tags=catalog.lookup('googletagmanager.com');
 assert.equal(analytics.id,'google_analytics');assert.equal(analytics.name,'Google Analytics');assert.equal(analytics.category,'Site analytics');
@@ -18,10 +18,10 @@ assert.equal(api.historyHost({type:'warned_permission_chain',detail:{domain:'goo
 assert.equal(api.historyHost({type:'proposed_tracker_domain',detail:{domain:'google-analytics.com'}}),'google-analytics.com');
 const fixture=structuredClone(data);fixture.trackers=[{...fixture.trackers[0],domains:['alice.github.io']}];
 const tenant=api.validate(fixture,now);assert(tenant.lookup('metrics.alice.github.io'));assert.equal(tenant.lookup('bob.github.io'),null);
-const specific=JSON.parse(fs.readFileSync('tracker-catalog.json'));
+const specific=JSON.parse(fs.readFileSync('extension/tracker-catalog.json'));
 specific.trackers=[{...specific.trackers.find(t=>t.id==='google_analytics'),domains:['service.example.net']},
   {...specific.trackers.find(t=>t.id==='google_tag_manager'),domains:['www.service.example.net']}];
-const loggerSource=fs.readFileSync('logger.js','utf8');
+const loggerSource=fs.readFileSync('extension/logger.js','utf8');
 const loggerContext=vm.createContext({WOTrackerAttribution:api,trackerCatalogLoader:{},trackerCatalogState:{catalog:api.validate(specific,now)}});
 vm.runInContext(loggerSource.slice(loggerSource.indexOf('function trackerIdentity('),loggerSource.indexOf('function refreshTrackerNames('))+';this.identify=trackerIdentity;',loggerContext);
 assert.equal(loggerContext.identify({host:'service.example.net',url:'https://www.service.example.net/probe',action:'blocked'}).id,'google_tag_manager','the actual request hostname must retain its most-specific identity despite the logger display normalization');
@@ -34,10 +34,10 @@ const changes=[d=>d.schema=2,d=>d.source.license='unknown',d=>d.source.revision=
 for(const mutate of changes){const invalid=structuredClone(data);mutate(invalid);assert.throws(()=>api.validate(invalid,now));}
 const originalName=catalog.lookup('google-analytics.com').name;data.trackers.find(t=>t.id==='google_analytics').name='Mutated input';assert.equal(catalog.lookup('google-analytics.com').name,originalName);
 const snapshot=JSON.parse(zlib.gunzipSync(fs.readFileSync('docs/tracker-catalog-source.json.gz')));
-assert.equal(JSON.stringify(build(snapshot)),fs.readFileSync('tracker-catalog.json','utf8').trim());
+assert.equal(JSON.stringify(build(snapshot)),fs.readFileSync('extension/tracker-catalog.json','utf8').trim());
 const damaged=structuredClone(snapshot);damaged.files[0].text+=' ';assert.throws(()=>build(damaged),/integrity/);
 async function reloads() {
-  const original=JSON.parse(fs.readFileSync('tracker-catalog.json'));let body=JSON.stringify(original),calls=0;
+  const original=JSON.parse(fs.readFileSync('extension/tracker-catalog.json'));let body=JSON.stringify(original),calls=0;
   const loader=api.createLoader(async(url,options)=>{calls++;assert.equal(url,'chrome-extension://fixture/tracker-catalog.json');assert.equal(options.cache,'no-store');return new Response(body);},'chrome-extension://fixture/tracker-catalog.json',()=>now);
   const first=loader.refresh();assert.equal(first,loader.refresh(),'concurrent readers share one bounded load');
   assert.equal((await first).status,'ready');assert.equal(calls,1);
@@ -48,7 +48,7 @@ async function reloads() {
   let resolve;const stalled=api.createLoader(()=>new Promise(r=>{resolve=r;}),'local',()=>now,10);
   assert.equal((await stalled.refresh()).status,'unavailable');resolve(new Response(JSON.stringify(original)));
   await new Promise(r=>setTimeout(r,0));
-  const history=fs.readFileSync('history.js','utf8'),from=history.indexOf('function load(refreshCatalog = false)'),to=history.indexOf("window.addEventListener('hashchange'",from);
+  const history=fs.readFileSync('extension/history.js','utf8'),from=history.indexOf('function load(refreshCatalog = false)'),to=history.indexOf("window.addEventListener('hashchange'",from);
   const callbacks=[],painted=[];
   const context=vm.createContext({activityLoadGeneration:0,trackerCatalogLoader:null,trackerCatalogState:{catalog:null,status:'unavailable'},HISTORY_RETENTION_MS:30*86400000,
     chrome:{runtime:{sendMessage(_msg,reply){callbacks.push(reply);}}},activitySiteFilter:()=>'',paintActivitySiteFilter(){},render:rows=>painted.push(rows),document:{getElementById:()=>null}});

@@ -31,7 +31,7 @@ async function run() {
       [`--host-resolver-rules=MAP ${HOST} 127.0.0.1`]);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const version = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version;
+    const version = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'manifest.json'), 'utf8')).version;
     const extension = await profile.extensionReady(cdp, port, version);
     const evaluate = async (expression, session = extension.attachedSession) => {
       const out = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, session);

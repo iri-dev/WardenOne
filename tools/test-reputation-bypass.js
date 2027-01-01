@@ -6,7 +6,7 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
 const { webcrypto } = require('crypto');
-const source = fs.readFileSync('background.js', 'utf8');
+const source = fs.readFileSync('extension/background.js', 'utf8');
 const ORIGIN = 'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/';
 const HANDLE = 'a'.repeat(32);
 const URL_A = 'https://shared.example.com/tenant-a?token=secret-value';
@@ -216,7 +216,7 @@ async function run() {
   assert(source.includes('respond(addSafeBrowsingBypass(msg.handle, sender), sendResponse)'));
   assert(source.includes('void clearSafeBrowsingBypass(tabId)'));
   assert(source.includes("if ((details.transitionQualifiers || []).includes('server_redirect')) handleSafeBrowsingNavigation(details)"));
-  assert.match(fs.readFileSync('safe-browsing-block.html', 'utf8'), /exact address once, in this tab/);
+  assert.match(fs.readFileSync('extension/safe-browsing-block.html', 'utf8'), /exact address once, in this tab/);
 
   /* Phishing kits point at discord.com/login?redirect_to=, so providers list that address and the real
      login page inherits the verdict. On a host we already refuse to block from a feed, a hit that names

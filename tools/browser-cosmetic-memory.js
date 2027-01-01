@@ -16,7 +16,7 @@ const ROOT = path.resolve(__dirname, '..');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function argsOf(argv) {
-  const args = { extension: ROOT, out: path.join(ROOT, 'docs/perf/traces/cosmetic-memory/report.json'), cycles: 5 };
+  const args = { extension: ROOT, out: require('./lib/layout.js').layoutPath(ROOT, 'docs/perf/traces/cosmetic-memory/report.json'), cycles: 5 };
   const flags = new Map([['--extension', 'extension'], ['--out', 'out'], ['--cycles', 'cycles']]);
   for (let i = 0; i < argv.length; i++) {
     const key = flags.get(argv[i]);

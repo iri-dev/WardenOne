@@ -11,12 +11,12 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const BG = fs.readFileSync('background.js', 'utf8');
-const HTML = fs.readFileSync('logger.html', 'utf8');
-const JS = fs.readFileSync('logger.js', 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
-const POPUP_HTML = fs.readFileSync('popup.html', 'utf8');
-const POPUP_JS = fs.readFileSync('popup.js', 'utf8');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const HTML = fs.readFileSync('extension/logger.html', 'utf8');
+const JS = fs.readFileSync('extension/logger.js', 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
+const POPUP_HTML = fs.readFileSync('extension/popup.html', 'utf8');
+const POPUP_JS = fs.readFileSync('extension/popup.js', 'utf8');
 let failed = 0;
 
 function check(what, ok, why) {
@@ -166,18 +166,18 @@ if (sourceRegion) {
   /* The compatibility pack carries allows, including GitHub's own requests. Check the real
      loader against the shipped rulepacks so allows cannot be counted as blocks. */
   staticRulesCheck = (async () => {
-    const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
     box2.chrome = { runtime: { getManifest: () => manifest, getURL: (p) => p } };
-    box2.fetch = async (p) => ({ json: async () => JSON.parse(fs.readFileSync(p, 'utf8')) });
+    box2.fetch = async (p) => ({ json: async () => JSON.parse(fs.readFileSync(require('./lib/layout.js').fromHere(p), 'utf8')) });
     await vm.runInContext('loadStaticNonStoppingRules()', box2);
-    const grabbers = JSON.parse(fs.readFileSync('rules/rules-grabber-resources.json', 'utf8'));
-    const compat = JSON.parse(fs.readFileSync('rules/rules-grabber-compat.json', 'utf8'));
+    const grabbers = JSON.parse(fs.readFileSync('extension/rules/rules-grabber-resources.json', 'utf8'));
+    const compat = JSON.parse(fs.readFileSync('extension/rules/rules-grabber-compat.json', 'utf8'));
     const githubAllow = compat.find((r) => r.action.type === 'allow'
       && (r.condition.initiatorDomains || []).includes('github.com'));
     const grabberBlock = grabbers.find((r) => r.action.type === 'block');
-    const exception = JSON.parse(fs.readFileSync('rules/rules-adshield.json', 'utf8'))
+    const exception = JSON.parse(fs.readFileSync('extension/rules/rules-adshield.json', 'utf8'))
       .find((r) => r.action.type === 'allow' || r.action.type === 'allowAllRequests');
-    const spotifyRedirect = JSON.parse(fs.readFileSync('rules/rules-spotify-media.json', 'utf8'))
+    const spotifyRedirect = JSON.parse(fs.readFileSync('extension/rules/rules-spotify-media.json', 'utf8'))
       .find((r) => r.action.type === 'redirect');
     check('GitHub\'s own allowance may not explain a block',
       !!githubAllow && canBlock(githubAllow.id, 'grabber_compat') === false,

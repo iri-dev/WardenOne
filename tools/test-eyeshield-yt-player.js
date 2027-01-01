@@ -15,8 +15,8 @@ const vm = require('vm');
 /* youtubePlayerCSS moved to eyeshield-sites.js with the rest of the per-site themes
    (COST-03). Both files are read so the slice finds it wherever it lives. */
 const source = [
-  fs.readFileSync('eyeshield.js', 'utf8'),
-  fs.readFileSync('eyeshield-sites.js', 'utf8'),
+  fs.readFileSync('extension/eyeshield.js', 'utf8'),
+  fs.readFileSync('extension/eyeshield-sites.js', 'utf8'),
 ].join('\n');
 let failed = 0;
 

@@ -8,15 +8,16 @@
    Runs the real detector against a small stand-in page. Run: node tools/test-phishing-login-form.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const domainScript = new vm.Script(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'));
-const idnScript = new vm.Script(fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8'));
-const lines = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8').split('\n');
+const domainScript = new vm.Script(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'));
+const idnScript = new vm.Script(fs.readFileSync(layoutPath(ROOT, 'idn-utils.js'), 'utf8'));
+const lines = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8').split('\n');
 
 const start = lines.findIndex((l) => l.indexOf('const BRANDS={') >= 0);
 const endMark = lines.findIndex((l, i) => i > start && l.indexOf('phishHit.confidence="high"),') >= 0);

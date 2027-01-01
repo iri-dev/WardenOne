@@ -26,8 +26,8 @@ const vm = require('vm');
  * reaches for anything else it should not see still fails. */
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
-const MIN = fs.readFileSync(path.join(__dirname, '..', 'content.min.js'), 'utf8');
-const BACKGROUND = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+const MIN = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'content.min.js'), 'utf8');
+const BACKGROUND = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8');
 const START = MIN.indexOf('try{let locationEventCount=0;const locationPrivacyOn=');
 const END = MIN.indexOf('if(WO.mediaShield)try{', START);
 if (START < 0 || END < 0 || END <= START) {

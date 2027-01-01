@@ -22,7 +22,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const POPUP_JS = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'popup.js'), 'utf8');
 
 let passed = 0;
 function check(name, cond, extra) {
@@ -65,7 +65,7 @@ const sandbox = new Function('WOEyeShieldProfiles',
   + sanitizeSrc + ';\n'
   + exportableSrc + ';\n'
   + 'return { DEFAULTS, sanitizeImportedSettings, exportableSettings };'
-)(require('../eyeshield-profiles.js'));
+)(require('../extension/eyeshield-profiles.js'));
 
 const { DEFAULTS, sanitizeImportedSettings, exportableSettings } = sandbox;
 

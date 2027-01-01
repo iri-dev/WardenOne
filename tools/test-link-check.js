@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
-const source = fs.readFileSync('background-link-check.js', 'utf8');
+const source = fs.readFileSync('extension/background-link-check.js', 'utf8');
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 function harness(timeoutMs) {
   const opened = [], notices = [], requested = [];
@@ -24,7 +24,7 @@ function harness(timeoutMs) {
       tabs: { create: async options => { opened.push(options); return { id: 80 + opened.length }; } } },
   };
   vm.createContext(context);
-  vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8'), context);
+  vm.runInContext(fs.readFileSync('extension/domain-utils.js', 'utf8'), context);
   context.registrableDomainBg = context.registrableDomain;
   vm.runInContext(timeoutMs ? source.replace(/const MANUAL_LINK_CHECK_TIMEOUT_MS = \d+;/,
     'const MANUAL_LINK_CHECK_TIMEOUT_MS = ' + timeoutMs + ';') : source, context);
@@ -114,9 +114,9 @@ async function run() {
   assert.equal(vm.runInContext('MANUAL_LINK_REPORTS.size', api), 20, 'transient reports have a hard count cap');
   api.manualLinkEraseReports();
   assert.equal(vm.runInContext('MANUAL_LINK_REPORTS.size', api), 0);
-  const frontend = fs.readFileSync('link-check.js', 'utf8');
+  const frontend = fs.readFileSync('extension/link-check.js', 'utf8');
   assert(!/innerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage/.test(frontend));
-  const bg = fs.readFileSync('background.js', 'utf8');
+  const bg = fs.readFileSync('extension/background.js', 'utf8');
   const tabAllowlist = bg.slice(bg.indexOf('const TAB_CONTEXT_ALLOWED_MESSAGES'), bg.indexOf('const TAB_CONTEXT_RATE_LIMITS'));
   assert(!tabAllowlist.includes('manual-link-check-read') && !tabAllowlist.includes('manual-link-check-retry'));
   await reliability(bg, tab);

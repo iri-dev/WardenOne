@@ -8,11 +8,12 @@
    Run: node tools/test-message-reachability.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const tracked = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/package-allowlist.json'), 'utf8'));
+const tracked = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'tools/package-allowlist.json'), 'utf8'));
 const shipped = tracked.filter((f) => /\.(js|html)$/.test(f) && !/^(tools|site|docs)\//.test(f));
 const WORKERS = shipped.filter((f) => /^background.*\.js$/.test(f));
 const SURFACES = shipped.filter((f) => !WORKERS.includes(f));
@@ -32,12 +33,12 @@ function check(name, cond, detail) {
 
 const handled = new Map();     // kind -> worker file
 for (const f of WORKERS) {
-  const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const src = fs.readFileSync(layoutPath(ROOT, f), 'utf8');
   for (const m of src.matchAll(/msg\.kind === '([a-zA-Z0-9_-]+)'/g)) if (!handled.has(m[1])) handled.set(m[1], f);
 }
 const emitted = new Map();     // kind -> surfaces
 for (const f of SURFACES) {
-  const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const src = fs.readFileSync(layoutPath(ROOT, f), 'utf8');
   for (const m of src.matchAll(/kind\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g)) {
     if (!emitted.has(m[1])) emitted.set(m[1], new Set());
     emitted.get(m[1]).add(f);
@@ -58,15 +59,15 @@ check('the reviewed list holds only kinds that are handled and have no literal e
 const RETIRED = ['list-extensions', 'get-extension-alerts', 'list-site-permissions', 'reset-all-site-permissions', 'memory-sweep-now', 'memory-sleep-groups', 'adshield-status'];
 const back = RETIRED.filter((k) => handled.has(k));
 check('the retired handlers stay retired', back.length === 0, back.join(', '));
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const MEMORY = fs.readFileSync(path.join(ROOT, 'background-memory.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const MEMORY = fs.readFileSync(layoutPath(ROOT, 'background-memory.js'), 'utf8');
 check('their replacements are still handled and still sent',
   ['extension-security-report', 'clean-browser', 'memory-free-ram', 'scan-site-permissions'].every((k) => handled.has(k) && emitted.has(k)));
 check('the group sleeper still runs from the Memory Shield alarm', /runMemoryMaintenance\(cfg\)/.test(BG)
   && /async function runMemoryMaintenance\(cfgArg\)/.test(MEMORY)
   && /await memorySweep\('alarm', cfg, snapshot\)/.test(MEMORY)
   && /await sleepIdleGroups\(cfg, snapshot\)/.test(MEMORY));
-const cleaner = fs.readFileSync(path.join(ROOT, 'background-privacy-cleaner.js'), 'utf8');
+const cleaner = fs.readFileSync(layoutPath(ROOT, 'background-privacy-cleaner.js'), 'utf8');
 check('the permission sweep is still reachable through the cleaner', /key === 'sitePermissions'[\s\S]{0,120}resetSensitiveSitePermissionsGlobally\(\)/.test(cleaner));
 
 console.log('');

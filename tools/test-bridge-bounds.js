@@ -10,7 +10,7 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const source = fs.readFileSync('bridge.js', 'utf8');
+const source = fs.readFileSync('extension/bridge.js', 'utf8');
 const start = source.indexOf('function boundedBridgeDetail(value)');
 const end = source.indexOf('\n\n  function pageTargetOrigin()', start);
 if (start < 0 || end <= start) throw new Error('boundedBridgeDetail source markers not found');

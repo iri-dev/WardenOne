@@ -16,8 +16,8 @@ const root = path.resolve(__dirname, '..');
 const revision = process.argv[2] || 'working';
 if (revision !== 'working' && !/^[a-f0-9]{7,40}$/i.test(revision)) throw new Error('expected a commit SHA or working');
 const source = revision !== 'working'
-  ? execFileSync('git', ['show', revision + ':background.js'], { cwd: root, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 })
-  : fs.readFileSync(path.join(root, 'background.js'), 'utf8');
+  ? execFileSync('git', ['show', revision + ':extension/background.js'], { cwd: root, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 })
+  : fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'background.js'), 'utf8');
 function measure(kind) {
   const api = harness.load(source);
   let mem = harness.fixture(api, kind);

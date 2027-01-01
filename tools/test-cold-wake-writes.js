@@ -8,6 +8,7 @@
    Run: node tools/test-cold-wake-writes.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -15,9 +16,9 @@ const vm = require('vm');
 const dynamicRuleIo = require('./lib/dynamic-rule-io.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const WATCH = fs.readFileSync(path.join(ROOT, 'background-extension-watch.js'), 'utf8');
-const REP = fs.readFileSync(path.join(ROOT, 'background-extension-reputation.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const WATCH = fs.readFileSync(layoutPath(ROOT, 'background-extension-watch.js'), 'utf8');
+const REP = fs.readFileSync(layoutPath(ROOT, 'background-extension-reputation.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -281,7 +282,7 @@ const quiet = (d) => d.dnrWrites === 0 && d.removeAll === 0 && d.creates === 0 &
      the band read exists to remove; the manifest's minimum Chrome already has the filter. */
   check('the band read never falls back to reading every rule', has(BG, 'getDynamicRulesInBand') && !/getDynamicRules\(\)/.test(grabFn(BG, 'getDynamicRulesInBand')));
   check('the minimum Chrome the manifest names has the ruleIds filter (Chrome 111)',
-    Number(JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).minimum_chrome_version) >= 111);
+    Number(JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8')).minimum_chrome_version) >= 111);
   check('the worker-start scan is the only gated one; every management event still reconciles',
     /chrome\.management\.onInstalled\.addListener\(\(\) => scheduleExtensionReconcile\('installed'\)\)/.test(WATCH)
       && /setTimeout\(\(\) => \{ extensionScanOnWorkerStart\(\)\.catch/.test(WATCH)

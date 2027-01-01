@@ -13,7 +13,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const RAW = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const RAW = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -113,7 +113,7 @@ const IMP = /importScripts\(\s*['"]([^'"]+)['"]\s*\)/g;
 let imp;
 while ((imp = IMP.exec(RAW))) {
   let text = '';
-  try { text = fs.readFileSync(path.join(ROOT, imp[1]), 'utf8'); } catch (_) { continue; }
+  try { text = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, imp[1]), 'utf8'); } catch (_) { continue; }
   const D = /(?:^|\n)(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
   let d;
   while ((d = D.exec(text))) IMPORTED.add(d[1]);

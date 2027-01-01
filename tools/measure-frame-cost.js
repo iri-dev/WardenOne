@@ -90,7 +90,7 @@ async function launch(withExtension, port) {
   const args = ['--remote-debugging-port=' + port, '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check',
     '--force-device-scale-factor=1', '--window-size=1440,960', '--window-position=-3000,-3000',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding'];
-  if (withExtension) args.push('--disable-extensions-except=' + REPO, '--load-extension=' + REPO);
+  if (withExtension) args.push('--disable-extensions-except=' + require('./lib/layout.js').extensionRoot(REPO), '--load-extension=' + require('./lib/layout.js').extensionRoot(REPO));
   else args.push('--disable-extensions');
   const child = spawn(EDGE, args, { detached: true, stdio: 'ignore' });
   child.unref();

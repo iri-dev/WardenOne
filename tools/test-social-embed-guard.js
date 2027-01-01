@@ -3,14 +3,15 @@
    provider first (Round 5b, 2026-11-19: an X tweet frame was requested before the swap). The network band now
    blocks the embed loaders and frames, and the Load button allows one provider in one tab on one site. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const BUILT = fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
+const BUILT = fs.readFileSync(layoutPath(ROOT, 'content-deferred.min.js'), 'utf8');
 let failed = 0, passed = 0;
 function check(what, ok) { if (ok) passed++; else { failed++; console.error('FAIL - ' + what); } }
 const constant = name => Number((BG.match(new RegExp('const ' + name + ' = (\\d+);')) || [])[1]);
@@ -44,7 +45,7 @@ function makeWorker() {
     chrome: { declarativeNetRequest: { getSessionRules: async () => [...state.values()].map(rule => JSON.parse(JSON.stringify(rule))) } },
   };
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'network-policy.js'), 'utf8') + '\nthis.WONetworkPolicy = WONetworkPolicy;', sandbox,
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'network-policy.js'), 'utf8') + '\nthis.WONetworkPolicy = WONetworkPolicy;', sandbox,
     { filename: 'network-policy.js' });
   vm.runInContext(BG.slice(start, end) + '\nthis.api = { SOCIAL_EMBED_RULE_BASE, SOCIAL_EMBED_ONCE_RULE_BASE, SOCIAL_EMBED_PRIORITY,'
     + ' SOCIAL_EMBED_ONCE_PRIORITY, socialEmbedExclusions, socialEmbedBlockRules, applySocialEmbedRules, allowSocialEmbedOnce, clearSocialEmbedOnce };',

@@ -9,12 +9,12 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'content.js'), 'utf8');
+const SRC = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'src', 'content.js'), 'utf8');
 const start = SRC.indexOf('adSlotAttributeOnly=el=>{');
 const end = SRC.indexOf('PROC_BUDGET=400', start);
 assert(start > 0 && end > start, 'the collapse helpers are missing from src/content.js');
 const BODY = SRC.slice(start, end).replace(/,\s*$/, '');
-const SHIPPED = fs.readFileSync(path.join(__dirname, '..', 'content.min.js'), 'utf8');
+const SHIPPED = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'content.min.js'), 'utf8');
 assert(SHIPPED.includes('adSlotHoldsPage(el)'), 'content.min.js was not rebuilt');
 
 function el(tag, attrs, kids, text) {

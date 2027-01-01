@@ -3,16 +3,17 @@
    Official source: https://github.com/iri-dev/WardenOne */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const background = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
-const popup = fs.readFileSync(path.join(root, 'popup.js'), 'utf8');
-const health = fs.readFileSync(path.join(root, 'popup-health.js'), 'utf8');
-const html = fs.readFileSync(path.join(root, 'popup.html'), 'utf8');
+const background = fs.readFileSync(layoutPath(root, 'background.js'), 'utf8');
+const popup = fs.readFileSync(layoutPath(root, 'popup.js'), 'utf8');
+const health = fs.readFileSync(layoutPath(root, 'popup-health.js'), 'utf8');
+const html = fs.readFileSync(layoutPath(root, 'popup.html'), 'utf8');
 const from = background.indexOf('const LIST_PUBLISHER_STALE_MS');
 const to = background.indexOf('function listIntegritySeed', from);
 assert(from >= 0 && to > from, 'publisher date helpers moved');

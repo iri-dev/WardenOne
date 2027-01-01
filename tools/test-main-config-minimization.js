@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'bridge.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'bridge.js'), 'utf8');
 const start = source.indexOf('const FRAME_CONFIG_FIELDS =');
 const end = source.indexOf('\n  const sendConfig =', start);
 assert(start >= 0 && end > start, 'MAIN config projection moved');

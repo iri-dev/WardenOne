@@ -8,17 +8,18 @@
    Run: node tools/test-clear-on-leave.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const CONSENT = fs.readFileSync(path.join(ROOT, 'consent-reject.js'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const HISTORY = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const CONSENT = fs.readFileSync(layoutPath(ROOT, 'consent-reject.js'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const HISTORY = fs.readFileSync(layoutPath(ROOT, 'history.js'), 'utf8');
 
 /* Sliced from the real classifier, not a copy of it: the whole safety claim is
    that this uses the same rules as the manual cleaner. */

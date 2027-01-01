@@ -15,15 +15,16 @@
  */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const HISTORY = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const HISTORY = fs.readFileSync(layoutPath(ROOT, 'history.js'), 'utf8');
 
 /* The warning registry lives outside the sliced guard but the guard now calls it. */
 const WARN_START = SOURCE.indexOf('const __woWarn={');
@@ -838,7 +839,7 @@ async function check(name, fn) {
   });
 
   await check('changing Command paste guard reloads the page to install or remove hooks', () => {
-    const popup = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+    const popup = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
     assert(/commandPasteGuard/.test(popup), 'the popup no longer exposes the guard');
   });
 

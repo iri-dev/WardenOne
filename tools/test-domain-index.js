@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const root = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'background.js'), 'utf8');
 const start = source.indexOf('function blockedDomainIndex(');
 const end = source.indexOf('\n}', start) + 2;
 assert(start >= 0 && end > start);
@@ -88,8 +88,8 @@ process.exitCode = 1;
   const small = bounded.run(['a.example', 'b.example', 'c.example'], new Set(['b.example']));
   assert(small.blocked.size === 3 && small.security.size === 1 && small.security.has('b.example') && small.blocked.has('a.example'),
     'a feed under the cap is kept whole');
-  for (const file of fs.readdirSync(root).filter((name) => name.endsWith('.js'))) {
-    for (const match of fs.readFileSync(path.join(root, file), 'utf8').matchAll(/\bBLOCKED_DOMAINS\.(\w+)/g)) {
+  for (const file of fs.readdirSync(require('./lib/layout.js').extensionRoot(root)).filter((name) => name.endsWith('.js'))) {
+    for (const match of fs.readFileSync(require('./lib/layout.js').layoutPath(root, file), 'utf8').matchAll(/\bBLOCKED_DOMAINS\.(\w+)/g)) {
       assert(['has', 'size'].includes(match[1]), file + ' requires a mutable or enumerable domain Set');
     }
   }

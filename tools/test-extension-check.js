@@ -11,12 +11,12 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const BG = fs.readFileSync('background.js', 'utf8');
-const REP_SRC = fs.readFileSync('background-extension-reputation.js', 'utf8');
-const DB = JSON.parse(fs.readFileSync('extension-reputation.json', 'utf8'));
-const HTML = fs.readFileSync('extensions.html', 'utf8');
-const JS = fs.readFileSync('extensions.js', 'utf8');
-const THEME_CSS = fs.readFileSync('theme.css', 'utf8');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const REP_SRC = fs.readFileSync('extension/background-extension-reputation.js', 'utf8');
+const DB = JSON.parse(fs.readFileSync('extension/extension-reputation.json', 'utf8'));
+const HTML = fs.readFileSync('extension/extensions.html', 'utf8');
+const JS = fs.readFileSync('extension/extensions.js', 'utf8');
+const THEME_CSS = fs.readFileSync('extension/theme.css', 'utf8');
 /* Copy is wrapped across string concatenations, so a sentence matched literally
    fails the moment it crosses a `' + '` seam. */
 const JS_COPY = JS.split(/'\s*\+\s*'/).join('');

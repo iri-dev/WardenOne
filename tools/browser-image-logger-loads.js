@@ -128,7 +128,7 @@ async function run() {
       await cdp.connect();
       let extension = null;
       if (variant === 'on') {
-        const version = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version;
+        const version = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'manifest.json'), 'utf8')).version;
         extension = await profile.extensionReady(cdp, port, version);
         await profile.closeExtensionTabs(cdp, port, extension.id);
       }

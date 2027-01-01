@@ -9,16 +9,17 @@
 // Block mining services and third-party pool connections while allowing direct pool visits.
 // Run: node tools/test-cryptominer-guard.js
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const SEED = JSON.parse(fs.readFileSync(path.join(ROOT, 'cryptominer-domains.json'), 'utf8'));
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const SEED = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'cryptominer-domains.json'), 'utf8'));
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
 
 // Domains that must never appear in a blocklist. A miner list is a plausible
 // place for a typo'd or over-broad entry to land, and the blast radius of
@@ -159,7 +160,7 @@ function run() {
   // either cannot fire or fire on any busy page, and none of them can tell
   // mining apart from a video export. Load is not evidence of mining, so the
   // guard must not start treating it as evidence.
-  const DETECT = fs.readFileSync(path.join(ROOT, 'cryptominer-detect.js'), 'utf8');
+  const DETECT = fs.readFileSync(layoutPath(ROOT, 'cryptominer-detect.js'), 'utf8');
 
   check('deep detection defaults OFF in background', /cryptominerCpuWatch:\s*false/.test(BG));
   check('deep detection defaults OFF in popup', /cryptominerCpuWatch:\s*false/.test(POPUP_JS));
@@ -186,7 +187,7 @@ function run() {
   check('detector is unregistered when the toggle goes off',
     /unregisterContentScripts/.test(reconcileBody));
   check('detector is not a static content script (would defeat lazy loading)',
-    !/cryptominer-detect\.js/.test(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')));
+    !/cryptominer-detect\.js/.test(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8')));
   check('detector runs in the MAIN world (needs the page realm to hook Worker)',
     /world:\s*'MAIN'/.test(reconcileBody));
 
@@ -216,7 +217,7 @@ function run() {
   check('detector asks for a replay through the shared document, not a cross-world global',
     /document\.dispatchEvent\(new CustomEvent\('wo-bridge-replay'\)\)/.test(DETECT)
       && !/window\.__wardenOneBridgeReplay\s*(?:===|\()/.test(DETECT)
-      && /'wo-bridge-replay'/.test(fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8')));
+      && /'wo-bridge-replay'/.test(fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8')));
   check('detector does not resurrect a CPU-load verdict',
     !/detected_cpu_abuse/.test(DETECT) && !/slowdown/.test(DETECT));
   check('detector decides on worker source, not on load',
@@ -234,7 +235,7 @@ function run() {
     (DETECT.match(/if \(!reported\) \{ reported = true; announce\(/g) || []).length === 2);
   check('detector cloaks its Worker wrapper from the page',
     /Wrapped\.toString\s*=/.test(DETECT));
-  const HISTORY = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
+  const HISTORY = fs.readFileSync(layoutPath(ROOT, 'history.js'), 'utf8');
   check('history labels both outcomes',
     /blocked_cryptominer:/.test(HISTORY) && /detected_cryptominer:/.test(HISTORY));
   check('popup exposes the deep toggle', /data-key="cryptominerCpuWatch"/.test(POPUP_HTML));

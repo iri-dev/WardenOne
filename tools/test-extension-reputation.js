@@ -11,9 +11,9 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-const WATCH_SOURCE = fs.readFileSync('background-extension-watch.js', 'utf8');
-const REPUTATION_SOURCE = fs.readFileSync('background-extension-reputation.js', 'utf8');
-const BUNDLED_DATABASE = JSON.parse(fs.readFileSync('extension-reputation.json', 'utf8'));
+const WATCH_SOURCE = fs.readFileSync('extension/background-extension-watch.js', 'utf8');
+const REPUTATION_SOURCE = fs.readFileSync('extension/background-extension-reputation.js', 'utf8');
+const BUNDLED_DATABASE = JSON.parse(fs.readFileSync('extension/extension-reputation.json', 'utf8'));
 const ID_A = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const ID_B = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 const GREAT_SUSPENDER_ID = 'klbibkeccnjlkjkiokjodocebajanakg';
@@ -553,11 +553,11 @@ async function main() {
   }
 
   {
-    const html = fs.readFileSync('extensions.html', 'utf8');
-    const page = fs.readFileSync('extensions.js', 'utf8');
-    const popup = fs.readFileSync('popup.js', 'utf8');
-    const popupHtml = fs.readFileSync('popup.html', 'utf8');
-    const background = fs.readFileSync('background.js', 'utf8');
+    const html = fs.readFileSync('extension/extensions.html', 'utf8');
+    const page = fs.readFileSync('extension/extensions.js', 'utf8');
+    const popup = fs.readFileSync('extension/popup.js', 'utf8');
+    const popupHtml = fs.readFileSync('extension/popup.html', 'utf8');
+    const background = fs.readFileSync('extension/background.js', 'utf8');
     assert(html.includes('Extension Security Center'));
     assert(html.includes('No extension IDs uploaded'));
     /* The long "what this can and cannot prove" panel was removed from the page

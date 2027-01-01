@@ -23,7 +23,7 @@ const check = (name, ok, detail) => {
 };
 
 /* ---- confirm-bait frame size gate (anti-redirect.js) ---- */
-const guard = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
+const guard = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
 const gStart = guard.indexOf('const BAIT_FRAME_MIN_W');
 const gEnd = guard.indexOf('/* CREDENTIAL_FRAME_GUARD_START', gStart);
 assert(gStart > 0 && gEnd > gStart, 'the frame size gate is present in anti-redirect.js');
@@ -91,7 +91,7 @@ function runGate({ top = false, width = 300, height = 200, media = true } = {}) 
 }
 
 /* ---- badge first placement (src/content.js) ---- */
-const source = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 const bStart = source.indexOf('settleBadgePlacement=host=>{');
 const bEnd = source.indexOf('mount=()=>{', bStart);
 assert(bStart > 0 && bEnd > bStart, 'settleBadgePlacement is present before mount');

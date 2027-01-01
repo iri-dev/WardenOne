@@ -5,6 +5,7 @@
    without the browser's rate-limited feedback; the page also appears after the worker slept, and Continue
    gets the person past the network block for that tab and site. Packing itself is unchanged.
    node tools/test-feed-provenance.js */
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -12,7 +13,7 @@ const vm = require('vm');
 const resourceTypes = require('./lib/resource-types.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 let checks = 0;
 const ok = (value, message) => { assert(value, message); checks++; };
 const eq = (a, b, message) => { assert.equal(JSON.stringify(a), JSON.stringify(b), message); checks++; };
@@ -81,7 +82,7 @@ function load(overrides = {}) {
     'LIST_ONCE_RULE_BASE', 'LIST_ONCE_PRIORITY', 'LIST_ONCE_RULES_BUDGET', 'OPTION_RULE_BASE', 'OPTION_RULES_MAX', 'LIST_OPTION_RULES_REUSE_MS']
     .map((name) => overrides[name] !== undefined ? 'const ' + name + ' = ' + overrides[name] + ';' : constant(name));
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'network-policy.js'), 'utf8') + '\nthis.__policy = WONetworkPolicy;\n'
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'network-policy.js'), 'utf8') + '\nthis.__policy = WONetworkPolicy;\n'
     + resourceTypes.prelude(BG) + '\n' + consts.join('\n') + '\nconst LIST_BLOCK_SETTLE_MS = 0;\n'
     + 'let LIST_RULE_SOURCES = null;\nlet listRuleSourcesLoad = null;\nlet LIST_RULE_INDEX = null;\nlet listRuleIndexLoad = null;\n'
     + 'let LIST_ONCE_ACTIVE = null;\nconst LIST_WARNINGS_SHOWN = new Map();\nlet LIST_OPTION_SOURCES = null;\nlet LIST_OPTION_PAGE_RULES = null;\n'
@@ -428,7 +429,7 @@ async function smallWorld(overrides) {
       chrome: { runtime: { lastError: null, getURL: (f) => f, sendMessage() {} }, tabs: { create: (o) => { opened = o.url; } },
         storage: { session: { get: (key, cb) => cb({ [key]: record }) }, onChanged: { addListener: (cb) => { changed = cb; } } } },
     });
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'safe-browsing-block.js'), 'utf8'), ctx);
+    vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'safe-browsing-block.js'), 'utf8'), ctx);
     await new Promise((resolve) => setImmediate(resolve));
     ok(el('listed-by-row').hidden === true, 'no feed yet, no row');
     ok(typeof changed === 'function', 'the page listens for the feed');
@@ -459,7 +460,7 @@ async function smallWorld(overrides) {
     ok(/caches\.delete\(LIST_RULE_INDEX_CACHE\)/.test(BG), 'a full erase drops the index');
     ok(/base === DYNAMIC_RULE_BASE && LIST_RULE_SOURCES/.test(fn('logRuleSource')), 'the network logger names feeds');
     ok(/\+ IP_PROGRAM_ONCE_RULES_BUDGET \+ LIST_ONCE_RULES_BUDGET;/.test(BG), 'the allow band is in the session budget');
-    const html = fs.readFileSync(path.join(ROOT, 'safe-browsing-block.html'), 'utf8');
+    const html = fs.readFileSync(layoutPath(ROOT, 'safe-browsing-block.html'), 'utf8');
     ok(/id="listed-by-row" hidden/.test(html), 'the row starts hidden');
   }
   console.log('[ok] feed provenance checks passed (' + checks + ')');

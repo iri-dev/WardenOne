@@ -16,14 +16,15 @@
  */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const domainUtils = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
+const source = fs.readFileSync(layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const domainUtils = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
 const start = source.indexOf('const CREDENTIAL_FRAME_VALUE_LIMIT');
 const end = source.indexOf('/* CREDENTIAL_FRAME_GUARD_END */', start);
 assert(start >= 0 && end > start, 'the shipped credential-frame block has stable markers');
@@ -299,7 +300,7 @@ function makeHarness(options) {
   console.log('  ok  - pixels and script addresses carrying a card or password are refused; ordinary images load');
   /* The top-page skimmer guard (src/content.js) closes the same gap; its behavior is checked in a real browser
      (behavioral2 skimmer case: 0 sink hits), and the shipped build must carry the hooks. */
-  const pageGuard = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+  const pageGuard = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
   assert(/guardSkimSrc\(HTMLImageElement\.prototype,"src","an image"\)/.test(pageGuard)
     && /guardSkimSrc\(HTMLImageElement\.prototype,"srcset","an image"\)/.test(pageGuard)
     && /guardSkimSrc\(HTMLScriptElement\.prototype,"src","a script"\)/.test(pageGuard)

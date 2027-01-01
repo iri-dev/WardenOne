@@ -8,6 +8,7 @@
    Run: node tools/test-nav-signal-forgery.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -15,9 +16,9 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const GUARD = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const GUARD = fs.readFileSync(layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -78,7 +79,7 @@ function bridgeRealm() {
   const trustLine = /^\s*const keyTrustedNow = \(\) => [\s\S]*?;\n/m.exec(BRIDGE);
   assert(trustLine, 'keyTrustedNow is gone from the bridge');
   const ctx = vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'), ctx);
   vm.runInContext([
     iife(BRIDGE, 'const __woAuth=(function(){'),
     engineMacLine[0].trim(),
@@ -100,7 +101,7 @@ function emitterRealm(onDetail) {
     document: { dispatchEvent(ev) { onDetail(ev.detail); return true; } },
   };
   const ctx = vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'), ctx);
   vm.runInContext([
     iife(GUARD, 'const __woAuth=(function(){'),
     'let token = TOKEN_IN; let woKey = KEY_IN; let lastGestureBeacon = 0; let navSignalSeq = 0;',
@@ -138,7 +139,7 @@ function workerRealm(options) {
     setTimeout: () => {},
   };
   const ctx = vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'), ctx);
   vm.runInContext(BG.slice(adTargetFrom, adTargetTo) + '\n'
     + grabFn(BG, 'messageCleanHost') + '\n' + BG.slice(from, to)
     + '\nthis.__state = { PLAYER_GESTURE_AT, TOP_NAV_OWNED_AT, LAST_TOP_URL, LAST_GESTURE_AT, PRESSED_LINK_AT, PRESSED_LINK_HOST, PRESSED_LINK_URL, PRESSED_LINK_SOURCE_URL, TOP_NAV_OWNED_HOST: typeof TOP_NAV_OWNED_HOST !== "undefined" ? TOP_NAV_OWNED_HOST : null };',

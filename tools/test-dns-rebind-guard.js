@@ -8,6 +8,7 @@
    Run: node tools/test-dns-rebind-guard.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -16,10 +17,10 @@ const { installSessionIo } = require('./lib/dynamic-rule-io.js');
 const resourceTypes = require('./lib/resource-types.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
 
 const pending = [];
 let pass = 0;
@@ -256,7 +257,7 @@ pending.push((async function tabContextIsForgottenWithTheTab() {
 // --- the page guard reads the answer ---------------------------------------
 
 (function quarantineStaysOutOfPage() {
-  const bridge = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+  const bridge = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
   check('quarantined hostnames are removed before config enters MAIN',
     /delete clean\.rebindQuarantine/.test(bridge));
   check('the page guard does not need the private quarantine host list',

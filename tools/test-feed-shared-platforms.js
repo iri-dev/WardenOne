@@ -11,6 +11,7 @@
    Run: node tools/test-feed-shared-platforms.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -18,7 +19,7 @@ const vm = require('vm');
 const { loadNetworkParser } = require('./bench-filter-parsing.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 const parser = loadNetworkParser(BG);
 const parse = (text) => Array.from(parser.parseList(text));
 let checks = 0;
@@ -104,7 +105,7 @@ ok(/settleAdOverlapCandidates\(adOverlapCandidates, domainBuckets, narrowedHeld,
 const region = (from, to) => { const a = BG.indexOf(from), b = BG.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return BG.slice(a, b); };
 const liftFn = (name) => (new RegExp('function ' + name + '\\([\\s\\S]*?\\n\\}').exec(BG) || [''])[0];
 const guardBox = vm.createContext({ URL });
-vm.runInContext([fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8'),
+vm.runInContext([fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'), fs.readFileSync(layoutPath(ROOT, 'idn-utils.js'), 'utf8'),
   region('const NEVER_BLOCK_PUBLIC_SUFFIXES', 'function isNeverBlockDomain('), liftFn('addGrabberFeedDomains'), liftFn('addMinerDomains'),
   'this.grabber = addGrabberFeedDomains; this.miner = addMinerDomains; this.guard = isUnsafeFeedBlockTarget;'].join('\n'), guardBox);
 for (const [name, build] of [['grabber', guardBox.grabber], ['miner', guardBox.miner]]) {
@@ -118,7 +119,7 @@ ok(guardBox.guard('bit.ly') === true && guardBox.guard('bit.ly', true) === false
 /* Round 5 P2-1: annoyance and tracker lists blocked OneTrust, Didomi and Usercentrics, so no banner appeared and no
    refusal was ever recorded (OneTrust 0/3). The banner hosts are never-block now; their analytics hosts are not. */
 const neverBox = vm.createContext({ URL, LOGIN_COMPAT_NEVER_BLOCK_DOMAINS: [] });
-vm.runInContext([fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'), fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8'),
+vm.runInContext([fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'), fs.readFileSync(layoutPath(ROOT, 'idn-utils.js'), 'utf8'),
   region('const NEVER_BLOCK_DOMAINS = new Set([', 'function isNeverBlockDomain('), liftFn('isGithubUploadInfraDomain'), liftFn('isNeverBlockDomain'),
   'this.never = isNeverBlockDomain; this.consent = CONSENT_MANAGER_HOSTS;'].join('\n'), neverBox);
 for (const host of ['cdn.cookielaw.org', 'geolocation.onetrust.com', 'sdk.privacy-center.org', 'app.usercentrics.eu',

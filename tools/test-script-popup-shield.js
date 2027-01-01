@@ -14,6 +14,7 @@
  */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -25,12 +26,12 @@ const woAuth = require('./lib/wo-auth');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = path.join(__dirname, '..');
-const ANTI_REDIRECT = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const DOMAIN_UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
-const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const ANTI_REDIRECT = fs.readFileSync(layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const DOMAIN_UTILS = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
+const BACKGROUND = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 
 let passed = 0;
 let failed = 0;

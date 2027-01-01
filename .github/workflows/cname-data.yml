@@ -23,10 +23,11 @@ jobs:
         with:
           name: cname-source-candidate
           path: |
-            cname-trackers.json
-            tracker-network-data.js
+            extension/cname-trackers.json
+            extension/tracker-network-data.js
             docs/cname-source-snapshot.json.gz
             docs/source-inventory.json
             CREDITS.md
-            THIRD_PARTY_NOTICES.html
+            extension/CREDITS.md
+            extension/THIRD_PARTY_NOTICES.html
           retention-days: 30

@@ -9,7 +9,7 @@
 const fs = require('fs');
 const resourceTypes = require('./lib/resource-types.js');
 
-const background = fs.readFileSync('background.js', 'utf8');
+const background = fs.readFileSync('extension/background.js', 'utf8');
 
 let pass = 0;
 let fail = 0;

@@ -9,13 +9,14 @@
 // Host lists are fixed points after storage normalization. Learned grabber keys must
 // pass the bare-hostname gate first; normalization alone would accept malformed keys.
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
 
 function grabFn(name) {
   const i = BRIDGE.indexOf('function ' + name);
@@ -51,7 +52,7 @@ const SRC = [
 ].filter(Boolean).join('\n');
 
 const ctx = vm.createContext({ URL, Map, Set, Number, Math, String, Array, Object, JSON });
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'), ctx);
 vm.runInContext(SRC, ctx);
 const run = (expr) => vm.runInContext(expr, ctx);
 
@@ -201,7 +202,7 @@ const PROBES = ['example.com', 'WWW.Example.COM', 'www.ck', 'www.co.uk', 'https:
 //    Whatever the worker drops, the bridge would have dropped too: its signed list is the same either way.
 // ---------------------------------------------------------------------------
 {
-  const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   const at = BG.indexOf('function pageHostForLists(');
   const last = BG.indexOf('function learnedForHost(', at);
   check('the worker still filters the extra adult list and learned hosts per host', at >= 0 && last > at);

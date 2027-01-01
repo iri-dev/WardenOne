@@ -4,6 +4,7 @@
 'use strict';
 
 /* Permission variants run in disposable copies and profiles. The working manifest stays intact. */
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const http = require('http');
@@ -12,8 +13,8 @@ const path = require('path');
 const { spawn } = require('child_process');
 const profile = require('./perf-profile.js');
 const root = path.resolve(__dirname, '..');
-const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
-const files = JSON.parse(fs.readFileSync(path.join(root, 'tools/package-allowlist.json'), 'utf8'));
+const manifest = JSON.parse(fs.readFileSync(layoutPath(root, 'manifest.json'), 'utf8'));
+const files = JSON.parse(fs.readFileSync(layoutPath(root, 'tools/package-allowlist.json'), 'utf8'));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /* Extension action automation requires Chrome's debugging pipe transport. */
@@ -79,7 +80,7 @@ async function run() {
       for (const file of files) {
         const destination = path.join(extensionDir, file);
         fs.mkdirSync(path.dirname(destination), { recursive: true });
-        fs.copyFileSync(path.join(root, file), destination);
+        fs.copyFileSync(layoutPath(root, file), destination);
       }
       const variant = { ...manifest, permissions: manifest.permissions.filter((permission) => !removed.includes(permission)) };
       fs.writeFileSync(path.join(extensionDir, 'manifest.json'), JSON.stringify(variant, null, 2));

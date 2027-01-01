@@ -8,8 +8,8 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const root = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'network.js'), 'utf8');
-const html = fs.readFileSync(path.join(root, 'network.html'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'network.js'), 'utf8');
+const html = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'network.html'), 'utf8');
 
 function element() {
   let text = '';

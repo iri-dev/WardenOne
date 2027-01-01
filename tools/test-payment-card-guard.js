@@ -23,7 +23,7 @@ const assert = require('assert');
  * reaches for anything else it should not see still fails. */
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
-const MIN = fs.readFileSync('content.min.js', 'utf8');
+const MIN = fs.readFileSync('extension/content.min.js', 'utf8');
 const START = MIN.indexOf('if(WO.paymentCardGuard)try{const currentHost=');
 const END = MIN.indexOf('log("sessionshield_pro_active"', START);
 if (START < 0 || END < START) {

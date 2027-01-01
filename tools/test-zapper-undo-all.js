@@ -12,7 +12,7 @@ const vm = require('vm');
 const { loadBackground } = require('./test-message-rate-limits.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const PICKER = fs.readFileSync(path.join(ROOT, 'element-picker.js'), 'utf8');
+const PICKER = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'element-picker.js'), 'utf8');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const LOADED_URL = 'https://www.twitch.tv/';
 const CURRENT_URL = 'https://www.twitch.tv/boomiexd';

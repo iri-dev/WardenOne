@@ -13,7 +13,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 
-const MIN = fs.readFileSync('content.min.js', 'utf8');
+const MIN = fs.readFileSync('extension/content.min.js', 'utf8');
 const marker = 'ADULT_DOMAINS=';
 const start = MIN.indexOf(marker);
 if (start < 0) {
@@ -306,7 +306,7 @@ check('a suggestive domain with an innocent title does not gate on its own', () 
 
 /* 2026-10-31: the card shows on every adult site and says whether a redirect brought the reader there. */
 {
-  const BG = fs.readFileSync('background.js', 'utf8');
+  const BG = fs.readFileSync('extension/background.js', 'utf8');
   const fn = (name) => { const s = BG.indexOf('\nfunction ' + name + '('); return BG.slice(s, BG.indexOf('\n}\n', s) + 3); };
   const box = { URL };
   vm.runInNewContext('const TAB_ARRIVAL = Object.create(null);' + fn('noteTabArrival') + fn('tabArrivalKind')
@@ -338,7 +338,7 @@ check('a suggestive domain with an innocent title does not gate on its own', () 
     assert.strictEqual(ask(url, 3), 'unknown');
   });
   check('the bridge passes the read-only question and the card words both cases', () => {
-    assert(/if \(msg\.kind === 'adult-arrival'\) return \{ kind: 'adult-arrival' \};/.test(fs.readFileSync('bridge.js', 'utf8')));
+    assert(/if \(msg\.kind === 'adult-arrival'\) return \{ kind: 'adult-arrival' \};/.test(fs.readFileSync('extension/bridge.js', 'utf8')));
     const card = MIN.slice(MIN.indexOf('"Adult site ahead"'), MIN.indexOf('"WardenOne adult-site warning"'));
     assert(/kind:"adult-arrival"/.test(card), 'the card asks the worker how the tab arrived');
     assert(/A redirect brought you here/.test(card) && /You are opening an adult \(18\+\) site/.test(card), 'redirect and chosen wording');

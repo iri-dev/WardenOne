@@ -6,8 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'popup.js'), 'utf8');
-const html = fs.readFileSync(path.join(__dirname, '..', 'popup.html'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'popup.js'), 'utf8');
+const html = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'popup.html'), 'utf8');
 function functionSource(name) {
   const start = source.indexOf('function ' + name + '(');
   assert(start >= 0, name + ' exists');

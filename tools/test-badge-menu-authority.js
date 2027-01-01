@@ -2,13 +2,14 @@
    Licensed under the GNU General Public License v3 or later. See LICENSE. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { hmac } = require('./lib/wo-auth.js');
 const root = path.join(__dirname, '..');
-const bridge = fs.readFileSync(path.join(root, 'bridge.js'), 'utf8');
+const bridge = fs.readFileSync(layoutPath(root, 'bridge.js'), 'utf8');
 const key = '12'.repeat(32), token = 'public-routing-token';
 
 function between(start, end) {
@@ -62,7 +63,7 @@ function build({ frame = false, dark = false, stored = 'light' } = {}) {
   const relay = between('  // Narrow MAIN-world -> background relay.', '  // Cookie reload-loop escape.').replace(
     "    woOn(document, 'wo-background-message'", "    this.relayTest = { allowed: relayAllowedMessage, signed: relayRequestSigned };\n    woOn(document, 'wo-background-message'");
   const eventListener = between("  /* Capture at window before a page's document listener", '  // Navigation attribution signals.');
-  vm.runInContext(fs.readFileSync(path.join(root, 'protection-event-settings.js'), 'utf8')
+  vm.runInContext(fs.readFileSync(layoutPath(root, 'protection-event-settings.js'), 'utf8')
     + '\n' + auth + '\n' + signer + '\n' + observer + '\n' + publisher + '\n' + relay + '\n' + eventListener + '\n' + snapshot
     + '\nthis.receiveActivity = (msg, _sender) => {' + update + '};'
     + '\nthis.authTest = __woAuth;this.installTheme=installBadgeTheme;this.applyBadgeThemePreferenceForTest=value=>applyBadgeThemePreference(value);this.applyWorkerSnapshot=applyContentSnapshot;', context);
@@ -173,7 +174,7 @@ check('invalidated bridge contexts return a narrow reconnect flag instead of swa
   }
 });
 check('the protection panel and registry are owned by ISOLATED, outside the MAIN manifest', () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(layoutPath(root, 'manifest.json'), 'utf8'));
   for (const file of ['badge-controls.js', 'protection-event-settings.js']) {
     const owners = manifest.content_scripts.filter(entry => entry.js.includes(file));
     assert.ok(owners.length > 0); assert.ok(owners.every(entry => entry.world === 'ISOLATED'));

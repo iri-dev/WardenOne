@@ -14,8 +14,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const RULES = path.join(ROOT, 'rules/rules.json');
-const OUT = path.join(ROOT, 'search-loggers.js');
+const RULES = require('./lib/layout.js').layoutPath(ROOT, 'rules/rules.json');
+const OUT = require('./lib/layout.js').layoutPath(ROOT, 'search-loggers.js');
 
 function packagedLoggerDomains(rules) {
   const out = new Set();

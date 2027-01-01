@@ -8,14 +8,15 @@
    Run: node tools/test-keyboard-lock-guard.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -177,7 +178,7 @@ pending.push((async function aWholeKeyboardGrabIsRefusedAfterAFakeAddressBar() {
     /let fsSpoofSeen=!1;/.test(SOURCE) && /fsSpoofSeen=!0,/.test(SOURCE));
   check('the keyboard guard reads that flag', guardSource().indexOf('fsSpoofSeen') >= 0);
   check('it rides the existing full-screen switch rather than adding one',
-    !/data-key="keyboardLock/i.test(fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8')));
+    !/data-key="keyboardLock/i.test(fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8')));
   const guardAt = SOURCE.indexOf('if(WO.fullscreenGuard&&WO_TOP');
   check('it lives inside the full-screen guard block',
     guardAt > 0 && SOURCE.indexOf('const kb=navigator.keyboard;') > guardAt);

@@ -8,6 +8,7 @@
    writer cannot quietly reopen the race. tools/browser-config-race.js proves the lock in Edge. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -113,11 +114,11 @@ function unlockedWrites(src) {
   check('a write without its save record is told from one with it', bare[0].stamped === false && recorded[0].stamped === true);
 }
 
-const packaged = JSON.parse(fs.readFileSync(path.join(root, 'tools/package-allowlist.json'), 'utf8'))
+const packaged = JSON.parse(fs.readFileSync(layoutPath(root, 'tools/package-allowlist.json'), 'utf8'))
   .filter((f) => /\.js$/.test(f) && f !== 'content.min.js');
 const found = [];
 for (const file of packaged.concat(['src/content.js'])) {
-  const full = path.join(root, file);
+  const full = layoutPath(root, file);
   if (!fs.existsSync(full)) continue;
   for (const w of unlockedWrites(fs.readFileSync(full, 'utf8'))) found.push(Object.assign({ file }, w));
 }
@@ -129,7 +130,7 @@ for (const [file, count] of [['background.js', 2], ['config-lock.js', 2], ['sett
   check(file + ' has its ' + count + ' config write(s) found, not ' + byFile(file), byFile(file) === count);
 }
 const updates = ['background.js', 'background-memory.js']
-  .map((f) => (fs.readFileSync(path.join(root, f), 'utf8').match(/\bupdateStoredConfig\(/g) || []).length - (f === 'background.js' ? 1 : 0))
+  .map((f) => (fs.readFileSync(layoutPath(root, f), 'utf8').match(/\bupdateStoredConfig\(/g) || []).length - (f === 'background.js' ? 1 : 0))
   .reduce((a, b) => a + b, 0);
 check('the worker changes the config through updateStoredConfig (' + updates + ' callers)', updates >= 9);
 const open = found.filter((w) => !w.locked);
@@ -145,12 +146,12 @@ check('every write stores its save record in the same set(): '
 check('only the partial reset writes without a save record, straight after clearing the store',
   found.filter((w) => w.afterClear).map((w) => w.file).join() === 'background.js');
 for (const file of ['background.js', 'settings.js', 'popup.js', 'allowlist.js', 'notifications.js', 'onboarding.js']) {
-  const src = fs.readFileSync(path.join(root, file), 'utf8');
+  const src = fs.readFileSync(layoutPath(root, file), 'utf8');
   const asks = (codeOnly(src).match(/\bconfirmConfigWrite\(/g) || []).length;
   check(file + ' checks back after its writes (' + asks + ')', asks >= 1);
 }
 {
-  const lock = fs.readFileSync(path.join(root, 'config-lock.js'), 'utf8');
+  const lock = fs.readFileSync(layoutPath(root, 'config-lock.js'), 'utf8');
   check('config-lock.js records saves beside the config, not in it',
     /const WO_CONFIG_WRITES_KEY = 'wardenone_config_writes';/.test(lock) && /function stampConfigWrite\(/.test(lock) && /function confirmConfigWrite\(/.test(lock));
   check('every context that loads config-lock.js repairs a write that landed over another',
@@ -373,12 +374,12 @@ for (const file of ['background.js', 'settings.js', 'popup.js', 'allowlist.js', 
 
 const pages = ['settings.html', 'popup.html', 'allowlist.html', 'notifications.html', 'onboarding.html'];
 for (const page of pages) {
-  const html = fs.readFileSync(path.join(root, page), 'utf8');
+  const html = fs.readFileSync(layoutPath(root, page), 'utf8');
   const scripts = Array.from(html.matchAll(/<script src="([^"]+)"/g)).map((m) => m[1]);
   const own = page.replace(/\.html$/, '.js');
   check(page + ' loads config-lock.js before ' + own, scripts.indexOf('config-lock.js') >= 0 && scripts.indexOf('config-lock.js') < scripts.indexOf(own));
 }
-check('the worker imports config-lock.js', /importScripts\('config-lock\.js'\)/.test(fs.readFileSync(path.join(root, 'background.js'), 'utf8')));
+check('the worker imports config-lock.js', /importScripts\('config-lock\.js'\)/.test(fs.readFileSync(layoutPath(root, 'background.js'), 'utf8')));
 check('config-lock.js ships', packaged.includes('config-lock.js'));
 
 overwriteChecks.then(() => {

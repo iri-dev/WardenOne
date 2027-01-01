@@ -11,10 +11,10 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const SRC = fs.readFileSync('mail-shield.js', 'utf8');
-const BG = fs.readFileSync('background.js', 'utf8');
-const POPUP = fs.readFileSync('popup.html', 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+const SRC = fs.readFileSync('extension/mail-shield.js', 'utf8');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const POPUP = fs.readFileSync('extension/popup.html', 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
 let failed = 0;
 
 function check(what, ok, why) {
@@ -302,7 +302,7 @@ check('existing top and matching iframe receive injection without unrelated fram
     stateMessages.some((entry) => entry.tabId === 12
       && entry.message.kind === 'mail-shield-state' && entry.message.enabled === false));
   check('Mail Shield retains last valid config on transient failures and schedules a bounded retry',
-    /if \(!hasValidConfig\) setEnabled\(false\);\s*scheduleConfigRetry\(\);/.test(fs.readFileSync('mail-shield.js', 'utf8')));
+    /if \(!hasValidConfig\) setEnabled\(false\);\s*scheduleConfigRetry\(\);/.test(fs.readFileSync('extension/mail-shield.js', 'utf8')));
 
   if (failed) {
     console.error('mail shield: ' + failed + ' failed');

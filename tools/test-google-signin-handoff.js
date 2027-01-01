@@ -11,7 +11,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 let failed = 0, passed = 0;
 function check(what, ok) { if (ok) passed++; else { failed++; console.error('FAIL - ' + what); } }
 const constant = name => Number((BG.match(new RegExp('const ' + name + ' = (\\d+);')) || [])[1]);
@@ -60,7 +60,7 @@ function makeWorker(frames) {
     },
   };
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'network-policy.js'), 'utf8') + '\nthis.WONetworkPolicy = WONetworkPolicy;', sandbox,
+  vm.runInContext(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'network-policy.js'), 'utf8') + '\nthis.WONetworkPolicy = WONetworkPolicy;', sandbox,
     { filename: 'network-policy.js' });
   vm.runInContext(BG.slice(matcherStart, matcherEnd) + '\n' + BG.slice(start, end)
     + '\nthis.api = { GOOGLE_SIGNIN_HANDOFF_RULE_BASE, GOOGLE_SIGNIN_HANDOFF_PRIORITY, googleSignInRelayOrigin,'

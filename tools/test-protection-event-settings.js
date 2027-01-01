@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(require('./lib/layout.js').layoutPath(root, file), 'utf8');
 const context = {};
 vm.runInNewContext(read('protection-event-settings.js'), context);
 const registry = context.WardenProtectionEvents;

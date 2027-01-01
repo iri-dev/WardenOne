@@ -19,7 +19,7 @@ const path = require('path');
 const { readZip, writeZip } = require('./lib/review-archive.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const IDENTITY_PATH = path.join(ROOT, 'tools', 'crx-identity.json');
+const IDENTITY_PATH = require('./lib/layout.js').layoutPath(ROOT, 'tools', 'crx-identity.json');
 const KEY_ENV = 'WARDENONE_CRX_KEY';
 const MAGIC = Buffer.from('Cr24', 'latin1');
 const SIGNED_DATA_PREFIX = Buffer.from('CRX3 SignedData\0', 'latin1');
@@ -185,9 +185,9 @@ function verify(crx, expect = {}) {
 }
 
 function readIdentity(file = IDENTITY_PATH) {
-  if (!fs.existsSync(file)) return null;
+  if (!fs.existsSync(require('./lib/layout.js').fromHere(file))) return null;
   let data;
-  try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { fail(shown(file) + ' is not valid JSON'); }
+  try { data = JSON.parse(fs.readFileSync(require('./lib/layout.js').fromHere(file), 'utf8')); } catch (_) { fail(shown(file) + ' is not valid JSON'); }
   const der = Buffer.from(String(data.publicKey || ''), 'base64');
   let ok = false;
   try { ok = rsaKey(crypto.createPublicKey({ key: der, format: 'der', type: 'spki' })) && extensionId(der) === data.extensionId; } catch (_) { ok = false; }

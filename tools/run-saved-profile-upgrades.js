@@ -11,9 +11,9 @@ const oldestRef = 'b52f883f50eecce57dd13d37b1f10cdf644c270a';
 const publishedRef = '0940114cbcdd07f7d324257232ad39b60f8ee800';
 const outAt = process.argv.indexOf('--out');
 const refAt = process.argv.indexOf('--candidate-ref');
-const out = path.resolve(outAt >= 0 ? process.argv[outAt + 1] : path.join(root, 'tmp', 'saved-profile-upgrades'));
+const out = path.resolve(outAt >= 0 ? process.argv[outAt + 1] : require('./lib/layout.js').layoutPath(root, 'tmp', 'saved-profile-upgrades'));
 const candidateRef = refAt >= 0 ? process.argv[refAt + 1] : 'HEAD';
-const relative = path.relative(path.join(root, 'tmp'), out);
+const relative = path.relative(require('./lib/layout.js').layoutPath(root, 'tmp'), out);
 if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw Error('Output must be below tmp/');
 if (fs.existsSync(out)) throw Error('Choose a new output directory');
 fs.mkdirSync(out, { recursive: true });
@@ -31,7 +31,8 @@ function unpack(zip, name) {
 }
 function full(ref, name) {
   const zip = path.join(out, name + '.zip');
-  run('git', ['archive', '--format=zip', '--output=' + zip, ref]);
+  const moved = spawnSync('git', ['cat-file', '-e', ref + ':extension/manifest.json'], { cwd: root }).status === 0;
+  run('git', [...(moved ? ['-C', 'extension'] : []), 'archive', '--format=zip', '--output=' + zip, ref]);
   return unpack(zip, name);
 }
 function store(ref, name) {

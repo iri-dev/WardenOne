@@ -8,15 +8,16 @@
    Run: node tools/test-offscreen-lifecycle.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const MANAGER = fs.readFileSync(process.env.WARDENONE_NOTIFICATION_MANAGER || path.join(ROOT, 'notification-manager.js'), 'utf8');
-const OFFSCREEN = fs.readFileSync(process.env.WARDENONE_OFFSCREEN || path.join(ROOT, 'offscreen.js'), 'utf8');
-const SCHEMA = fs.readFileSync(path.join(ROOT, 'notification-schema.js'), 'utf8');
+const MANAGER = fs.readFileSync(process.env.WARDENONE_NOTIFICATION_MANAGER || layoutPath(ROOT, 'notification-manager.js'), 'utf8');
+const OFFSCREEN = fs.readFileSync(process.env.WARDENONE_OFFSCREEN || layoutPath(ROOT, 'offscreen.js'), 'utf8');
+const SCHEMA = fs.readFileSync(layoutPath(ROOT, 'notification-schema.js'), 'utf8');
 
 let pass = 0;
 const failures = [];

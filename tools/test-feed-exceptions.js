@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const { loadBackground } = require('./test-message-rate-limits.js');
-const exceptions = require('../feed-exceptions.js');
+const exceptions = require('../extension/feed-exceptions.js');
 
 const SCAM = 'https://raw.githubusercontent.com/scamsniffer/scam-database/main/blacklist/domains.json';
 const FMHY = 'https://raw.githubusercontent.com/fmhy/FMHYFilterlist/main/filterlist-basic-domains.txt';
@@ -32,7 +32,7 @@ const OTHER = 'https://other.feed-fixture.net/domains.txt';
   assert.equal(exceptions.has(SCAM, ''), false);
   assert.equal(exceptions.has(SCAM, undefined), false);
 
-  const background = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const background = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
   for (const url of [SCAM, FMHY]) assert(background.includes("'" + url + "'"), 'the exceptions follow the feed address: ' + url);
 
   /* A long JSON array gives the same names as before and never holds the worker in one piece. */

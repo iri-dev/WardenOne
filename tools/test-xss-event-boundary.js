@@ -17,8 +17,8 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-const background = fs.readFileSync('background.js', 'utf8');
-const bridge = fs.readFileSync('bridge.js', 'utf8');
+const background = fs.readFileSync('extension/background.js', 'utf8');
+const bridge = fs.readFileSync('extension/bridge.js', 'utf8');
 const start = background.indexOf("const UNSAFE_DETAIL_KEYS = new Set(");
 /* Anchored on CODE, not on a comment. The end marker used to be the line
    "// Seed the counters from what Chrome is already showing", which described a
@@ -185,7 +185,7 @@ console.log('ok - bridge routing cannot turn page claims into learned blocking')
     },
   };
   vm.createContext(learnedSandbox);
-  vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8'), learnedSandbox);
+  vm.runInContext(fs.readFileSync('extension/domain-utils.js', 'utf8'), learnedSandbox);
   const policyStart = background.indexOf('function normalizeLearnedDomain(value)');
   const policyEnd = background.indexOf('function loadLearned()', policyStart);
   vm.runInContext(background.slice(policyStart, policyEnd)

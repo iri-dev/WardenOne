@@ -74,7 +74,7 @@ async function run() {
     const browser = await profile.launch(process.env.WARDENONE_BROWSER_PATH || profile.edgePath(), 'on', root, port, dir,
       ['--host-resolver-rules=MAP download.wardenone-fixture.example.com 127.0.0.1, MAP cdn.wardenone-fixture.example.org 127.0.0.1']);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl); await cdp.connect();
-    const extension = await profile.extensionReady(cdp, port, JSON.parse(fs.readFileSync('manifest.json')).version);
+    const extension = await profile.extensionReady(cdp, port, JSON.parse(fs.readFileSync('extension/manifest.json')).version);
     const evaluate = async (expression, session = extension.attachedSession) => {
       const out = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, session);
       if (out.exceptionDetails) throw new Error(JSON.stringify(out.exceptionDetails));

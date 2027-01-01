@@ -30,9 +30,9 @@ async function run() {
   h.ctx.fetch = async (input, options) => {
     const address = String(input);
     if (address.startsWith(h.chrome.runtime.getURL(''))) {
-      const file = path.resolve(root, address.slice(h.chrome.runtime.getURL('').length));
+      const file = require('./lib/layout.js').layoutPath(root, address.slice(h.chrome.runtime.getURL('').length));
       assert(file.startsWith(root + path.sep));
-      return new Response(fs.readFileSync(file), { status: 200 });
+      return new Response(fs.readFileSync(require('./lib/layout.js').fromHere(file)), { status: 200 });
     }
     requests.push({ url: address, options });
     return new Response(address === url ? fixture : address === liteUrl ? liteFixture : address === scamUrl ? scamFixture

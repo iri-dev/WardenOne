@@ -8,6 +8,7 @@
    Run: node tools/test-silent-mode-roundtrip.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -15,10 +16,10 @@ const vm = require('vm');
 const { h, makeDocument } = require('./lib/mini-dom.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const POPUP = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const ONBOARDING = fs.readFileSync(path.join(ROOT, 'onboarding.js'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const ONBOARDING = fs.readFileSync(layoutPath(ROOT, 'onboarding.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -231,13 +232,13 @@ function bridgeHarness(merged) {
     !/config\.showToasts = false|config\.showBadge = false/.test(read) && /repairSilentModeRewrite\(wasSilent\)/.test(read));
   check('painting Silent unchecks nothing', !/checked = false/.test(grabFn(POPUP, 'reflectSilentMode')));
   check('the page engine reads only the two switches, so the gate is what makes Silent real',
-    /showToasts:cfg\.showToasts/.test(fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8'))
-      && !/silentMode/.test(fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8')));
+    /showToasts:cfg\.showToasts/.test(fs.readFileSync(layoutPath(ROOT, 'src/content.js'), 'utf8'))
+      && !/silentMode/.test(fs.readFileSync(layoutPath(ROOT, 'src/content.js'), 'utf8')));
   check('the page copy is gated in sendConfig after the per-site overrides and before it is posted',
     /delete clean\.siteOverrides;[\s\S]{0,1400}gateSilentPresentation\(clean, bridgeConfig\.silentMode === true\);[\s\S]{0,4000}signed\('config', JSON\.stringify\(pageConfig\)/.test(BRIDGE));
   check('no worker file touches the two switches -- they are page-resolved keys',
     !/(?:cfg|config|out|clean)\.(?:showToasts|showBadge)\s*=/.test(BG));
-  check('the popup says the choices come back', /come back the moment Silent is off/.test(fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8')));
+  check('the popup says the choices come back', /come back the moment Silent is off/.test(fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8')));
 }
 
 console.log('');

@@ -14,7 +14,7 @@ const vm = require('vm');
 const dynamicRuleIo = require('./lib/dynamic-rule-io.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(process.env.WARDENONE_BACKGROUND || path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(process.env.WARDENONE_BACKGROUND || require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 
 let failures = 0;
 let passes = 0;

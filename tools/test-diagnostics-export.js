@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
-const { buildDiagnosticsReport, diagnosticBrowser } = require('../popup-diagnostics.js');
+const { buildDiagnosticsReport, diagnosticBrowser } = require('../extension/popup-diagnostics.js');
 
 const secret = 'SECRET-DOMAIN.example';
 const commit = '378a104' + 'a'.repeat(33);
@@ -55,9 +55,9 @@ assert(!missing.includes(secret));
 assert(buildDiagnosticsReport({ ...base, verification: { ...base.verification, build: 'b'.repeat(40) } })
   .includes('Last integrity check (Verify & Repair): Not recorded for this version'));
 
-const html = fs.readFileSync('popup.html', 'utf8');
-const bg = fs.readFileSync('background.js', 'utf8');
-const script = fs.readFileSync('popup-diagnostics.js', 'utf8');
+const html = fs.readFileSync('extension/popup.html', 'utf8');
+const bg = fs.readFileSync('extension/background.js', 'utf8');
+const script = fs.readFileSync('extension/popup-diagnostics.js', 'utf8');
 const allowlist = JSON.parse(fs.readFileSync('tools/package-allowlist.json', 'utf8'));
 assert(html.includes('id="diagnostics-prepare"') && html.includes('id="diagnostics-download"'));
 assert(html.includes('id="diagnostics-preview" hidden') && html.includes('src="popup-diagnostics.js"'));

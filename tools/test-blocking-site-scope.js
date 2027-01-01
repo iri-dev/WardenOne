@@ -6,9 +6,9 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
 process.exitCode = 1;
-const background = fs.readFileSync('background.js', 'utf8');
-const domain = fs.readFileSync('domain-utils.js', 'utf8');
-const psl = fs.readFileSync('psl-private.js', 'utf8');
+const background = fs.readFileSync('extension/background.js', 'utf8');
+const domain = fs.readFileSync('extension/domain-utils.js', 'utf8');
+const psl = fs.readFileSync('extension/psl-private.js', 'utf8');
 const clone = value => JSON.parse(JSON.stringify(value));
 function lift(name) {
   const start = background.search(new RegExp('^(?:async )?function ' + name + '\\(', 'm'));

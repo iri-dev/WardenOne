@@ -13,7 +13,7 @@ const fs = require('fs');
 const vm = require('vm');
 
 const SRC = fs.readFileSync('src/content.js', 'utf8');
-const MIN = fs.readFileSync('content.min.js', 'utf8');
+const MIN = fs.readFileSync('extension/content.min.js', 'utf8');
 let failed = 0;
 
 function check(what, ok, why) {
@@ -669,7 +669,7 @@ check('selector-only AdShield paths ignore text-only batches',
   (SRC.match(/woObserve\(\(muts,added,roots,structural\)=>\{\s*if\(!structural\)return;/g) || []).length >= 1
     && /woObserve\(\(muts,added,roots,structural\)=>\{\s*structural&&__woSchedAds\(\)/.test(SRC),
   'selector-based ad cleanup only needs to run when the element structure changes');
-const textProceduralRules = (fs.readFileSync('cosmetic-rules.json', 'utf8')
+const textProceduralRules = (fs.readFileSync('extension/cosmetic-rules.json', 'utf8')
   .match(/:(?:has-text|contains|-abp-contains|min-text-length)\(/g) || []).length;
 check('the shipped cosmetic data actually contains text-sensitive procedural rules',
   textProceduralRules > 0, 'without a real rule this regression check would be hypothetical');
@@ -1054,7 +1054,7 @@ check('the grabber watch skips added nodes with no src before any URL is built',
 })();
 
 /* ---- the shipped bundle carries all of it ------------------------------- */
-const DEFERRED_MIN = fs.readFileSync('content-deferred.min.js', 'utf8');
+const DEFERRED_MIN = fs.readFileSync('extension/content-deferred.min.js', 'utf8');
 check('the built engine has the hoists', /if\(!WO\.blockAutoplay\)return;/.test(MIN)
   && /autoplayApprovedMedia\.has\(m\)/.test(MIN)
   && /if\(!WO\.socialWidgetGuard\)return;/.test(DEFERRED_MIN),

@@ -8,6 +8,7 @@
    Run: node tools/test-pwned-password-check.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -15,10 +16,10 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 
 let pass = 0;
 const failures = [];
@@ -216,7 +217,7 @@ function world(opts) {
   /* The box says so, so it has to hold. The keystroke guard watches the RATE of
      typing to spot a site monitoring it; if it ever starts carrying the text,
      the sentence beside this feature becomes a lie. */
-  const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+  const CONTENT = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
   const at = CONTENT.indexOf('warned_keystroke_pressure');
   check('the keystroke guard still exists to be checked', at > 0);
   const block = CONTENT.slice(at, at + 400);

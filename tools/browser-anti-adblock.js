@@ -50,7 +50,7 @@ async function run() {
       ['--host-resolver-rules=MAP ' + host + ' 127.0.0.1']);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'manifest.json'), 'utf8'));
     const extension = await profile.extensionReady(cdp, port, manifest.version);
     await profile.closeExtensionTabs(cdp, port, extension.id);
     const worker = extension.attachedSession;

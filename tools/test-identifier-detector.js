@@ -1,11 +1,12 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict'), fs = require('fs'), vm = require('vm'), path = require('path');
 const { webcrypto } = require('crypto');
-const WOIdentifiers = require('../identifier-detector.js');
+const WOIdentifiers = require('../extension/identifier-detector.js');
 const root = path.resolve(__dirname, '..');
 const domain = vm.createContext({ URL });
-for (const file of ['domain-utils.js', 'psl-private.js', 'cname-utils.js']) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), domain);
+for (const file of ['domain-utils.js', 'psl-private.js', 'cname-utils.js']) vm.runInContext(fs.readFileSync(layoutPath(root, file), 'utf8'), domain);
 const siteIdentity = vm.runInContext('host => WOCname.normalizeHost(host) ? siteIdentity(host) : ""', domain);
 const value = 'z7A4nP9rT2mX8qL5vB1kD6sH3wF0cY9u';
 const request = 'https://metrics.collector.test/collect?unfamiliar=' + value;
@@ -106,10 +107,10 @@ function observerRig(config = {}, privateContext = false) {
         addListener: f => state.listeners.add(f), removeListener: f => state.listeners.delete(f), hasListener: f => state.listeners.has(f),
       } } },
   });
-  for (const file of ['domain-utils.js', 'psl-private.js', 'cname-utils.js']) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context);
+  for (const file of ['domain-utils.js', 'psl-private.js', 'cname-utils.js']) vm.runInContext(fs.readFileSync(layoutPath(root, file), 'utf8'), context);
   // The real helper and wiring share the same adjustable clock in this trust-boundary fixture.
   context.WOIdentifiers = { ...WOIdentifiers, create: options => WOIdentifiers.create({ ...options, now: () => state.time }) };
-  vm.runInContext(fs.readFileSync(path.join(root, 'background-identifiers.js'), 'utf8') + '\nthis.observer=WOIdentifierObserver;', context);
+  vm.runInContext(fs.readFileSync(layoutPath(root, 'background-identifiers.js'), 'utf8') + '\nthis.observer=WOIdentifierObserver;', context);
   return { state, context, async send(site, extra = {}) {
     const tabId = 1, documentId = 'doc-' + site;
     state.frames[tabId] = { url: site, documentId, documentLifecycle: 'active' };
@@ -145,7 +146,7 @@ async function observer() {
   await pending.send(sites[0]);
   for (const site of sites.slice(1)) { await pending.send(site); await pending.send(site); }
   assert.equal(pending.state.history.length, 0, 'an old browser-frame lookup cannot seed evidence after clear');
-  const bg = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
+  const bg = fs.readFileSync(layoutPath(root, 'background.js'), 'utf8');
   for (const name of ['clearProtectionHistory', 'clearTrackerLearnerObservations', 'eraseWardenOneSite', 'eraseWardenOneData']) {
     const start = bg.indexOf('async function ' + name + '('), end = bg.indexOf('\nasync function ', start + 1);
     assert(bg.slice(start, end < 0 ? undefined : end).includes('WOIdentifierObserver.clear()'), name + ' revokes ephemeral evidence');

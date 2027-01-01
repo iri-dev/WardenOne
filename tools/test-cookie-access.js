@@ -2,7 +2,7 @@
 'use strict';
 const assert=require('assert/strict'),fs=require('fs'),vm=require('vm');
 const auth=require('./lib/wo-auth.js');
-const source=fs.readFileSync('cookie-access.js','utf8');
+const source=fs.readFileSync('extension/cookie-access.js','utf8');
 function realm(topFrame=false,late=false,timing=[]){
   const events=new Map(),cookies=new Map([['seed','fixed']]);
   class FakeDocument{}
@@ -33,7 +33,7 @@ function realm(topFrame=false,late=false,timing=[]){
   return{window,document,FakeDocument,cookies,context,send,handoff};
 }
 async function workerPolicy(){
-  const bg=fs.readFileSync('background.js','utf8');
+  const bg=fs.readFileSync('extension/background.js','utf8');
   const start=bg.indexOf('function frameCookieRuleMatches('),end=bg.indexOf('function trackerCookieResourceTypes(',start);
   assert(start>0&&end>start);
   const rule={id:900007,priority:2000,action:{type:'modifyHeaders'},condition:{requestDomains:['accounts.google.com'],excludedTopDomains:['google.com'],resourceTypes:['sub_frame']}};

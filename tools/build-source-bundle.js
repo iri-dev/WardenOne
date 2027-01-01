@@ -60,7 +60,7 @@ function buildSourceBundle(options = {}) {
   const temporaryOutput = output + '.' + process.pid + '.tmp';
   try {
     sourceGit(['init', '--bare', temporaryRepo]);
-    const objects = path.resolve(root, sourceGit(['rev-parse', '--git-path', 'objects']).trim());
+    const objects = require('./lib/layout.js').layoutPath(root, sourceGit(['rev-parse', '--git-path', 'objects']).trim());
     fs.writeFileSync(path.join(temporaryRepo, 'objects', 'info', 'alternates'), objects.replace(/\\/g, '/') + '\n');
     fs.writeFileSync(path.join(temporaryRepo, 'info', 'attributes'), '* -export-ignore\n');
     sourceGit(['--git-dir=' + temporaryRepo, 'archive', '--format=zip', '--output=' + temporaryOutput, commit]);

@@ -11,7 +11,7 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-const SOURCE = fs.readFileSync('background-extension-watch.js', 'utf8');
+const SOURCE = fs.readFileSync('extension/background-extension-watch.js', 'utf8');
 
 function clone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -422,11 +422,11 @@ async function main() {
   }
 
   {
-    const background = fs.readFileSync('background.js', 'utf8');
-    const startup = fs.readFileSync('background-startup.js', 'utf8');
-    const popup = fs.readFileSync('popup.js', 'utf8');
-    const popupHtml = fs.readFileSync('popup.html', 'utf8');
-    const history = fs.readFileSync('history.js', 'utf8');
+    const background = fs.readFileSync('extension/background.js', 'utf8');
+    const startup = fs.readFileSync('extension/background-startup.js', 'utf8');
+    const popup = fs.readFileSync('extension/popup.js', 'utf8');
+    const popupHtml = fs.readFileSync('extension/popup.html', 'utf8');
+    const history = fs.readFileSync('extension/history.js', 'utf8');
     assert(background.includes("importScripts('background-extension-watch.js')"));
     assert(background.includes("importScripts('background-extension-reputation.js')"));
     assert(!startup.includes('await snapshotExtensionBaseline()'), 'startup must not overwrite a change before it is recorded');

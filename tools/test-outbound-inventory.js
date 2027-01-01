@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),assert=require('assert/strict'),crypto=require('crypto');
 const {build}=require('./lib/outbound-inventory.js');
-const root=path.resolve(__dirname,'..'),expected=JSON.parse(fs.readFileSync(path.join(root,'tools/contracts/outbound-destinations.json'))),actual=build(root);
+const root=path.resolve(__dirname,'..'),expected=JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'tools/contracts/outbound-destinations.json'))),actual=build(root);
 assert.deepEqual(expected,{schemaVersion:1,sha256:crypto.createHash('sha256').update(JSON.stringify(actual,null,2)+'\n').digest('hex')},'Outbound inventory must be regenerated from shipped code');
 assert.equal(actual.entries.length,34);assert.equal(actual.dynamic.length,6);
 const byHost=new Map(actual.entries.map(x=>[x.host,x]));

@@ -4,10 +4,10 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
 const crypto = require('crypto');
-const SOURCE = fs.readFileSync('background-privacy-cleaner.js', 'utf8');
-const BG = fs.readFileSync('background.js', 'utf8');
-const HTML = fs.readFileSync('popup.html', 'utf8');
-const UI = fs.readFileSync('popup-privacy-cleaner.js', 'utf8');
+const SOURCE = fs.readFileSync('extension/background-privacy-cleaner.js', 'utf8');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const HTML = fs.readFileSync('extension/popup.html', 'utf8');
+const UI = fs.readFileSync('extension/popup-privacy-cleaner.js', 'utf8');
 const SETTINGS = 'wardenone_cleaner_settings', STATE = 'wardenone_cleaner_state';
 const copy = value => JSON.parse(JSON.stringify(value));
 

@@ -8,6 +8,7 @@
    Run: node tools/test-tracker-frame-guard.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -15,8 +16,8 @@ const woAuth = require('./lib/wo-auth');
 const { installPlatformGlobals } = require('./lib/engine-ambient.js');
 
 const ROOT = path.join(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const DOMAIN_UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const DOMAIN_UTILS = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -254,7 +255,7 @@ const sweepDone = (function supercookieSweepClearsStorage() {
 // --- structural: the guard must live somewhere that runs in frames ----------
 
 (function guardLivesInAnAllFramesScript() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
   const entryFor = (file) => (manifest.content_scripts || []).find((cs) => (cs.js || []).indexOf(file) >= 0);
 
   const host = entryFor('anti-redirect.js');
@@ -275,7 +276,7 @@ const sweepDone = (function supercookieSweepClearsStorage() {
      gone now: an untested second copy that cannot run is not a reference
      implementation, it is something to keep in step with for no benefit. If one
      reappears, so does the thing this whole suite exists to catch. */
-  const engineSrc = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+  const engineSrc = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
   check('the dead cookie blocker is gone from the engine',
     engineSrc.indexOf('applyCookieBlocker') < 0);
   check('the dead supercookie sweep is gone from the engine',

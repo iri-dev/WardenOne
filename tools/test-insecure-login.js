@@ -9,16 +9,17 @@
 /* Warn before password entry on HTTP pages or HTTPS forms that submit to HTTP.
    Run: node tools/test-insecure-login.js */
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const HISTORY = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'src/content.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const HISTORY = fs.readFileSync(layoutPath(ROOT, 'history.js'), 'utf8');
 
 let passed = 0;
 function check(name, cond, extra) {
@@ -103,7 +104,7 @@ check('it counts toward the protection health score',
 check('the activity log has a label for it', /warned_insecure_login:/.test(HISTORY));
 
 /* ---- the guard is only meaningful if it survives the build ---- */
-const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const MIN = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
 check('the guard is present in the built runtime, not just the source',
   /warned_insecure_login/.test(MIN) && /insecureLoginGuard/.test(MIN));
 

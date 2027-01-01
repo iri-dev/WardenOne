@@ -8,15 +8,16 @@
    Run: node tools/test-text-scan-scheduler.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT_PATH = process.env.WARDENONE_CONTENT_MIN ? path.resolve(process.env.WARDENONE_CONTENT_MIN) : path.join(ROOT, 'content.min.js');
+const CONTENT_PATH = process.env.WARDENONE_CONTENT_MIN ? path.resolve(process.env.WARDENONE_CONTENT_MIN) : layoutPath(ROOT, 'content.min.js');
 const CONTENT = fs.readFileSync(CONTENT_PATH, 'utf8');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const GATE = fs.readFileSync(path.join(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const GATE = fs.readFileSync(layoutPath(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
 
 let pass = 0;
 const failures = [];

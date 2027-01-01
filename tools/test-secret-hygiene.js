@@ -11,13 +11,13 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const background = fs.readFileSync(process.env.WARDENONE_BACKGROUND || 'background.js', 'utf8');
-const bridge = fs.readFileSync('bridge.js', 'utf8');
-const popupJs = fs.readFileSync(process.env.WARDENONE_POPUP || 'popup.js', 'utf8');
-const popupHtml = fs.readFileSync(process.env.WARDENONE_POPUP_HTML || 'popup.html', 'utf8');
+const background = fs.readFileSync(require('./lib/layout.js').fromHere(process.env.WARDENONE_BACKGROUND || 'background.js'), 'utf8');
+const bridge = fs.readFileSync('extension/bridge.js', 'utf8');
+const popupJs = fs.readFileSync(require('./lib/layout.js').fromHere(process.env.WARDENONE_POPUP || 'popup.js'), 'utf8');
+const popupHtml = fs.readFileSync(require('./lib/layout.js').fromHere(process.env.WARDENONE_POPUP_HTML || 'popup.html'), 'utf8');
 /* Every file that runs in the worker: a key is "read" only if one of these reads it. */
-const workerFiles = fs.readdirSync('.').filter((f) => /^background(-[a-z-]+)?\.js$/.test(f) || f === 'network.js').sort();
-const worker = workerFiles.map((f) => ({ file: f, text: f === 'background.js' ? background : fs.readFileSync(f, 'utf8') }));
+const workerFiles = fs.readdirSync('extension').filter((f) => /^background(-[a-z-]+)?\.js$/.test(f) || f === 'network.js').sort();
+const worker = workerFiles.map((f) => ({ file: f, text: f === 'background.js' ? background : fs.readFileSync(require('./lib/layout.js').fromHere(f), 'utf8') }));
 
 let failed = 0;
 function check(name, ok, extra) {
@@ -143,7 +143,7 @@ async function runUpdate(initial) {
   let handler = null;
   const resolved = { catch() { return resolved; } };
   const sandbox = {
-    DEFAULT_CONFIG: defaults, migrateStoredConfig: require('../upgrade-config.js').migrateStoredConfig, Object, RegExp, String, Array,
+    DEFAULT_CONFIG: defaults, migrateStoredConfig: require('../extension/upgrade-config.js').migrateStoredConfig, Object, RegExp, String, Array,
     chrome: {
       runtime: { onInstalled: { addListener(fn) { handler = fn; } }, getURL: (v) => 'chrome-extension://test/' + v },
       storage: { local: { get(_k, cb) { cb({ wardenone_config: stored }); } } },

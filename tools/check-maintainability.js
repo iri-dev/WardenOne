@@ -12,12 +12,17 @@ const ROOT = process.cwd();
 const failures = [];
 const warnings = [];
 
+/* What the browser loads lives in extension/ and is named here without that folder. */
+function at(file) {
+  return /^(?:src|tools|docs|site|\.github)\/|^\.|^(?:README|CHANGELOG|PRIVACY|SECURITY|SUPPORT)\.md$/.test(file) ? file : 'extension/' + file;
+}
+
 function exists(file) {
-  return fs.existsSync(file) && fs.statSync(file).isFile();
+  return fs.existsSync(at(file)) && fs.statSync(at(file)).isFile();
 }
 
 function read(file) {
-  return fs.readFileSync(file, 'utf8');
+  return fs.readFileSync(at(file), 'utf8');
 }
 
 function fail(message) {
@@ -48,7 +53,7 @@ function checkSyntax(file) {
     fail('Missing JS file: ' + file);
     return;
   }
-  const res = spawnSync(process.execPath, ['--check', file], { cwd: ROOT, encoding: 'utf8' });
+  const res = spawnSync(process.execPath, ['--check', at(file)], { cwd: ROOT, encoding: 'utf8' });
   if (res.status !== 0) {
     fail('Syntax check failed for ' + file + ': ' + (res.stderr || res.stdout || '').trim());
     return;
@@ -139,7 +144,7 @@ function checkContentMinProvenance() {
   const lines = lineCount('content.min.js');
   const hasMap = /sourceMappingURL=/.test(source);
   const hasObviousSource = exists('src/content.js') || exists('content.js') || fs.existsSync('src');
-  console.log('[info] content.min.js lines=' + lines + ' bytes=' + fs.statSync('content.min.js').size);
+  console.log('[info] content.min.js lines=' + lines + ' bytes=' + fs.statSync(at('content.min.js')).size);
   if (lines <= 2 && !hasMap && !hasObviousSource) {
     warn('content.min.js is still a minified runtime artifact with no source map or src/ source tree. Keep changes minimal until original source/build is restored.');
   }
@@ -765,6 +770,7 @@ checkRuleCount('STATIC_RULE_COUNT', 'rules/rules.json');
 checkRuleCount('ADSHIELD_STATIC_RULE_COUNT', 'rules/rules-adshield.json');
 checkContentMinProvenance();
 checkContentBuild();
+checkCommand('front page document copies', ['tools/test-front-page-copies.js']);
 checkCommand('security posture checks', ['tools/check-security-posture.js']);
 checkCommand('README document links', ['tools/check-readme-doc-links.js']);
 checkCommand('README link staging tests', ['tools/test-readme-doc-links.js']);
@@ -1322,7 +1328,7 @@ const gateSource = read('tools/check-maintainability.js') || '';
 // own provenance and build checks; everything else must be parsed here.
 {
   const GENERATED = new Set(['content.min.js', 'content-deferred.min.js']);
-  const shipped = fs.readdirSync('.')
+  const shipped = fs.readdirSync('extension')
     .filter((f) => /\.js$/.test(f) && !GENERATED.has(f));
   const unchecked = shipped.filter((f) => !gateSource.includes("'" + f + "'"));
   if (unchecked.length) {
@@ -1359,13 +1365,14 @@ const gateSource = read('tools/check-maintainability.js') || '';
     + '°±²³´µ¶·¸¹º»¼½¾¿';
   const MOJIBAKE = new RegExp('[\\u00C0-\\u00DF][' + CP1252_HIGH.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&') + ']');
 
-  const files = fs.readdirSync('.').filter((f) => /\.(js|json|html|css|md)$/.test(f) && exists(f))
+  const files = [...new Set([...fs.readdirSync('extension'), ...fs.readdirSync('.')])]
+    .filter((f) => /\.(js|json|html|css|md)$/.test(f) && exists(f))
     .concat(fs.readdirSync('tools').filter((f) => /\.js$/.test(f)).map((f) => 'tools/' + f))
     .concat(exists('src/content.js') ? ['src/content.js'] : []);
 
   const offenders = [];
   for (const file of files) {
-    const buf = fs.readFileSync(file);
+    const buf = fs.readFileSync(at(file));
     if (buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF) { offenders.push(file + ' (UTF-8 BOM)'); continue; }
     const hit = MOJIBAKE.exec(buf.toString('utf8'));
     if (hit) offenders.push(file + ' (mojibake ' + JSON.stringify(hit[0]) + ')');

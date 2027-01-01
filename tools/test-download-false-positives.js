@@ -8,14 +8,15 @@
    Run: node tools/test-download-false-positives.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const DL = fs.readFileSync(path.join(ROOT, 'background-downloads.js'), 'utf8');
-const DOMAIN_UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const DL = fs.readFileSync(layoutPath(ROOT, 'background-downloads.js'), 'utf8');
+const DOMAIN_UTILS = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 
 // background-downloads.js is an importScripts sibling of background.js, so it closes over helpers
 // declared there. Lift the real ones rather than stubbing: a stub that normalizes hosts even

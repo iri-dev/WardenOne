@@ -71,7 +71,7 @@ const soon = (promise) => Promise.race([promise, wait(1000).then(() => { throw n
   chrome.storage.local.get = get;
   assert.deepEqual(await hidden(), ['.one', '.two', '.elsewhere', '.three']);
 
-  const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'background.js'), 'utf8');
+  const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'extension', 'background.js'), 'utf8');
   assert(source.includes("if (area === 'local' && changes.wardenone_hidden_elements) heldHiddenElements.read = null;"),
     'a change made by another page drops the held copy');
 

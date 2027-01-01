@@ -5,15 +5,16 @@
    sites of one owner exempt, and cookie-only, DNT-policy, yellowlisted, surrogate and widget hosts
    left loading because WardenOne has no stand-in for them.
    node tools/build-badger-dnr.js --check | --build | --refresh | --report */
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const zlib = require('zlib');
 const { helpers, compatibility, sha256 } = require('./build-cname-data.js');
 const ROOT = path.resolve(__dirname, '..');
-const SNAPSHOT = path.join(ROOT, 'docs/badger-source-snapshot.json.gz');
-const RULESET = path.join(ROOT, 'rules/rules-badger.json');
-const SITES = path.join(ROOT, 'first-party-sites.json');
+const SNAPSHOT = layoutPath(ROOT, 'docs/badger-source-snapshot.json.gz');
+const RULESET = layoutPath(ROOT, 'rules/rules-badger.json');
+const SITES = layoutPath(ROOT, 'first-party-sites.json');
 const BADGER_SOURCE_URL = 'https://github.com/EFForg/privacybadger';
 const FILES = Object.freeze(['LICENSE', 'src/data/pbconfig.json', 'src/data/seed.json', 'src/data/socialwidgets.json',
   'src/data/surrogates.js', 'src/js/multiDomainFirstParties.js']);

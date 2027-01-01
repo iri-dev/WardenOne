@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'content.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'src', 'content.js'), 'utf8');
 const start = source.indexOf('const isMediaElement=el=>', source.indexOf('!1!==WO.blockAutoplayMedia'));
 const end = source.indexOf('if(!0===WO.blockSuspiciousWebRTC', start);
 assert(start >= 0 && end > start, 'hidden-media play guard markers moved');

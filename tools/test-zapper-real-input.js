@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const PICKER = fs.readFileSync(path.join(__dirname, '..', 'element-picker.js'), 'utf8');
+const PICKER = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'element-picker.js'), 'utf8');
 const between = (from, to) => {
   const start = PICKER.indexOf(from), end = PICKER.indexOf(to, start);
   assert(start > 0 && end > start, 'element-picker.js still has ' + from.trim());

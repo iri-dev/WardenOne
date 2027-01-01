@@ -26,7 +26,7 @@ function check(name, cond, detail) {
    Booleans are the ones that mean "is this protection on", and a disagreement
    there is always a bug. */
 function booleanTable(file, marker, endMark) {
-  const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  const src = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, file), 'utf8');
   const at = src.indexOf(marker);
   assert(at >= 0, marker + ' not found in ' + file);
   const end = src.indexOf(endMark, at);
@@ -52,7 +52,7 @@ for (const [name, table] of TABLES) {
   }
 }
 
-const { migrateStoredConfig } = require('../upgrade-config.js');
+const { migrateStoredConfig } = require('../extension/upgrade-config.js');
 for (const key of EXPECTED_ON) {
   const saved = { [key]: false };
   migrateStoredConfig(saved, Object.fromEntries(TABLES[0][1]));

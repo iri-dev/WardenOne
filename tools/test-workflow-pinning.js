@@ -10,7 +10,7 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const dir = path.resolve(__dirname, '..', '.github', 'workflows');
+const dir = require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), '.github', 'workflows');
 let checks = 0;
 const check = (label, ok) => { checks++; assert(ok === true, label); };
 

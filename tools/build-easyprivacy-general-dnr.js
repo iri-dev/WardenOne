@@ -18,8 +18,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SNAPSHOT = path.join(ROOT, 'docs', 'easyprivacy-general-snapshot.txt');
-const OUT = path.join(ROOT, 'rules/rules-easyprivacy-general.json');
+const SNAPSHOT = require('./lib/layout.js').layoutPath(ROOT, 'docs', 'easyprivacy-general-snapshot.txt');
+const OUT = require('./lib/layout.js').layoutPath(ROOT, 'rules/rules-easyprivacy-general.json');
 const KEYWORD = /collect|beacon|telemetry/i;
 /* WardenOne fails open on payments and bot checks: a blocked PerimeterX sensor can lock a reader out behind a challenge. */
 const FAIL_OPEN = /(?:^|\/)(?:pay|payment|checkout|captcha|challenge)(?:\/|$)|\/api\/v2\/collector/i;

@@ -7,15 +7,16 @@
  */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const DOWNLOADS = fs.readFileSync(path.join(ROOT, 'background-downloads.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const DOWNLOADS = fs.readFileSync(layoutPath(ROOT, 'background-downloads.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 
 function grabFn(source, name) {
   const marker = 'function ' + name;
@@ -112,8 +113,8 @@ async function checkPrivateSaveReplies() {
   assert.strictEqual(trusted.persisted, false);
   assert.strictEqual(durableWrites, 0);
   assert(SOURCE.includes('persisted: write.persisted'), 'JavaScript allowlist does not return the write outcome');
-  const PICKER = fs.readFileSync(path.join(ROOT, 'element-picker.js'), 'utf8');
-  const POPUP = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+  const PICKER = fs.readFileSync(layoutPath(ROOT, 'element-picker.js'), 'utf8');
+  const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
   assert(/res\.persisted === false[\s\S]{0,160}only until this page reloads/.test(PICKER));
   assert(/if \(tab\.incognito\)[\s\S]{0,160}cannot be saved/.test(POPUP));
   assert(POPUP.includes('Private window JavaScript change lasts only for this session'));

@@ -6,16 +6,17 @@
    with the date, and to keep these notices intact. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const root = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
-const rules = JSON.parse(fs.readFileSync(path.join(root, 'rules/rules-trackers.json'), 'utf8'));
-const content = fs.readFileSync(path.join(root, 'src/content.js'), 'utf8');
-const bridge = fs.readFileSync(path.join(root, 'bridge.js'), 'utf8');
-const schema = fs.readFileSync(path.join(root, 'notification-schema.js'), 'utf8');
+const source = fs.readFileSync(layoutPath(root, 'background.js'), 'utf8');
+const rules = JSON.parse(fs.readFileSync(layoutPath(root, 'rules/rules-trackers.json'), 'utf8'));
+const content = fs.readFileSync(layoutPath(root, 'src/content.js'), 'utf8');
+const bridge = fs.readFileSync(layoutPath(root, 'bridge.js'), 'utf8');
+const schema = fs.readFileSync(layoutPath(root, 'notification-schema.js'), 'utf8');
 const start = source.indexOf('const FRAME_ACTION_NOTICE_TYPES = new Set([');
 const end = source.indexOf('async function maybeCloseMismatchedLinkPopup(details) {', start);
 assert(start >= 0 && end > start, 'targeted notice implementation is present');

@@ -9,6 +9,7 @@
    respect exclusions and switches, and reject forged or replayed keys. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -17,8 +18,8 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const readAt = (env, rel) => {
-  const p = process.env[env] || path.join(ROOT, rel);
-  try { return fs.readFileSync(p, 'utf8'); } catch (_) { return ''; }
+  const p = process.env[env] || layoutPath(ROOT, rel);
+  try { return fs.readFileSync(require('./lib/layout.js').fromHere(p), 'utf8'); } catch (_) { return ''; }
 };
 const REALM = readAt('WARDENONE_REALM', 'fingerprint-realm.js');
 const CONTENT = readAt('WARDENONE_CONTENT_MIN', 'content.min.js');
@@ -28,10 +29,10 @@ const MANIFEST_TEXT = readAt('WARDENONE_MANIFEST', 'manifest.json');
 const BG = readAt('WARDENONE_BACKGROUND', 'background.js');
 const POPUP = readAt('WARDENONE_POPUP', 'popup.html');
 const README = readAt('WARDENONE_README', 'README.md');
-const DOMAIN = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
+const DOMAIN = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
 const domainScript = new vm.Script(DOMAIN);
 const domainWorlds = new WeakSet();
-const PSL = fs.existsSync(path.join(ROOT, 'psl-private.js')) ? fs.readFileSync(path.join(ROOT, 'psl-private.js'), 'utf8') : '';
+const PSL = fs.existsSync(layoutPath(ROOT, 'psl-private.js')) ? fs.readFileSync(layoutPath(ROOT, 'psl-private.js'), 'utf8') : '';
 const CONTROL = !!process.env.WARDENONE_REALM;
 
 let pass = 0;
@@ -678,7 +679,7 @@ function bridgeVerdict(o) {
   vm.createContext(ctx);
   if (PSL) vm.runInContext(PSL, ctx);
   vm.runInContext(DOMAIN, ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'engine-compat.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'engine-compat.js'), 'utf8'), ctx);
   vm.runInContext(helpers + '\n' + code + '\nthis.verdict = bridgeFrameNoiseAllowed; this.level = bridgeFrameNoiseLevel; this.topHost = bridgeTopHost; this.ownHost = bridgeOwnHost;', ctx);
   return ctx;
 }

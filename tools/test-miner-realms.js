@@ -7,14 +7,15 @@
    Run: node tools/test-miner-realms.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const woAuth = require('./lib/wo-auth');
 
 const ROOT = path.resolve(__dirname, '..');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const DETECT = fs.readFileSync(path.join(ROOT, 'cryptominer-detect.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
+const DETECT = fs.readFileSync(layoutPath(ROOT, 'cryptominer-detect.js'), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {
@@ -147,7 +148,7 @@ function loadDetector(world, options = {}) {
   sandbox.window.Worker = FakeWorker;
   sandbox.window.WebAssembly = undefined;
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'), sandbox);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'), sandbox);
   vm.runInContext(DETECT, sandbox, { filename: 'cryptominer-detect.js' });
   state.startWorker = (url) => new sandbox.window.Worker(url || 'https://miner.example/w.js');
   return state;

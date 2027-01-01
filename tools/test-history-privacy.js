@@ -11,7 +11,7 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const source = fs.readFileSync('background.js', 'utf8');
+const source = fs.readFileSync('extension/background.js', 'utf8');
 const start = source.indexOf('const LOG_URL_MAX = 300;');
 const end = source.indexOf('function queueHistory(entry)', start);
 if (start < 0 || end <= start) throw new Error('history sanitizer source markers not found');
@@ -497,7 +497,7 @@ console.log('\nhistory privacy checks passed');
   }
 
   {
-    const ui = fs.readFileSync('history.js', 'utf8');
+    const ui = fs.readFileSync('extension/history.js', 'utf8');
     check('M16 the Activity Log normalizes a corrupt history value',
       /Array\.isArray\(raw\)\s*\?\s*raw\s*:\s*\[\]/.test(ui)
         && !/render\(\(x && x\.wardenone_history\) \|\| \[\]\)/.test(ui));

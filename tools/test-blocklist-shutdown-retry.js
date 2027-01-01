@@ -7,7 +7,7 @@ const fs = require('fs');
 const vm = require('vm');
 const dynamicIo = require('./lib/dynamic-rule-io.js');
 process.exitCode = 1;
-const background = fs.readFileSync('background.js', 'utf8');
+const background = fs.readFileSync('extension/background.js', 'utf8');
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 function between(start, end) {
   const from = background.indexOf(start), to = background.indexOf(end, from);
@@ -59,7 +59,7 @@ function world(options = {}) {
   };
   const box = {
     state, setTimeout, clearTimeout,
-    fetch: async () => ({ ok: true, json: async () => require('../filter-source-rulesets.json') }),
+    fetch: async () => ({ ok: true, json: async () => require('../extension/filter-source-rulesets.json') }),
     console: { warn: (...args) => state.warnings.push(args.map(String).join(' ')) },
     chrome: { runtime: { getURL: name => name }, declarativeNetRequest: {
       async updateEnabledRulesets({ enableRulesetIds, disableRulesetIds }) {

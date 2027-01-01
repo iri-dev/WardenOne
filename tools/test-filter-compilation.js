@@ -13,7 +13,7 @@ const { loadNetworkParser } = require('./bench-filter-parsing.js');
 const { compileHostRules } = require('./build-easyprivacy-dnr.js');
 const { fixtures } = require('./lib/filter-compilation-fixtures.js');
 const root = path.resolve(__dirname, '..');
-const background = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
+const background = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'background.js'), 'utf8');
 const api = makeParser(background);
 const plain = value => JSON.parse(JSON.stringify(value));
 const hash = value => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -75,7 +75,7 @@ async function run() {
     if (fixture.name === 'budgets') assert(parsed.genericHideExclusions.includes('after-budgets.example'));
   }
   const snapshot = sourceSnapshot(), commands = api.compilePackagedCosmetics(snapshot.sources.map(source => source.text));
-  const packaged = JSON.parse(fs.readFileSync(path.join(root, 'cosmetic-rules.json'), 'utf8'));
+  const packaged = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'cosmetic-rules.json'), 'utf8'));
   assert.deepStrictEqual(plain(commands), { scriptlets: packaged.scriptlets, procedural: packaged.procedural });
 
   const network = loadNetworkParser(background);

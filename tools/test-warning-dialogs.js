@@ -8,15 +8,16 @@
    Run: node tools/test-warning-dialogs.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const OAUTH = fs.readFileSync(path.join(ROOT, 'oauth-guard.js'), 'utf8');
-const ENGINE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
+const OAUTH = fs.readFileSync(layoutPath(ROOT, 'oauth-guard.js'), 'utf8');
+const ENGINE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const MIN = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {

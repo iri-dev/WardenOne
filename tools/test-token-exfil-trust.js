@@ -20,7 +20,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 const startMarker = 'TOKEN_EXFIL_TRUST_POLICY=';
 const endMarker = ',\n      suppressExpectedTokenLog=';
 const start = source.indexOf(startMarker);
@@ -283,7 +283,7 @@ let siteChecks = 0;
   const fnEnd = source.indexOf('\n      };', fnStart);
   assert(fnStart > 0 && fnEnd > fnStart, 'destIsForeign is present in src/content.js');
   const fn = source.slice(fnStart + 'destIsForeign='.length, fnEnd + '\n      }'.length);
-  const domainUtils = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
+  const domainUtils = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'domain-utils.js'), 'utf8');
   const foreignFrom = (page) => {
     const ctx = vm.createContext({ URL, console });
     ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx;

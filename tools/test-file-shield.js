@@ -11,8 +11,8 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const JS = fs.readFileSync('file-shield.js', 'utf8');
-const HTML_RAW = fs.readFileSync('file-shield.html', 'utf8');
+const JS = fs.readFileSync('extension/file-shield.js', 'utf8');
+const HTML_RAW = fs.readFileSync('extension/file-shield.html', 'utf8');
 /* Prose in the markup is wrapped for reading, so a sentence matched literally
    fails the moment it crosses a line. Collapse runs of whitespace before
    matching copy; HTML_RAW stays available for structure. */
@@ -21,10 +21,10 @@ const HTML = HTML_RAW.replace(/\s+/g, ' ');
    is wrapped across lines, so a sentence matched literally fails the moment it
    crosses a `' + '` seam. Join those seams for copy assertions; JS stays raw for
    anything structural. */
-const JS_COPY = fs.readFileSync('file-shield.js', 'utf8').replace(/'\s*\+\s*'/g, '');
-const BG = fs.readFileSync('background.js', 'utf8');
-const POPUP_HTML = fs.readFileSync('popup.html', 'utf8');
-const POPUP_JS = fs.readFileSync('popup.js', 'utf8');
+const JS_COPY = fs.readFileSync('extension/file-shield.js', 'utf8').replace(/'\s*\+\s*'/g, '');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const POPUP_HTML = fs.readFileSync('extension/popup.html', 'utf8');
+const POPUP_JS = fs.readFileSync('extension/popup.js', 'utf8');
 let failed = 0;
 
 function check(what, ok, why) {

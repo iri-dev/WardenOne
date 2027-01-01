@@ -3,19 +3,20 @@
    Official source: https://github.com/iri-dev/WardenOne */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
-const popup = fs.readFileSync(path.join(root, 'popup.js'), 'utf8');
-const background = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
-const permissionsPage = fs.readFileSync(path.join(root, 'permissions.html'), 'utf8');
+const manifest = JSON.parse(fs.readFileSync(layoutPath(root, 'manifest.json'), 'utf8'));
+const popup = fs.readFileSync(layoutPath(root, 'popup.js'), 'utf8');
+const background = fs.readFileSync(layoutPath(root, 'background.js'), 'utf8');
+const permissionsPage = fs.readFileSync(layoutPath(root, 'permissions.html'), 'utf8');
 assert(!(manifest.permissions || []).includes('history'));
 assert((manifest.optional_permissions || []).includes('history'));
-assert(/Chrome may ask for history access when you turn this on/.test(fs.readFileSync(path.join(root, 'popup.html'), 'utf8')));
+assert(/Chrome may ask for history access when you turn this on/.test(fs.readFileSync(layoutPath(root, 'popup.html'), 'utf8')));
 assert(/reconcileForgetHistoryPermission\(\);/.test(popup.slice(popup.indexOf('function load()'), popup.indexOf('function save('))));
 assert(/<code>history<\/code><span class="request">Optional<\/span>/.test(permissionsPage));
 

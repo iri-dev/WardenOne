@@ -8,8 +8,8 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-const BG = fs.readFileSync('background.js', 'utf8');
-const BRIDGE = fs.readFileSync('bridge.js', 'utf8');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const BRIDGE = fs.readFileSync('extension/bridge.js', 'utf8');
 const fn = (name) => {
   const at = BG.indexOf('\nfunction ' + name + '(') >= 0 ? BG.indexOf('\nfunction ' + name + '(') : BG.indexOf('\nasync function ' + name + '(');
   assert(at >= 0, name + ' not found');

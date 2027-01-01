@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="icons/icon128.png" alt="WardenOne shield" width="112">
+<img src="extension/icons/icon128.png" alt="WardenOne shield" width="112">
 
 # WardenOne
 
@@ -10,7 +10,7 @@
 redirects. It keeps an eye on your other extensions too. And it all runs on your device.**
 
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-6f42c1.svg)](LICENSE)
-[![Manifest V3](https://img.shields.io/badge/Manifest-V3-2ea44f.svg)](manifest.json)
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-2ea44f.svg)](extension/manifest.json)
 [![Download latest build](https://img.shields.io/badge/download-latest_build-e84393.svg)](https://github.com/iri-dev/WardenOne/releases/latest/download/WardenOne-latest.zip)
 ![Protections](https://img.shields.io/badge/protections-123-8e44ad.svg)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-2ea44f.svg)
@@ -54,7 +54,7 @@ Custom cosmetic rules are checked individually in the browser, so one invalid se
 does not disable the other rules. Unsupported procedural list operators are reported as
 skipped; native CSS selectors such as `:has()` remain available.
 
-**Inspect it for yourself:** [Privacy policy](PRIVACY.md) · [Permissions explained](permissions.html) · [Security policy](SECURITY.md) · [Source](https://github.com/iri-dev/WardenOne) · [License](LICENSE)
+**Inspect it for yourself:** [Privacy policy](PRIVACY.md) · [Permissions explained](extension/permissions.html) · [Security policy](SECURITY.md) · [Source](https://github.com/iri-dev/WardenOne) · [License](LICENSE)
 
 <p align="center">
   <a href="docs/screenshots/01-popup-overview-2026-10.webp">
@@ -83,6 +83,8 @@ earlier builds and may place controls differently.
 1. Download [WardenOne-latest.zip](https://github.com/iri-dev/WardenOne/releases/latest/download/WardenOne-latest.zip) and unzip it somewhere you intend to keep it.
 2. Open `chrome://extensions` and enable **Developer mode** in the top-right.
 3. Select **Load unpacked**, then choose the unzipped folder containing `manifest.json`.
+
+If you used GitHub's green **Code** button instead, choose the `extension` folder inside what you downloaded.
 
 Please leave **Developer mode** on afterwards. WardenOne isn't on the Web Store, so Chrome counts it
 as an unpacked extension and switches it off the moment Developer mode goes off. It then stops
@@ -2479,7 +2481,7 @@ ask for so I've tried to explain every bit of it properly.
 </p>
 <p align="center"><em>Each permission, what it's for, and where its reach stops.</em></p>
 
-The [permissions guide](permissions.html) that comes with WardenOne goes through every permission
+The [permissions guide](extension/permissions.html) that comes with WardenOne goes through every permission
 and what it's for. [PRIVACY.md](PRIVACY.md) covers what's stored, what network traffic there is and
 every optional service, in full.
 

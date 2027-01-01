@@ -8,14 +8,15 @@
    Run: node tools/test-warning-ownership.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const MIN = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
 
 const WARNINGS = ['wo-scam-lock', 'wo-cmd-warn', 'wo-formtrap-warn', 'wo-clip-swap'];
 const OWNED_WARNINGS = WARNINGS.concat(['wo-sb-block', 'wo-paste-warn', 'wo-insecure-login', 'wo-fake-window', 'wo-fullscreen-spoof']);
@@ -117,14 +118,14 @@ const W = sandbox.__W;
       && /if\(card\.isConnected\)\{\s*if\(document\.hidden\|\|__woBridge\.warningVisible\(card\)\)return[^}]*\}\s*done=!0;\s*watcher\.disconnect\(\);\s*__woEmit\(\{type:"warning_toast"/.test(src)
       && src.includes('OWNED_TOAST_TYPES.has(type)&&guardToast(card,wrap,type,()=>closing)')
       && src.includes('if(event&&!1===event.isTrusted)return;'));
-  const deferred = fs.readFileSync(path.join(ROOT, 'src', 'content-deferred.js'), 'utf8');
+  const deferred = fs.readFileSync(layoutPath(ROOT, 'src', 'content-deferred.js'), 'utf8');
   check('waiting warnings are claimed when the notice code starts, not while it still waits for settings',
     deferred.split('claimPendingToasts()').length === 2
       && deferred.indexOf('claimPendingToasts()') > deferred.indexOf('const __woStartDeferred=')
       && deferred.indexOf('claimPendingToasts()') < deferred.indexOf('@wardenone-include DEFERRED-UI'));
   {
     /* The first settings can arrive without these, and a missing fallback threw away every notice. */
-    const built = fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
+    const built = fs.readFileSync(layoutPath(ROOT, 'content-deferred.min.js'), 'utf8');
     const from = deferred.indexOf('const DEFAULTS={') + 'const DEFAULTS='.length;
     const defaults = vm.runInNewContext('(' + deferred.slice(from, deferred.indexOf('};', from) + 1) + ')');
     const used = [...new Set([...built.matchAll(/(?<![A-Z_])DEFAULTS\.([A-Za-z]+)/g)].map((m) => m[1]))];

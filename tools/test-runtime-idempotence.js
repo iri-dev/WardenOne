@@ -14,7 +14,7 @@
 const fs = require('fs');
 
 function read(file) {
-  return fs.readFileSync(file, 'utf8');
+  return fs.readFileSync(require('./lib/layout.js').fromHere(file), 'utf8');
 }
 
 function assert(condition, message) {

@@ -9,6 +9,7 @@
    Run: node tools/browser-engine-smoke.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const http = require('http');
@@ -30,7 +31,7 @@ const DEVICE_FIXTURE = '0123456789abcdef0123456789abcdef';
    initiator, method or first-party condition that would leave this page out. */
 function listedTrackers() {
   const out = [];
-  const rules = JSON.parse(fs.readFileSync(path.join(root, 'rules/rules-trackers.json'), 'utf8'));
+  const rules = JSON.parse(fs.readFileSync(layoutPath(root, 'rules/rules-trackers.json'), 'utf8'));
   for (const rule of rules) {
     const c = rule.condition || {};
     if (!rule.action || rule.action.type !== 'block') continue;
@@ -82,7 +83,7 @@ async function run() {
       ['--host-resolver-rules=' + mapped]);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const version = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version;
+    const version = JSON.parse(fs.readFileSync(layoutPath(root, 'manifest.json'), 'utf8')).version;
     const extension = await profile.extensionReady(cdp, port, version);
     await profile.closeExtensionTabs(cdp, port, extension.id);
     const attach = async (targetId) => {
@@ -244,7 +245,7 @@ async function run() {
     await addLink('added-on');
     await until(page, "!document.getElementById('added-on').hasAttribute('ping')", 'the switch turned back on to reach the page');
 
-    const contentSource = fs.readFileSync(path.join(root, 'src/content.js'), 'utf8');
+    const contentSource = fs.readFileSync(layoutPath(root, 'src/content.js'), 'utf8');
     const compilerStart = contentSource.indexOf('function userCosmeticCss(');
     const compilerEnd = contentSource.indexOf('      const host=location.hostname,', compilerStart);
     assert(compilerStart > 0 && compilerEnd > compilerStart, 'the shipped user cosmetic compiler is available');

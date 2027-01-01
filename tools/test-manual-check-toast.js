@@ -13,9 +13,9 @@ const fs = require('fs');
 const vm = require('vm');
 
 const SRC = fs.readFileSync('src/content.js', 'utf8');
-const MIN = fs.readFileSync('content-deferred.min.js', 'utf8');
-const BG = fs.readFileSync('background.js', 'utf8');
-const BRIDGE = fs.readFileSync('bridge.js', 'utf8');
+const MIN = fs.readFileSync('extension/content-deferred.min.js', 'utf8');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const BRIDGE = fs.readFileSync('extension/bridge.js', 'utf8');
 const ACTIVE_BLOCK_TOAST_TYPES = new Set(JSON.parse(/ACTIVE_BLOCK_TOAST_TYPES=new Set\((\[[^\]]+\])\)/.exec(MIN)[1]));
 let failed = 0;
 

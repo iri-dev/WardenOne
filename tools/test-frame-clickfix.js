@@ -8,17 +8,18 @@
    Run: node tools/test-frame-clickfix.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const AR = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const AR = fs.readFileSync(layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const MIN = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -204,8 +205,8 @@ const isBlocked = (p) => p.then(() => false, (e) => e && e.name === 'NotAllowedE
     MIN.includes('__woFrameClickfix') && MIN.includes('"wo-frame-clickfix"') && MIN.includes('"frame"===kind?"Something on this page'));
 
   /* ---- 6. the copy says where it looks ---------------------------------------------- */
-  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  const popup = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
+  const readme = fs.readFileSync(layoutPath(ROOT, 'README.md'), 'utf8');
+  const popup = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
   check('the README says instruction reading is top-level only and frames get the clipboard half',
     /runs on the top-level page only/.test(readme) && /Embedded frames get the clipboard half/.test(readme));
   check('and names the two surfaces it cannot read', /closed shadow tree/.test(readme) && /image or on a canvas/.test(readme));

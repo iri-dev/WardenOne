@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.resolve(__dirname, '../..');
 function create(options = {}) {
-  const source = fs.readFileSync(options.source || process.env.WARDENONE_FP_SOURCE || path.join(root, 'src/content.js'), 'utf8');
+  const source = fs.readFileSync(options.source || process.env.WARDENONE_FP_SOURCE || require('./layout.js').layoutPath(root, 'src/content.js'), 'utf8');
   const start = source.indexOf('function __woFingerprintNoise('), end = source.indexOf('/* FINGERPRINT-NOISE-END */', start);
   if (start < 0 || end <= start) throw Error('Missing fingerprint region');
   const world = vm.createContext({ console, testHost: options.host || 'one.example.org', testSeed: options.seed || 31 });
@@ -50,7 +50,7 @@ function create(options = {}) {
       audio:AudioBuffer.prototype.getChannelData,worker:Worker,toString:Function.prototype.toString,
       methods:[CanvasRenderingContext2D.prototype,OffscreenCanvasRenderingContext2D.prototype,SVGTextContentElement.prototype,WebGLRenderingContext.prototype,AnalyserNode.prototype].flatMap(p=>Object.getOwnPropertyNames(p).filter(k=>typeof Object.getOwnPropertyDescriptor(p,k)?.value==='function'&&k!=='constructor').map(k=>({owner:p,key:k,descriptor:Object.getOwnPropertyDescriptor(p,k)})))};
   `, world);
-  for (const file of ['domain-utils.js', 'psl-private.js']) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), world);
+  for (const file of ['domain-utils.js', 'psl-private.js']) vm.runInContext(fs.readFileSync(require('./layout.js').layoutPath(root, file), 'utf8'), world);
   if (options.detector) {
     const from=source.indexOf('const observeFingerprintMethod='),to=source.indexOf('observeFingerprintMethod(window.HTMLCanvasElement',from);
     if(from<0||to<from)throw Error('Missing GPU detector');

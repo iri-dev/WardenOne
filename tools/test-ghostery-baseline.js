@@ -27,7 +27,7 @@ for(let n=1;n<=9;n++)assert(roadmap.phases.some(p=>p.id==='G-0'+n));
 for(const phase of roadmap.phases) {
   assert(['planned','in-progress','complete'].includes(phase.status));
   assert(phase.checklist.length&&phase.gap&&phase.existing);
-  for(const file of [...phase.owners,...phase.regressions])assert(fs.existsSync(file),file);
+  for(const file of [...phase.owners,...phase.regressions])assert(fs.existsSync(require('./lib/layout.js').fromHere(file)),file);
   if(phase.status==='complete')assert(phase.changeReferences.length&&phase.validationReferences.length,'Completed phases need evidence');
 }
 }

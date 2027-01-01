@@ -7,8 +7,8 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const bg = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
-const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+const bg = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8');
+const manifest = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'manifest.json'), 'utf8'));
 for (const file of ['anti-redirect.js', 'fingerprint-realm.js', 'bridge.js']) {
   const script = manifest.content_scripts.find((entry) => entry.js?.includes(file));
   assert(script && script.all_frames && script.run_at === 'document_start', file + ' must keep its early frame coverage');

@@ -8,14 +8,15 @@
    unexpected access and documented incidents still demand review. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'background-extension-reputation.js'), 'utf8');
-const DB = JSON.parse(fs.readFileSync(path.join(ROOT, 'extension-reputation.json'), 'utf8'));
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'background-extension-reputation.js'), 'utf8');
+const DB = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'extension-reputation.json'), 'utf8'));
 
 const BITWARDEN = 'nngceckbapebfimnlniiiahkandclblb';
 const VOLUME_MASTER = 'jghecgabfgfdldnmbfkhmffcabddioke';
@@ -45,7 +46,7 @@ function loadEngine() {
   vm.createContext(context);
   /* The reputation module leans on helpers the watch module defines. Loading it
      alone would throw on the first reference. */
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'background-extension-watch.js'), 'utf8'), context,
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'background-extension-watch.js'), 'utf8'), context,
     { filename: 'background-extension-watch.js' });
   vm.runInContext(SOURCE, context, { filename: 'background-extension-reputation.js' });
   return context.__woExtensionReputationTest;
@@ -291,7 +292,7 @@ function assess(id, overrides, reviews, alerts, db) {
     /recognized: assessments.filter/.test(SOURCE), "summary.recognized is missing");
   check("it counts the calm recognized verdict, not merely a database hit",
     /verdict.code === .recognized_expected./.test(SOURCE));
-  const POPUP = fs.readFileSync(path.join(ROOT, "popup.js"), "utf8");
+  const POPUP = fs.readFileSync(layoutPath(ROOT, "popup.js"), "utf8");
   check("the panel no longer prints a Reputation/Access/Change debug dump",
     POPUP.indexOf("'Reputation: ' + item.reputation.label") < 0);
   check("the panel leads with the specific advice instead",
@@ -355,7 +356,7 @@ function assess(id, overrides, reviews, alerts, db) {
     Object.values(DB.entries).filter((e) => e.status === "historical_incident").length >= 4);
 }());
 (function theCardIsNotDressedAsAnEmergency() {
-  const POPUP = fs.readFileSync(path.join(ROOT, "popup.js"), "utf8");
+  const POPUP = fs.readFileSync(layoutPath(ROOT, "popup.js"), "utf8");
   const start = POPUP.indexOf("urgent.forEach((item) => {");
   const end = POPUP.indexOf("listEl.appendChild(card)", start);
   check('the urgent card renderer is findable', start >= 0 && end > start);
@@ -434,7 +435,7 @@ function assess(id, overrides, reviews, alerts, db) {
   /* The popup was fixed first and this page was left rendering the old three-row
      Reputation / Access / Change dump plus every Chrome permission string. Two
      surfaces show these verdicts; fixing one is not fixing it. */
-  const PAGE = fs.readFileSync(path.join(ROOT, "extensions.js"), "utf8");
+  const PAGE = fs.readFileSync(layoutPath(ROOT, "extensions.js"), "utf8");
   check("the Security Center no longer builds labeled signal rows",
     PAGE.indexOf("makeSignal(") < 0, "the old signal rows are back");
   check("it leads with the answer", /class=.*ext-answer|.ext-answer./.test(PAGE));
@@ -453,7 +454,7 @@ function assess(id, overrides, reviews, alerts, db) {
   check("the fallback heading is not 'Also has' when there is nothing before it",
     PAGE.indexOf("'Also has' : 'What it can reach'") >= 0);
 
-  const STYLES = fs.readFileSync(path.join(ROOT, "extensions.html"), "utf8");
+  const STYLES = fs.readFileSync(layoutPath(ROOT, "extensions.html"), "utf8");
   ["ext-answer", "cap-heading", "cap-unexpected", "cap-expected", "evidence-summary"].forEach((cls) => {
     check("the page styles ." + cls, STYLES.indexOf("." + cls) >= 0);
   });
@@ -489,15 +490,15 @@ function assess(id, overrides, reviews, alerts, db) {
 }());
 
 (function theChromeOfTheCenterIsCalmerNow() {
-  const STYLES = fs.readFileSync(path.join(ROOT, "extensions.html"), "utf8");
-  const POPUP_HTML = fs.readFileSync(path.join(ROOT, "popup.html"), "utf8");
+  const STYLES = fs.readFileSync(layoutPath(ROOT, "extensions.html"), "utf8");
+  const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, "popup.html"), "utf8");
   /* A whole phrase set in capitals reads as shouting and wraps badly, and these
      headings carry phrases rather than tags. */
   check("capability headings are not set in capitals",
     !/.cap-heading[^}]*text-transform: uppercase/.test(STYLES));
   /* The long boundary panel is gone; the honest sentence inside it is not. */
   check("the boundary box was removed", STYLES.indexOf('class="boundary"') < 0);
-  const PAGE = fs.readFileSync(path.join(ROOT, "extensions.js"), "utf8");
+  const PAGE = fs.readFileSync(layoutPath(ROOT, "extensions.js"), "utf8");
   check("but the point it made survives in the database panel",
     /not that it is safe/i.test(PAGE), "the no-record-is-not-safe wording was lost with the box");
   /* The LOCAL tag inherited a bold heading and a brand color, so it read as
@@ -537,8 +538,8 @@ function assess(id, overrides, reviews, alerts, db) {
 }());
 
 (function theSummaryTilesSayWhatTheNumberMeans() {
-  const PAGE = fs.readFileSync(path.join(ROOT, "extensions.js"), "utf8");
-  const HTML = fs.readFileSync(path.join(ROOT, "extensions.html"), "utf8");
+  const PAGE = fs.readFileSync(layoutPath(ROOT, "extensions.js"), "utf8");
+  const HTML = fs.readFileSync(layoutPath(ROOT, "extensions.html"), "utf8");
   check("each tile has somewhere to explain itself",
     (HTML.match(/-why"/g) || []).length >= 5);
   check("the explanations are computed from the assessments, not the counts",
@@ -550,8 +551,8 @@ function assess(id, overrides, reviews, alerts, db) {
 }());
 
 (function theQuietOnesFoldAway() {
-  const PAGE = fs.readFileSync(path.join(ROOT, "extensions.js"), "utf8");
-  const HTML = fs.readFileSync(path.join(ROOT, "extensions.html"), "utf8");
+  const PAGE = fs.readFileSync(layoutPath(ROOT, "extensions.js"), "utf8");
+  const HTML = fs.readFileSync(layoutPath(ROOT, "extensions.html"), "utf8");
   check("recognized-and-expected extensions collapse into one row",
     PAGE.indexOf("quiet-fold") >= 0 && PAGE.indexOf("publisher verified, expected access") >= 0);
   /* An extension that changed is not quiet, however well recognized it is. */

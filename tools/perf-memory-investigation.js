@@ -3,6 +3,7 @@
 /* Manual memory attribution with disposable Edge profiles. No user profile is read or changed. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -17,14 +18,14 @@ const mib = (n) => Math.round(n / 1048576 * 100) / 100;
 function argsOf(argv) {
   const args = { phase: 'frames', counts: [0, 1, 10, 30], runs: 2,
     refreshCosmetics: false, waitAutoCosmetics: false,
-    out: path.join(ROOT, 'docs', 'perf', 'memory-investigation-2026-10-14.json') };
+    out: layoutPath(ROOT, 'docs', 'perf', 'memory-investigation-2026-10-14.json') };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--phase') args.phase = argv[++i];
     else if (argv[i] === '--counts') args.counts = argv[++i].split(',').map(Number);
     else if (argv[i] === '--runs') args.runs = Number(argv[++i]);
     else if (argv[i] === '--refresh-cosmetics') args.refreshCosmetics = true;
     else if (argv[i] === '--wait-auto-cosmetics') args.waitAutoCosmetics = true;
-    else if (argv[i] === '--out') args.out = path.resolve(ROOT, argv[++i]);
+    else if (argv[i] === '--out') args.out = layoutPath(ROOT, argv[++i]);
     else throw new Error('unknown option ' + argv[i]);
   }
   if (!['frames', 'worker'].includes(args.phase) || !Number.isInteger(args.runs) || args.runs < 1
@@ -199,7 +200,7 @@ async function one(phase, variant, count, origin, version, refreshCosmetics, wai
 
 async function main() {
   const args = argsOf(process.argv.slice(2));
-  const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version;
+  const version = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8')).version;
   const fixture = args.phase === 'frames' ? await serve() : null;
   const report = { date: new Date().toISOString(), version, phase: args.phase,
     note: 'Fresh disposable Edge profile per sample; attached debugger keeps extension worker awake.', samples: [] };

@@ -3,11 +3,12 @@
    own logging pixels (fls-*.amazon.*, a session id in every path) and a broadcaster's display ad server on its own subdomain
    (tom.itv.com, CNAME to aimatch). That rule names only the display tile sizes seen, so the player is untouched. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const rules = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'rules/rules-trackers.json'), 'utf8'));
+const rules = JSON.parse(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'rules/rules-trackers.json'), 'utf8'));
 const byId = id => rules.find(r => r.id === id);
 const matches = (rule, url) => new RegExp(rule.condition.regexFilter).test(url);
 let checks = 0;
@@ -51,7 +52,7 @@ ok(!sync.condition.domainType, 'blocked whichever frame opens it, including Amaz
 /* Why Amazon's pixels still loaded: an older AdShield build turned EasyList's cosmetic-only
    "@@||amazon.com^$generichide" into allowAllRequests, which switched off every ad and tracker rule on 20 Amazon
    storefronts. Only a real $document exception may allow a whole page. */
-const adshield = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'rules/rules-adshield.json'), 'utf8'));
+const adshield = JSON.parse(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'rules/rules-adshield.json'), 'utf8'));
 const pageWide = adshield.filter(r => r.action.type === 'allowAllRequests');
 ok(!pageWide.some(r => /amazon\./.test(JSON.stringify(r.condition))), 'no AdShield rule allows a whole Amazon page');
 /* EasyList revision 2106b87f dropped its bannersnack.com $document exception. */
@@ -59,7 +60,7 @@ ok(JSON.stringify(pageWide.map(r => r.condition.urlFilter).sort()) === JSON.stri
   '||jokerly.com/Okidak/adSelectorDirect.htm?id=', '||jokerly.com/Okidak/vastChecker.htm', '||optout.networkadvertising.org^',
   '||tab.gladly.io/newtab/|'].sort()), 'the page-wide allows are the four $document exceptions EasyList has: ' + pageWide.map(r => r.condition.urlFilter).join(' '));
 for (const file of ['rules/rules-ubo-filters.json', 'rules/rules-privacy-filters.json', 'rules/rules-badware-filters.json']) {
-  const rules = JSON.parse(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'));
+  const rules = JSON.parse(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), file), 'utf8'));
   ok(!rules.some(r => r.action.type === 'allowAllRequests'), file + ' allows a whole page');
 }
 

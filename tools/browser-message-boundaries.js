@@ -34,7 +34,7 @@ async function run() {
     const browser = await profile.launch(options.browser || profile.edgePath(), 'on', root, port, dir,
       [`--host-resolver-rules=MAP ${topHost} 127.0.0.1,MAP ${childHost} 127.0.0.1,MAP * ~NOTFOUND`]);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl); await cdp.connect();
-    const version = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'))).version;
+    const version = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'manifest.json'))).version;
     const extension = await profile.extensionReady(cdp, port, version);
     await profile.closeExtensionTabs(cdp, port, extension.id);
     const evaluate = async (expression, session = extension.attachedSession) => {
@@ -68,7 +68,7 @@ async function run() {
     observations.push(...await evaluate('__boundarySenders'));
     assert(observations.some(s => s.tab?.id === tab.id && s.id === extension.id && s.frameId === 0 && s.documentId && s.origin === origin));
     results.push('native isolated sender identity and projected configuration');
-    const source = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
+    const source = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'background.js'), 'utf8');
     const allowRegion = source.slice(source.indexOf('const TAB_CONTEXT_ALLOWED_MESSAGES'), source.indexOf('const TAB_CONTEXT_RATE_LIMITS'));
     const allowed = new Set([...allowRegion.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]));
     const privateKinds = [...new Set([...source.matchAll(/msg\.kind === '([a-z0-9-]+)'/g)].map(m => m[1]))]

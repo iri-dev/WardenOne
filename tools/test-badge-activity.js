@@ -2,9 +2,9 @@
    Licensed under the GNU General Public License v3 or later. See LICENSE. */
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
-const source = fs.readFileSync('background.js', 'utf8');
-const shared = fs.readFileSync('site-dashboard-shared.js', 'utf8');
-const registry = fs.readFileSync('protection-event-settings.js', 'utf8');
+const source = fs.readFileSync('extension/background.js', 'utf8');
+const shared = fs.readFileSync('extension/site-dashboard-shared.js', 'utf8');
+const registry = fs.readFileSync('extension/protection-event-settings.js', 'utf8');
 const from = source.indexOf('function badgeActivitySnapshot('), until = source.indexOf('async function siteRecoveryAction(', from);
 assert.ok(from >= 0 && until > from);
 function report() {

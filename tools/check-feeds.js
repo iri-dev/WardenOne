@@ -12,7 +12,7 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const SOURCE = fs.readFileSync('background.js', 'utf8');
+const SOURCE = fs.readFileSync('extension/background.js', 'utf8');
 const FEEDS = JSON.parse(fs.readFileSync('docs/source-inventory.json', 'utf8')).sources;
 
 function constant(name, fallback) {

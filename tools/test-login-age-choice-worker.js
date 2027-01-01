@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8');
 const start = source.indexOf("const LOGIN_AGE_CHOICE_KEY = 'wardenone_age_prompt_dismissed';");
 const end = source.indexOf('chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {', start);
 assert(start > 0 && end > start);

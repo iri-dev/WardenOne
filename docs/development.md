@@ -1,5 +1,11 @@
 # Development and publication
 
+Everything the browser loads is in `extension/`. Load that folder as an unpacked extension while you
+work on it. The main source is in `src/`, and the tests and build scripts are in `tools/`. The tools name
+extension files the way the download does, so `popup.js` means `extension/popup.js`;
+`tools/lib/layout.js` finds them. `LICENSE`, `NOTICE` and `CREDITS.md` are also at the top of the
+repository, and the checks make sure both copies match.
+
 To run the same checks the repository runs before anything is published:
 
 ```powershell

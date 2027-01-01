@@ -7,8 +7,8 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const script = fs.readFileSync(path.join(root, 'onboarding.js'), 'utf8');
-const html = fs.readFileSync(path.join(root, 'onboarding.html'), 'utf8');
+const script = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'onboarding.js'), 'utf8');
+const html = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'onboarding.html'), 'utf8');
 assert(!html.includes('class="pin-arrow"'), 'no arrow makes an unverified position claim');
 assert(!script.includes('flashPinArrow'), 'popup fallback does not revive the arrow');
 assert(html.includes('Match this puzzle shape'), 'the guide shows what to look for');

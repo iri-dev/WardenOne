@@ -1,5 +1,6 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const os = require('os');
@@ -24,7 +25,7 @@ async function main() {
     const browser = await profile.launch(profile.edgePath(), 'on', ROOT, port, directory,
       ['--host-resolver-rules=MAP *.test 127.0.0.1', '--no-proxy-server', '--unsafely-treat-insecure-origin-as-secure=' + keep + ',' + wipe]);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl); await cdp.connect();
-    const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'))).version;
+    const version = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'))).version;
     const extension = await profile.extensionReady(cdp, port, version);
     async function page(url) {
       const { targetId } = await cdp.send('Target.createTarget', { url });
@@ -220,8 +221,8 @@ async function main() {
       nativeAlarm: true, browserRestartCatchup: true, startupCallbackCoverage: 'worker harness; startup-only native event unverified',
       duplicateScheduledRuns: false, popupPresetAndCleanup: true, popup: errors,
       layout, scrollChecks, keyboardSections: true, inlinePreviewDoesNotDelete: true, visibleDestructiveWarnings: true };
-    fs.mkdirSync(path.join(ROOT, '.private-review'), { recursive: true });
-    fs.writeFileSync(path.join(ROOT, '.private-review/privacy-cleaner-browser-evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
+    fs.mkdirSync(layoutPath(ROOT, '.private-review'), { recursive: true });
+    fs.writeFileSync(layoutPath(ROOT, '.private-review/privacy-cleaner-browser-evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
     console.log('[ok] disposable Edge: protected cookies/storage/IndexedDB/caches, scoped preview, independent observations, playing media, real alarm, restart catch-up and popup controls/layout');
   } finally {
     if (cdp) { await profile.killBrowser(cdp, port).catch(() => {}); cdp.close(); }

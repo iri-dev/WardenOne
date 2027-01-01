@@ -12,11 +12,11 @@ const fs = require('fs');
 const vm = require('vm');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
-const BG = fs.readFileSync('background.js', 'utf8');
-const MIN = fs.readFileSync('content.min.js', 'utf8');
-const POPUP = fs.readFileSync('popup.html', 'utf8');
-const POPUP_JS = fs.readFileSync('popup.js', 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const MIN = fs.readFileSync('extension/content.min.js', 'utf8');
+const POPUP = fs.readFileSync('extension/popup.html', 'utf8');
+const POPUP_JS = fs.readFileSync('extension/popup.js', 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
 let failed = 0;
 
 function check(what, ok, why) {

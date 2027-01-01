@@ -14,7 +14,7 @@ const vm = require('vm');
 const dynamicRuleIo = require('./lib/dynamic-rule-io.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -80,7 +80,7 @@ function rig(options) {
     },
   };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'domain-utils.js'), 'utf8'), ctx);
   vm.runInContext(BAND_CONSTS + '\nvar __allowlistRulesKey = null; const ALLOWLIST_RULE_BASE = 800000;\n'
     + ['masterSwitchOn', 'isWardenOneDynamicRuleId', 'remoteListRuleIds', 'removeWardenOneDynamicRules', 'applyUserFilterRulesFrom', 'applyUserFilterRules',
       'applyFirewallRulesFrom', 'applyFirewallRules', 'applyUserBlocklistRules', 'applyAllowlistRules',

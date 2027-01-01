@@ -8,7 +8,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, file), 'utf8');
 const css = read('theme.css');
 /* WARDENONE_THEME points a control run at a pre-fix copy of the controller. */
 const source = process.env.WARDENONE_THEME ? fs.readFileSync(process.env.WARDENONE_THEME, 'utf8') : read('theme.js');
@@ -18,7 +18,7 @@ const source = process.env.WARDENONE_THEME ? fs.readFileSync(process.env.WARDENO
    with no name none of theme.css's dark rules could reach it -- the rows stayed
    pale while the text went light, and every setting label went white on white.
    Any page that loads the shared theme is now covered the day it is created. */
-const pages = fs.readdirSync(ROOT)
+const pages = fs.readdirSync(require('./lib/layout.js').extensionRoot(ROOT))
   .filter((file) => file.endsWith('.html'))
   .filter((file) => /<link rel="stylesheet" href="theme\.css">/.test(read(file)))
   .sort();

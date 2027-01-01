@@ -9,7 +9,7 @@ const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
-const { buildStoreTree, writeZip } = require('./build-store-package.js');
+const { buildStoreTree, writeZip, profileAt } = require('./build-store-package.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -66,7 +66,7 @@ function manifestFiles(files) {
   return [...files].sort(([a], [b]) => a.localeCompare(b)).map(([name, detail]) => ({ name, ...detail }));
 }
 function expectedFiles(commit) {
-  const profileSource = git(['show', commit + ':build-profile.js']).toString('utf8');
+  const profileSource = profileAt(commit);
   const tree = buildStoreTree({ treeish: commit, profileSource });
   if (tree.dangling.length || tree.stray.length || tree.deadRewind.length) {
     throw new Error('Store source tree has dangling, omitted or replay references');
@@ -113,7 +113,7 @@ function verifyCandidate(attestationPath) {
 function createCandidate(outDir, testCommit) {
   const commit = testCommit || git(['rev-parse', 'HEAD']).toString('utf8').trim();
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error('Candidate commit must be a full Git object ID');
-  const profileSource = git(['show', commit + ':build-profile.js']).toString('utf8');
+  const profileSource = profileAt(commit);
   const tree = buildStoreTree({ treeish: commit, profileSource });
   if (tree.dangling.length || tree.stray.length || tree.deadRewind.length) throw new Error('Store tree has dangling, omitted or replay references');
   fs.mkdirSync(outDir, { recursive: true });
@@ -154,7 +154,7 @@ if (require.main === module) {
     const verifyAt = args.indexOf('--verify');
     const result = verifyAt >= 0
       ? verifyCandidate(path.resolve(args[verifyAt + 1]))
-      : createCandidate(path.resolve(args[args.indexOf('--out-dir') + 1] || path.join(ROOT, '.store-candidates')));
+      : createCandidate(path.resolve(args[args.indexOf('--out-dir') + 1] || require('./lib/layout.js').layoutPath(ROOT, '.store-candidates')));
     console.log('Store candidate verified: ' + result.record.commit.slice(0, 12)
       + ', ' + result.record.files.length + ' files, SHA-256 ' + result.record.zipSha256);
     console.log(result.zipPath);

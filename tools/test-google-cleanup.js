@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const MIN = fs.readFileSync(path.join(__dirname, '..', 'content.min.js'), 'utf8');
+const MIN = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'content.min.js'), 'utf8');
 const START = MIN.indexOf('const GOOGLE_CLEANUP_SELECTORS=');
 const END = MIN.indexOf('const startGoogleCleanup=');
 if (START < 0 || END < 0 || END <= START) {

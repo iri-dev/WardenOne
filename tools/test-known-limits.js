@@ -8,15 +8,16 @@
    Run: node tools/test-known-limits.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const README = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-const POPUP = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const README = fs.readFileSync(layoutPath(ROOT, 'README.md'), 'utf8');
+const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -95,7 +96,7 @@ function check(name, cond, detail) {
      for a subframe from a script that is never in one. The manifest fact is the
      premise under all of them, and under the decision not to build a frame-level
      engine at all. */
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
   const engine = (manifest.content_scripts || []).find((cs) => (cs.js || []).indexOf('content.min.js') >= 0);
   check('the main engine is still injected top-frame only',
     !!engine && engine.all_frames !== true,
@@ -141,7 +142,7 @@ function check(name, cond, detail) {
     /window\.fetch=function/.test(CONTENT) && !/defineProperty\(window,\s*["']fetch["'][^)]*writable:\s*!1/.test(CONTENT),
     'if these became non-writable, the site-breakage trade above was taken and needs revisiting');
 
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
   const dnr = manifest.declarative_net_request || {};
   const files = dnr.rule_resources || [];
   check('known-destination blocking retains browser-enforced DNR rules',
@@ -150,7 +151,7 @@ function check(name, cond, detail) {
 
   let ruleCount = 0;
   files.forEach((r) => {
-    try { ruleCount += JSON.parse(fs.readFileSync(path.join(ROOT, r.path), 'utf8')).length; } catch (_) {}
+    try { ruleCount += JSON.parse(fs.readFileSync(layoutPath(ROOT, r.path), 'utf8')).length; } catch (_) {}
   });
   check('the browser rule set is still substantial rather than a stub', ruleCount > 1000,
     'only ' + ruleCount + ' rules remain');

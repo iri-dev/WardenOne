@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'content.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'src', 'content.js'), 'utf8');
 function lift(name) {
   const match = source.match(new RegExp(name + '=(\\/(?:\\\\.|[^\\/])*\\/[a-z]*)'));
   assert(match, name + ' exists');

@@ -1,9 +1,9 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
 const assert=require('assert/strict'),fs=require('fs'),vm=require('vm');
-const recovery=require('../site-recovery.js');
+const recovery=require('../extension/site-recovery.js');
 const ctx={URL};vm.createContext(ctx);
-vm.runInContext(fs.readFileSync('domain-utils.js','utf8')+'\n'+fs.readFileSync('psl-private.js','utf8')+'\nglobalThis.siteHost=normalizeSiteHost;globalThis.matches=hostMatchesSite;',ctx);
+vm.runInContext(fs.readFileSync('extension/domain-utils.js','utf8')+'\n'+fs.readFileSync('extension/psl-private.js','utf8')+'\nglobalThis.siteHost=normalizeSiteHost;globalThis.matches=hostMatchesSite;',ctx);
 const normal=host=>ctx.siteHost(host),now=Date.now();
 const initial={siteOverrides:{'shop.example.com':{adShield:false}},siteRecoveryUntil:{'shop.example.com':{key:'removeOverlays',until:now+60000}},removeOverlays:true,adShield:true,blockMalwareSites:true};
 const effective=recovery.effective(initial,now,normal);

@@ -9,6 +9,7 @@
    uses recorded before verdicts because GitHub's checkout may be shallow. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -18,10 +19,10 @@ const { domainToASCII, domainToUnicode } = require('url');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const domainScript = new vm.Script(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'));
-const CURRENT = fs.readFileSync(path.join(ROOT, 'background-startup.js'), 'utf8');
-const PAGE_SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const IDN_SOURCE = fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8');
+const domainScript = new vm.Script(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'));
+const CURRENT = fs.readFileSync(layoutPath(ROOT, 'background-startup.js'), 'utf8');
+const PAGE_SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const IDN_SOURCE = fs.readFileSync(layoutPath(ROOT, 'idn-utils.js'), 'utf8');
 const IDN_SCRIPT = new vm.Script(IDN_SOURCE, { filename: 'idn-utils.js' });
 const CASES = [
   ['discord.com', '/channels/@me', 'official'],
@@ -353,7 +354,7 @@ function runHomographMatrix() {
     }
     broadCount++;
   }
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
   const mainScripts = manifest.content_scripts.filter((entry) => entry.world === 'MAIN');
   const helperAt = mainScripts.findIndex((entry) => entry.js.includes('idn-utils.js'));
   const engineAt = mainScripts.findIndex((entry) => entry.js.includes('content.min.js'));
@@ -364,9 +365,9 @@ function runHomographMatrix() {
     'child frames must not load the top-page IDN table');
   assert(!manifest.content_scripts.some((entry) => entry.world !== 'MAIN'
     && entry.js.includes('idn-utils.js')), 'isolated frames must not load the IDN table');
-  assert(!fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8').includes('WARDENONE_UTS39_ASCII_CONFUSABLES'),
+  assert(!fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8').includes('WARDENONE_UTS39_ASCII_CONFUSABLES'),
     'shared frame helpers must not carry the IDN table');
-  const backgroundSource = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const backgroundSource = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   assert(backgroundSource.includes("importScripts('idn-utils.js');"),
     'the worker must load IDN data for startup checks');
   assert(/CORE_FILES = \[[^\]]*'idn-utils\.js'/.test(backgroundSource),

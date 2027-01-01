@@ -6,8 +6,8 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
 const { webcrypto, createHash } = require('crypto');
-const source = fs.readFileSync('background-downloads.js', 'utf8');
-const background = fs.readFileSync('background.js', 'utf8');
+const source = fs.readFileSync('extension/background-downloads.js', 'utf8');
+const background = fs.readFileSync('extension/background.js', 'utf8');
 function region(text, start, end) {
   const a = text.indexOf(start), b = text.indexOf(end, a + start.length);
   assert(a >= 0 && b > a, start);

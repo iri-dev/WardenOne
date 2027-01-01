@@ -9,15 +9,16 @@
    Run: node tools/test-redirect-resources.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const generator = require('./build-redirect-resources.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const ALLOWLIST = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'package-allowlist.json'), 'utf8')));
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
+const ALLOWLIST = new Set(JSON.parse(fs.readFileSync(layoutPath(ROOT, 'tools', 'package-allowlist.json'), 'utf8')));
 
 let failed = 0;
 function check(what, ok, why) {
@@ -81,10 +82,10 @@ vm.runInContext(BG.slice(from, to)
   sandbox, { filename: 'background.js:modifiers' });
 const api = sandbox.__api;
 
-const trackers = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules-trackers.json'), 'utf8'));
+const trackers = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'rules/rules-trackers.json'), 'utf8'));
 {
   /* uBlock's googlesyndication_adsbygoogle.js redirects land on this stand in (tools/build-filter-lists-dnr.js). */
-  const ubo = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules-ubo-filters.json'), 'utf8'));
+  const ubo = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'rules/rules-ubo-filters.json'), 'utf8'));
   const adsbygoogle = ubo.filter(rule => rule.action.redirect?.extensionPath === '/surrogates/adsbygoogle.js');
   check('the ads queue replacement only answers scripts', adsbygoogle.length > 0 &&
     adsbygoogle.every(rule => rule.condition.resourceTypes.every(type => type === 'script' || type === 'xmlhttprequest')));
@@ -95,7 +96,7 @@ const trackers = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules-tracker
   const slot = { setAttribute(name, value) { attrs[name] = value; } };
   const page = vm.createContext({ window: { adsbygoogle: queue }, queueMicrotask: callback => jobs.push(callback),
     document: { querySelector: () => attrs['data-adsbygoogle-status'] ? null : slot } });
-  const surrogate = fs.readFileSync(path.join(ROOT, 'surrogates/adsbygoogle.js'), 'utf8');
+  const surrogate = fs.readFileSync(layoutPath(ROOT, 'surrogates/adsbygoogle.js'), 'utf8');
   vm.runInContext(surrogate, page);
   check('ads queue replacement keeps the original queue and push contract', page.window.adsbygoogle === queue &&
     queue[0] === options && queue.loaded === true && queue.push({}) === 2);
@@ -147,7 +148,7 @@ for (const [file, host, endpoint] of [
   const network = () => { networkAttempts++; throw Error('the surrogate tried to contact the network'); };
   const page = vm.createContext({ queueMicrotask: callback => jobs.push(callback), calls,
     fetch: network, XMLHttpRequest: network, Image: network, navigator: { sendBeacon: network } });
-  const surrogate = fs.readFileSync(path.join(ROOT, 'surrogates/analytics.js'), 'utf8');
+  const surrogate = fs.readFileSync(layoutPath(ROOT, 'surrogates/analytics.js'), 'utf8');
   vm.runInContext(`window = globalThis; GoogleAnalyticsObject = 'siteAnalytics';
     siteAnalytics = function () { (siteAnalytics.q ||= []).push(arguments); };
     siteAnalytics('send', 'pageview', { hitCallback() { calls.push('queued'); } });
@@ -170,7 +171,7 @@ for (const [file, host, endpoint] of [
   const page = vm.createContext({ URL, queueMicrotask: callback => jobs.push(callback), calls,
     document: { currentScript: { src: 'https://www.googletagmanager.com/gtm.js?id=GTM-FIXTURE&l=checkoutLayer' } },
     fetch: network, XMLHttpRequest: network, Image: network, navigator: { sendBeacon: network } });
-  const surrogate = fs.readFileSync(path.join(ROOT, 'surrogates/tag-manager.js'), 'utf8');
+  const surrogate = fs.readFileSync(layoutPath(ROOT, 'surrogates/tag-manager.js'), 'utf8');
   vm.runInContext(`window = globalThis; dataLayer = [];
     original = checkoutLayer = [
       { event: 'ready', eventCallback(id) { calls.push('queued:' + id); } },
@@ -196,7 +197,7 @@ for (const [file, host, endpoint] of [
   const jobs = [], statuses = [];
   const document = { currentScript: { src: 'https://connect.facebook.net/en_US/sdk.js' }, readyState: 'complete' };
   const page = vm.createContext({ queueMicrotask: callback => jobs.push(callback), statuses, document });
-  const facebook = fs.readFileSync(path.join(ROOT, 'surrogates/facebook.js'), 'utf8');
+  const facebook = fs.readFileSync(layoutPath(ROOT, 'surrogates/facebook.js'), 'utf8');
   vm.runInContext(`window = globalThis;
     fbAsyncInit = () => { FB.init({ appId: '1' }); statuses.push('ready'); }`, page);
   vm.runInContext(facebook, page);
@@ -215,7 +216,7 @@ for (const [file, host, endpoint] of [
   const network = () => { networkAttempts++; throw Error('the surrogate tried to contact the network'); };
   const page = vm.createContext({ queueMicrotask: callback => jobs.push(callback), calls,
     fetch: network, XMLHttpRequest: network, Image: network, navigator: { sendBeacon: network } });
-  const surrogate = fs.readFileSync(path.join(ROOT, 'surrogates/publisher-tag.js'), 'utf8');
+  const surrogate = fs.readFileSync(layoutPath(ROOT, 'surrogates/publisher-tag.js'), 'utf8');
   const evaluate = code => vm.runInContext(code, page);
   evaluate(`window = globalThis; original = googletag = { cmd: [
     function () { if (this === window && googletag.apiReady) calls.push('first'); googletag.cmd.push(() => calls.push('nested')); },
@@ -257,7 +258,7 @@ const offline = () => {
   const network = () => { counter.attempts++; throw Error('the surrogate tried to contact the network'); };
   return { counter, globals: { fetch: network, XMLHttpRequest: network, Image: network, WebSocket: network, navigator: { sendBeacon: network } } };
 };
-const surrogateSource = file => fs.readFileSync(path.join(ROOT, 'surrogates', file), 'utf8');
+const surrogateSource = file => fs.readFileSync(layoutPath(ROOT, 'surrogates', file), 'utf8');
 
 {
   const jobs = [], calls = [];
@@ -398,7 +399,7 @@ const surrogateSource = file => fs.readFileSync(path.join(ROOT, 'surrogates', fi
 }
 
 {
-  const tagManager = fs.readFileSync(path.join(ROOT, 'surrogates/tag-manager.js'), 'utf8');
+  const tagManager = fs.readFileSync(layoutPath(ROOT, 'surrogates/tag-manager.js'), 'utf8');
   const page = vm.createContext({ URL, queueMicrotask: () => {}, document: { currentScript: { src: 'https://www.googletagmanager.com/gtm.js?id=GTM-OPT' } } });
   vm.runInContext(`window = globalThis; ended = 0; dataLayer = []; dataLayer.hide = { 'GTM-OPT': true, end() { ended++; } };`, page);
   vm.runInContext(tagManager, page);
@@ -418,7 +419,7 @@ const surrogateSource = file => fs.readFileSync(path.join(ROOT, 'surrogates', fi
   const referenced = new Set(Object.values(api.REDIRECT_RESOURCES).map((r) => r.path.replace(/^\//, '')));
 
   for (const file of referenced) {
-    check('the table points at a file that exists: ' + file, fs.existsSync(path.join(ROOT, file)));
+    check('the table points at a file that exists: ' + file, fs.existsSync(layoutPath(ROOT, file)));
     check('the table points at a generated file: ' + file, generated.has(file),
       'tools/build-redirect-resources.js does not produce it');
   }
@@ -622,7 +623,7 @@ const surrogateSource = file => fs.readFileSync(path.join(ROOT, 'surrogates', fi
     const file = String(target || '').replace(/^\//, '');
     check('pinned redirect ' + rule.condition.urlFilter + ' serves a shipped, page-reachable empty file',
       rule.__woModifier === 'redirect' && rule.action.type === 'redirect' && /^redirect-resources\/noop[^/]*$/.test(file)
-      && accessible.has(file) && ALLOWLIST.has(file) && fs.existsSync(path.join(ROOT, file)));
+      && accessible.has(file) && ALLOWLIST.has(file) && fs.existsSync(layoutPath(ROOT, file)));
     const types = rule.condition.resourceTypes || [];
     check('pinned redirect ' + rule.condition.urlFilter + ' never answers a page or frame navigation',
       types.length > 0 && !types.includes('main_frame') && !types.includes('sub_frame'));

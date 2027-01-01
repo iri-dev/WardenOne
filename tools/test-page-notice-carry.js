@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const BG = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+const BG = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8');
 let pass = 0;
 let fail = 0;
 function check(name, cond, extra) {

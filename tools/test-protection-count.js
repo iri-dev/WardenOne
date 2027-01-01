@@ -8,17 +8,18 @@
    Run: node tools/test-protection-count.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const README = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const POPUP_HEALTH = fs.readFileSync(path.join(ROOT, 'popup-health.js'), 'utf8');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const README = fs.readFileSync(layoutPath(ROOT, 'README.md'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const POPUP_HEALTH = fs.readFileSync(layoutPath(ROOT, 'popup-health.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -152,13 +153,13 @@ check('the README no longer claims every feature is toggleable',
    site/sync-data.js counts from the settings registry when the site is built, so that registry
    has to hold the same total as this one. None of the absolutes the README already gave up may
    come back on any page. */
-const SITE_PAGE_DIR = path.join(ROOT, 'site', 'src', 'pages');
+const SITE_PAGE_DIR = layoutPath(ROOT, 'site', 'src', 'pages');
 const SITE = fs.readdirSync(SITE_PAGE_DIR).filter((f) => f.endsWith('.html'))
   .map((f) => fs.readFileSync(path.join(SITE_PAGE_DIR, f), 'utf8')).join('\n');
-const SITE_SYNC = fs.readFileSync(path.join(ROOT, 'site', 'sync-data.js'), 'utf8');
+const SITE_SYNC = fs.readFileSync(layoutPath(ROOT, 'site', 'sync-data.js'), 'utf8');
 const settingsBox = {};
 vm.createContext(settingsBox);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'settings-data.js'), 'utf8') + '\n;globalThis.registry = SETTINGS_DATA;', settingsBox);
+vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'settings-data.js'), 'utf8') + '\n;globalThis.registry = SETTINGS_DATA;', settingsBox);
 const siteTotal = settingsBox.registry.shieldKeys.length + settingsBox.registry.watchOnlyKeys.length;
 check('the public site says ' + TOTAL + ' protections',
   SITE.includes('{{stat:protections}}')
@@ -186,7 +187,7 @@ check('the popup denominator still comes from this list',
    take their figures from synced {{stat:…}} placeholders, so a typed number there is the bug. */
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const numberOf = (text) => (/^\d+$/.test(text) ? Number(text) : WORDS.indexOf(String(text).toLowerCase()));
-const SITE_PAGES = fs.readdirSync(path.join(ROOT, 'site', 'src', 'pages')).filter((f) => f.endsWith('.html'))
+const SITE_PAGES = fs.readdirSync(layoutPath(ROOT, 'site', 'src', 'pages')).filter((f) => f.endsWith('.html'))
   .map((f) => 'site/src/pages/' + f);
 check('the website pages are among the scanned surfaces',
   SITE_PAGES.includes('site/src/pages/home.html') && SITE_PAGES.includes('site/src/pages/features.html'),
@@ -196,7 +197,7 @@ const SURFACES = ['README.md', ...SITE_PAGES, 'popup.html', 'popup.js', 'onboard
   const wrong = [];
   for (const file of SURFACES) {
     let text = '';
-    try { text = fs.readFileSync(path.join(ROOT, file), 'utf8'); } catch (_) { continue; }
+    try { text = fs.readFileSync(layoutPath(ROOT, file), 'utf8'); } catch (_) { continue; }
     for (const m of text.matchAll(/\b(\d{2,3})(\+?) protections\b/g)) {
       if (m[2] || Number(m[1]) !== TOTAL) wrong.push(file + ': "' + m[0] + '"');
     }

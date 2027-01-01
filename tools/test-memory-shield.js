@@ -170,7 +170,7 @@ function loadMemoryShield(options = {}) {
   };
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync('background-memory.js', 'utf8'), sandbox, { filename: 'background-memory.js' });
+  vm.runInContext(fs.readFileSync('extension/background-memory.js', 'utf8'), sandbox, { filename: 'background-memory.js' });
   // The worker's config write path, which the never-sleep toggle now goes through.
   vm.runInContext(require('./config-write-harness.js').WORKER_WRITE_WITH_MOCK_READ, sandbox, { filename: 'config-write-harness' });
   return { memory: sandbox.__woMemoryTest, sandbox, state };
@@ -772,7 +772,7 @@ async function testSweepAlarmFollowsTheSetting() {
 
   // background.js must actually re-run this when the setting changes, or the reconcile only ever
   // happens at start-up and toggling the feature off does nothing until the next restart.
-  const background = fs.readFileSync('background.js', 'utf8');
+  const background = fs.readFileSync('extension/background.js', 'utf8');
   assert(/o\.memoryShield !== n\.memoryShield[\s\S]{0,160}reconcileMemorySweepAlarm\(\)/.test(background),
     'background.js does not reconcile the sweep alarm when the setting changes');
 }
@@ -838,7 +838,7 @@ async function testColdStartsKeepTheSweepDeadline() {
 
   // The handler still re-reads the setting on every firing, which is what makes keeping an
   // existing alarm safe: a kept alarm never sweeps for a feature that has since been turned off.
-  const background = fs.readFileSync('background.js', 'utf8');
+  const background = fs.readFileSync('extension/background.js', 'utf8');
   assert(/alarm\.name === 'wardenone-memory-sweep'[\s\S]{0,400}if \(!cfg \|\| !cfg\.memoryShield\) return;/.test(background),
     'the sweep handler no longer re-checks the setting before sweeping');
 }

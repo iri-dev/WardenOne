@@ -8,6 +8,7 @@
    docs/build-profiles.md records the policy case and build commands. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -17,7 +18,7 @@ const { indexTree } = require('./index-tree.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const PROFILE_FILE = 'build-profile.js';
-const DOC = path.join(ROOT, 'docs', 'build-profiles.md');
+const DOC = layoutPath(ROOT, 'docs', 'build-profiles.md');
 const DOC_BEGIN = '<!-- BEGIN GENERATED FEATURE TABLE -->';
 const DOC_END = '<!-- END GENERATED FEATURE TABLE -->';
 /* Keep source and repository docs out of the Store ZIP; retain license and privacy files. */
@@ -45,7 +46,7 @@ function gitBuffer(args, input) {
 
 /* Evaluate the same profile source used by the worker and popup. */
 function loadProfile(source) {
-  const text = source !== undefined ? source : fs.readFileSync(path.join(ROOT, PROFILE_FILE), 'utf8');
+  const text = source !== undefined ? source : fs.readFileSync(layoutPath(ROOT, PROFILE_FILE), 'utf8');
   const sandbox = { Object, String, Array };
   vm.createContext(sandbox);
   vm.runInContext(text + '\nthis.build = WARDENONE_BUILD; this.omittedFiles = woOmittedFiles; this.omittedKeys = woOmittedKeys;', sandbox);
@@ -203,15 +204,21 @@ function buildStoreTree(options) {
     const m = /^(\d{6}) (\w+) ([0-9a-f]{40})\t(.+)$/.exec(line);
     return m && { mode: m[1], type: m[2], oid: m[3], path: m[4] };
   }).filter(Boolean);
-  const present = new Set(listing.map((e) => e.path));
+  const names = packageNames(listing.map((e) => e.path));
+  const blobs = new Map();
+  const packaged = listing.filter((e) => names.has(e.path)).map((e) => {
+    blobs.set(names.get(e.path), e.path);
+    return Object.assign({}, e, { path: names.get(e.path) });
+  });
+  const present = new Set(packaged.map((e) => e.path));
   const missing = omittedFiles.filter((f) => !present.has(f));
   if (missing.length) throw new Error('the profile names files the tree does not have: ' + missing.join(', '));
   const removed = [];
-  const kept = listing.filter((e) => {
+  const kept = packaged.filter((e) => {
     if (omittedFiles.includes(e.path) || NON_RUNTIME.some((re) => re.test(e.path))) { removed.push(e.path); return false; }
     return true;
   });
-  const show = (p) => git(['show', treeish + ':' + p]);
+  const show = (p) => git(['show', treeish + ':' + blobs.get(p)]);
   const manifest = rewriteManifest(JSON.parse(show('manifest.json')), omittedFiles);
   const rewritten = new Map();
   rewritten.set('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
@@ -255,16 +262,29 @@ function buildStoreTree(options) {
   return { treeish, ids, omittedFiles, kept, removed, rewritten, files, manifest, dangling, stray, deadRewind, profile: JSON.parse(JSON.stringify(build)) };
 }
 
+/* Older commits keep the extension at the top of the tree. */
+function packageNames(names) {
+  const moved = names.includes('extension/manifest.json');
+  const shipped = new Set(names);
+  return new Map(names.map((name) => [name, moved && name.startsWith('extension/') ? name.slice(10) : name])
+    .filter(([name]) => !moved || name.startsWith('extension/') || !shipped.has('extension/' + name)));
+}
+
+function profileAt(treeish) {
+  const moved = git(['ls-tree', '--name-only', treeish, 'extension']).trim() === 'extension';
+  return git(['show', treeish + ':' + (moved ? 'extension/' : '') + PROFILE_FILE]);
+}
+
 /* A git tree object for the package, built in a scratch index so the real index is never touched,
    and a zip of it stamped with the commit's own time. */
 function writeZip(tree, outPath) {
   const indexFile = path.join(os.tmpdir(), 'wardenone-store-index-' + process.pid);
   const env = Object.assign({}, process.env, { GIT_INDEX_FILE: indexFile });
   try {
-    git(['read-tree', tree.treeish], { env });
+    git(['read-tree', '--empty'], { env });
+    git(['update-index', '--add', '--index-info'], { env,
+      input: tree.kept.map((e) => e.mode + ' ' + e.oid + '\t' + e.path + '\n').join('') });
     /* Git needs the commit's attributes while archiving, even though they exclude themselves. */
-    const removedFromTree = tree.removed.filter((file) => file !== '.gitattributes');
-    if (removedFromTree.length) git(['update-index', '--force-remove', '--'].concat(removedFromTree), { env });
     const attributes = git(['show', tree.treeish + ':.gitattributes']);
     const storeAttributes = replaceExact(attributes, 'PRIVACY.md export-ignore',
       'PRIVACY.md -export-ignore', 1, '.gitattributes');
@@ -310,7 +330,7 @@ function renderDoc(build) {
 }
 
 function defaultConfigKeys() {
-  const bg = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const bg = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   const start = bg.indexOf('const DEFAULT_CONFIG = {');
   const end = bg.indexOf('\n};', start);
   const keys = new Set();
@@ -318,7 +338,7 @@ function defaultConfigKeys() {
   return keys;
 }
 function popupSections() {
-  const html = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
+  const html = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
   return Array.from(html.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)).map((m) => m[1].replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim());
 }
 
@@ -330,16 +350,16 @@ function check() {
   const keys = defaultConfigKeys();
   // The staged tree, the same one the dry run below builds from, so a file added together with
   // the profile entry that names it passes with it rather than only once both are committed.
-  const tracked = new Set(git(['ls-files', '--cached']).split('\n').filter(Boolean));
+  const tracked = new Set(packageNames(git(['ls-files', '--cached']).split('\n').filter(Boolean)).values());
   for (const id of Object.keys(build.features)) {
     const f = build.features[id];
     if (!['include', 'omit'].includes(f.store)) problems.push(id + ' must have a Store decision of include or omit');
     f.files.forEach((file) => { if (!tracked.has(file)) problems.push(id + ' names a file the tree does not track: ' + file); });
     f.keys.forEach((k) => { if (!keys.has(k)) problems.push(id + ' names a setting DEFAULT_CONFIG does not have: ' + k); });
   }
-  const bg = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-  const popupJs = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-  const popupHtml = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
+  const bg = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+  const popupJs = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+  const popupHtml = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
   const guards = [
     ["the worker imports the profile", /importScripts\('build-profile\.js'\);/, bg],
     ["the memory module is loaded only when carried, and its absence is caught", /if \(!woFeatureOmitted\('memoryShield'\)\) \{\s*try \{\s*importScripts\("background-memory\.js"\);/, bg],
@@ -394,12 +414,10 @@ function main() {
     return;
   }
   const outAt = args.indexOf('--out');
-  const out = path.resolve(outAt >= 0 ? args[outAt + 1] : path.join(ROOT, 'WardenOne-store.zip'));
+  const out = path.resolve(outAt >= 0 ? args[outAt + 1] : layoutPath(ROOT, 'WardenOne-store.zip'));
   const staged = args.includes('--staged');
-  const tree = buildStoreTree({
-    treeish: staged ? indexTree(ROOT) : 'HEAD',
-    profileSource: git(['show', staged ? ':build-profile.js' : 'HEAD:build-profile.js']),
-  });
+  const treeish = staged ? indexTree(ROOT) : 'HEAD';
+  const tree = buildStoreTree({ treeish, profileSource: profileAt(treeish) });
   if (tree.dangling.length || tree.stray.length || tree.deadRewind.length) {
     tree.dangling.forEach((d) => console.error('dangling: ' + d));
     tree.stray.forEach((d) => console.error('names an omitted file: ' + d));
@@ -413,5 +431,5 @@ function main() {
   console.log('  left out ' + (tree.removed.length - tree.omittedFiles.length) + ' non-runtime files; ' + tree.kept.length + ' files in the package');
 }
 
-module.exports = { loadProfile, storeOmitted, rewriteProfile, rewriteManifest, rewriteStoreRuntime, referencedFiles, buildStoreTree, writeZip, featureTable, renderDoc, popupSections, defaultConfigKeys, NON_RUNTIME, DEAD_STORE_REWIND };
+module.exports = { loadProfile, profileAt, storeOmitted, rewriteProfile, rewriteManifest, rewriteStoreRuntime, referencedFiles, buildStoreTree, writeZip, featureTable, renderDoc, popupSections, defaultConfigKeys, NON_RUNTIME, DEAD_STORE_REWIND };
 if (require.main === module) main();

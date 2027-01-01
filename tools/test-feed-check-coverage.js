@@ -9,7 +9,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
-const inventory = JSON.parse(fs.readFileSync(path.join(root, 'docs/source-inventory.json'), 'utf8'));
+const inventory = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'docs/source-inventory.json'), 'utf8'));
 const output = execFileSync(process.execPath, [path.join(__dirname, 'check-feeds.js'), '--list-json'],
   { cwd: root, encoding: 'utf8' });
 const policies = JSON.parse(output);

@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), file), 'utf8');
 const between = (source, from, to) => { const at = source.indexOf(from); assert(at > 0, from); return source.slice(at, source.indexOf(to, at)); };
 const GOOGLE = { configURL: 'https://accounts.google.com/gsi/fedcm.json', clientId: 'x' };
 const ask = (more, top) => Object.assign({ identity: Object.assign({ providers: [GOOGLE] }, more) }, top);

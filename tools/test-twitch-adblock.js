@@ -25,10 +25,10 @@ const auth = require('./lib/wo-auth.js');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = process.cwd();
-const MODULE_SOURCE = fs.readFileSync('twitch-adblock.js', 'utf8');
+const MODULE_SOURCE = fs.readFileSync('extension/twitch-adblock.js', 'utf8');
 const LEGACY_SOURCE = fs.readFileSync('src/content.js', 'utf8');
-const LEGACY_RUNTIME = fs.readFileSync('content.min.js', 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+const LEGACY_RUNTIME = fs.readFileSync('extension/content.min.js', 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);

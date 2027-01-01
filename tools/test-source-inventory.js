@@ -1,12 +1,13 @@
 /* Inventory drift and trust-boundary metadata regressions. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const { build, runtimeFeeds } = require('./build-source-inventory.js');
 const { documented, unresolvedRights } = require('./check-store-rights.js');
 const ROOT = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => fs.readFileSync(layoutPath(ROOT, file), 'utf8');
 const bg = read('background.js');
 const inventory = JSON.parse(read('docs/source-inventory.json'));
 const metadata = JSON.parse(read('docs/source-licensing.json'));
@@ -71,9 +72,9 @@ const snapshot = JSON.parse(read('cosmetic-rules.json'));
 const all = new Set([...inventory.sources, ...inventory.buildSources].map((s) => s.url));
 for (const input of snapshot.sources) assert(all.has(input.url), input.url);
 for (const artifact of inventory.generated) {
-  assert(fs.existsSync(path.join(ROOT, artifact.file)));
-  if (artifact.builtBy) assert(fs.existsSync(path.join(ROOT, artifact.builtBy)));
-  for (const file of artifact.sourceFiles) assert(fs.existsSync(path.join(ROOT, file)));
+  assert(fs.existsSync(layoutPath(ROOT, artifact.file)));
+  if (artifact.builtBy) assert(fs.existsSync(layoutPath(ROOT, artifact.builtBy)));
+  for (const file of artifact.sourceFiles) assert(fs.existsSync(layoutPath(ROOT, file)));
 }
 const manifest = JSON.parse(read('manifest.json'));
 for (const rule of manifest.declarative_net_request.rule_resources) assert(inventory.generated.some((a) => a.file === rule.path), rule.path);

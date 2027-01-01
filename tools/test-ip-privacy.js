@@ -14,6 +14,7 @@
  */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -23,7 +24,7 @@ const vm = require('vm');
  * reaches for anything else it should not see still fails. */
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
-const MIN = fs.readFileSync(path.join(__dirname, '..', 'content.min.js'), 'utf8');
+const MIN = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'content.min.js'), 'utf8');
 const START = MIN.indexOf('if(WO.blockWebRTCLeak)try{const IP_LOOKUP_HOST_RE=');
 const END = MIN.indexOf('try{let locationEventCount=0;', START);
 if (START < 0 || END < 0 || END <= START) {
@@ -260,10 +261,10 @@ function runUnpromptedPeerConnection(hostname) {
   /* FEAT-03: the visible switch says what the default state does, and the WebRTC hardening it
      used to imply is a visible switch of its own -- a second level of the same guard, not a
      counted shield, and not something "Turn everything on" flips, because it breaks calls. */
-  const POPUP_HTML = fs.readFileSync(path.join(__dirname, '..', 'popup.html'), 'utf8');
-  const POPUP_JS = fs.readFileSync(path.join(__dirname, '..', 'popup.js'), 'utf8');
-  const BG = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
-  const README = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const POPUP_HTML = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'popup.html'), 'utf8');
+  const POPUP_JS = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'popup.js'), 'utf8');
+  const BG = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8');
+  const README = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'README.md'), 'utf8');
   check('the visible switch no longer promises to hide WebRTC leaks', !/Hide WebRTC IP leaks/.test(POPUP_HTML) && /Native WebRTC is left alone by this switch/.test(POPUP_HTML));
   check('WebRTC hardening has a visible switch of its own', /data-key="blockSuspiciousWebRTC"/.test(POPUP_HTML) && /Harden WebRTC \(may break calls\)/.test(POPUP_HTML));
   check('the popup binds it', /'blockWebRTCLeak', 'blockSuspiciousWebRTC', 'certificateGuard'/.test(POPUP_JS));
@@ -304,7 +305,7 @@ function runUnpromptedPeerConnection(hostname) {
     hostMatchesSite: (host, site) => host === site || host.endsWith('.' + site),
   };
   vm.createContext(configSandbox);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'domain-utils.js'), 'utf8'), configSandbox);
+  vm.runInContext(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'domain-utils.js'), 'utf8'), configSandbox);
   vm.runInContext(MIN.slice(from, to), configSandbox);
   for (const lookup of [false, true]) {
     for (const harden of [false, true]) {

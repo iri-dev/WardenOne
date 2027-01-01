@@ -128,7 +128,7 @@ async function run(options,server){
 async function main(){
   const options={};for(let i=2;i<process.argv.length;i+=2){const key=process.argv[i].slice(2);if(!['browser','extension','out'].includes(key)||!process.argv[i+1])throw Error('Paired --browser --extension --out required');options[key]=path.resolve(process.argv[i+1]);}
   if(!options.browser||!options.extension||!options.out)throw Error('Missing paths');
-  const video=fs.readFileSync(path.join(__dirname,'../spotify-silent-1s.mp4'));
+  const video=fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'spotify-silent-1s.mp4'));
   const server=https.createServer(tls,(req,res)=>{const url=new URL(req.url,'https://'+req.headers.host);res.setHeader('Cache-Control','no-store');
     if(url.pathname==='/input.js'){res.setHeader('Content-Type','text/javascript');res.end('window.gameKeys=0;addEventListener("keydown",e=>{if(e.key==="ArrowRight"&&e.isTrusted)gameKeys++});');return;}
     if(url.pathname.endsWith('.js')){res.setHeader('Content-Type','text/javascript');res.end(url.pathname==='/dependency.js'?'export const moduleValue=7;':(url.pathname.includes('module')?"import {moduleValue} from './dependency.js';\n":'')+WORKER);return;}

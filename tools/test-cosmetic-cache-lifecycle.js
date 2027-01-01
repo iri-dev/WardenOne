@@ -7,7 +7,7 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { load, fixture, stats } = require('./lib/cosmetic-cache-harness.js');
-const source = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8');
 const { argsOf } = require('./browser-cosmetic-memory.js');
 assert.strictEqual(argsOf(['--cycles', '3']).cycles, 3);
 for (const args of [['--cycles', '0'], ['--cycles', '11'], ['--cycles', '1.5'], ['--extension'], ['toString', 'x']]) assert.throws(() => argsOf(args));

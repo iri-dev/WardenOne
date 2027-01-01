@@ -1,11 +1,12 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const fs=require('fs'),path=require('path'),os=require('os'),https=require('https');
-const root=path.resolve(__dirname,'..'),p=require(path.join(root,'tools/perf-profile.js'));
-const {tls}=require(path.join(root,'tools/browser-media-security.js'));
-const {evaluate,until}=require(path.join(root,'tools/prepare-ghostery-performance.js'));
-const {ready:badgerReady}=require(path.join(root,'tools/probe-privacy-badger.js'));
-const {cleanupProfile}=require(path.join(root,'tools/lib/browser-profile-cleanup.js'));
+const root=path.resolve(__dirname,'..'),p=require(layoutPath(root, 'tools/perf-profile.js'));
+const {tls}=require(layoutPath(root, 'tools/browser-media-security.js'));
+const {evaluate,until}=require(layoutPath(root, 'tools/prepare-ghostery-performance.js'));
+const {ready:badgerReady}=require(layoutPath(root, 'tools/probe-privacy-badger.js'));
+const {cleanupProfile}=require(layoutPath(root, 'tools/lib/browser-profile-cleanup.js'));
 const {verifyBuild,sha256}=require('./lib/privacy-baseline.js');
 let builds,browserPath,out;
 const versions={};

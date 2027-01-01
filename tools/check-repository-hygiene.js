@@ -8,7 +8,7 @@ const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const TRACKED_HIDDEN_DIRS = ['.github'];
 const TRACKED_HIDDEN_FILES = ['.gitattributes', '.gitignore', '.node-version'];
-const PUBLICATION_POLICY = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/publication-policy.json'), 'utf8'));
+const PUBLICATION_POLICY = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'tools/publication-policy.json'), 'utf8'));
 if (PUBLICATION_POLICY.schemaVersion !== 1) throw new Error('Unsupported publication policy');
 const PUBLIC_DOCUMENTS = new Set(PUBLICATION_POLICY.publicDocuments);
 const PUBLIC_CONTRACTS = new Set(PUBLICATION_POLICY.publicTestContracts);

@@ -12,7 +12,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BACKGROUND = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 
 // A hang must not read as a pass: this suite awaits work a broken store may never resolve.
 process.exitCode = 1;
@@ -386,7 +386,7 @@ async function testCorrelationWindows() {
     /PERMISSION_CHAIN_STATE\[sessionKey\] = session;\s*\n\s*PERMISSION_CHAIN_MIRROR\.persist\(\);/.test(BACKGROUND));
   check('a redirect chain persists its window', /RECENT_REDIRECT_MIRROR\.persist\(\);/.test(BACKGROUND));
 
-  const downloads = fs.readFileSync(path.join(ROOT, 'background-downloads.js'), 'utf8');
+  const downloads = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background-downloads.js'), 'utf8');
   check('download scoring waits for the stores it scores against',
     /securityStoresReady\(\);[\s\S]{0,160}RECENT_REDIRECT_MIRROR\.ready\(\);/.test(downloads));
   check('and it waits before scoring, not after',

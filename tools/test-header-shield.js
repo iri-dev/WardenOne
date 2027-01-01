@@ -15,6 +15,7 @@
  */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -22,10 +23,10 @@ const { installSessionIo } = require('./lib/dynamic-rule-io.js');
 const resourceTypes = require('./lib/resource-types.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const BACKGROUND = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {

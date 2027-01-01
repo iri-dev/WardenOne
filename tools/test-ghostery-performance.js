@@ -25,7 +25,7 @@ assert.equal(c.eligible,true);assert.equal(c.taskDifferenceWardenMinusGhosteryMs
 assert.equal(summary.groups.find(x=>x.arm==='off'&&x.page==='article'&&x.cache==='cold').metrics.workerHeapMiB.n,0,'unsupported worker values are not zero overhead');
 report.trials.find(x=>x.arm==='warden-recommended').pages[0].compatible=false;summary=p.summarize(report);
 assert.equal(summary.comparisons.find(x=>x.page==='article'&&x.cache==='cold'&&x.preset==='recommended').eligible,false,'a broken page cannot win on reduced work');
-const settings=vm.runInNewContext(fs.readFileSync('settings-data.js','utf8')+';SETTINGS_DATA');
+const settings=vm.runInNewContext(fs.readFileSync('extension/settings-data.js','utf8')+';SETTINGS_DATA');
 for(const preset of ['recommended','maximum']){const config=Object.assign({},settings.defaults,...settings.carried.map(x=>x.defaults||{}),settings.recommended,preset==='maximum'?settings.maxAdds:{});p.assertConfiguration('wardenone',preset,config);for(const key of ['enabled','adShield','blockTrackers','autoRejectConsent','autoUpdateLists'])assert.throws(()=>p.assertConfiguration('wardenone',preset,{...config,[key]:false}));}
 p.assertConfiguration('ghostery','maximum',{terms:true,blockAds:true,blockTrackers:true,blockAnnoyances:true,fixesFilters:true,mode:'default'});
 assert.throws(()=>p.assertConfiguration('ghostery','maximum',{terms:true,blockAds:true,blockTrackers:true,blockAnnoyances:true,fixesFilters:true,mode:'zap'}));
@@ -47,7 +47,7 @@ async function presetMigrationTest(){
   for(const preset of ['recommended','maximum']){
     const state={enabled:false};
     const context={DEFAULT_CONFIG:{enabled:true,blockTrackers:true},ONBOARDING_RECOMMENDED:{antiFingerprintNoise:false},ONBOARDING_MAX_PRIVACY:{antiFingerprintNoise:true},
-      migrateStoredConfig:require('../upgrade-config.js').migrateStoredConfig,
+      migrateStoredConfig:require('../extension/upgrade-config.js').migrateStoredConfig,
       updateStoredConfig:mutate=>{Object.assign(state,mutate(state));return Promise.resolve(true);}};
     const cdp={send:async(method,params)=>({result:{value:await vm.runInNewContext(params.expression,context)}})};
     await configure(cdp,{attachedSession:'worker'},{product:'wardenone',preset});

@@ -7,14 +7,15 @@
    Run: node tools/test-bounded-fetch.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const DETECT = fs.readFileSync(path.join(ROOT, 'cryptominer-detect.js'), 'utf8');
-const POPUP = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const BACKGROUND = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const DETECT = fs.readFileSync(layoutPath(ROOT, 'cryptominer-detect.js'), 'utf8');
+const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
 
 process.exitCode = 1;
 

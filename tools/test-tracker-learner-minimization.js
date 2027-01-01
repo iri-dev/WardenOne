@@ -8,19 +8,20 @@
    Run: node tools/test-tracker-learner-minimization.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG_PATH = process.env.WARDENONE_BACKGROUND ? path.resolve(process.env.WARDENONE_BACKGROUND) : path.join(ROOT, 'background.js');
+const BG_PATH = process.env.WARDENONE_BACKGROUND ? path.resolve(process.env.WARDENONE_BACKGROUND) : layoutPath(ROOT, 'background.js');
 const BG = fs.readFileSync(BG_PATH, 'utf8');
-const DOMAIN_UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const PRIVACY = fs.readFileSync(path.join(ROOT, 'PRIVACY.md'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const GATE = fs.readFileSync(path.join(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
+const DOMAIN_UTILS = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
+const PRIVACY = fs.readFileSync(layoutPath(ROOT, 'PRIVACY.md'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const GATE = fs.readFileSync(layoutPath(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -72,7 +73,7 @@ function rig(options) {
   const o = options || {};
   const state = { written: [], history: [], sessionStore: {}, local: o.raw === undefined ? {} : { wardenone_tracker_learner: o.raw }, now: o.now || 1758240000000 };
   const sandbox = {
-    WOLearner: require('../tracker-learner-utils.js'), WO_TRACKER_NETWORK_DATA: require('./build-tracker-network-data.js').build(),
+    WOLearner: require('../extension/tracker-learner-utils.js'), WO_TRACKER_NETWORK_DATA: require('./build-tracker-network-data.js').build(),
     WOCname: require('./build-cname-data.js').helpers().WOCname, isMediaCompatDomain: () => false,
     activeAllowlist: cfg => cfg.allowlist || [], hostMatchesAllowlist: (host, values) => values.some(value => host === value || host.endsWith('.' + value)),
     console: { warn() {}, log() {} }, Math, Object, Array, Set, Map, Number, String, URL, JSON, isNaN, Promise, Uint8Array,
@@ -329,7 +330,7 @@ function section(name, fn) { sections.push([name, fn]); }
     check('...zeroes what a kept entry remembered', r.entry('decided-later.net').sites === 0 && r.entry('decided-later.net').sessions === 0 && !('marks' in r.entry('decided-later.net')));
     const st = await r.api.status('https://' + SITES[0] + '/');
     check('...and empties this session\'s view', st.items.every((i) => i.siteHits === 0) && st.watchingCount === 0, st.items);
-    const cleaner = fs.readFileSync(path.join(ROOT, 'background-privacy-cleaner.js'), 'utf8');
+    const cleaner = fs.readFileSync(layoutPath(ROOT, 'background-privacy-cleaner.js'), 'utf8');
     check('Privacy Cleaner explicitly selects tracker observations', /key === 'trackerLearning'\) await clearTrackerLearnerObservations\(\)/.test(cleaner));
     check('Script Drift baselines have an independent selection', /key === 'scriptDrift'\) await clearScriptDriftBaselines\(\)/.test(cleaner));
   });

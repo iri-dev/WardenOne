@@ -19,8 +19,8 @@ const vm = require('vm');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const domainScript = new vm.Script(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'));
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const domainScript = new vm.Script(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'domain-utils.js'), 'utf8'));
+const CONTENT = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'content.min.js'), 'utf8');
 
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }

@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const FILE = path.join(ROOT, 'filter-list-catalog.json');
+const FILE = require('./lib/layout.js').layoutPath(ROOT, 'filter-list-catalog.json');
 
 /* A filter list opens with a "[Adblock...]" marker or a "!" comment header. Anything that comes
    back as HTML is a moved page or an error page dressed as a 200. */

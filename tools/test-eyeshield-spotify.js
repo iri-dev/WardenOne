@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 function loadThemeCSS() {
-  const source = fs.readFileSync(path.join(__dirname, '..', 'eyeshield.js'), 'utf8');
+  const source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'eyeshield.js'), 'utf8');
   const start = source.indexOf('  function spotifyThemeCSS(mode) {');
   const end = source.indexOf('\n  }', start) + 4;
   assert(start >= 0 && end > start, 'Spotify theme builder exists');
@@ -90,7 +90,7 @@ function run() {
   /* The page load re-theme ran the general remap on Spotify, stacked a second theme element and
      started the readability pass, which wrote inline colors onto Spotify's own buttons. */
   {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'eyeshield.js'), 'utf8');
+    const src = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'eyeshield.js'), 'utf8');
     const own = /function hasOwnThemePath\(\) \{[\s\S]*?\n  \}/.exec(src);
     assert(own, 'hasOwnThemePath is where the check expects it');
     for (const [host, want] of [['open.spotify.com', true], ['www.spotify.com', true], ['discord.com', true], ['www.tiktok.com', true],

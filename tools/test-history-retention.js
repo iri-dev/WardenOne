@@ -8,16 +8,17 @@
    Run: node tools/test-history-retention.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const HISTORY_JS = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
-const HISTORY_HTML = fs.readFileSync(path.join(ROOT, 'history.html'), 'utf8');
-const PRIVACY = fs.readFileSync(path.join(ROOT, 'PRIVACY.md'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const HISTORY_JS = fs.readFileSync(layoutPath(ROOT, 'history.js'), 'utf8');
+const HISTORY_HTML = fs.readFileSync(layoutPath(ROOT, 'history.html'), 'utf8');
+const PRIVACY = fs.readFileSync(layoutPath(ROOT, 'PRIVACY.md'), 'utf8');
 
 let pass = 0;
 const failures = [];

@@ -8,11 +8,11 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, file), 'utf8');
 const SURROGATE = read('surrogates/onetrust.js');
 const BG = read('background.js');
 const REJECT = read('consent-reject.js');
-const WOConsentState = require(path.join(ROOT, 'consent-state.js'));
+const WOConsentState = require(require('./lib/layout.js').layoutPath(ROOT, 'consent-state.js'));
 let failed = 0, passed = 0;
 function check(what, ok, detail) { if (ok) passed++; else { failed++; console.error('FAIL - ' + what + (detail ? ' :: ' + detail : '')); } }
 

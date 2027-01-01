@@ -22,7 +22,7 @@ async function run() {
     const browser = await profile.launch(process.env.WARDENONE_BROWSER_PATH || profile.edgePath(), 'on', root, port, dir,
       ['--host-resolver-rules=MAP source.wardenone-audit.net 127.0.0.1']);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl); await cdp.connect();
-    const extension = await profile.extensionReady(cdp, port, require('../manifest.json').version);
+    const extension = await profile.extensionReady(cdp, port, require('../extension/manifest.json').version);
     await profile.closeExtensionTabs(cdp, port, extension.id);
     const worker = extension.attachedSession;
     const evaluate = async (session, expression) => {
@@ -88,7 +88,7 @@ async function run() {
     await click('retry');
     await until(view.sessionId, 'document.getElementById("checks").textContent.includes("Retried fixture")&&document.getElementById("retry").disabled===false');
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' }, view.sessionId);
-    fs.writeFileSync(path.join(root, '.link-check-result.png'), Buffer.from(data, 'base64'));
+    fs.writeFileSync(require('./lib/layout.js').layoutPath(root, '.link-check-result.png'), Buffer.from(data, 'base64'));
     console.log('[ok] live provider progress survives the old cutoff and an early caution; contextual results, retry, source preservation and redaction');
     await evaluate(worker, 'updateStoredConfig(cfg=>Object.assign(cfg,{enabled:true,openPhish:true})).then(()=>true)');
     await evaluate(worker, `urlReputationConfig=linkCheckOriginals.urlReputationConfig;urlReputationLookupUrl=linkCheckOriginals.urlReputationLookupUrl;lookupDomainAge=linkCheckOriginals.lookupDomainAge;
@@ -106,7 +106,7 @@ async function run() {
     console.log('[info] live lookup diagnostics: ' + JSON.stringify(await evaluate(worker, 'linkCheckDiagnostics')));
     assert(!(await cdp.send('Target.getTargets')).targetInfos.some(item => /^https?:\/\/nfsu2\.xyz/.test(item.url)), 'the destination is never opened');
     const actual = await cdp.send('Page.captureScreenshot', { format: 'png' }, real.sessionId);
-    fs.writeFileSync(path.join(root, '.link-check-nfsu2-real.png'), Buffer.from(actual.data, 'base64'));
+    fs.writeFileSync(require('./lib/layout.js').layoutPath(root, '.link-check-nfsu2-real.png'), Buffer.from(actual.data, 'base64'));
     await cdp.send('Target.closeTarget', { targetId: sourceTarget });
     await click('back');
     await until(view.sessionId, 'document.getElementById("status").textContent.includes("no longer available")');

@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(root, file), 'utf8');
 
 function sliceFunction(src, name) {
   const at = src.indexOf('function ' + name + '(');

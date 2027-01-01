@@ -32,7 +32,7 @@ try {
   assert(first.record.files.some((f) => f.name === 'PRIVACY.md'), 'Store ZIP carries its reviewed privacy copy');
   assert(!first.record.files.some((f) => f.name === '.gitattributes'));
   assert(!first.record.files.some((f) => f.name.startsWith('tools/')));
-  const committedProfile = spawnSync('git', ['show', first.record.commit + ':build-profile.js'], { cwd: path.resolve(__dirname, '..'), encoding: 'utf8' });
+  const committedProfile = spawnSync('git', ['show', first.record.commit + ':extension/build-profile.js'], { cwd: path.resolve(__dirname, '..'), encoding: 'utf8' });
   assert.strictEqual(committedProfile.status, 0);
   const { build } = loadProfile(committedProfile.stdout);
   const omitted = new Set(storeOmitted(build));

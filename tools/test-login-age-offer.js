@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'bridge.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'bridge.js'), 'utf8');
 const start = source.indexOf('      const laOffer = () => {');
 const end = source.indexOf('      if (document.readyState ===', start);
 assert(start > 0 && end > start);

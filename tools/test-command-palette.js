@@ -9,15 +9,16 @@
    across MV3 worker restarts in storage.session. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 /* Control: point WARDENONE_BACKGROUND / WARDENONE_PALETTE at pre-fix copies. */
-const BG = fs.readFileSync(process.env.WARDENONE_BACKGROUND || path.join(ROOT, 'background.js'), 'utf8');
-const PALETTE = fs.readFileSync(process.env.WARDENONE_PALETTE || path.join(ROOT, 'command-palette.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const BG = fs.readFileSync(process.env.WARDENONE_BACKGROUND || layoutPath(ROOT, 'background.js'), 'utf8');
+const PALETTE = fs.readFileSync(process.env.WARDENONE_PALETTE || layoutPath(ROOT, 'command-palette.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 
 let failed = 0;
 function check(what, ok, why) {
@@ -228,11 +229,11 @@ const gateTests = (async () => {
     /openCommandPalette\(tab\)/.test(opener),
     'a second way in is always the one that turns out to have skipped a gate');
   check('the popup offers the button', /id="open-palette"/.test(
-    fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8')));
+    fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8')));
   check('and the popup explains an unassigned suggestion without claiming it can force one',
     /a suggestion may remain <em>Not set<\/em>/.test(
-      fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8'))
-      && /cannot assign or restore a key/.test(fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8')),
+      fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8'))
+      && /cannot assign or restore a key/.test(fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8')),
     'the browser may decline a suggested shortcut or preserve a user change');
 }
 

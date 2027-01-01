@@ -7,6 +7,7 @@
 /* Cold wakes in disposable Edge: browser CPU, rule-task attribution and UI stalls.
    Remote feeds must load; no worker debugger is attached during a sample.
    Run options and measurement limits: docs/perf/README.md. */
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const crypto = require('crypto');
 const http = require('http');
@@ -146,8 +147,8 @@ async function run(options) {
   let cdp = null;
   const failures = [];
   const report = {
-    measuredAt: new Date().toISOString(), version: JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version,
-    backgroundSha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'background.js'))).digest('hex'),
+    measuredAt: new Date().toISOString(), version: JSON.parse(fs.readFileSync(layoutPath(root, 'manifest.json'), 'utf8')).version,
+    backgroundSha256: crypto.createHash('sha256').update(fs.readFileSync(layoutPath(root, 'background.js'))).digest('hex'),
     runtimeFingerprint:options.extension?identity.fingerprint(root).sha256:null,
     coverage:options.syntheticRules?'fixed synthetic native rules; remote feeds disabled':'live remote feeds',
     machine: { platform: process.platform, release: os.release(), cpu: os.cpus()[0].model, logicalCpus: os.cpus().length },
@@ -161,7 +162,7 @@ async function run(options) {
     report.browser = browser.Browser;
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const version = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version;
+    const version = JSON.parse(fs.readFileSync(layoutPath(root, 'manifest.json'), 'utf8')).version;
     let extension = await profile.extensionReady(cdp, port, version);
     report.startup={browserEndpointMs:endpointAt-start,workerReadyAfterEndpointMs:Date.now()-endpointAt,firstParseBreakdown:'not observable before DevTools endpoint'};
     const settled=await cdp.send('Runtime.evaluate',{expression:`(async()=>{const end=Date.now()+30000;while(Date.now()<end){if(__refreshExtensionStateLastKey&&!__refreshExtensionStateInFlightKey&&!__refreshExtensionStateQueued&&!__refreshExtensionStateTimer)return true;await new Promise(r=>setTimeout(r,50));}throw Error('Startup reconcile did not settle');})()`,awaitPromise:true,returnByValue:true},extension.attachedSession);

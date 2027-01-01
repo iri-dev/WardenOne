@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = (f) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, f), 'utf8');
 /* Every file the worker evaluates: background.js and whatever it importScripts, read from
    the source so a listener added to a newly imported file is counted too. */
 const WORKER_FILES = ['background.js'];
@@ -76,7 +76,7 @@ check('Download Guard acts only on a completed load of its own review page',
 /* ---- 3. the model, in the source and in the tests ---------------------------------- */
 const WRONG_MODEL = /(every|each) (extra )?listener (is another|wakes|is one more) (wake|a 760KB|worker)/i;
 for (const f of WORKER_FILES) check('no worker file still says a listener is a wake: ' + f, !WRONG_MODEL.test(sources[f]));
-for (const f of fs.readdirSync(path.join(ROOT, 'tools')).filter((n) => /^test-.*\.js$/.test(n) && n !== 'test-listener-census.js')) {
+for (const f of fs.readdirSync(require('./lib/layout.js').layoutPath(ROOT, 'tools')).filter((n) => /^test-.*\.js$/.test(n) && n !== 'test-listener-census.js')) {
   const t = read(path.join('tools', f));
   check('no suite still reasons from the wrong model: ' + f, !WRONG_MODEL.test(t));
 }

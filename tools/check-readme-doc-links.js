@@ -27,9 +27,9 @@ function check() {
     { cwd: ROOT, encoding: 'utf8' });
   if (listing.status !== 0) throw new Error('Cannot read the staged document inventory');
   const tracked = new Set(listing.stdout.split('\0').filter(Boolean));
-  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const readme = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'README.md'), 'utf8');
   const missing = missingLinkedDocs(readme, tracked,
-    (target) => fs.existsSync(path.join(ROOT, target)));
+    (target) => fs.existsSync(require('./lib/layout.js').layoutPath(ROOT, target)));
   if (missing.length) throw new Error('README links to missing or untracked docs: ' + missing.join(', '));
   console.log('README document links: ' + linkedDocs(readme).length + ' tracked targets');
 }

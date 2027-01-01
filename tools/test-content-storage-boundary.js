@@ -6,14 +6,15 @@
    with the date, and to keep these notices intact. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 
 const directStorageReaders = [
   'bridge.js',
@@ -49,15 +50,15 @@ check('local and session storage are restricted to trusted extension contexts', 
 const configStart = BG.indexOf('const DEFAULT_CONFIG =');
 const configEnd = BG.indexOf('// ---- Onboarding protection bundles', configStart);
 assert(configStart >= 0 && configEnd > configStart, 'content config sanitizer moved in background.js');
-const sandbox = { URL, Set, Object, String, Number, Array, JSON, Promise, setTimeout, clearTimeout, WOEyeShieldProfiles: require('../eyeshield-profiles.js') };
+const sandbox = { URL, Set, Object, String, Number, Array, JSON, Promise, setTimeout, clearTimeout, WOEyeShieldProfiles: require('../extension/eyeshield-profiles.js') };
 vm.createContext(sandbox);
 const hostStart = BG.indexOf('function normalizeAllowlistHost(');
 const hostEnd = BG.indexOf('function normalizeAllowlistHosts(', hostStart);
 const ipStart = BG.indexOf('function ipv4FromMappedIpv6(');
 const ipEnd = BG.indexOf('function ipFromUrl(', ipStart);
 assert(hostStart >= 0 && hostEnd > hostStart && ipStart >= 0 && ipEnd > ipStart);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8') + '\n'
-  + fs.readFileSync(path.join(ROOT, 'psl-private.js'), 'utf8') + '\n'
+vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8') + '\n'
+  + fs.readFileSync(layoutPath(ROOT, 'psl-private.js'), 'utf8') + '\n'
   + BG.slice(hostStart, hostEnd) + '\n' + BG.slice(ipStart, ipEnd), sandbox);
 vm.runInContext(BG.slice(configStart, configEnd) + '\nglobalThis.__configBoundary = { DEFAULT_CONFIG, sanitizeContentConfig };', sandbox,
   { filename: 'background.js:content-config' });
@@ -92,7 +93,7 @@ check('the worker sanitizer preserves protection settings but rejects secrets an
 
 check('every former content-script storage reader now uses the sanitized worker channel', () => {
   for (const file of directStorageReaders) {
-    const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const source = fs.readFileSync(layoutPath(ROOT, file), 'utf8');
     assert(!/chrome\.storage(?:\?|)\.(?:local|onChanged)|chrome\.storage\?\.local/.test(source), file + ' still touches extension storage');
     assert(source.includes("kind: 'content-config-get'"), file + ' does not request the bounded snapshot');
   }
@@ -115,7 +116,7 @@ check('all manifest isolated-world scripts remain free of direct storage access'
     for (const file of entry.js || []) isolated.add(file);
   }
   for (const file of isolated) {
-    const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const source = fs.readFileSync(layoutPath(ROOT, file), 'utf8');
     assert(!/chrome\.storage(?:\?|)\.(?:local|onChanged)|chrome\.storage\?\.local/.test(source), file + ' bypasses the trusted worker');
   }
 });

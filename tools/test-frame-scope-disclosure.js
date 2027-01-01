@@ -8,14 +8,15 @@
    Run: node tools/test-frame-scope-disclosure.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const POPUP = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const FRAME_GUARD = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
+const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
+const SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const FRAME_GUARD = fs.readFileSync(layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {

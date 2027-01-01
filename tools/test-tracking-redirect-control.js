@@ -1,14 +1,14 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
 const assert = require('assert/strict'), fs = require('fs'), vm = require('vm');
-const source = fs.readFileSync('background.js', 'utf8');
+const source = fs.readFileSync('extension/background.js', 'utf8');
 const start = source.indexOf('const TRACKING_REDIRECT_RULE_BASE ='), end = source.indexOf('// ---- Bare IP program guard', start);
 assert(start > 0 && end > start);
 function rig() {
   const state = { session: [], dynamic: [], cfg: { enabled: true, unshimLinks: true }, current: '', alarms: [], writes: 0, warnings: [] };
   const change = (name, update) => { state[name] = state[name].filter(rule => !(update.removeRuleIds || []).includes(rule.id)).concat(update.addRules || []); state.writes++; };
   const context = vm.createContext({ URL, Date, Object, Set, Number, JSON, RegExp, console: { warn: (...args) => state.warnings.push(args) },
-    WOTrackingRedirects: require('../tracking-redirects.js'), TRACKING_REDIRECT_RULES_BUDGET: 32, TRACKING_REDIRECT_FALLBACK_BUDGET: 64,
+    WOTrackingRedirects: require('../extension/tracking-redirects.js'), TRACKING_REDIRECT_RULES_BUDGET: 32, TRACKING_REDIRECT_FALLBACK_BUDGET: 64,
     DEFAULT_CONFIG: {}, serializeSubsystem: (_name, task) => task(), registerListener: (_name, register) => register(),
     normalizeAllowlistHost: host => /^(?:localhost|127\.|192\.168\.|10\.)/.test(host) || /\.(?:local|test|invalid)$/.test(host) ? '' : host,
     activeAllowlist: cfg => cfg.allowlist || [], hostMatchesSite: (host, domain) => host === domain || host.endsWith('.' + domain),

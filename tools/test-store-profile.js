@@ -8,6 +8,7 @@
    Run: node tools/test-store-profile.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -18,14 +19,14 @@ const { spawnSync } = require('child_process');
 const { indexTree } = require('./index-tree.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const README = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-const CHANGELOG = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-const GATE = fs.readFileSync(path.join(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
-const ATTRIBUTES = fs.readFileSync(path.join(ROOT, '.gitattributes'), 'utf8');
-const DOC = fs.existsSync(path.join(ROOT, 'docs', 'build-profiles.md')) ? fs.readFileSync(path.join(ROOT, 'docs', 'build-profiles.md'), 'utf8') : '';
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const README = fs.readFileSync(layoutPath(ROOT, 'README.md'), 'utf8');
+const CHANGELOG = fs.readFileSync(layoutPath(ROOT, 'CHANGELOG.md'), 'utf8');
+const GATE = fs.readFileSync(layoutPath(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
+const ATTRIBUTES = fs.readFileSync(layoutPath(ROOT, '.gitattributes'), 'utf8');
+const DOC = fs.existsSync(layoutPath(ROOT, 'docs', 'build-profiles.md')) ? fs.readFileSync(layoutPath(ROOT, 'docs', 'build-profiles.md'), 'utf8') : '';
 const { h, makeDocument } = require('./lib/mini-dom.js');
 
 let pass = 0;
@@ -104,7 +105,7 @@ function between(src, from, to, what) {
 
 let tool = null;
 try { tool = require('./build-store-package.js'); } catch (e) { check('the Store build tool loads', false, String(e && e.message)); }
-const PROFILE_TEXT = fs.existsSync(path.join(ROOT, 'build-profile.js')) ? fs.readFileSync(path.join(ROOT, 'build-profile.js'), 'utf8') : '';
+const PROFILE_TEXT = fs.existsSync(layoutPath(ROOT, 'build-profile.js')) ? fs.readFileSync(layoutPath(ROOT, 'build-profile.js'), 'utf8') : '';
 const FEATURE_IDS = ['eyeShield', 'memoryShield', 'tabLimit', 'twitchRewind'];
 const STORE_IDS = ['twitchRewind'];
 /* The profile as the package would carry it: the repository text for the full build, the tool's
@@ -138,7 +139,7 @@ section('the Store tree', () => {
   check('tooling, sources, docs, the site and the workflow are not in the package', !Array.from(TREE.files.keys()).some((f) => /^(?:tools|src|docs|site|\.github)\//.test(f)));
   check('the runtime is', ['manifest.json', 'background.js', 'content.min.js', 'popup.html', 'popup-health.js', 'popup.js', 'popup-settings-search.js', 'build-profile.js', 'domain-utils.js', 'psl-private.js', 'bridge.js', 'anti-redirect.js', 'LICENSE', 'NOTICE', 'PRIVACY.md'].every((f) => TREE.files.has(f)));
   check('attribution, offline notices and license texts survive the Store profile',
-    ['CREDITS.md', 'THIRD_PARTY_NOTICES.html', ...JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/source-licensing.json'), 'utf8')).licenseFiles].every((f) => TREE.files.has(f)));
+    ['CREDITS.md', 'THIRD_PARTY_NOTICES.html', ...JSON.parse(fs.readFileSync(layoutPath(ROOT, 'docs/source-licensing.json'), 'utf8')).licenseFiles].every((f) => TREE.files.has(f)));
   /* Every document in the package is there on purpose (REL-03): the repository's own notes are not. */
   check('the changelog, the security policy and the support note are not in the package', ['CHANGELOG.md', 'SECURITY.md', 'SUPPORT.md', 'README.md'].every((f) => !TREE.files.has(f) && TREE.removed.includes(f)));
   check('the icon note stays in the repository', TREE.removed.includes('icons/README.md') && !TREE.files.has('icons/README.md')
@@ -174,7 +175,7 @@ function workerRealm(store, extra) {
     localGet: async () => ({ wardenone_config: { enabled: true, eyeShield: true, eyeShieldMode: 'dark' } }),
     EYESHIELD_SCRIPT_ID: 'wo-eyeshield-dynamic', EYESHIELD_SITES_SCRIPT_ID: 'wo-eyeshield-sites-dynamic',
     eyeShieldThemingActive: () => true,
-    WOEyeShieldProfiles: require('../eyeshield-profiles.js'),
+    WOEyeShieldProfiles: require('../extension/eyeshield-profiles.js'),
     injectEyeShieldIntoOpenTabs: () => { state.injected = true; },
     WO_MENU_ZAP: 'zap', WO_MENU_COPY_LINK: 'copy', WO_MENU_LINK: 'link', WO_MENU_SELECTION: 'sel', WO_MENU_MEDIA: 'media', WO_MENU_FRAME: 'frame',
     WO_MENU_SLEEP_TAB: 'sleep', WO_MENU_NEVER_SLEEP: 'never', WO_MENU_CLOSE_TAB: 'close', WO_MENU_BLOCK: 'block',

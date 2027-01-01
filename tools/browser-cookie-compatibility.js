@@ -132,8 +132,8 @@ async function trial(build,snapshots,server,hits,repetition){
       let replacement=localReplacement(network,ext?.id);
       if(replacement){
         const file=path.resolve(build.directory,'.'+replacement.path),relative=path.relative(build.directory,file);
-        if(!relative||relative.startsWith('..')||path.isAbsolute(relative)||!fs.existsSync(file)||!fs.statSync(file).isFile())replacement=null;
-        else replacement.sha256=sha256(fs.readFileSync(file));
+        if(!relative||relative.startsWith('..')||path.isAbsolute(relative)||!fs.existsSync(require('./lib/layout.js').fromHere(file))||!fs.statSync(require('./lib/layout.js').fromHere(file)).isFile())replacement=null;
+        else replacement.sha256=sha256(fs.readFileSync(require('./lib/layout.js').fromHere(file)));
       }
       const stored=cookies.some(c=>c.name==='review_new');
       const row={...item,receipt:receipt||null,network,replacement,requestStatus:classify({received:!!receipt,failure:network?.failure,oldCookieSent:receipt?.sent,newCookieStored:stored,replacement}),observed:observed.result.value,stored};

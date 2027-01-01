@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const RULES_PATH = path.join(ROOT, 'rules/rules.json');
+const RULES_PATH = require('./lib/layout.js').layoutPath(ROOT, 'rules/rules.json');
 const rules = JSON.parse(fs.readFileSync(RULES_PATH, 'utf8'));
 
 const FUNCTIONAL_RESOURCE_TYPES = [

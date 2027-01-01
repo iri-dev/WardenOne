@@ -15,8 +15,8 @@ const fs = require('fs');
 const vm = require('vm');
 const { loadDownloadGuard } = require('./test-download-guard.js');
 
-const BG = fs.readFileSync('background.js', 'utf8');
-const DL = fs.readFileSync('background-downloads.js', 'utf8');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const DL = fs.readFileSync('extension/background-downloads.js', 'utf8');
 const KEY = 'wardenone_download_threat_feeds';
 const META = 'wardenone_download_threat_meta';
 const URLHAUS = 'https://malware-filter.gitlab.io/urlhaus-filter/urlhaus-filter-online.txt';
@@ -296,7 +296,7 @@ async function main() {
   /* ---- lookups and grading ---- */
   {
     const { api, sandbox, guard } = world();
-    sandbox.fetch = async () => ({ ok: true, json: async () => JSON.parse(fs.readFileSync('malware-hashes.json', 'utf8')) });
+    sandbox.fetch = async () => ({ ok: true, json: async () => JSON.parse(fs.readFileSync('extension/malware-hashes.json', 'utf8')) });
     await api.loadHashes();
     assert.equal((await api.coverage()).signatureCount, 0, 'before the feed arrives only the EICAR seed is loaded');
     assert.equal((await api.coverage()).diagnosticOnly, true);

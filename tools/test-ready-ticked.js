@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'src', 'content.js'), 'utf8');
+const SOURCE = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'src', 'content.js'), 'utf8');
 const region = SOURCE.slice(SOURCE.indexOf('/* DEFERRED-EXTRAS-BEGIN */'), SOURCE.indexOf('/* DEFERRED-EXTRAS-END */'));
 assert(region.length > 1000, 'the module is there');
 

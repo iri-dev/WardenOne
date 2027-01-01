@@ -8,7 +8,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const read = (f) => fs.readFileSync(require('./lib/layout.js').layoutPath(root, f), 'utf8');
 const ctx = { console, chrome: { runtime: { onStartup: { addListener() {} } } }, setTimeout() {} };
 ctx.globalThis = ctx;
 vm.createContext(ctx);

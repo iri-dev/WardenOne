@@ -13,10 +13,10 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 const box = { URL, Set, String, Object };
 vm.createContext(box);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'tracker-network-data.js'), 'utf8') + ';this.D = WO_TRACKER_NETWORK_DATA;', box);
+vm.runInContext(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'tracker-network-data.js'), 'utf8') + ';this.D = WO_TRACKER_NETWORK_DATA;', box);
 const start = BG.indexOf('let __trackerNetworkHosts = null;');
 const end = BG.indexOf('function trackerNetworkListener(', start);
 assert.ok(start > 0 && end > start, 'the tracker host check moved; update this test');

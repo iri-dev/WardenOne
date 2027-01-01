@@ -5,15 +5,15 @@
 const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
-const source = fs.readFileSync('popup-scroll-memory.js', 'utf8');
-const html = fs.readFileSync('popup.html', 'utf8');
+const source = fs.readFileSync('extension/popup-scroll-memory.js', 'utf8');
+const html = fs.readFileSync('extension/popup.html', 'utf8');
 const scrollKey = 'wardenone_popup_scroll_memory';
 const panelKey = 'wardenone_advanced_providers_open';
 const searchKey = 'wardenone_popup_search_memory';
 assert(html.indexOf('<script src="popup-scroll-memory.js"></script>') < html.indexOf('</head>'));
 assert(!html.includes('wo-popup-restoring'), 'restoring must never hide the popup');
 assert(fs.readFileSync('tools/package-allowlist.json', 'utf8').includes('"popup-scroll-memory.js"'));
-assert(fs.readFileSync('background.js', 'utf8').includes("'popup-scroll-memory.js'"));
+assert(fs.readFileSync('extension/background.js', 'utf8').includes("'popup-scroll-memory.js'"));
 
 function realm(withSession, options = {}) {
   const values = { ...options.values };

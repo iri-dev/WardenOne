@@ -11,7 +11,8 @@ const git = (args, encoding = 'utf8') => execFileSync('git', ['-C', repo, ...arg
 let commit = null;
 try { commit = git(['rev-parse', '--short', 'HEAD']).trim(); } catch { /* Not a checkout: read the files on disk. */ }
 if (process.argv.includes('--working-tree')) commit = null;
-const readBytes = file => commit ? git(['show', `HEAD:${file}`], 'buffer') : fs.readFileSync(path.join(repo, file));
+const at = file => /^(?:docs|tools|src|site)\/|^(?:README|PRIVACY|CREDITS|SUPPORT|CHANGELOG)\.md$|^LICENSE$/.test(file) ? file : `extension/${file}`;
+const readBytes = name => { const file = at(name); return commit ? git(['show', `HEAD:${file}`], 'buffer') : fs.readFileSync(path.join(repo, file)); };
 const read = file => readBytes(file).toString('utf8');
 const listTools = () => commit
   ? git(['ls-tree', '--name-only', 'HEAD', 'tools/']).split('\n').map(name => name.replace(/^tools\//, ''))
@@ -105,7 +106,7 @@ fs.rmSync(path.join(__dirname, 'public', 'CHANGELOG.md'), { force: true });
 fs.writeFileSync(path.join(__dirname, 'public', 'LICENSE'), readBytes('LICENSE'));
 /* The extension carries the license texts as files; the web copy links to them on GitHub. */
 fs.writeFileSync(path.join(__dirname, 'public', 'THIRD_PARTY_NOTICES.html'), read('THIRD_PARTY_NOTICES.html')
-  .replace(/href="licenses\//g, 'href="https://github.com/iri-dev/WardenOne/blob/main/licenses/'));
+  .replace(/href="licenses\//g, 'href="https://github.com/iri-dev/WardenOne/blob/main/extension/licenses/'));
 /* The web copy uses its embedded default theme and links home, without extension-only assets. */
 const permissionsPage = read('permissions.html')
   .replace(/<link[^>]+href="theme.css"[^>]*>\s*/, '')

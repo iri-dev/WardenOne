@@ -22,7 +22,7 @@ async function run() {
     const version = await profile.launch(profile.edgePath(), 'on', ROOT, port, dir);
     cdp = new profile.Cdp(version.webSocketDebuggerUrl);
     await cdp.connect();
-    const extension = await profile.extensionReady(cdp, port, JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'))).version);
+    const extension = await profile.extensionReady(cdp, port, JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'manifest.json'))).version);
     const evaluate = async (expression, sessionId) => {
       const result = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId);
       if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);

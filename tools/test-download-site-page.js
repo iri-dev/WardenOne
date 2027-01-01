@@ -7,8 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'download-site-blocked.html'), 'utf8');
-const source = fs.readFileSync(path.join(root, 'download-site-blocked.js'), 'utf8');
+const html = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'download-site-blocked.html'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'download-site-blocked.js'), 'utf8');
 
 function build({ throwMessage = false } = {}) {
   const elements = {

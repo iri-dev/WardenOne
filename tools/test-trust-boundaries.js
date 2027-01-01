@@ -6,7 +6,7 @@ const fs = require('fs');
 const vm = require('vm');
 const auth = require('./lib/wo-auth.js');
 const io = require('./lib/dynamic-rule-io.js');
-const read = file => fs.readFileSync(file, 'utf8');
+const read = file => fs.readFileSync(require('./lib/layout.js').fromHere(file), 'utf8');
 const background = read('background.js');
 const source = read('src/content.js');
 const policy = read('network-policy.js');

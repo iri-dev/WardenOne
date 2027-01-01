@@ -64,12 +64,12 @@ function prepare(options) {
   const reference = git(['rev-parse', '--verify', options.reference + '^{commit}']);
   fs.mkdirSync(options.out, { recursive: true });
   const referenceZip = path.join(options.out, 'reference.zip'), candidateZip = path.join(options.out, 'candidate.zip');
-  git(['archive', '--format=zip', '--output=' + referenceZip, reference]);
+  git([...(git(['ls-tree', '--name-only', reference, 'extension']) ? ['-C', 'extension'] : []), 'archive', '--format=zip', '--output=' + referenceZip, reference]);
   const env = { ...process.env, GIT_INDEX_FILE: path.join(options.out, 'candidate.index') };
   git(['read-tree', 'HEAD'], env);
   git(['add', '-A', '--', '.'], env);
   const tree = git(['write-tree'], env);
-  git(['archive', '--format=zip', '--output=' + candidateZip, tree], env);
+  git(['-C', 'extension', 'archive', '--format=zip', '--output=' + candidateZip, tree], env);
   const referenceDir = path.join(options.out, 'reference'), candidateDir = path.join(options.out, 'candidate'), competitorDir = path.join(options.out, 'privacybadger');
   extract(referenceZip, referenceDir);
   extract(candidateZip, candidateDir);

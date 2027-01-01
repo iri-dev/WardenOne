@@ -6,7 +6,7 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-const popup = fs.readFileSync('popup.js', 'utf8');
+const popup = fs.readFileSync('extension/popup.js', 'utf8');
 const start = popup.indexOf('const UPDATE_GUARDIAN_CACHE_MS =');
 const end = popup.indexOf('// Remove a single exposed token', start);
 assert(start > 0 && end > start, 'Update Guardian implementation must be available');

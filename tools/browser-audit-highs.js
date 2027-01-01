@@ -24,7 +24,7 @@ async function run() {
       ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const version = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version;
+    const version = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'manifest.json'), 'utf8')).version;
     let extension = await profile.extensionReady(cdp, port, version);
     await profile.closeExtensionTabs(cdp, port, extension.id);
     const evaluate = async (session, expression, contextId) => {

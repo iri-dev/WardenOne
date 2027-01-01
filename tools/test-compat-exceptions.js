@@ -3,16 +3,17 @@
 /* P3-3 (2026-11-20): every named site exception is recorded in docs/compat-exceptions.json with what it relaxes, why,
    and the tests that prove it, and the record is held to the code. Changing, adding or retiring an exception fails
    here until the registry, and its reason, change with it. */
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { lift, neverBlockRuntime } = require('./lib/compat-exceptions.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const REGISTRY = path.join(ROOT, 'docs', 'compat-exceptions.json');
+const REGISTRY = layoutPath(ROOT, 'docs', 'compat-exceptions.json');
 const registry = JSON.parse(fs.readFileSync(REGISTRY, 'utf8'));
-const GATE = fs.readFileSync(path.join(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
-const PUBLIC_DOCS = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'publication-policy.json'), 'utf8')).publicDocuments);
+const GATE = fs.readFileSync(layoutPath(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
+const PUBLIC_DOCS = new Set(JSON.parse(fs.readFileSync(layoutPath(ROOT, 'tools', 'publication-policy.json'), 'utf8')).publicDocuments);
 let checks = 0;
 const ok = (cond, label) => { assert(cond, label); checks++; };
 
@@ -27,12 +28,12 @@ for (const g of registry.groups) {
   ok(!/—/.test(g.relaxes + g.reason + (g.evidence || '')), g.id + ' is written without an em dash');
   ok(Array.isArray(g.tests) && g.tests.length > 0, g.id + ' names a test that proves it');
   for (const t of g.tests) {
-    ok(fs.existsSync(path.join(ROOT, t)), g.id + ': ' + t + ' exists');
+    ok(fs.existsSync(layoutPath(ROOT, t)), g.id + ': ' + t + ' exists');
     ok(GATE.split('\n').some((line) => line.startsWith('checkCommand(') && line.includes("'" + t + "'")), g.id + ': ' + t + ' is run by the gate');
   }
   /* A cited document must be published: a private one exists here, passed, then failed on a fresh checkout. */
   const doc = /docs\/[\w./-]+\.(?:md|json)/.exec(g.evidence || '');
-  if (doc) ok(PUBLIC_DOCS.has(doc[0]) && fs.existsSync(path.join(ROOT, doc[0])), g.id + ': its evidence ' + doc[0] + ' is a published document');
+  if (doc) ok(PUBLIC_DOCS.has(doc[0]) && fs.existsSync(layoutPath(ROOT, doc[0])), g.id + ': its evidence ' + doc[0] + ' is a published document');
 }
 
 /* The record against the code. */
@@ -59,12 +60,12 @@ const pieces = ['never-block-core', 'never-block-apps', 'login-compat-hosts', 'c
 const union = [...new Set(pieces.flatMap((id) => code[id]))].sort();
 ok(JSON.stringify(union) === JSON.stringify(neverBlockRuntime()), 'the never block set is exactly its registered pieces');
 /* Nothing may add to it from anywhere else in the worker, where the assembly above would not see it. */
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 const assemblyFrom = BG.indexOf('const NEVER_BLOCK_DOMAINS = new Set(');
 const assemblyTo = BG.indexOf("NEVER_BLOCK_DOMAINS.add('use.typekit.net');") + "NEVER_BLOCK_DOMAINS.add('use.typekit.net');".length;
 const outside = [...BG.matchAll(/NEVER_BLOCK_DOMAINS\.(?:add|delete|clear)\(/g)].filter((m) => m.index < assemblyFrom || m.index >= assemblyTo);
 ok(!outside.length, 'the never block set changes only where it is assembled');
 
-ok(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'publication-policy.json'), 'utf8')).publicDocuments.includes('docs/compat-exceptions.json'),
+ok(JSON.parse(fs.readFileSync(layoutPath(ROOT, 'tools', 'publication-policy.json'), 'utf8')).publicDocuments.includes('docs/compat-exceptions.json'),
   'the registry is published with the tests that read it');
 console.log('[ok] compatibility exceptions: ' + registry.groups.length + ' groups, ' + checks + ' checks');

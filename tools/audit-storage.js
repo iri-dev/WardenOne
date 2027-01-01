@@ -1,14 +1,15 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const crypto = require('crypto');
 const root = path.resolve(__dirname, '..');
-const output = path.join(root, 'tools/contracts/storage-inventory.json');
+const output = layoutPath(root, 'tools/contracts/storage-inventory.json');
 function generate() {
-  const scripts = fs.readdirSync(root).filter(f => f.endsWith('.js')).sort();
-  const sources = Object.fromEntries(scripts.map(f => [f, fs.readFileSync(path.join(root, f), 'utf8')]));
+  const scripts = fs.readdirSync(require('./lib/layout.js').extensionRoot(root)).filter(f => f.endsWith('.js')).sort();
+  const sources = Object.fromEntries(scripts.map(f => [f, fs.readFileSync(layoutPath(root, f), 'utf8')]));
   const source = sources['background.js'];
   const start = source.indexOf('const PRIVACY_STORE_POLICY = '), end = source.indexOf('const PRIVACY_STORE_BY_KEY', start);
   if (start < 0 || end < start) throw Error('Missing privacy store policy');
@@ -61,7 +62,7 @@ if (require.main === module) {
   if (data.unregistered.length) throw Error('Unregistered stores: ' + data.unregistered.join(', '));
   const json = JSON.stringify(contract(data), null, 2) + '\n';
   if (process.argv.includes('--report')) {
-    const directory = path.join(root, '.private-review/reports');
+    const directory = layoutPath(root, '.private-review/reports');
     fs.mkdirSync(directory, { recursive: true });
     fs.writeFileSync(path.join(directory, 'storage-inventory.json'), JSON.stringify(data, null, 2) + '\n');
   }

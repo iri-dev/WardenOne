@@ -724,7 +724,7 @@ function loadReviewPage() {
   };
   box.window = { close() { box.closed++; } };
   vm.createContext(box);
-  vm.runInContext(fs.readFileSync('download-review.js', 'utf8'), box, { filename: 'download-review.js' });
+  vm.runInContext(fs.readFileSync('extension/download-review.js', 'utf8'), box, { filename: 'download-review.js' });
   const text = (id) => byId(id).textContent;
   const show = (review) => vm.runInContext('render', box)(Object.assign({ grade: 'D', status: 'Unverified Source', reasons: [] }, review));
   return { box, byId, text, show };

@@ -9,14 +9,15 @@
    across Light, Dark and Ultra modes. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CORE = fs.readFileSync(path.join(ROOT, 'eyeshield.js'), 'utf8');
-const SITES = fs.readFileSync(path.join(ROOT, 'eyeshield-sites.js'), 'utf8');
-const WOEyeShieldProfiles = require('../eyeshield-profiles.js');
+const CORE = fs.readFileSync(layoutPath(ROOT, 'eyeshield.js'), 'utf8');
+const SITES = fs.readFileSync(layoutPath(ROOT, 'eyeshield-sites.js'), 'utf8');
+const WOEyeShieldProfiles = require('../extension/eyeshield-profiles.js');
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -1016,8 +1017,8 @@ chatgptSignedInDone.then(() => new Promise((resolve) => {
   console.log('all Eye Shield native site theme checks passed');
 });
 check('the popup refreshes a tab with the per-site themes too, top frame, before the core',
-  /files: \['eyeshield-sites\.js'\][\s\S]{0,400}files: \['eyeshield-profiles\.js', 'eyeshield\.js'\]/.test(fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8'))
-    && /target: \{ tabId: tab\.id, frameIds: \[0\] \}, files: \['eyeshield-sites\.js'\]/.test(fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8')),
+  /files: \['eyeshield-sites\.js'\][\s\S]{0,400}files: \['eyeshield-profiles\.js', 'eyeshield\.js'\]/.test(fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8'))
+    && /target: \{ tabId: tab\.id, frameIds: \[0\] \}, files: \['eyeshield-sites\.js'\]/.test(fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8')),
   'a tab opened before theming was on had the core but no GitHub or YouTube Music profile');
 check('a missing per-site file is not remembered as missing',
   /function eyeSites\(\) \{\s*if \(__eyeSitesResolved\) return __eyeSites;\s*try \{ if \(!\(globalThis\.__woEyeSites && typeof globalThis\.__woEyeSites\.factory === 'function'\)\) return null;/.test(CORE));

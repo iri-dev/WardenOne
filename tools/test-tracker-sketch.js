@@ -1,7 +1,7 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
 const assert = require('assert/strict');
-const sketch = require('../tracker-learner-utils.js');
+const sketch = require('../extension/tracker-learner-utils.js');
 const { create } = require('./lib/tracker-learner-harness.js');
 async function main() {
   const salt = '00112233445566778899aabbccddeeff';

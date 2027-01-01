@@ -10,6 +10,7 @@
    Edge is used because current Chrome ignores --load-extension. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -314,7 +315,8 @@ class Cdp {
 }
 
 /* extraArgs: further switches for one run, such as --host-resolver-rules for a local test server. */
-async function launch(edge, variant, extensionDir, port, profileDir, extraArgs) {
+async function launch(edge, variant, loadDir, port, profileDir, extraArgs) {
+  const extensionDir = require('./lib/layout.js').extensionRoot(loadDir);
   const args = [
     '--remote-debugging-port=' + port, '--user-data-dir=' + profileDir, '--no-first-run', '--no-default-browser-check',
     '--window-position=-3000,-3000', '--window-size=1280,900', '--force-device-scale-factor=1',
@@ -795,7 +797,8 @@ async function runVariant(variant, ctx) {
 
 /* The shipped files only: what `git ls-files` tracks, minus nothing. An untracked file in the
    working tree is not part of the extension under test. */
-function copyExtension(from, to) {
+function copyExtension(source, to) {
+  const from = require('./lib/layout.js').extensionRoot(source);
   const ls = spawnSync('git', ['ls-files'], { cwd: from, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (ls.status !== 0) throw new Error('git ls-files failed');
   for (const rel of ls.stdout.split('\n').map((s) => s.trim()).filter(Boolean)) {
@@ -904,15 +907,15 @@ async function main() {
   if (args.cpuProfile && !args.trace) throw new Error('--cpu-profile requires --trace');
   if (args.help) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[1].split('\n').slice(0, 30).join('\n')); return; }
   if (args.render) {
-    const file = path.resolve(ROOT, args.render);
-    const profile = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const file = layoutPath(ROOT, args.render);
+    const profile = JSON.parse(fs.readFileSync(require('./lib/layout.js').fromHere(file), 'utf8'));
     fs.writeFileSync(file.replace(/\.json$/, '') + '.md', markdown(profile));
     console.log(markdown(profile));
     return;
   }
   const nodeMajor = parseInt(process.versions.node.split('.')[0], 10);
   if (nodeMajor < NODE_MIN || typeof WebSocket !== 'function' || typeof fetch !== 'function') throw new Error('Node ' + NODE_MIN + '+ with built-in fetch and WebSocket is required');
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
   if (args.pages && (!args.pages.length || args.pages.some((page) => !MEASURED_PAGES.includes(page) && page !== '/player.html' && page !== '/article-neutral.html' && page !== '/media-churn.html' && page !== '/frames-heavy.html'))) {
     throw new Error('--pages must name article, article-neutral, churn, frames, player or media-churn fixture paths');
   }
@@ -920,11 +923,11 @@ async function main() {
   const commit = (spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout || '').trim() || 'unknown';
   const dirty = (spawnSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' }).stdout || '').trim().length > 0;
   const edge = edgePath(args.edge);
-  const outDir = path.join(ROOT, 'docs', 'perf');
+  const outDir = layoutPath(ROOT, 'docs', 'perf');
   fs.mkdirSync(outDir, { recursive: true });
-  const traceDir = args.traceDir ? path.resolve(ROOT, args.traceDir) : path.join(outDir, 'traces');
+  const traceDir = args.traceDir ? layoutPath(ROOT, args.traceDir) : path.join(outDir, 'traces');
   if (args.trace) fs.mkdirSync(traceDir, { recursive: true });
-  const outBase = args.out ? path.resolve(ROOT, args.out).replace(/\.json$/, '') : path.join(outDir, 'profile-' + commit + (args.throttle > 1 ? '-x' + args.throttle : ''));
+  const outBase = args.out ? layoutPath(ROOT, args.out).replace(/\.json$/, '') : path.join(outDir, 'profile-' + commit + (args.throttle > 1 ? '-x' + args.throttle : ''));
 
   const { server, origin } = await serve();
   console.log('WardenOne performance profile: ' + args.variants.join(' vs ') + ', ' + args.runs + ' runs, throttle x' + args.throttle + ', pages at ' + origin);

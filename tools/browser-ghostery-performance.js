@@ -95,7 +95,7 @@ async function main(options){
   }finally{save();await new Promise(r=>fixture.server.close(r));}
   if(!report.complete)throw Error('One or more workload compatibility checks failed');console.log('[ok] serial matched performance dataset complete');
 }
-function feedFreeze(){const urls=JSON.parse(fs.readFileSync(path.join(__dirname,'../docs/source-inventory.json'))).sources.map(s=>s.url).concat('*://cdn.ghostery.com/*');return{feedUrls:urls,feedHosts:[...new Set(urls.filter(u=>u.startsWith('https://')).map(u=>new URL(u).hostname).concat('cdn.ghostery.com'))]};}
+function feedFreeze(){const urls=JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'docs/source-inventory.json'))).sources.map(s=>s.url).concat('*://cdn.ghostery.com/*');return{feedUrls:urls,feedHosts:[...new Set(urls.filter(u=>u.startsWith('https://')).map(u=>new URL(u).hostname).concat('cdn.ghostery.com'))]};}
 function args(argv){const o={runs:5,live:false};for(let i=0;i<argv.length;i++){const k=argv[i];if(k==='--live')o.live=true;else if(k==='--public-only'){o.publicOnly=true;o.live=true;}else if(k==='--runs')o.runs=Number(argv[++i]);else if(k==='--arms')o.arms=argv[++i].split(',');else if(k==='--seeds'||k==='--out')o[k.slice(2)]=path.resolve(argv[++i]);else throw Error('Unknown option '+k);}if(!o.seeds||!o.out||!Number.isInteger(o.runs)||o.runs<1||o.runs>10||o.arms?.some(x=>!ARMS.some(a=>a.id===x)))throw Error('Use --seeds --out [--runs 1..10] [--live|--public-only] [--arms ids]');return o;}
 module.exports={args,trial,measure,live,metrics,cpu,heap,tab,feedFreeze,trialConfigurationHash};
 if(require.main===module)profile.mustFinish(()=>main(args(process.argv.slice(2))),'Ghostery performance').catch(e=>{console.error(e);process.exitCode=1;});

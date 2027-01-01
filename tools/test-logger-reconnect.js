@@ -13,7 +13,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const JS = fs.readFileSync(path.join(ROOT, 'logger.js'), 'utf8');
+const JS = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'logger.js'), 'utf8');
 
 let failures = 0;
 function check(label, condition, extra) {

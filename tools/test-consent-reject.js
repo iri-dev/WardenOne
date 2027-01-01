@@ -11,9 +11,9 @@ const vm = require('vm');
 const { installPlatformGlobals } = require('./lib/engine-ambient.js');
 
 const src = fs.readFileSync('src/content.js', 'utf8');
-const min = fs.readFileSync('content.min.js', 'utf8') + '\n' + fs.readFileSync('content-deferred.min.js', 'utf8');
-const consent = fs.readFileSync('consent-reject.js', 'utf8');
-const background = fs.readFileSync('background.js', 'utf8');
+const min = fs.readFileSync('extension/content.min.js', 'utf8') + '\n' + fs.readFileSync('extension/content-deferred.min.js', 'utf8');
+const consent = fs.readFileSync('extension/consent-reject.js', 'utf8');
+const background = fs.readFileSync('extension/background.js', 'utf8');
 
 let pass = 0;
 let fail = 0;

@@ -1,5 +1,6 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./layout.js');
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const {runtimeHosts,NOT_A_DESTINATION}=require('./outbound-hosts.js');
 const CLASSIFICATION=Object.freeze({
@@ -32,9 +33,9 @@ const DYNAMIC=Object.freeze([
   {id:'cryptominer-resource',source:'cryptominer-detect.js',anchor:'fetch(href,',destination:'resource host on the visited page',trigger:'page feature',data:'resource address'},
 ]);
 function build(root){
-  const {hosts,contactHosts}=runtimeHosts(root),sourceInventory=JSON.parse(fs.readFileSync(path.join(root,'docs/source-inventory.json')));
+  const {hosts,contactHosts}=runtimeHosts(root),sourceInventory=JSON.parse(fs.readFileSync(layoutPath(root, 'docs/source-inventory.json')));
   const feeds=new Map();for(const source of sourceInventory.sources){const host=new URL(source.url).hostname;feeds.set(host,(feeds.get(host)||0)+1);}
-  const probes=new Set([...fs.readFileSync(path.join(root,'network.js'),'utf8').matchAll(/['"](https:\/\/[^'"]+)['"]/g)].map(match=>new URL(match[1]).hostname));
+  const probes=new Set([...fs.readFileSync(layoutPath(root, 'network.js'),'utf8').matchAll(/['"](https:\/\/[^'"]+)['"]/g)].map(match=>new URL(match[1]).hostname));
   const entries=contactHosts.map(host=>{
     const uses=[];if(feeds.has(host))uses.push({trigger:'automatic filter update',data:'fixed public list request',sources:feeds.get(host)});
     if(probes.has(host))uses.push({trigger:'user-started network self-test',data:'favicon probe'});
@@ -48,7 +49,7 @@ function build(root){
   for(const host of feeds.keys())assert(hosts.has(host),'Configured feed host absent from shipped scripts: '+host);
   for(const host of probes)assert(hosts.has(host),'Self-test host absent from shipped scripts: '+host);
   for(const host of Object.keys(NOT_A_DESTINATION))assert(hosts.has(host),'Stale non-destination: '+host);
-  for(const item of DYNAMIC)assert(fs.readFileSync(path.join(root,item.source),'utf8').includes(item.anchor),'Missing dynamic source: '+item.id);
+  for(const item of DYNAMIC)assert(fs.readFileSync(layoutPath(root, item.source),'utf8').includes(item.anchor),'Missing dynamic source: '+item.id);
   assert(!entries.some(e=>e.host==='iri-dev.github.io'),'Project website is a link, not a reporting endpoint');
   return{schemaVersion:1,source:'shipped root JavaScript literals and configured feed inventory',entries,dynamic:DYNAMIC};
 }

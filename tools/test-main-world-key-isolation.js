@@ -14,7 +14,7 @@ const vm = require('vm');
 const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = (f) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, f), 'utf8');
 const BRIDGE = read('bridge.js');
 const CONTENT = read('src/content.js');
 // yt-adblock.js holds the key too: AdShield signs the ad breaks it reports to the Site Dashboard.

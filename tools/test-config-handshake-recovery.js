@@ -8,16 +8,17 @@
    retries, revision ordering, visibility recovery, and shared frame acquisition. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (env, rel) => { try { return fs.readFileSync(process.env[env] || path.join(ROOT, rel), 'utf8'); } catch (_) { return ''; } };
+const read = (env, rel) => { try { return fs.readFileSync(process.env[env] || layoutPath(ROOT, rel), 'utf8'); } catch (_) { return ''; } };
 const BRIDGE = read('WARDENONE_BRIDGE', 'bridge.js');
 const BG = read('WARDENONE_BACKGROUND', 'background.js');
 const POPUP_HEALTH = read('WARDENONE_POPUP_HEALTH', 'popup-health.js');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 
 let pass = 0;
 const failures = [];
@@ -421,7 +422,7 @@ section('worker', () => {
 /* ---- the siblings ---------------------------------------------------------------------------- */
 section('siblings', () => {
   for (const f of ['consent-reject.js', 'consent-wall.js', 'eyeshield.js', 'mail-shield.js', 'oauth-guard.js', 'search-junk.js', 'twitch-rewind.js', 'twitch-vod-rewind.js']) {
-    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const src = fs.readFileSync(layoutPath(ROOT, f), 'utf8');
     const helper = /function askContentConfig\(need, cb\) \{[\s\S]*?window\.__wardenOneContentConfigRequest[\s\S]*?\n  \}/.exec(src);
     check(f + ' asks through the bridge', !!helper);
     check(f + ' keeps exactly one direct request, inside the fallback', (src.match(/content-config-get/g) || []).length === 1 && !!helper && helper[0].indexOf('content-config-get') > 0);

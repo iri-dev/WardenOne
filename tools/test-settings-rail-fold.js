@@ -10,8 +10,8 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'settings.js'), 'utf8');
-const HTML = fs.readFileSync(path.join(__dirname, '..', 'settings.html'), 'utf8');
+const SOURCE = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'settings.js'), 'utf8');
+const HTML = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'settings.html'), 'utf8');
 function between(start, end) {
   const from = SOURCE.indexOf(start);
   const to = SOURCE.indexOf(end, from);

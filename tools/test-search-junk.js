@@ -18,16 +18,17 @@
  * registrable-domain bug is how a blocklist starts dimming the wrong sites.
  */
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SCRIPT = fs.readFileSync(path.join(ROOT, 'search-junk.js'), 'utf8');
-const SEED = JSON.parse(fs.readFileSync(path.join(ROOT, 'search-junk-domains.json'), 'utf8'));
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const SCRIPT = fs.readFileSync(layoutPath(ROOT, 'search-junk.js'), 'utf8');
+const SEED = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'search-junk-domains.json'), 'utf8'));
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
 
 let passed = 0;
 function check(name, cond, extra) {
@@ -55,7 +56,7 @@ check('no upstream source is in the seed list', collisions.length === 0, collisi
 
 /* ---- host matching, executed ---- */
 const sandbox = new Function(
-  fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8') + '\nvar hosts = Object.create(null);\n'
+  fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8') + '\nvar hosts = Object.create(null);\n'
   + SCRIPT.slice(SCRIPT.indexOf('function registrable'), SCRIPT.indexOf('function ensureStyle'))
   + '\nreturn { hosts, registrable, isJunkHost, addHosts };'
 )();
@@ -111,7 +112,7 @@ check('popup exposes the toggle', /data-key="flagSearchJunk"/.test(POPUP_HTML));
 check('popup copy promises it never removes results',
   /never removes them/i.test(POPUP_HTML));
 check('it is not a static content script (would defeat lazy loading)',
-  !/search-junk\.js/.test(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')));
+  !/search-junk\.js/.test(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8')));
 
 const reconcile = BG.slice(BG.indexOf('async function reconcileSearchJunkInjection'));
 const reconcileBody = reconcile.slice(0, reconcile.indexOf('\n}\n'));
@@ -142,7 +143,7 @@ check('the feed is the bare-domains output, not the filter-syntax one',
   /other_format\/domains\/all\.txt/.test(sourcesBlock),
   'parseList cannot read the uBlock-syntax variants');
 check('the feed is attributed in CREDITS',
-  /uBlock-Origin-dev-filter/.test(fs.readFileSync(path.join(ROOT, 'CREDITS.md'), 'utf8')));
+  /uBlock-Origin-dev-filter/.test(fs.readFileSync(layoutPath(ROOT, 'CREDITS.md'), 'utf8')));
 
 /* parseList is what turns the feed into hosts, so its guards matter here. */
 const parseListAt = BG.indexOf('function parseList(');

@@ -9,7 +9,7 @@ const path = require('path');
 const vm = require('vm');
 const { loadDownloadGuard } = require('./test-download-guard.js');
 
-const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), file), 'utf8');
 const SOURCES = ['app-impostors.js', 'fake-documents.js', 'remote-control-apps.js'].map((file) => [file, read(file)]);
 
 function load() {

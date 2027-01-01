@@ -9,14 +9,15 @@
 /* Execute the engine startup path to catch scope errors hidden by guarded callbacks.
    Run: node tools/test-engine-startup.js */
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const DEFERRED = fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const MIN = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const DEFERRED = fs.readFileSync(layoutPath(ROOT, 'content-deferred.min.js'), 'utf8');
 
 let failures = 0;
 function check(name, cond, detail) {

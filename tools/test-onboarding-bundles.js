@@ -13,7 +13,7 @@ const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+const src = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8');
 let passed = 0; const failures = [];
 function ok(name, cond) { cond ? (passed++, console.log('[ok] ' + name)) : (failures.push(name), console.error('[FAIL] ' + name)); }
 
@@ -61,9 +61,9 @@ ok('max handler uses shared constant', src.includes('DEFAULT_CONFIG, cfg, ONBOAR
 // not be chosen later. The popup footer now links it, and every setting a bundle can switch on
 // also has its own control.
 {
-  const popupHtml = require('fs').readFileSync(require('path').join(__dirname, '..', 'popup.html'), 'utf8');
+  const popupHtml = require('fs').readFileSync(require('path').join(__dirname, '..', 'extension', 'popup.html'), 'utf8');
   ok('the popup links the set-up guide durably', /<a id="wo-setup-link" href="onboarding\.html"/.test(popupHtml));
-  const onboardingHtml = fs.readFileSync(path.join(__dirname, '..', 'onboarding.html'), 'utf8');
+  const onboardingHtml = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'onboarding.html'), 'utf8');
   ok('both onboarding credits link iri-dev to the GitHub profile',
     (onboardingHtml.match(/<a href="https:\/\/github\.com\/iri-dev"[^>]*>iri-dev<\/a>/g) || []).length === 2);
   /* A setting a bundle switches on that the popup cannot switch off is a one-way door. The one
@@ -73,7 +73,7 @@ ok('max handler uses shared constant', src.includes('DEFAULT_CONFIG, cfg, ONBOAR
     ok('a Maximum privacy setting has its own control too: ' + k, popupHtml.includes('data-key="' + k + '"'));
   });
   ok('Maximum privacy no longer sets the legacy fingerprint alias the popup cannot turn off', M.antiFingerprint !== true);
-  const popupJs = require('fs').readFileSync(require('path').join(__dirname, '..', 'popup.js'), 'utf8');
+  const popupJs = require('fs').readFileSync(require('path').join(__dirname, '..', 'extension', 'popup.js'), 'utf8');
   ok('an alias left on by an earlier bundle shows as on and is folded into the switch on save',
     /if \(config\.antiFingerprint === true\) \{\s*\n\s*document\.querySelectorAll\('input\[data-key="antiFingerprintNoise"\]'\)\.forEach\(\(el\) => \{ el\.checked = true; \}\);/.test(popupJs)
       && /if \(document\.querySelector\('input\[data-key="antiFingerprintNoise"\]'\)\) config\.antiFingerprint = false;/.test(popupJs));

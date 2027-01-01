@@ -1,11 +1,12 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { sha256 } = require('./lib/privacy-baseline.js');
 const root = path.resolve(__dirname, '..');
-const output = path.join(root, 'tools/contracts/protection-contracts.json');
+const output = layoutPath(root, 'tools/contracts/protection-contracts.json');
 const groups = {
   'search-junk.js': 'warnSearchResults',
   'anti-redirect.js': 'storageAccessGuard blockAllStorageAccess blockPopupTricks riskyAppLinks hideGooglePrompt',
@@ -30,10 +31,10 @@ const groups = {
   'background.js': 'unshimLinks logThirdPartyBeacons cryptominerCpuWatch scriptDriftGuard blockGrabberResources warnGrabberDomains certificateGuard blockTrackers adShield scriptletEngine sendPrivacySignals clientHintProtection capReferrer trackerCacheProtection blockFingerprintScripts blockFraudVendorScripts blockThirdPartyCookies blockFirstPartyTrackers forceHttps loginAgeCheck urlHaus abuseIpDb openPhish phishTank whoisXml whoisXmlReputation whoisXmlThreatIntel intranetProtection intranetNetworkRules dnsRebindGuard gateAdultSites blockMalwareSites blockCryptominers autoUpdateLists trackerLearner clearCookiesOnLeave clearServiceWorkersOnLeave resetPermissionsOnLeave blockAllCookies breachCheck safeSearch',
 };
 function generate() {
-  const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+  const read = file => fs.readFileSync(layoutPath(root, file), 'utf8');
   const settings = vm.runInNewContext(read('settings-data.js') + ';SETTINGS_DATA');
   const manifest = JSON.parse(read('manifest.json'));
-  const sources = Object.fromEntries([...new Set(['src/content.js', ...fs.readdirSync(root).filter(f => f.endsWith('.js'))])].sort().map(file => [file, read(file)]));
+  const sources = Object.fromEntries([...new Set(['src/content.js', ...fs.readdirSync(require('./lib/layout.js').extensionRoot(root)).filter(f => f.endsWith('.js'))])].sort().map(file => [file, read(file)]));
   const owners = new Map();
   for (const [file, keys] of Object.entries(groups)) for (const key of keys.split(' ')) {
     if (owners.has(key)) throw Error('Duplicate owner: ' + key);
@@ -74,7 +75,7 @@ function contract(data = generate()) {
 if (require.main === module) {
   const data = generate(), json = JSON.stringify(contract(data), null, 2) + '\n';
   if (process.argv.includes('--report')) {
-    const directory = path.join(root, '.private-review/reports');
+    const directory = layoutPath(root, '.private-review/reports');
     fs.mkdirSync(directory, { recursive: true });
     fs.writeFileSync(path.join(directory, 'protection-contracts.json'), JSON.stringify(data, null, 2) + '\n');
   }

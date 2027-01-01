@@ -5,6 +5,7 @@
 
 /* Paired representation comparison using the same full refreshed lists and browser worker.
    The debugger holds that worker awake; this does not model ordinary idle-worker suspension. */
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const os = require('os');
@@ -41,16 +42,16 @@ async function run() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wo-domain-memory-'));
   const extensionDir = path.join(dir, 'baseline');
   fs.mkdirSync(extensionDir);
-  const files = JSON.parse(fs.readFileSync(path.join(root, 'tools/package-allowlist.json'), 'utf8'));
+  const files = JSON.parse(fs.readFileSync(layoutPath(root, 'tools/package-allowlist.json'), 'utf8'));
   for (const file of files) {
     const target = path.join(extensionDir, file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.copyFileSync(path.join(root, file), target);
+    fs.copyFileSync(layoutPath(root, file), target);
   }
   const baselineCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
-  fs.writeFileSync(path.join(extensionDir, 'background.js'), execFileSync('git', ['show', 'HEAD:background.js'],
+  fs.writeFileSync(path.join(extensionDir, 'background.js'), execFileSync('git', ['show', 'HEAD:extension/background.js'],
     { cwd: root, maxBuffer: 4 * 1024 * 1024 }));
-  const source = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
+  const source = fs.readFileSync(layoutPath(root, 'background.js'), 'utf8');
   const start = source.indexOf('function blockedDomainIndex(');
   const end = source.indexOf('\n}', start) + 2;
   assert(start >= 0 && end > start);
@@ -61,7 +62,7 @@ async function run() {
     const browser = await profile.launch(profile.edgePath(), 'on', extensionDir, port, path.join(dir, 'profile'));
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const ext = await profile.extensionReady(cdp, port, JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version);
+    const ext = await profile.extensionReady(cdp, port, JSON.parse(fs.readFileSync(layoutPath(root, 'manifest.json'), 'utf8')).version);
     await profile.closeExtensionTabs(cdp, port, ext.id);
     const session = ext.attachedSession;
     const evaluate = async (expression) => {

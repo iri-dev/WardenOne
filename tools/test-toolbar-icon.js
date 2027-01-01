@@ -4,8 +4,8 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
 
-const source = fs.readFileSync('background.js', 'utf8');
-const popup = fs.readFileSync('popup.html', 'utf8');
+const source = fs.readFileSync('extension/background.js', 'utf8');
+const popup = fs.readFileSync('extension/popup.html', 'utf8');
 const start = source.indexOf('function paintToolbarIcon(on) {');
 const end = source.indexOf('\n// Re-apply when the user changes settings', start);
 assert(start > 0 && end > start, 'the toolbar icon code moved');
@@ -43,10 +43,10 @@ async function boot(config) {
 
   const packed = JSON.parse(fs.readFileSync('tools/package-allowlist.json', 'utf8'));
   for (const file of ['icons/icon-off16.png', 'icons/icon-off48.png']) {
-    assert(fs.existsSync(file) && packed.includes(file), file + ' must ship');
+    assert(fs.existsSync(require('./lib/layout.js').fromHere(file)) && packed.includes(file), file + ' must ship');
   }
   assert(/\.shield\.is-off \.logo-on/.test(popup) && /class="logo-off"/.test(popup), 'the popup mark follows the switch');
-  const popupJs = fs.readFileSync('popup.js', 'utf8');
+  const popupJs = fs.readFileSync('extension/popup.js', 'utf8');
   const master = popupJs.slice(popupJs.indexOf('function updateMasterState()'), popupJs.indexOf('function reflectMasterDisable()'));
   assert(/popupConfigLoaded && toolbarIconOn !== on/.test(master) && /chrome\.action\.setIcon/.test(master),
     'the popup must swap the icon itself instead of waiting for a busy worker');

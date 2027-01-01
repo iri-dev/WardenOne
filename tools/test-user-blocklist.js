@@ -8,15 +8,16 @@
    Run: node tools/test-user-blocklist.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const HTML = fs.readFileSync(path.join(ROOT, 'allowlist.html'), 'utf8');
-const HISTORY = fs.readFileSync(path.join(ROOT, 'allowlist.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const HTML = fs.readFileSync(layoutPath(ROOT, 'allowlist.html'), 'utf8');
+const HISTORY = fs.readFileSync(layoutPath(ROOT, 'allowlist.js'), 'utf8');
 
 let failed = 0;
 function check(what, ok, why) {

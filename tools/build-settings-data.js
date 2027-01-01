@@ -14,8 +14,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const OUT = path.join(ROOT, 'settings-data.js');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const OUT = require('./lib/layout.js').layoutPath(ROOT, 'settings-data.js');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, file), 'utf8');
 const OMIT_BEGIN = '/* STORE-OMIT-TWITCH-BEGIN */\n';
 const OMIT_END = '/* STORE-OMIT-TWITCH-END */\n';
 

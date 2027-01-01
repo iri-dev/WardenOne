@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const OUT = path.join(ROOT, 'idn-utils.js');
+const OUT = require('./lib/layout.js').layoutPath(ROOT, 'idn-utils.js');
 const SOURCE_URL = 'https://www.unicode.org/Public/security/latest/confusables.txt';
 const BEGIN = '/* === BEGIN GENERATED UTS39 ASCII CONFUSABLES === */';
 const END = '/* === END GENERATED UTS39 ASCII CONFUSABLES === */';

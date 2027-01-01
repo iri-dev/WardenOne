@@ -165,8 +165,8 @@ function loadDownloadGuard() {
   sandbox.localGetStrict = key => sandbox.localGet(key);
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8'), sandbox);
-  vm.runInContext(fs.readFileSync('background-downloads.js', 'utf8'), sandbox, { filename: 'background-downloads.js' });
+  vm.runInContext(fs.readFileSync('extension/domain-utils.js', 'utf8'), sandbox);
+  vm.runInContext(fs.readFileSync('extension/background-downloads.js', 'utf8'), sandbox, { filename: 'background-downloads.js' });
   return { guard: sandbox.__woDownloadTest, sandbox };
 }
 
@@ -466,7 +466,7 @@ async function main() {
   // guard in ensureDownloadHash separates them, which is why the reported primitive-zero path is not
   // actually reachable; the type confusion is real all the same and one return path from mattering.
   {
-    const dlSrc = fs.readFileSync('background-downloads.js', 'utf8');
+    const dlSrc = fs.readFileSync('extension/background-downloads.js', 'utf8');
     const from = dlSrc.indexOf('async function sha256Hex');
     const to = dlSrc.indexOf('function normalizeDownloadHashSourceKind');
     assert(from >= 0 && to > from, 'sha256Hex source markers not found');
@@ -509,7 +509,7 @@ async function main() {
 
   {
     const { sandbox: box } = loadDownloadGuard();
-    const seed = JSON.parse(fs.readFileSync('malware-hashes.json', 'utf8'));
+    const seed = JSON.parse(fs.readFileSync('extension/malware-hashes.json', 'utf8'));
     const crypto = require('crypto').webcrypto;
     box.crypto = crypto;
     box.fetch = async () => ({ ok: true, json: async () => seed });

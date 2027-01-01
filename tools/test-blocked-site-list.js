@@ -11,9 +11,9 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const BG = fs.readFileSync('background.js', 'utf8');
-const HISTORY_JS = fs.readFileSync('allowlist.js', 'utf8');
-const HISTORY_HTML = fs.readFileSync('allowlist.html', 'utf8');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const HISTORY_JS = fs.readFileSync('extension/allowlist.js', 'utf8');
+const HISTORY_HTML = fs.readFileSync('extension/allowlist.html', 'utf8');
 let failed = 0;
 
 function check(what, ok, why) {
@@ -57,7 +57,7 @@ const box = {
   X_APP_COMPAT_DOMAINS: new Set(),
 };
 vm.createContext(box);
-vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8'), box);
+vm.runInContext(fs.readFileSync('extension/domain-utils.js', 'utf8'), box);
 vm.runInContext(
   BG.slice(setStart, isNeverEnd) + String.fromCharCode(10) + BG.slice(fnStart, fnEnd)
     + ';globalThis.norm=normalizeLearnedDomain;globalThis.never=NEVER_BLOCK_DOMAINS;',
@@ -116,9 +116,9 @@ check('a hand-blocked row says the reader did it',
 check('and its button says Unblock',
   /button: 'Unblock', act: \(\) => unblock\(item\)/.test(HISTORY_JS));
 check('Settings lists right click blocks too',
-  /entry\.userBlocked && savedHost\(entry\.domain\)/.test(fs.readFileSync('settings.js', 'utf8')));
+  /entry\.userBlocked && savedHost\(entry\.domain\)/.test(fs.readFileSync('extension/settings.js', 'utf8')));
 check('Activity points to the page instead of keeping a second list',
-  /href="allowlist\.html"/.test(fs.readFileSync('history.html', 'utf8')) && !/block-input|learned-rows|allowed-rows/.test(fs.readFileSync('history.html', 'utf8') + fs.readFileSync('history.js', 'utf8')));
+  /href="allowlist\.html"/.test(fs.readFileSync('extension/history.html', 'utf8')) && !/block-input|learned-rows|allowed-rows/.test(fs.readFileSync('extension/history.html', 'utf8') + fs.readFileSync('extension/history.js', 'utf8')));
 
 /* ---- and the panel must not credit your decision to WardenOne ----------- */
 check('the panel is no longer titled as automatic-only',

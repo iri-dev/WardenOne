@@ -2,11 +2,12 @@
    Licensed under the GNU General Public License v3 or later. See LICENSE. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../src/content.js'), 'utf8');
+const source = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'src/content.js'), 'utf8');
 
 function fragments(text = source) {
   const start = text.indexOf('  const __woRedirectChainControl=');
@@ -129,10 +130,10 @@ function test() {
   });
   check('reported rotating download hosts have a native pre-request rule and fixed local warning', () => {
     const root = path.join(__dirname, '..');
-    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(layoutPath(root, 'manifest.json'), 'utf8'));
     const pack = manifest.declarative_net_request.rule_resources.find(entry => entry.id === 'download_landings');
     assert.equal(pack.enabled, true);
-    const rules = JSON.parse(fs.readFileSync(path.join(root, pack.path), 'utf8'));
+    const rules = JSON.parse(fs.readFileSync(layoutPath(root, pack.path), 'utf8'));
     assert.equal(rules.length, 5);
     const family = ['whuw8g.site', 's5486y.store', 's9m1u1.site', 'ascvedc.info', 'vryuipkdes.cfd', 'dadesdr.sbs'];
     const rule = rules[0];
@@ -143,7 +144,7 @@ function test() {
     assert.deepEqual([rules[2].priority, rules[2].action, rules[2].condition.resourceTypes], [3001, rule.action, ['main_frame', 'sub_frame']], 'a domain nobody has seen yet gets the same warning');
     assert.ok(rule.priority > rules[1].priority, 'page warning wins while every other request type is blocked');
     assert.ok(manifest.web_accessible_resources.some(entry => entry.resources.includes('download-site-blocked.html')));
-    const page = fs.readFileSync(path.join(root, 'download-site-blocked.html'), 'utf8');
+    const page = fs.readFileSync(layoutPath(root, 'download-site-blocked.html'), 'utf8');
     assert.ok(page.includes('reported deceptive download network'));
     assert.ok(!/<iframe|<form/i.test(page));
     assert.deepEqual([...page.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]), ['theme.js', 'download-site-blocked.js']);

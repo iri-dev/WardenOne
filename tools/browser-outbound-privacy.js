@@ -15,7 +15,7 @@ async function main(out){if(out&&fs.existsSync(out))throw Error('Preserve existi
     const spki=crypto.createHash('sha256').update(new crypto.X509Certificate(tls.cert).publicKey.export({format:'der',type:'spki'})).digest('base64');
     const native=await profile.launch(profile.edgePath(),'on',root,port,dir,['--no-proxy-server','--ignore-certificate-errors-spki-list='+spki,'--host-resolver-rules=MAP '+host+' 127.0.0.1, MAP '+tracker+' 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']);
     report.browser=native.Browser;cdp=new profile.Cdp(native.webSocketDebuggerUrl);await cdp.connect();
-    const version=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'))).version,extension=await profile.extensionReady(cdp,port,version);
+    const version=JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'manifest.json'))).version,extension=await profile.extensionReady(cdp,port,version);
     await until(()=>evaluate(cdp,extension.attachedSession,'!!__refreshExtensionStateLastKey&&!__refreshExtensionStateInFlightKey&&!__refreshExtensionStateTimer&&!__refreshExtensionStateQueued'),'reconciliation');
     await evaluate(cdp,extension.attachedSession,'Promise.all([...__subsystemQueues.values()]).then(()=>true)');
     await evaluate(cdp,extension.attachedSession,'updateStoredConfig(c=>{c.autoUpdateLists=false;c.downloadSafeBrowsing=false;c.phishTank=false;c.openPhish=false;c.abuseIpDb=false;c.urlHaus=false;c.whoisXml=false;c.whoisXmlReputation=false;c.whoisXmlThreatIntel=false;c.downloadVirusTotal=false;c.downloadVirusTotalHash=false;c.loginAgeCheck=false;c.downloadDomainAge=false;}).then(()=>true)');

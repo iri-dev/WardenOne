@@ -8,11 +8,12 @@
    Run: node tools/test-store-assets.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const STORE = path.join(ROOT, 'docs', 'store');
+const STORE = layoutPath(ROOT, 'docs', 'store');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(STORE, 'candidates.json'), 'utf8'));
 const PROMO = 'promo-440x280.png';
 
@@ -24,8 +25,8 @@ function check(label, condition, extra) {
 }
 
 function pngSize(file) {
-  if (!fs.existsSync(file)) return null;
-  const b = fs.readFileSync(file);
+  if (!fs.existsSync(require('./lib/layout.js').fromHere(file))) return null;
+  const b = fs.readFileSync(require('./lib/layout.js').fromHere(file));
   if (b.length < 24 || b.toString('ascii', 1, 4) !== 'PNG') return null;
   return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
 }
@@ -33,10 +34,10 @@ function pngSize(file) {
    ships their .webp twins -- so a checkout without them (the gate on GitHub) still has to be
    able to hold every frame to a capture. A source counts as present when the PNG is here or
    its tracked .webp twin is. */
-function localPath(source) { return path.join(ROOT, String(source || '').replace(/\//g, path.sep)); }
+function localPath(source) { return layoutPath(ROOT, String(source || '').replace(/\//g, path.sep)); }
 function captureExists(source) {
   const p = localPath(source);
-  return fs.existsSync(p) || fs.existsSync(p.replace(/\.png$/i, '.webp'));
+  return fs.existsSync(require('./lib/layout.js').fromHere(p)) || fs.existsSync(p.replace(/\.png$/i, '.webp'));
 }
 
 /* ---- the folder and the manifest agree ------------------------------------------- */
@@ -78,8 +79,8 @@ for (const entry of MANIFEST.screenshots || []) {
 /* ---- the package the frames describe is recorded -------------------------------- */
 
 const pkg = MANIFEST.package || {};
-check('the manifest records the package version', pkg.version === JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version,
-  'manifest.json is ' + JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version + ', candidates say ' + pkg.version);
+check('the manifest records the package version', pkg.version === JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8')).version,
+  'manifest.json is ' + JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8')).version + ', candidates say ' + pkg.version);
 check('and a commit', /^[0-9a-f]{7,40}$/.test(String(pkg.commit || '')), pkg.commit);
 check('and a capture date', /^\d{4}-\d{2}-\d{2}$/.test(String(MANIFEST.captured || '')), MANIFEST.captured);
 check('and says whether the tree was clean', typeof pkg.dirty === 'boolean');
@@ -104,20 +105,20 @@ check('superseded popup captures remain excluded until replaced',
    (site/sync-data.js), so it cannot fall behind them. What can still go wrong is a capture it
    names that the repository no longer tracks, which would stop the deploy. site/check.js holds
    each page's declared image sizes to the real files. */
-const SYNC = fs.readFileSync(path.join(ROOT, 'site', 'sync-data.js'), 'utf8');
+const SYNC = fs.readFileSync(layoutPath(ROOT, 'site', 'sync-data.js'), 'utf8');
 const siteCaptures = [...((/const captures = \[([\s\S]*?)\];/.exec(SYNC) || [])[1] || '').matchAll(/'([^']+\.webp)'/g)].map((m) => m[1]);
 check('the site names the captures it copies', siteCaptures.length >= 5, siteCaptures.length + ' found in site/sync-data.js');
-const missingCaptures = siteCaptures.filter((name) => !fs.existsSync(path.join(ROOT, 'docs', 'screenshots', name)));
+const missingCaptures = siteCaptures.filter((name) => !fs.existsSync(layoutPath(ROOT, 'docs', 'screenshots', name)));
 check('every capture the site copies is in docs/screenshots', missingCaptures.length === 0, missingCaptures.join(', '));
-const sitePages = fs.readdirSync(path.join(ROOT, 'site', 'src', 'pages')).filter((f) => f.endsWith('.html'))
+const sitePages = fs.readdirSync(layoutPath(ROOT, 'site', 'src', 'pages')).filter((f) => f.endsWith('.html'))
   .map((f) => 'site/src/pages/' + f);
-const siteText = sitePages.map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+const siteText = sitePages.map((f) => fs.readFileSync(layoutPath(ROOT, f), 'utf8')).join('\n');
 check('and the site does not describe a scan the images do not show', !/live per-site security scan/.test(siteText));
 
 /* ---- no old branding anywhere a listing is built from --------------------------- */
 
 for (const file of ['README.md', 'PRIVACY.md', ...sitePages, 'popup.html', 'permissions.html', 'manifest.json', 'docs/store/candidates.json']) {
-  check(file + ' carries no WebWarden branding', !/webwarden/i.test(fs.readFileSync(path.join(ROOT, file.replace(/\//g, path.sep)), 'utf8')));
+  check(file + ' carries no WebWarden branding', !/webwarden/i.test(fs.readFileSync(layoutPath(ROOT, file.replace(/\//g, path.sep)), 'utf8')));
 }
 
 console.log('');

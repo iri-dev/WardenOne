@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const read = (name) => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+const read = (name) => fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), name), 'utf8');
 const WORKER = read('background.js'), GUARD = read('anti-redirect.js');
 const cut = (text, start, end) => { const at = text.indexOf(start); assert(at > 0, start); return text.slice(at, text.indexOf(end, at) + end.length); };
 const load = (code) => vm.runInNewContext(code + '\nfakeFileLander;', { URL, location: { href: 'https://games.example/post' } });

@@ -158,7 +158,7 @@ async function main() {
 
   /* ---- wiring: the worker passes top-frame page warnings on ---- */
   {
-    const BG = fs.readFileSync('background.js', 'utf8');
+    const BG = fs.readFileSync('extension/background.js', 'utf8');
     const at = BG.indexOf("if (msg && msg.kind === 'rg-block') {");
     const block = BG.slice(at, at + 2500);
     assert(/if \(Number\(sender\.frameId\) === 0 && sender\.tab && typeof noteFlaggedDownloadPage === 'function'\) \{\s*noteFlaggedDownloadPage\(sender\.tab\.url, normalized\.type\);/.test(block),

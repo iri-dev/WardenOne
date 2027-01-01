@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const root = path.resolve(__dirname, '..');
-const background = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
+const background = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'background.js'), 'utf8');
 const start = background.indexOf('const FIREWALL_RULE_BASE =');
 const end = background.indexOf('async function applyFirewallRulesFrom(', start);
 const inventory = background.match(/const ALL_DNR_RESOURCE_TYPES = \[[\s\S]*?\];/)[0];
@@ -86,7 +86,7 @@ legacy['news.example.com']['cdn.example.org'] = { all: 'block', script: 'noop' }
 const overflow = compile(legacy);
 assert(overflow.omitted.some(cell => cell.column === 'script'));
 assert(outcome(overflow.rules), 'an omitted noop must not affect a compiled All decision');
-const settings = fs.readFileSync(path.join(root, 'settings.js'), 'utf8');
+const settings = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'settings.js'), 'utf8');
 const lists = vm.createContext({ isObj: value => value !== null && typeof value === 'object' && !Array.isArray(value) });
 vm.runInContext(settings.match(/^const savedHost = .*;$/m)[0] + '\n'
   + settings.slice(settings.indexOf('const strList ='), settings.indexOf('async function collectLists()'))

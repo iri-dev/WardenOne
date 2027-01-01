@@ -16,8 +16,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const DOMAIN_UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
+const SRC = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const DOMAIN_UTILS = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'domain-utils.js'), 'utf8');
 
 const FROM = 'const here=regDomain(location.hostname),\n      TOKEN_EXFIL_TRUST_POLICY=';
 const TO = '\n      if(WO.continuousTokenScan){';

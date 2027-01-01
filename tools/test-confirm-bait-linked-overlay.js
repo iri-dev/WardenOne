@@ -9,13 +9,14 @@
    icon-only controls must not be guessed from surrounding text. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const GUARD = fs.readFileSync(process.env.WARDENONE_ANTI_REDIRECT || path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const GUARD = fs.readFileSync(process.env.WARDENONE_ANTI_REDIRECT || layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -234,7 +235,7 @@ check('the exemption sits ahead of every other rule in the detector',
   /const text = String\(overlay\.innerText \|\| ''\)\.replace\(\/\\s\+\/g, ' '\)\.trim\(\);\s*if \(playerResumePrompt\(overlay, text\)\) return false;/.test(GUARD));
 
 /* ---- the sweep stays off the media apps ------------------------------------------------------- */
-const CONTENT_SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const CONTENT_SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 const engineList = (CONTENT_SRC.match(/trustedMediaHost=(\/.+?\/i)\.test\(location\.hostname\)/) || [])[1] || '';
 const guardList = (GUARD.match(/return (\/.+?\/i)\.test\(location\.hostname\);\s*\} catch \(_\) \{\s*return false;\s*\}\s*\}\(\)\);/) || [])[1] || '';
 check('the media-app list is read from both files', !!engineList && !!guardList);

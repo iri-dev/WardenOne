@@ -12,8 +12,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8')
-  + '\n' + fs.readFileSync(path.join(ROOT, 'background-cname.js'), 'utf8');
+const BACKGROUND = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8')
+  + '\n' + fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background-cname.js'), 'utf8');
 
 // Failure is the default, cleared only when main() actually reaches the end.
 //

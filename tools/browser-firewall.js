@@ -4,6 +4,7 @@
 /* Real requests and firewall controls in disposable Edge, including rejected writes. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -19,8 +20,8 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function run() {
   const report = { measuredAt: new Date().toISOString(), completed: false, checks: [],
     sources: Object.fromEntries(['background.js', 'firewall.js', 'firewall.html', 'settings.js'].map(file =>
-      [file, crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, file))).digest('hex')])) };
-  const out = path.join(ROOT, 'docs/perf/traces/firewall-2026-10-25/report.json');
+      [file, crypto.createHash('sha256').update(fs.readFileSync(layoutPath(ROOT, file))).digest('hex')])) };
+  const out = layoutPath(ROOT, 'docs/perf/traces/firewall-2026-10-25/report.json');
   const server = http.createServer((req, res) => {
     res.setHeader('access-control-allow-origin', 'http://' + SITE + ':' + server.address().port);
     res.setHeader('access-control-allow-credentials', 'true');
@@ -53,7 +54,7 @@ async function run() {
     report.browser = browser.Browser;
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'))).version;
+    const version = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'))).version;
     const extension = await profile.extensionReady(cdp, port, version);
     await profile.closeExtensionTabs(cdp, port, extension.id);
     const evaluate = async (session, expression) => {

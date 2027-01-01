@@ -6,8 +6,8 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-const source = fs.readFileSync('popup-settings-search.js', 'utf8');
-const popupHtml = fs.readFileSync('popup.html', 'utf8');
+const source = fs.readFileSync('extension/popup-settings-search.js', 'utf8');
+const popupHtml = fs.readFileSync('extension/popup.html', 'utf8');
 const searchBlock = source.match(/;\(function\(\)\{\r?\n  var inp=document\.getElementById\('wo-settings-search'\);[\s\S]*?\r?\n\}\)\(\);/);
 assert(searchBlock, 'popup settings-search module must remain discoverable');
 assert(popupHtml.indexOf('<script src="popup-scroll-memory.js"></script>') < popupHtml.indexOf('<script src="popup-settings-search.js"></script>'),
@@ -412,7 +412,7 @@ context.restorePopupSearch(() => {
 assert(restored);
 
 const catalog = {};
-vm.runInNewContext(fs.readFileSync('protection-event-settings.js', 'utf8'), catalog);
+vm.runInNewContext(fs.readFileSync('extension/protection-event-settings.js', 'utf8'), catalog);
 context.wardenEventProtectionKeys = catalog.wardenEventProtectionKeys;
 for (const [query, count] of [['cookie_blocked', '2 results'], ['blocked_thirdparty_cookie', '1 result']]) {
   searchInput.value = query;

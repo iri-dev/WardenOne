@@ -8,20 +8,21 @@
    Run: node tools/test-search-junk-seed.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG_PATH = process.env.WARDENONE_BACKGROUND ? path.resolve(process.env.WARDENONE_BACKGROUND) : path.join(ROOT, 'background.js');
-const SJ_PATH = process.env.WARDENONE_SEARCH_JUNK ? path.resolve(process.env.WARDENONE_SEARCH_JUNK) : path.join(ROOT, 'search-junk.js');
+const BG_PATH = process.env.WARDENONE_BACKGROUND ? path.resolve(process.env.WARDENONE_BACKGROUND) : layoutPath(ROOT, 'background.js');
+const SJ_PATH = process.env.WARDENONE_SEARCH_JUNK ? path.resolve(process.env.WARDENONE_SEARCH_JUNK) : layoutPath(ROOT, 'search-junk.js');
 const BG = fs.readFileSync(BG_PATH, 'utf8');
 const SEARCH_JUNK = fs.readFileSync(SJ_PATH, 'utf8');
-const SEED_TEXT = fs.readFileSync(path.join(ROOT, 'search-junk-domains.json'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const HISTORY = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const GATE = fs.readFileSync(path.join(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
+const SEED_TEXT = fs.readFileSync(layoutPath(ROOT, 'search-junk-domains.json'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
+const HISTORY = fs.readFileSync(layoutPath(ROOT, 'history.js'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const GATE = fs.readFileSync(layoutPath(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
 
 let pass = 0;
 const failures = [];

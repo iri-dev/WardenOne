@@ -7,7 +7,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+const read = (name) => fs.readFileSync(require('./lib/layout.js').layoutPath(root, name), 'utf8');
 const background = read('background.js');
 const settings = read('settings.js');
 const settingsData = vm.runInNewContext(read('settings-data.js') + '\nSETTINGS_DATA');

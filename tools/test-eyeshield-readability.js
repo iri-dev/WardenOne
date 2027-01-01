@@ -13,7 +13,7 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const source = fs.readFileSync('eyeshield.js', 'utf8');
+const source = fs.readFileSync('extension/eyeshield.js', 'utf8');
 
 function assert(condition, message) {
   if (!condition) {
@@ -130,7 +130,7 @@ const buttonLine = sliceBetween('const buttonFlat =', 'const selectedControl =')
 assert(/buttonSafe = button \+ .*\+ buttonFlat;/.test(buttonLine), 'the flat exclusions apply to the button repair');
 
 /* The page badge takes its dark style while EyeShield has darkened the page. */
-const bridge = fs.readFileSync('bridge.js', 'utf8');
+const bridge = fs.readFileSync('extension/bridge.js', 'utf8');
 assert(/badgeThemeResolved = pageDark \|\|/.test(bridge), 'the badge goes dark on a page EyeShield darkened');
 assert(/window\.__wardenOneBadgePageDark = pageDarkChanged/.test(bridge) && /window\.__wardenOneEyeShieldDark === true/.test(bridge),
   'the bridge hears EyeShield whichever of them starts first');

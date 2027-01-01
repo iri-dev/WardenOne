@@ -13,7 +13,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const ENGINE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const ENGINE = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {

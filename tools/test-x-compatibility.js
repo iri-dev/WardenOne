@@ -8,6 +8,7 @@
    Run: node tools/test-x-compatibility.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -19,8 +20,8 @@ const vm = require('vm');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8');
-const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8') + '\n' + fs.readFileSync(layoutPath(ROOT, 'content-deferred.min.js'), 'utf8');
+const BACKGROUND = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
@@ -95,7 +96,7 @@ function loadLearnedDomainPolicy() {
   vm.createContext(sandbox);
   installEngineAmbient(sandbox);
   vm.runInContext(
-    fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8') + '\n'
+    fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8') + '\n'
       + backgroundBetween('function normalizeLearnedDomain', 'function loadLearned')
       + '\nthis.__normalize=normalizeLearnedDomain;',
     sandbox,

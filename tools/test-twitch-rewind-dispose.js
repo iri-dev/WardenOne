@@ -12,7 +12,7 @@ const fs = require('fs');
 const vm = require('vm');
 const { installPlatformGlobals } = require('./lib/engine-ambient.js');
 
-const SOURCE = fs.readFileSync('twitch-rewind.js', 'utf8');
+const SOURCE = fs.readFileSync('extension/twitch-rewind.js', 'utf8');
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);

@@ -3,7 +3,7 @@
 const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
-const source=fs.readFileSync('cname-utils.js','utf8');
+const source=fs.readFileSync('extension/cname-utils.js','utf8');
 let sites=0,checks=0;
 const ctx=vm.createContext({URL,wardenOneIsPublicSuffix:()=>false,siteIdentity:host=>{sites++;return host.split('.').slice(-2).join('.');}});
 vm.runInContext(source+';this.api=WOCname',ctx);

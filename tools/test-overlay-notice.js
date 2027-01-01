@@ -4,7 +4,7 @@
    Run: node tools/test-overlay-notice.js */
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'content.js'), 'utf8').replace(/\r\n/g, '\n');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'src', 'content.js'), 'utf8').replace(/\r\n/g, '\n');
 const start = source.indexOf('showUndoChip=('), end = source.indexOf(',\n      mediaRectState={', start);
 assert(start >= 0 && end > start, 'the notice is where this test looks for it');
 

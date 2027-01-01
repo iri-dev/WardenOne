@@ -8,14 +8,15 @@
    Run: node tools/test-eyeshield-site-split.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CORE = fs.readFileSync(path.join(ROOT, 'eyeshield.js'), 'utf8');
-const SITES = fs.readFileSync(path.join(ROOT, 'eyeshield-sites.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const CORE = fs.readFileSync(layoutPath(ROOT, 'eyeshield.js'), 'utf8');
+const SITES = fs.readFileSync(layoutPath(ROOT, 'eyeshield-sites.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 
 let failures = 0;
 function check(label, condition, extra) {

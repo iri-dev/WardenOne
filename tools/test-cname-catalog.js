@@ -5,10 +5,10 @@ const fs = require('fs');
 const { helpers, readSnapshot, sha256, PROVIDERS } = require('./build-cname-data.js');
 const { shippedTrackerCompat } = require('./lib/tracker-compat.js');
 const { WOCname, siteIdentity } = helpers();
-const text = fs.readFileSync('rules/rules-cname.json', 'utf8');
+const text = fs.readFileSync('extension/rules/rules-cname.json', 'utf8');
 const rules = JSON.parse(text);
-const summary = JSON.parse(fs.readFileSync('cname-trackers.json', 'utf8')).catalog;
-const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+const summary = JSON.parse(fs.readFileSync('extension/cname-trackers.json', 'utf8')).catalog;
+const manifest = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
 
 assert.equal(summary.sha256, sha256(text), 'the runtime summary names this catalog');
 assert.equal(summary.rules, rules.length);

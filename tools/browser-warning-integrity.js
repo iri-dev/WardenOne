@@ -177,7 +177,7 @@ async function run() {
     const browser = await profile.launch(profile.edgePath(), 'on', ROOT, port, dir, ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version;
+    const version = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'manifest.json'), 'utf8')).version;
     const extension = await profile.extensionReady(cdp, port, version);
     await profile.closeExtensionTabs?.(cdp, port, extension.id);
     if (process.argv.includes('--one-box')) { await oneBoxChecks(cdp, origin); await oneNoticeCheck(cdp, origin); return; }

@@ -1,9 +1,9 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
 const fs = require('fs'), vm = require('vm'), path = require('path'), { performance } = require('perf_hooks'), { webcrypto } = require('crypto');
-const identifiers = require('../identifier-detector.js');
+const identifiers = require('../extension/identifier-detector.js');
 const root = path.resolve(__dirname, '..'), context = vm.createContext({ URL });
-for (const file of ['domain-utils.js', 'psl-private.js', 'cname-utils.js']) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context);
+for (const file of ['domain-utils.js', 'psl-private.js', 'cname-utils.js']) vm.runInContext(fs.readFileSync(require('./lib/layout.js').layoutPath(root, file), 'utf8'), context);
 const identity = vm.runInContext('h=>WOCname.normalizeHost(h)?siteIdentity(h):""', context);
 async function run() {
   const sample = (count, action) => {

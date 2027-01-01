@@ -8,19 +8,20 @@
    Run: node tools/test-site-controls.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const ANTI_REDIRECT = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const DOMAIN_UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
+const BACKGROUND = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const ANTI_REDIRECT = fs.readFileSync(layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const DOMAIN_UTILS = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 function grabFn(src, name, label) {
   const at = src.indexOf('function ' + name);
@@ -252,7 +253,7 @@ function is(name, got, want, extra) {
 //    treatment -- the terminal state of a network error.
 // ---------------------------------------------------------------------------
 {
-  const MIN_ENGINE = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+  const MIN_ENGINE = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
   const start = MIN_ENGINE.indexOf('const __woFailXhr=');
   check('the engine has one way to fail a blocked request', start >= 0);
   if (start >= 0) {
@@ -307,7 +308,7 @@ function is(name, got, want, extra) {
 //    read as a token leaving forms.office.com for an unrelated host.
 // ---------------------------------------------------------------------------
 {
-  const MIN_ENGINE = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+  const MIN_ENGINE = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
   const start = MIN_ENGINE.indexOf('TOKEN_EXFIL_TRUST_POLICY=(()=>{');
   check('the token guard still has a trust policy', start >= 0);
   if (start >= 0) {

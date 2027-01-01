@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const bg = fs.readFileSync(path.resolve(__dirname, '..', 'background.js'), 'utf8');
+const bg = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8');
 
 // P0.1: refreshExtensionState must keep __refreshExtensionStateQueued in sync for browser harnesses
 // while coalescing and chaining queued transitions onto __refreshExtensionStateWork so callers
@@ -124,7 +124,7 @@ const RUN_SITES = (ORCHESTRATOR.match(/\brun\('[A-Za-z]+',/g) || []).length;
 assert.equal(RUN_CALLS.length, RUN_SITES, 'every run() applier in the reconciler is discovered (' + RUN_CALLS.length + ' of ' + RUN_SITES + ')');
 assert.ok(RUN_CALLS.length >= 40, 'the reconciler still drives its full applier inventory');
 const WORKER = [bg].concat([...bg.matchAll(/^\s*importScripts\('([^']+)'\);/gm)]
-  .map((m) => fs.readFileSync(path.resolve(__dirname, '..', m[1]), 'utf8'))).join('\n');
+  .map((m) => fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), m[1]), 'utf8'))).join('\n');
 /* One owner for recovery cleanup: the alarm is cleared only inside clearReconcilePending's serialized step,
    after its last pending-work check. A second clear elsewhere races the scheduler across its own awaits. */
 const ALARM_CLEARS = [...WORKER.matchAll(/chrome\.alarms\.clear\(\s*['"]wardenone-reconcile['"]/g)].length;

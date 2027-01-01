@@ -49,12 +49,12 @@ function rulesets(directory) {
   const manifest=JSON.parse(fs.readFileSync(path.join(directory,'manifest.json')));
   return(manifest.declarative_net_request?.rule_resources||[]).map(r=>{const file=path.resolve(directory,String(r.path).replace(/^\//,''));
     if(!file.startsWith(path.resolve(directory)+path.sep))throw Error('Ruleset path escaped snapshot');
-    const bytes=fs.readFileSync(file),rules=JSON.parse(bytes);if(!Array.isArray(rules))throw Error('Invalid ruleset shape');
+    const bytes=fs.readFileSync(require('./lib/layout.js').fromHere(file)),rules=JSON.parse(bytes);if(!Array.isArray(rules))throw Error('Invalid ruleset shape');
     return{...r,bytes:bytes.length,sha256:sha256(bytes),count:rules.length};});
 }
 function prepare({out,pinFile,sourceZip,runtimeZip,browser}) {
   out=path.resolve(out);
-  const relative=path.relative(path.join(ROOT,'tmp'),out);
+  const relative=path.relative(require('./lib/layout.js').layoutPath(ROOT, 'tmp'),out);
   if(!relative||relative.startsWith('..')||path.isAbsolute(relative)||fs.existsSync(out))throw Error('Choose a new snapshot directory below tmp/');
   const pin=JSON.parse(fs.readFileSync(pinFile)),sourceBytes=fs.readFileSync(sourceZip),runtimeBytes=fs.readFileSync(runtimeZip);
   const raw=readZip(sourceBytes),prefix=[...raw.keys()][0].split('/')[0]+'/';
@@ -67,9 +67,9 @@ function prepare({out,pinFile,sourceZip,runtimeZip,browser}) {
   git(['read-tree','HEAD'],env);git(['add','-A','--','.'],env);
   const tree=git(['write-tree'],env),baseCommit=git(['rev-parse','HEAD']);
   const archive=path.join(out,'wardenone-runtime.zip'),sourceArchive=path.join(out,'wardenone-source.zip');
-  git(['archive','--format=zip','--output='+archive,tree]);
+  git(['-C','extension','archive','--format=zip','--output='+archive,tree]);
   const bare=path.join(out,'source-repo.git');git(['init','--bare',bare]);
-  fs.writeFileSync(path.join(bare,'objects/info/alternates'),path.resolve(ROOT,git(['rev-parse','--git-path','objects'])).replace(/\\/g,'/')+'\n');
+  fs.writeFileSync(path.join(bare,'objects/info/alternates'),require('./lib/layout.js').layoutPath(ROOT, git(['rev-parse','--git-path','objects'])).replace(/\\/g,'/')+'\n');
   fs.writeFileSync(path.join(bare,'info/attributes'),'* -export-ignore\n');
   git(['--git-dir='+bare,'archive','--format=zip','--output='+sourceArchive,tree]);
   const runtime=readZip(fs.readFileSync(archive)),source=readZip(fs.readFileSync(sourceArchive)),review=compareArchives(source,runtime);

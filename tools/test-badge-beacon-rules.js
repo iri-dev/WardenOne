@@ -2,8 +2,8 @@
    Licensed under the GNU General Public License v3 or later. See LICENSE. */
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
-const source = fs.readFileSync('background.js', 'utf8');
-const shared = fs.readFileSync('site-dashboard-shared.js', 'utf8');
+const source = fs.readFileSync('extension/background.js', 'utf8');
+const shared = fs.readFileSync('extension/site-dashboard-shared.js', 'utf8');
 const policy = require('./lib/network-policy.js');
 const plain = value => JSON.parse(JSON.stringify(value));
 const firewallStart = source.indexOf('const FIREWALL_RULE_BASE =');
@@ -48,7 +48,7 @@ function world(options = {}) {
       tabs: { create: async value => state.tabs.push(plain(value)) } },
   };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8') + '\n' + fs.readFileSync('psl-private.js', 'utf8')
+  vm.runInContext(fs.readFileSync('extension/domain-utils.js', 'utf8') + '\n' + fs.readFileSync('extension/psl-private.js', 'utf8')
     + '\n' + require('./lib/resource-types.js').prelude(source) + '\n' + shared + '\n'
     + source.slice(firewallStart, firewallEnd) + '\n' + source.slice(matrixStart, matrixEnd) + '\n'
     + source.slice(start, end) + '\nthis.api={badgeBeaconAction,badgeBeaconChoicesForReport,firewallCompile};', ctx);

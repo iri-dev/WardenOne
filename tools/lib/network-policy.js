@@ -6,5 +6,5 @@ const path = require('path');
 const vm = require('vm');
 const root = path.resolve(__dirname, '../..');
 const box = vm.createContext({ URL });
-vm.runInContext(['domain-utils.js', 'network-policy.js'].map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n'), box);
+vm.runInContext(['domain-utils.js', 'network-policy.js'].map(file => fs.readFileSync(require('./layout.js').layoutPath(root, file), 'utf8')).join('\n'), box);
 module.exports = vm.runInContext('WONetworkPolicy', box);

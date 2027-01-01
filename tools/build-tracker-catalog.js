@@ -1,5 +1,6 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),vm=require('vm');
 const {load}=require('./lib/tracker-attribution-harness.js');
 const ROOT=path.resolve(__dirname,'..');
@@ -18,11 +19,11 @@ function build(snapshot,roots) {
     if(!HASHES[file.path]||inputs[file.path]||typeof file.text!=='string'||Buffer.byteLength(file.text)>2*1024*1024||hash(file.text)!==HASHES[file.path]||file.sha256!==HASHES[file.path])throw Error('Catalog source integrity mismatch');
     inputs[file.path]=file.text;
   }
-  if(inputs.LICENSE!==fs.readFileSync(path.join(ROOT,'licenses/CC-BY-SA-4.0.txt'),'utf8'))throw Error('Catalog license differs from pinned text');
+  if(inputs.LICENSE!==fs.readFileSync(layoutPath(ROOT, 'licenses/CC-BY-SA-4.0.txt'),'utf8'))throw Error('Catalog license differs from pinned text');
   const upstream=JSON.parse(inputs['dist/trackers.json']),companies=JSON.parse(inputs['dist/companies.json']).companies;
   if(!roots) {
-    roots=JSON.parse(fs.readFileSync(path.join(ROOT,'rules/rules-trackers.json'))).flatMap(r=>r.condition?.requestDomains||[]);
-    const source=fs.readFileSync(path.join(ROOT,'background.js'),'utf8');
+    roots=JSON.parse(fs.readFileSync(layoutPath(ROOT, 'rules/rules-trackers.json'))).flatMap(r=>r.condition?.requestDomains||[]);
+    const source=fs.readFileSync(layoutPath(ROOT, 'background.js'),'utf8');
     const match=source.match(/const FINGERPRINT_LIBRARY_DOMAIN_FILTERS = (\[[\s\S]*?\]);/);if(!match)throw Error('Fingerprint inventory missing');
     roots.push(...vm.runInNewContext(match[1]),'googletagmanager.com','etracker.com','eulerian.net','webtrekk.net');
   }
@@ -43,10 +44,10 @@ function build(snapshot,roots) {
   return data;
 }
 function main() {
-  const file=path.join(ROOT,'tracker-catalog.json'),snapshot=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT,'docs/tracker-catalog-source.json.gz')),{maxOutputLength:4*1024*1024}));
+  const file=layoutPath(ROOT, 'tracker-catalog.json'),snapshot=JSON.parse(zlib.gunzipSync(fs.readFileSync(layoutPath(ROOT, 'docs/tracker-catalog-source.json.gz')),{maxOutputLength:4*1024*1024}));
   const data=build(snapshot),text=JSON.stringify(data)+'\n';
   if(process.argv.includes('--build'))fs.writeFileSync(file,text);
-  else if(fs.readFileSync(file,'utf8')!==text)throw Error('Tracker catalog drift; rebuild reviewed inputs');
+  else if(fs.readFileSync(require('./lib/layout.js').fromHere(file),'utf8')!==text)throw Error('Tracker catalog drift; rebuild reviewed inputs');
   console.log('[ok] '+data.trackers.length+' product identities, '+data.organizations.length+' organizations, '+data.trackers.reduce((n,t)=>n+t.domains.length,0)+' local domains');
 }
 module.exports={build,REVISION,TRACKERS_SOURCE_URL,COMPANIES_SOURCE_URL};

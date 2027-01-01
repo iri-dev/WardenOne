@@ -10,7 +10,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'src/content.js'), 'utf8');
+const SRC = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src/content.js'), 'utf8');
 const start = SRC.indexOf('    /* CNN stitches its prerolls into the stream on its own servers.');
 const end = SRC.indexOf('    if(WO.adShield)try{', start);
 assert(start > 0 && end > start, 'CNN block not found');

@@ -13,7 +13,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 /* WARDENONE_CONTENT_SRC points a control run at a pre-fix copy of src/content.js. */
-const read = (f) => fs.readFileSync(f === 'src/content.js' && process.env.WARDENONE_CONTENT_SRC ? process.env.WARDENONE_CONTENT_SRC : path.join(ROOT, f), 'utf8');
+const read = (f) => fs.readFileSync(f === 'src/content.js' && process.env.WARDENONE_CONTENT_SRC ? process.env.WARDENONE_CONTENT_SRC : require('./lib/layout.js').layoutPath(ROOT, f), 'utf8');
 const MANIFEST = JSON.parse(read('manifest.json'));
 const BRIDGE = read('bridge.js');
 const BG = read('background.js');

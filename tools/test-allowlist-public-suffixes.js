@@ -7,7 +7,7 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), file), 'utf8');
 const bg = read('background.js');
 function lift(source, name) {
   const at = source.search(new RegExp('^[ \\t]*(?:async )?function ' + name + '\\(', 'm'));

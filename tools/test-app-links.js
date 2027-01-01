@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const read = (name) => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+const read = (name) => fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), name), 'utf8');
 const BG = read('background.js');
 const from = BG.indexOf('let __appLinkBounceRuleKey = null;'), to = BG.indexOf('\n/* While automatic refusal is on', from);
 assert(from > 0 && to > from, 'the rule is where the slice expects it');

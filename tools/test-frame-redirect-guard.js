@@ -9,19 +9,20 @@
    ordinary navigation that must remain allowed. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const GUARD = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const HISTORY = fs.readFileSync(path.join(ROOT, 'history.js'), 'utf8');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const GUARD = fs.readFileSync(layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const HISTORY = fs.readFileSync(layoutPath(ROOT, 'history.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 const START = 'const PLAYER_GESTURE_AT = Object.create(null);';
 const END = 'async function evaluateRedirectChain(details) {';
@@ -78,7 +79,7 @@ function world(options) {
     URL, Object, Date, String, Number, Promise,
   };
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'), sandbox);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'), sandbox);
   /* const/let at the top level of a vm script are lexical bindings, not
      properties of the contextified object, so the per-tab maps have to be handed
      out deliberately. Function declarations do land on it, which is why the two
@@ -539,7 +540,7 @@ async function main() {
     BG.indexOf('async function maybeBlockForcedTopRedirect(details) {'));
   const adAuction = vm.runInNewContext(auctionSrc + ';adAuctionClickUrl', { URL });
   /* The exemption reads the brand country-site list, so the worker's copy of idn-utils.js is loaded first. */
-  const IDN = fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8');
+  const IDN = fs.readFileSync(layoutPath(ROOT, 'idn-utils.js'), 'utf8');
   const regional = vm.runInNewContext(IDN + ';' + auctionSrc + ';knownRegionalRedirect', { URL });
   for (const [source, target, expected] of [
     ['https://www.bbc.co.uk/', 'https://www.bbc.com/', true],
@@ -564,7 +565,7 @@ async function main() {
   ]) check('regional redirect scope: ' + source + ' to ' + target, regional(source, target) === expected);
   /* De-AMP is on by default since Round 5 (2026-11-14); its own jump from an AMP cache to the publisher that the AMP
      address names raised a Redirect Check on every AMP link. Any other destination must still be checked. */
-  const DOMAIN = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'psl-private.js'), 'utf8');
+  const DOMAIN = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8') + '\n' + fs.readFileSync(layoutPath(ROOT, 'psl-private.js'), 'utf8');
   const ampUnwrap = vm.runInNewContext(DOMAIN + ';' + IDN + ';' + auctionSrc + ';function siteIdentityBg(h) { return siteIdentity(h); };knownAmpUnwrap', { URL });
   for (const [source, target, expected] of [
     ['https://www-bbc-co-uk.cdn.ampproject.org/c/s/www.bbc.co.uk/news', 'https://www.bbc.co.uk/news', true],
@@ -582,7 +583,7 @@ async function main() {
     /knownRegionalRedirect\(fromUrl, details\.url\)\s*\|\| knownAmpUnwrap\(fromUrl, details\.url\)\) return;/.test(BG));
   /* The 2026-11-19 crawl raised a Redirect Check when dailymail.co.uk sent the tab to dailymail.com, a brand missing
      from the table. The same name filed under one company in Privacy Badger's owner list now passes. */
-  const OWNERS = fs.readFileSync(path.join(ROOT, 'first-party-sites.json'), 'utf8');
+  const OWNERS = fs.readFileSync(layoutPath(ROOT, 'first-party-sites.json'), 'utf8');
   const sameOwner = vm.runInNewContext(DOMAIN + ';' + IDN + ';' + auctionSrc
     + ';function registrableDomainBg(h) { return registrableDomain(h); };sameOwnerRegionalRedirect',
     { URL, chrome: { runtime: { getURL: (p) => p } }, fetch: async () => ({ json: async () => JSON.parse(OWNERS) }) });
@@ -644,7 +645,7 @@ async function main() {
   ]) check('link wrapper scope: ' + left + ' to ' + next, wrapper(left, next) === expected);
   /* The page side of the same story: on X every outside link is t.co, printed beside its real address. */
   {
-    const ENGINE = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+    const ENGINE = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
     const mapText = /OWN_SHORTENER_SITES=(new Map\(\[[\s\S]*?\]\]\))/.exec(ENGINE);
     const own = mapText ? vm.runInNewContext(mapText[1], { Map }) : null;
     const ownFor = (dest, here) => !!own && (own.get(dest) || []).includes(here);

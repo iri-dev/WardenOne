@@ -15,7 +15,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+const BRIDGE = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'bridge.js'), 'utf8');
 
 function lift(name) {
   const re = new RegExp('^\\s*(?:async )?function ' + name + '\\(', 'm');

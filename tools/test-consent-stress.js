@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('assert/strict'), fs = require('fs'), vm = require('vm');
 const { installPlatformGlobals } = require('./lib/engine-ambient.js');
-const source = fs.readFileSync('consent-reject.js', 'utf8');
+const source = fs.readFileSync('extension/consent-reject.js', 'utf8');
 function rig(timers) {
   const document = { nodeType: 9, documentElement: null, body: {}, addEventListener() {}, querySelectorAll: () => [],
     createTreeWalker(root) { let i = 0; return { nextNode: () => (root.elements || [])[i++] || null }; } };

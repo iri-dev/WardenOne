@@ -6,7 +6,7 @@ const corpus = require('./fixtures/tracker-evidence-corpus.json');
 const { evaluate } = require('./bench-tracker-evidence.js');
 async function main() {
   assert.equal(new Set(corpus.cases.map(row => row.id)).size, corpus.cases.length);
-  const result = await evaluate(path.join(__dirname, '../background.js'), corpus.cases);
+  const result = await evaluate(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'background.js'), corpus.cases);
   const byId = Object.fromEntries(result.rows.map(row => [row.id, row]));
   for (const id of ['curated-ad-tracker', 'curated-analytics', 'fingerprint-library', 'confirmed-cloaked-tracker']) assert.equal(byId[id].confidence, 'corroborated', id);
   for (const id of ['federated-login', 'checkout-payment', 'video-cdn', 'shared-cdn-resource', 'shared-host-forged-signal', 'essential-analytics-forged-source', 'fake-cname-authority', 'site-scoped-feed-outside-its-site']) assert.equal(byId[id].proposed, false, id);

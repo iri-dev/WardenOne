@@ -8,12 +8,13 @@
    Run: node tools/test-warning-page-secrets.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -122,7 +123,7 @@ function workerSandbox() {
 /* ---- run a page script against a stub DOM ---------------------------------------- */
 
 function runPage(file, handle, session) {
-  const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  const src = fs.readFileSync(layoutPath(ROOT, file), 'utf8');
   const els = {};
   const el = (id) => els[id] || (els[id] = {
     id, textContent: '', hidden: false, handlers: {}, attrs: {},
@@ -367,7 +368,7 @@ const tick = () => new Promise((r) => setTimeout(r, 30));
 
   /* ---- 5. nothing reads the old parameters any more ------------------------------- */
   for (const file of ['redirect-warning.js', 'safe-browsing-block.js', 'cert-error.js']) {
-    const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const src = fs.readFileSync(layoutPath(ROOT, file), 'utf8');
     check(file + ' reads no address from its own query string',
       !/params\.get\(['"](u|to|from)['"]\)/.test(src) && !/\.get\(['"](u|to|from)['"]\)/.test(src));
     check(file + ' resolves its record without the worker', /chrome\.storage\.session\.get\(/.test(src));
@@ -376,7 +377,7 @@ const tick = () => new Promise((r) => setTimeout(r, 30));
     !/params\.set\('(u|to|from)',/.test(RECORDS + TRUST));
 
   /* ---- 6. the policy says what is kept, and the numbers in it are the code's ------ */
-  const policy = fs.readFileSync(path.join(ROOT, 'PRIVACY.md'), 'utf8');
+  const policy = fs.readFileSync(layoutPath(ROOT, 'PRIVACY.md'), 'utf8');
   check('the policy discloses the hand-off records', /Warning-page hand-off records/.test(policy));
   check('and says they are memory-only session storage', /\*session\* storage \(memory only/.test(policy));
   check('and that the page URL carries only a handle', /random\s+handle that is the only thing the warning page/.test(policy));

@@ -18,7 +18,7 @@ const vm = require('vm');
 
 process.exitCode = 1;
 const ROOT = path.resolve(__dirname, '..');
-const background = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const background = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 
 /* Page host, player/embed host, and the media or API host each platform streams from. A block on
    any one of the three is enough to kill playback. */
@@ -80,7 +80,7 @@ function lift(name) {
   // 1. No shipped static rule may block a video platform's page, player or media host.
   const offenders = [];
   for (const file of RULE_FILES) {
-    const rules = JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+    const rules = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, file), 'utf8'));
     for (const rule of rules) {
       for (const [platform, hosts] of Object.entries(PLATFORMS)) {
         for (const host of hosts) {

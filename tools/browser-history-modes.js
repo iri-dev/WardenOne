@@ -20,7 +20,7 @@ async function run() {
     const browser = await profile.launch(process.env.WARDENONE_BROWSER_PATH || profile.edgePath(), 'on', root, port, dir,
       [`--host-resolver-rules=MAP ${host} 127.0.0.1,MAP * ~NOTFOUND`]);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl); await cdp.connect();
-    const extension = await profile.extensionReady(cdp, port, JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'))).version);
+    const extension = await profile.extensionReady(cdp, port, JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'manifest.json'))).version);
     await profile.closeExtensionTabs(cdp, port, extension.id);
     let worker = extension.attachedSession;
     const evaluate = async (expression, session = worker) => {
@@ -110,7 +110,7 @@ async function run() {
       const fresh = await profile.launch(process.env.WARDENONE_BROWSER_PATH || profile.edgePath(), 'on', root, port, dir,
         ['--host-resolver-rules=MAP * ~NOTFOUND']);
       cdp = new profile.Cdp(fresh.webSocketDebuggerUrl); await cdp.connect();
-      worker = (await profile.extensionReady(cdp, port, JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'))).version)).attachedSession;
+      worker = (await profile.extensionReady(cdp, port, JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'manifest.json'))).version)).attachedSession;
       return page(`chrome-extension://${extension.id}/settings.html#page=cleanup`);
     }
     let restartedUi = await restart();

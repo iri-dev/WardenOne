@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('background.js', 'utf8');
+const source = fs.readFileSync('extension/background.js', 'utf8');
 const start = source.indexOf('const DOWNLOAD_SITE_RETURN_KEY =');
 const end = source.indexOf('const WARNING_RECORD_PREFIX =', start);
 assert(start >= 0 && end > start);

@@ -6,12 +6,13 @@
    window bubble. The clipboard then holds the transfer data when the copy was canceled, otherwise
    whatever is selected at the end. Nothing here touches a real clipboard. */
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const src = fs.readFileSync(path.join(root, 'src/content.js'), 'utf8');
+const src = fs.readFileSync(layoutPath(root, 'src/content.js'), 'utf8');
 
 let failures = 0;
 let checks = 0;
@@ -356,10 +357,10 @@ const settle = () => new Promise((r) => setImmediate(r));
   await settle();
 
   /* Wiring outside the engine. */
-  const history = fs.readFileSync(path.join(root, 'history.js'), 'utf8');
-  const popup = fs.readFileSync(path.join(root, 'popup.js'), 'utf8');
-  const events = fs.readFileSync(path.join(root, 'protection-event-settings.js'), 'utf8');
-  const popupHtml = fs.readFileSync(path.join(root, 'popup.html'), 'utf8');
+  const history = fs.readFileSync(layoutPath(root, 'history.js'), 'utf8');
+  const popup = fs.readFileSync(layoutPath(root, 'popup.js'), 'utf8');
+  const events = fs.readFileSync(layoutPath(root, 'protection-event-settings.js'), 'utf8');
+  const popupHtml = fs.readFileSync(layoutPath(root, 'popup.html'), 'utf8');
   ok(/blocked_clipboard_swap:\s*'/.test(history), 'history labels the swap event');
   ok(/blocked_clipboard_swap:\s*'/.test(popup), 'popup labels the swap event');
   ok(/add\('[^']*\bblocked_clipboard_swap\b[^']*', 'clipboardSwapDetect'/.test(events), 'swap event belongs to Clipboard swap detection');

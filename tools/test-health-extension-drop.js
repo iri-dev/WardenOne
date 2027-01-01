@@ -7,13 +7,14 @@
 /* Check that extension-change notes carry useful details and remain usable across redraws. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP = fs.readFileSync(path.join(ROOT, 'popup-health.js'), 'utf8');
-const HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup-health.js'), 'utf8');
+const HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {

@@ -9,7 +9,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+const read = (name) => fs.readFileSync(require('./lib/layout.js').layoutPath(root, name), 'utf8');
 const rules = JSON.parse(read('rules/rules.json'));
 const manifest = JSON.parse(read('manifest.json'));
 

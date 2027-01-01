@@ -32,7 +32,7 @@ async function run() {
   h.ctx.fetch = async (input) => {
     const address = String(input);
     if (address.startsWith(h.chrome.runtime.getURL(''))) {
-      return new Response(fs.readFileSync(path.join(ROOT, address.slice(h.chrome.runtime.getURL('').length))), { status: 200 });
+      return new Response(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, address.slice(h.chrome.runtime.getURL('').length))), { status: 200 });
     }
     const body = serve.has(address) ? serve.get(address) : hosts('steady-' + slug(address), 60);
     if (!body) return new Response('', { status: 503 });

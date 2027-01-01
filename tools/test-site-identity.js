@@ -10,19 +10,20 @@
  */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const DOMAIN = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
-assert.strictEqual(fs.readFileSync(path.join(ROOT, 'domain-utils-isolated.js'), 'utf8'), DOMAIN,
+const DOMAIN = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
+assert.strictEqual(fs.readFileSync(layoutPath(ROOT, 'domain-utils-isolated.js'), 'utf8'), DOMAIN,
   'both worlds use the canonical matching rules');
-const BACKGROUND = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const ANTI = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const BACKGROUND = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const ANTI = fs.readFileSync(layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 
 function grabFn(source, name) {
   const at = source.indexOf('function ' + name);

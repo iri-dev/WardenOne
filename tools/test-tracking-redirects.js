@@ -1,7 +1,7 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
 const assert = require('assert/strict');
-const redirect = require('../tracking-redirects.js');
+const redirect = require('../extension/tracking-redirects.js');
 const target = 'https://merchant.example.org/product?id=7&signature=KEEP%2FTHIS#section';
 const publicHost = host => !/^(?:localhost|127\.|192\.168\.|10\.)/.test(host) && !/\.(?:test|local|invalid)$/.test(host);
 const wrap = (base, key, value = target) => base + '?' + key + '=' + encodeURIComponent(value);

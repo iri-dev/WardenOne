@@ -14,8 +14,8 @@ const vm = require('vm');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const SRC = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const MIN = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'content.min.js'), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {

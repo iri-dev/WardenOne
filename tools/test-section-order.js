@@ -4,9 +4,9 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
 const { popupSections } = require('./build-settings-data.js');
-const popup = fs.readFileSync('popup.js', 'utf8');
-const settings = fs.readFileSync('settings.js', 'utf8');
-const html = fs.readFileSync('popup.html', 'utf8');
+const popup = fs.readFileSync('extension/popup.js', 'utf8');
+const settings = fs.readFileSync('extension/settings.js', 'utf8');
+const html = fs.readFileSync('extension/popup.html', 'utf8');
 const key = 'wardenone_popup_section_order';
 const plain = value => JSON.parse(JSON.stringify(value));
 function between(source, from, to) {
@@ -15,7 +15,7 @@ function between(source, from, to) {
   return source.slice(start, end);
 }
 const data = {};
-vm.runInNewContext(fs.readFileSync('settings-data.js', 'utf8') + ';this.data = SETTINGS_DATA;', data);
+vm.runInNewContext(fs.readFileSync('extension/settings-data.js', 'utf8') + ';this.data = SETTINGS_DATA;', data);
 const catalog = popupSections(html, popup);
 assert.deepEqual(plain(data.data.popupSections), catalog);
 assert(catalog.some(section => section.id === 'security-center'));

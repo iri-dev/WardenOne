@@ -3,6 +3,7 @@
    Official source: https://github.com/iri-dev/WardenOne */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -53,8 +54,8 @@ function loadNetworkParser(background, timer = setTimeout) {
     return background.slice(start, end);
   }
   vm.runInContext([
-    fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'),
-    fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8'),
+    fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'),
+    fs.readFileSync(layoutPath(ROOT, 'idn-utils.js'), 'utf8'),
     region('const NEVER_BLOCK_PUBLIC_SUFFIXES', 'function isNeverBlockDomain('),
     region('const UBO_TYPE_MAP', '\nfunction getListMeta('),
     'this.api = { parseList, parseListInSlices, parseNetworkRules, compileRemoteNetworkSource,'
@@ -104,7 +105,7 @@ function traceMetrics(stdout, startMs, endMs) {
 
 async function worker(request) {
   if (typeof global.gc !== 'function') throw new Error('worker requires --expose-gc');
-  const background = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const background = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   const texts = loadCorpus(request.cacheDir).sources.map((source) => source.text);
   const cosmetics = makeParser(background).parseCosmeticFilters;
   const sliceTasks = [];
@@ -185,9 +186,9 @@ function summarize(samples) {
 }
 
 async function main(options) {
-  const background = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const background = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   const parse = makeParser(background).parseCosmeticFilters;
-  const packaged = JSON.parse(fs.readFileSync(path.join(ROOT, 'cosmetic-rules.json'), 'utf8'));
+  const packaged = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'cosmetic-rules.json'), 'utf8'));
   const report = {
     node: process.version, v8: process.versions.v8, platform: process.platform, arch: process.arch,
     cpu: os.cpus()[0].model, backgroundSha256: sha256(background),

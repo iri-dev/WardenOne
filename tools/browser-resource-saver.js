@@ -19,7 +19,7 @@ async function run() {
       ['--autoplay-policy=no-user-gesture-required']);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const version = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version;
+    const version = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'manifest.json'), 'utf8')).version;
     const extension = await profile.extensionReady(cdp, port, version);
     await profile.closeExtensionTabs(cdp, port, extension.id);
     /* A timeout reports where a settings change stopped: when the test wrote it, what the worker
@@ -108,7 +108,7 @@ async function run() {
     await until.call(null, "document.readyState === 'complete'", 'blank page');
     await setPreferences(true, true);
 
-    const video = fs.readFileSync(path.join(root, 'spotify-silent-1s.mp4')).toString('base64');
+    const video = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'spotify-silent-1s.mp4')).toString('base64');
     const gif = Buffer.from('R0lGODlhCwALAIAAAAAA3pn/ZiH5BAEAAAEALAAAAAALAAsAAAIUhA+hkcuO4lmNVindo7qyrIXiGBYAOw==', 'base64');
     gif.writeUInt16LE(32, 6);
     gif.writeUInt16LE(32, 8);

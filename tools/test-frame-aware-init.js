@@ -8,14 +8,15 @@
    Run: node tools/test-frame-aware-init.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const AR = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const AR = fs.readFileSync(layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -366,7 +367,7 @@ check('the config handler names the asking frame\'s host from sender.url (its in
   const SNAP = between(BG, 'function contentConfigInputKeys() {', '\nlet __contentConfigRefreshTimer', 'the snapshot builder');
   const calls = [];
   const ctx = {
-    console: { warn() {} }, Array, Object, String, Promise, Set, WOEyeShieldProfiles: require('../eyeshield-profiles.js'),
+    console: { warn() {} }, Array, Object, String, Promise, Set, WOEyeShieldProfiles: require('../extension/eyeshield-profiles.js'),
     localGet: async () => ({ wardenone_config: { enabled: true } }),
     SUPPLEMENTAL_LIST_STORAGE_KEY: 'sup',
     emptySupplementalLists: () => ({ adultDomainsExtra: [], grabberDomainsExtra: [], trustedPaymentHostsExtra: [], searchJunkDomainsExtra: [] }),

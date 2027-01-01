@@ -1,5 +1,6 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const {spawnSync} = require('child_process');
@@ -39,7 +40,7 @@ function compareArchives(source, runtime) {
 function prepare({out, browser, privacyBadger, crx}) {
   out = path.resolve(out);
   if (fs.existsSync(out)) throw Error('Choose a new immutable review directory');
-  const relative = path.relative(path.join(root, 'tmp'), out);
+  const relative = path.relative(layoutPath(root, 'tmp'), out);
   if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw Error('Review snapshots must be below gitignored tmp/');
   const git = (args, env = process.env) => {
     const result = spawnSync('git', args, {cwd: root, env, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024});
@@ -51,12 +52,12 @@ function prepare({out, browser, privacyBadger, crx}) {
   git(['read-tree', 'HEAD'], env); git(['add', '-A', '--', '.'], env);
   const tree = git(['write-tree'], env), head = git(['rev-parse', 'HEAD']);
   const bare = path.join(out, 'source-repo.git'); git(['init', '--bare', bare]);
-  fs.writeFileSync(path.join(bare, 'objects/info/alternates'), path.resolve(root, git(['rev-parse','--git-path','objects'])).replace(/\\/g, '/') + '\n');
+  fs.writeFileSync(path.join(bare, 'objects/info/alternates'), layoutPath(root, git(['rev-parse','--git-path','objects'])).replace(/\\/g, '/') + '\n');
   fs.writeFileSync(path.join(bare, 'info/attributes'), '* -export-ignore\n');
   const builds = [];
   for (const [label, revision, kind] of [['committed',head,'commit'],['candidate',tree,'uncommitted-tree']]) {
     const archive = path.join(out, label + '-runtime.zip'), sourceArchive = path.join(out, label + '-source.zip');
-    git(['archive','--format=zip','--output=' + archive,revision]);
+    git(['-C','extension','archive','--format=zip','--output=' + archive,revision]);
     git(['--git-dir=' + bare,'archive','--format=zip','--output=' + sourceArchive,revision]);
     const runtime = readZip(fs.readFileSync(archive)), source = readZip(fs.readFileSync(sourceArchive));
     const review = compareArchives(source, runtime);
@@ -79,7 +80,7 @@ function prepare({out, browser, privacyBadger, crx}) {
   const identity = fingerprint(privacyBadger), manifest = JSON.parse(fs.readFileSync(path.join(privacyBadger,'manifest.json')));
   builds.push({label:'privacybadger',product:'privacybadger',directory:path.resolve(privacyBadger),version:manifest.version,manifestVersion:manifest.manifest_version,
     fingerprint:identity.sha256,archiveSha256:sha256(fs.readFileSync(crx)),fileCount:identity.files.length});
-  const referenceFile = path.join(root,'tmp/privacy-baseline-2026-10-26/snapshots.json');
+  const referenceFile = layoutPath(root, 'tmp/privacy-baseline-2026-10-26/snapshots.json');
   if (fs.existsSync(referenceFile)) builds.push({...JSON.parse(fs.readFileSync(referenceFile)).builds.find(b=>b.label==='reference')});
   const snapshots = {createdAt:new Date().toISOString(),browserPath:path.resolve(browser),browserSha256:sha256(fs.readFileSync(browser)),builds};
   fs.writeFileSync(path.join(out,'snapshots.json'),JSON.stringify(snapshots,null,2)+'\n');

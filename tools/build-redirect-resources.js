@@ -22,7 +22,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..');
-const DIR = path.join(ROOT, 'redirect-resources');
+const DIR = require('./lib/layout.js').layoutPath(ROOT, 'redirect-resources');
 
 /* ---------------------------------------------------------------------------
    PNG. A transparent image of an exact size, because a page that lays out to a
@@ -177,12 +177,12 @@ function check() {
   let failed = 0;
   for (const resource of RESOURCES) {
     const file = path.join(DIR, resource.file);
-    if (!fs.existsSync(file)) {
+    if (!fs.existsSync(require('./lib/layout.js').fromHere(file))) {
       console.error('[fail] missing redirect resource: ' + resource.file);
       failed++;
       continue;
     }
-    if (!fs.readFileSync(file).equals(resource.body())) {
+    if (!fs.readFileSync(require('./lib/layout.js').fromHere(file)).equals(resource.body())) {
       console.error('[fail] ' + resource.file + ' does not match what this script generates;'
         + ' run: node tools/build-redirect-resources.js --build');
       failed++;

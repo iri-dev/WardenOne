@@ -11,7 +11,7 @@ const vm = require('vm');
 const resourceTypes = require('./lib/resource-types.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 let checks = 0;
 const ok = (value, message) => { assert(value, message); checks++; };
 const fn = (name) => {

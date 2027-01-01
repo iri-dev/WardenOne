@@ -9,16 +9,17 @@
    rejected, HTTPS lists remain HTTPS, and UI success reflects applied state. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const dynamicRuleIo = require('./lib/dynamic-rule-io.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const FW_JS = fs.readFileSync(path.join(ROOT, 'firewall.js'), 'utf8');
-const FW_HTML = fs.readFileSync(path.join(ROOT, 'firewall.html'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const FW_JS = fs.readFileSync(layoutPath(ROOT, 'firewall.js'), 'utf8');
+const FW_HTML = fs.readFileSync(layoutPath(ROOT, 'firewall.html'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
 
 process.exitCode = 1;
 let failures = 0;
@@ -531,7 +532,7 @@ function holdFirstSessionWrite(dnr) {
     };
     ctx.globalThis = ctx;
     vm.createContext(ctx);
-    vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8') + '\n' + fs.readFileSync('psl-private.js', 'utf8') + '\n' + HOST_FN + '\n' + BAND_READ + '\n' + UF
+    vm.runInContext(fs.readFileSync('extension/domain-utils.js', 'utf8') + '\n' + fs.readFileSync('extension/psl-private.js', 'utf8') + '\n' + HOST_FN + '\n' + BAND_READ + '\n' + UF
       + '\nasync function handleSet(msg, sendResponse) {\n' + unwrap(UF_SET) + '\n}'
       + '\nasync function handleToggle(msg, sendResponse) {\n' + unwrap(UF_TOGGLE) + '\n}'
       + '\nglobalThis.api = { parseUserFilterLine, parseUserFilterText, userFilterBundleFor, applyUserFilterRulesFrom, commitUserFilters,'

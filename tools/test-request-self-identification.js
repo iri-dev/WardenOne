@@ -14,10 +14,10 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG_PATH = process.env.WARDENONE_BACKGROUND || path.join(ROOT, 'background.js');
+const BG_PATH = process.env.WARDENONE_BACKGROUND || require('./lib/layout.js').layoutPath(ROOT, 'background.js');
 const BG = fs.readFileSync(BG_PATH, 'utf8');
-const WORKER_FILES = fs.readdirSync(ROOT).filter((f) => /^background(-[a-z-]+)?\.js$/.test(f) || f === 'network.js').sort();
-const WORKER = WORKER_FILES.map((f) => ({ file: f, text: f === 'background.js' ? BG : fs.readFileSync(path.join(ROOT, f), 'utf8') }));
+const WORKER_FILES = fs.readdirSync(require('./lib/layout.js').extensionRoot(ROOT)).filter((f) => /^background(-[a-z-]+)?\.js$/.test(f) || f === 'network.js').sort();
+const WORKER = WORKER_FILES.map((f) => ({ file: f, text: f === 'background.js' ? BG : fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, f), 'utf8') }));
 
 let failed = 0;
 let passed = 0;

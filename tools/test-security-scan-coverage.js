@@ -94,7 +94,7 @@ try {
 /* The real tree: every packaged script, Settings included, is in the scan. */
 const real = runPosture(null);
 const covered = Number((real.out.match(/dynamic-code scan covers [^(]*\((\d+) files/) || [])[1]);
-const packaged = JSON.parse(fs.readFileSync(path.join(root, 'tools/package-allowlist.json'), 'utf8'))
+const packaged = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'tools/package-allowlist.json'), 'utf8'))
   .filter((f) => /\.js$/i.test(f) && f !== 'content.min.js');
 check(real.status === 0, 'the real tree passes the posture check');
 check(covered >= packaged.length + 1, 'the scan covers all ' + packaged.length + ' packaged scripts and src/content.js, not ' + covered);

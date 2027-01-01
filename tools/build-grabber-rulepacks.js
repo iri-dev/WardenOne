@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const source = JSON.parse(fs.readFileSync(path.join(root, 'rules/rules.json'), 'utf8'));
+const source = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'rules/rules.json'), 'utf8'));
 const hostBlocks = source.filter((rule) => rule.action.type === 'block'
   && rule.condition.requestDomains && rule.condition.resourceTypes.includes('main_frame'));
 const resourceOnly = source.filter((rule) => rule.action.type === 'block'
@@ -37,7 +37,7 @@ const packs = {
 
 for (const [file, rules] of Object.entries(packs)) {
   const output = '[\n' + rules.map((rule) => JSON.stringify(rule)).join(',\n') + '\n]\n';
-  const target = path.join(root, file);
+  const target = require('./lib/layout.js').layoutPath(root, file);
   if (process.argv.includes('--check')) {
     assert.equal(fs.readFileSync(target, 'utf8'), output, file + ' is stale');
   } else {

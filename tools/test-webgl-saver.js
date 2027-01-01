@@ -7,7 +7,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (name) => fs.readFileSync(path.join(ROOT, name), 'utf8');
+const read = (name) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, name), 'utf8');
 const SRC = read('src/content.js');
 const CONTENT = read('content.min.js');
 const REALM = read('fingerprint-realm.js');

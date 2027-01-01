@@ -12,8 +12,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const PERMISSION_CHAIN = fs.readFileSync(path.join(ROOT, 'permission-chain.js'), 'utf8');
-const DOWNLOADS = fs.readFileSync(path.join(ROOT, 'background-downloads.js'), 'utf8');
+const PERMISSION_CHAIN = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'permission-chain.js'), 'utf8');
+const DOWNLOADS = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background-downloads.js'), 'utf8');
 
 process.exitCode = 1;
 

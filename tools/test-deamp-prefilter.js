@@ -12,7 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'content.js'), 'utf8');
+const SRC = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'src', 'content.js'), 'utf8');
 const from = SRC.indexOf('const deAmpUrl=href=>{');
 const to = SRC.indexOf('fixLinks=root=>{', from);
 assert.ok(from >= 0 && to > from, 'deAmpUrl moved; update this test');

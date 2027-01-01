@@ -1,12 +1,13 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => fs.readFileSync(layoutPath(ROOT, file), 'utf8');
 const stable = (value) => JSON.stringify(value, null, 2) + '\n';
-const hash = (file) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, file))).digest('hex');
+const hash = (file) => crypto.createHash('sha256').update(fs.readFileSync(layoutPath(ROOT, file))).digest('hex');
 const ARRAYS = {
   REMOTE_LISTS: ['IP-logger and grabber domains', 'blockGrabberResources'],
   TOKEN_AND_SCAM_LISTS: ['Web3 wallet drainers and social scams', 'blockMalwareSites'],
@@ -128,7 +129,7 @@ function creditsBlock(inv) {
     'Published licenses and written permissions are separate permission grants; no personal reply is needed when the applicable license covers the use.',
     'The inventory records exact addresses, local processing, evidence and any specific scope exception.',
     '',
-    '[' + inv.sources.length + ' runtime feeds](https://github.com/iri-dev/WardenOne/blob/main/docs/source-inventory.json) · [Packaged notices](https://github.com/iri-dev/WardenOne/blob/main/THIRD_PARTY_NOTICES.html) · [Review and exceptions](https://github.com/iri-dev/WardenOne/blob/main/docs/source-usage.md)',
+    '[' + inv.sources.length + ' runtime feeds](https://github.com/iri-dev/WardenOne/blob/main/docs/source-inventory.json) · [Packaged notices](https://github.com/iri-dev/WardenOne/blob/main/extension/THIRD_PARTY_NOTICES.html) · [Review and exceptions](https://github.com/iri-dev/WardenOne/blob/main/docs/source-usage.md)',
     '', '| Source | Runtime feeds | License or permission |', '| --- | --- | --- |'];
   for (const { source, count } of groups.values()) lines.push('| [' + source.name + '](' + source.home + ') | ' + count + ' | ' + basis(source) + ' |');
   lines.push('', 'Build-only inputs (not daily runtime downloads):', '');
@@ -176,8 +177,8 @@ function main() {
   const inv = build();
   for (const [file, text] of [['docs/source-inventory.json', stable(inv)], ['CREDITS.md', credits(inv)], ['THIRD_PARTY_NOTICES.html', notices(inv)]]) {
     if (process.argv.includes('--check')) {
-      if (!fs.existsSync(path.join(ROOT, file)) || read(file) !== text) throw new Error(file + ' is stale; run tools/build-source-inventory.js');
-    } else fs.writeFileSync(path.join(ROOT, file), text);
+      if (!fs.existsSync(layoutPath(ROOT, file)) || read(file) !== text) throw new Error(file + ' is stale; run tools/build-source-inventory.js');
+    } else fs.writeFileSync(layoutPath(ROOT, file), text);
   }
   console.log('[ok] source inventory and notices: ' + JSON.stringify(inv.summary));
 }

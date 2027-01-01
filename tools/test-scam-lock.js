@@ -14,7 +14,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const CONTENT = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'content.min.js'), 'utf8');
 const start = CONTENT.indexOf('if(WO.scamLockGuard&&WO_TOP)try{');
 const end = CONTENT.indexOf('if(WO.commandPasteGuard)try{', start);
 assert(start >= 0 && end > start, 'shipped Scam Lock markers are missing');
@@ -252,7 +252,7 @@ check('search results are not the page talking', () => {
 });
 
 check('this suite is wired into the gate', () => {
-  const gate = fs.readFileSync(path.join(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
+  const gate = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
   assert(/checkCommand\([^)]*'tools\/test-scam-lock\.js'/.test(gate), 'tools/check-maintainability.js does not run it');
 });
 

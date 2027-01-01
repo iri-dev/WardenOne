@@ -7,7 +7,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const source = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 const slice = (from, to) => {
   const start = source.indexOf(from), end = source.indexOf(to, start);
   assert(start > 0 && end > start, 'missing ' + from);
@@ -94,7 +94,7 @@ ok(/const tweetFeed = url === TWEETFEED_IOC_LIST_URL;[\s\S]{0,80}const compiled 
 /* Its integrity baseline must know which reader made it, or a reader change refuses every copy (2026-11-21..26). */
 ok(/parseListPublisherDate\(text\),\s*tweetFeed \|\| phishunt \? 'tweetfeed-ioc' : 'list'\s*\)/.test(source),
   'the integrity check is told which reader produced the entries');
-const licensing = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'source-licensing.json'), 'utf8'));
+const licensing = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'docs', 'source-licensing.json'), 'utf8'));
 const profile = licensing.profiles.tweetfeed;
 ok(profile && profile.license.id === 'CC0-1.0' && profile.urls.includes(api.url), 'license recorded');
 ok(profile.compliance.implementation.some((line) => /IP addresses and reported domains/.test(line) && /matched exactly/.test(line)),

@@ -8,11 +8,12 @@
    Run: node tools/test-download-links.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => fs.readFileSync(layoutPath(ROOT, p), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {
@@ -24,7 +25,7 @@ function check(name, condition, extra) {
 const README = read('README.md');
 /* The website is built from site/: the page bodies in site/src/pages and the shell, with its
    structured data, in site/build.js. A download link can sit on any of them. */
-const SITE_PAGES = fs.readdirSync(path.join(ROOT, 'site', 'src', 'pages')).filter((f) => f.endsWith('.html'))
+const SITE_PAGES = fs.readdirSync(layoutPath(ROOT, 'site', 'src', 'pages')).filter((f) => f.endsWith('.html'))
   .map((f) => ['site/src/pages/' + f, read('site/src/pages/' + f)]);
 const SITE_BUILD = read('site/build.js');
 const SITE_SURFACES = SITE_PAGES.concat([['site/build.js', SITE_BUILD]]);
@@ -178,7 +179,7 @@ function oddReleaseLinks(text) {
   }
   /* The manifest's minimum Chrome, proven in that Chrome. */
   const minimum = job('browser-minimum');
-  const MANIFEST = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+  const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'manifest.json'), 'utf8'));
   const pinnedVersion = (/CHROME_MINIMUM_VERSION: '(\d+)\.\d+\.\d+\.\d+'/.exec(minimum) || [])[1];
   check('the minimum-Chrome job tests the manifest\'s minimum_chrome_version (' + pinnedVersion + ' vs ' + MANIFEST.minimum_chrome_version + ')',
     !!pinnedVersion && pinnedVersion === String(MANIFEST.minimum_chrome_version));

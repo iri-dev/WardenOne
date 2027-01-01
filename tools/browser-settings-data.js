@@ -17,7 +17,7 @@ const profile = require('./perf-profile.js');
 
 const root = path.resolve(__dirname, '..');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(root, file), 'utf8');
 let checks = 0;
 const ok = (value, label) => { checks++; assert(value, label); };
 const same = (a, b, label) => { checks++; assert.deepEqual(a, b, label); };

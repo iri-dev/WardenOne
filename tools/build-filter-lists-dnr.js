@@ -29,11 +29,12 @@
                                                              ubo-privacy.txt easyprivacy.txt */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SNAPSHOT = path.join(ROOT, 'docs', 'filter-lists-snapshot.txt');
+const SNAPSHOT = layoutPath(ROOT, 'docs', 'filter-lists-snapshot.txt');
 const OUTPUTS = {
   ubo_filters: { file: 'rules/rules-ubo-filters.json', sources: ['ubo-filters', 'ubo-quick-fixes', 'ubo-unbreak'] },
   privacy_filters: { file: 'rules/rules-privacy-filters.json', sources: ['easyprivacy', 'ubo-privacy'] },
@@ -469,7 +470,7 @@ const WHOLE_HOST_FILES = CURATED_FILES.concat(['rules/rules-trackers.json', 'rul
    scopes its loader narrowly; WardenOne blocks the loader and anti-adblock-shield.js stops the page blanking that
    follows. Narrowing it let the loader run again (TechRadar, 2026-11-27: three times the page's script time). */
 function protectionWholeHosts(root = ROOT) {
-  const src = fs.readFileSync(path.join(root, 'anti-adblock-shield.js'), 'utf8');
+  const src = fs.readFileSync(layoutPath(root, 'anti-adblock-shield.js'), 'utf8');
   const m = /const LOADER_HOSTS = (\[[^\]]*\]);/.exec(src);
   if (!m) throw new Error('anti-adblock-shield.js no longer lists LOADER_HOSTS');
   return JSON.parse(m[1].replace(/'/g, '"'));
@@ -541,9 +542,9 @@ function main() {
   const policy = require('./lib/network-policy.js');
   const curated = new Map();
   const sourcePacks = {};
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
   const emit = (file, data) => {
-    const out = path.join(ROOT, file);
+    const out = layoutPath(ROOT, file);
     const expected = JSON.stringify(data);
     if (!check) fs.writeFileSync(out, expected);
     else if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8') !== expected) {
@@ -567,7 +568,7 @@ function main() {
     }
   }
   emit('filter-source-rulesets.json', sourcePacks);
-  emit(SCOPE_FILE, curatedScopedHosts(file => curated.get(file) || JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'))));
+  emit(SCOPE_FILE, curatedScopedHosts(file => curated.get(file) || JSON.parse(fs.readFileSync(layoutPath(ROOT, file), 'utf8'))));
 }
 
 if (require.main === module) main();

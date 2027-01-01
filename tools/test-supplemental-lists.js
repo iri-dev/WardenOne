@@ -13,8 +13,8 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 
-const BG = fs.readFileSync('background.js', 'utf8');
-const BUNDLED_MANIFEST = JSON.parse(fs.readFileSync('supplemental-manifest.json', 'utf8'));
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const BUNDLED_MANIFEST = JSON.parse(fs.readFileSync('extension/supplemental-manifest.json', 'utf8'));
 const START = BG.indexOf('function emptySupplementalLists()');
 const END = BG.indexOf('function remoteListSourceKind', START);
 if (START < 0 || END < START) {

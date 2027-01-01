@@ -8,6 +8,7 @@
    Run: node tools/test-storage-access-guard.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -15,12 +16,12 @@ const woAuth = require('./lib/wo-auth');
 const { installPlatformGlobals } = require('./lib/engine-ambient.js');
 
 const ROOT = path.join(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const DOMAIN_UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const DOMAIN_UTILS = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -133,7 +134,7 @@ const pending = [];
 // --- the reason it lives where it lives -------------------------------------
 
 (function itIsInAFrameCapableScript() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
   const entryFor = (file) => (manifest.content_scripts || []).find((cs) => (cs.js || []).indexOf(file) >= 0);
 
   const host = entryFor('anti-redirect.js');
@@ -147,7 +148,7 @@ const pending = [];
      never reaches one. */
   const chain = entryFor('permission-chain.js');
   check('permission-chain.js is still top-frame only', !!chain && chain.all_frames !== true);
-  const chainSrc = fs.readFileSync(path.join(ROOT, 'permission-chain.js'), 'utf8');
+  const chainSrc = fs.readFileSync(layoutPath(ROOT, 'permission-chain.js'), 'utf8');
   check('the guard was not put in the top-frame-only script',
     chainSrc.indexOf('requestStorageAccess') < 0);
 }());

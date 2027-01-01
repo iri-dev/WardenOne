@@ -8,15 +8,16 @@
    Run: node tools/test-url-minimization.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { webcrypto } = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const DL = fs.readFileSync(path.join(ROOT, 'background-downloads.js'), 'utf8');
-const SU = fs.readFileSync(path.join(ROOT, 'background-startup.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const DL = fs.readFileSync(layoutPath(ROOT, 'background-downloads.js'), 'utf8');
+const SU = fs.readFileSync(layoutPath(ROOT, 'background-startup.js'), 'utf8');
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -71,7 +72,7 @@ const WHOIS_ERR = grabFn(BG, 'function firstString() {') + grabFn(BG, 'function 
 const WHOIS_DOMAIN = grabFn(BG, 'async function fetchWhoisXmlDomain(domain, apiKey) {');
 const WHOIS_CONSTS = between(BG, 'const WHOISXML_TIMEOUT_MS = ', '\nfunction registrableDomainBg', 'the WhoisXML constants');
 const MANUAL = grabFn(BG, 'async function wardenHostFindings(host, url, cfg, onProgress) {');
-const LINK_BG = fs.readFileSync(path.join(ROOT, 'background-link-check.js'), 'utf8');
+const LINK_BG = fs.readFileSync(layoutPath(ROOT, 'background-link-check.js'), 'utf8');
 const WITHIN = grabFn(LINK_BG, 'function manualLinkWithin(');
 const REPUTATION_CONFIG = grabFn(BG, 'async function urlReputationConfig(manual) {');
 
@@ -465,7 +466,7 @@ function askedAbout(req) {
     const registry = between(BG, 'const INCOGNITO_EPHEMERAL_LOCAL_KEYS = new Set([', ']);', 'the ephemeral registry');
     check('the key is in the ephemeral registry the isolation test reads', /'wardenone_startup_report',/.test(registry));
     check('the popup renders the host and reason, not a title',
-      /section\('Risky open tabs', tabs, \(t\) => \(t\.host \|\| 'Tab'\) \+ ' \(' \+ t\.why \+ '\)'\);/.test(fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8')));
+      /section\('Risky open tabs', tabs, \(t\) => \(t\.host \|\| 'Tab'\) \+ ' \(' \+ t\.why \+ '\)'\);/.test(fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8')));
     const direct = (src) => (src.match(/local(?:Get|Set)\(\{? ?\[?STARTUP_REPORT_KEY/g) || []).length;
     check('the worker reads and clears the report through the store, not localGet',
       /sendResponse\(\{ ok: true, report: \(await startupReportGet\(\)\) \|\| null \}\)/.test(BG) && /await startupReportSet\(null\);/.test(BG)
@@ -475,9 +476,9 @@ function askedAbout(req) {
   /* ---- 9. the words match the code (CWS-01) ------------------------------------------ */
   console.log('9. disclosure');
   {
-    const policy = fs.readFileSync(path.join(ROOT, 'PRIVACY.md'), 'utf8');
-    const popup = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-    const keys = fs.readFileSync(path.join(ROOT, 'api-keys.html'), 'utf8');
+    const policy = fs.readFileSync(layoutPath(ROOT, 'PRIVACY.md'), 'utf8');
+    const popup = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+    const keys = fs.readFileSync(layoutPath(ROOT, 'api-keys.html'), 'utf8');
     check('the policy says providers get scheme, host and path', /\*\*scheme, host and path\*\*/.test(policy));
     check('and that the query, fragment and user name are removed before the request', /query string \(everything\s+from `\?` on\), the `#fragment` and any user name in the address are removed before the\s+request/.test(policy));
     check('and that a secret in the path still travels', /secret carried \*in the path\*/.test(policy));
@@ -495,7 +496,7 @@ function askedAbout(req) {
     check('the policy keeps "nothing to us" apart from "nothing leaves the device"',
       /WardenOne sends nothing to us\./.test(policy) && /a different statement from "nothing leaves your device"/.test(policy)
       && !/does not collect or transmit: your browsing history/.test(policy));
-    const sitePages = path.join(ROOT, 'site', 'src', 'pages');
+    const sitePages = layoutPath(ROOT, 'site', 'src', 'pages');
     const site = fs.readdirSync(sitePages).filter((f) => f.endsWith('.html'))
       .map((f) => fs.readFileSync(path.join(sitePages, f), 'utf8')).join('\n');
     const sitePrivacy = fs.readFileSync(path.join(sitePages, 'privacy.html'), 'utf8');

@@ -39,7 +39,7 @@ function page() {
     },
   };
   vm.createContext(box);
-  const source = fs.readFileSync('bridge.js', 'utf8');
+  const source = fs.readFileSync('extension/bridge.js', 'utf8');
   vm.runInContext(source.slice(source.indexOf('  /* Download intent stays'), source.indexOf('  const FRAME_CONFIG_FIELDS')), box);
   const control = (label, href, extra = {}) => Object.assign({
     innerText: label, href, isConnected: true, hidden: false,

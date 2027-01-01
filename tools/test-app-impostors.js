@@ -3,13 +3,14 @@
    Run: node tools/test-app-impostors.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { loadDownloadGuard } = require('./test-download-guard.js');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'app-impostors.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'app-impostors.js'), 'utf8');
 
 function load() {
   const box = loadDownloadGuard();
@@ -23,8 +24,8 @@ function load() {
     return tab && tab.page ? [{ result: Object.assign({ url: tab.url, links: [] }, tab.page) }] : [];
   } };
   vm.runInContext(SRC, sandbox, { filename: 'app-impostors.js' });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'fake-documents.js'), 'utf8'), sandbox, { filename: 'fake-documents.js' });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'remote-control-apps.js'), 'utf8'), sandbox, { filename: 'remote-control-apps.js' });
+  vm.runInContext(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'fake-documents.js'), 'utf8'), sandbox, { filename: 'fake-documents.js' });
+  vm.runInContext(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'remote-control-apps.js'), 'utf8'), sandbox, { filename: 'remote-control-apps.js' });
   return { sandbox, call: (code) => vm.runInContext(code, sandbox) };
 }
 
@@ -131,7 +132,7 @@ async function flow(change) {
   });
   same([plain.early, plain.review, plain.box.probes || 0], [false, null, 0], 'an ordinary file is not paused and its page is never read');
 
-  const review = fs.readFileSync(path.join(__dirname, '..', 'download-review.js'), 'utf8');
+  const review = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'download-review.js'), 'utf8');
   assert(/chrome\.tabs\.create\(\{ url: 'https:\/\/' \+ currentReview\.appImpostor\.real \+ '\/' \}\);\s*decide\('cancel'\)/.test(review), 'the button opens the real site and cancels the fake');
   console.log('  ok  ' + (checks + 1) + ' checks: installers from sites posing as an app are held, and ordinary downloads are not');
 })().catch((error) => { console.error(error); process.exit(1); });

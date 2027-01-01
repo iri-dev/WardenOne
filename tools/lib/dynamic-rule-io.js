@@ -13,7 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const BACKGROUND_PATH = path.join(__dirname, '..', '..', 'background.js');
+const BACKGROUND_PATH = require('./layout.js').layoutPath(path.resolve(__dirname, '..', '..'), 'background.js');
 
 function prelude(source, bands) {
   const src = source || fs.readFileSync(BACKGROUND_PATH, 'utf8');
@@ -25,7 +25,7 @@ function prelude(source, bands) {
   if (!/^function writeDynamicRules\(/m.test(block)) {
     block += '\nfunction writeDynamicRules(change) { return chrome.declarativeNetRequest.updateDynamicRules(change); }';
   }
-  const policy = fs.readFileSync(path.join(__dirname, '..', '..', 'network-policy.js'), 'utf8');
+  const policy = fs.readFileSync(require('./layout.js').layoutPath(path.resolve(__dirname, '..', '..'), 'network-policy.js'), 'utf8');
   return policy + '\nfunction ownDynamicRuleBands() { return ' + JSON.stringify(bands || []) + '; }\n' + block + '\n';
 }
 

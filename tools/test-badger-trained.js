@@ -13,7 +13,7 @@ const { helpers } = require('./build-cname-data.js');
 const { shippedTrackerCompat } = require('./lib/tracker-compat.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = file => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, file), 'utf8');
 const { WOCname, siteIdentity } = helpers();
 const runtime = shippedTrackerCompat();
 const text = read('rules/rules-badger.json');

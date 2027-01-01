@@ -12,7 +12,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 
 const start = BG.indexOf('const LIST_SEMANTIC_SKETCH_SIZE');
 const end = BG.indexOf('function totalListDriftReason', start);
@@ -138,7 +138,7 @@ check('a refused page list keeps its previous copy while the others update', () 
 });
 
 check('the popup names a held back feed plainly and counts it apart from unreachable ones', () => {
-  const HEALTH = fs.readFileSync(path.join(ROOT, 'popup-health.js'), 'utf8');
+  const HEALTH = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'popup-health.js'), 'utf8');
   const render = HEALTH.slice(HEALTH.indexOf('function renderListMeta'), HEALTH.indexOf('function renderListMeta') + 4000);
   assert(/held \? held \+ ' held back' : ''/.test(render) && /\(Number\(s\.failed\) \|\| 0\) - held/.test(render));
   assert(/name\.textContent = listFeedName\(f\.url\)/.test(render) && /f\.rejected \? 'Held back:/.test(render));

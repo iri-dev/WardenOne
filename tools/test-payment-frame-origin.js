@@ -8,14 +8,15 @@
    Run: node tools/test-payment-frame-origin.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -158,7 +159,7 @@ function scan(frames, pageHost) {
      warning that silently never happens. */
   check('the unreachable window.top check is removed',
     SOURCE.indexOf('window.top!==window&&!trustedPaymentHost') < 0);
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
   const engine = (manifest.content_scripts || []).find((cs) => (cs.js || []).indexOf('content.min.js') >= 0);
   check('the engine is still top-frame only, which is why the inversion was needed',
     !!engine && engine.all_frames !== true);

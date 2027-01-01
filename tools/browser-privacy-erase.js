@@ -22,7 +22,7 @@ async function run() {
     const browser = await profile.launch(process.env.WARDENONE_BROWSER_PATH || profile.edgePath(), 'on', ROOT, port, dir);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version;
+    const version = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'manifest.json'), 'utf8')).version;
     const extension = await profile.extensionReady(cdp, port, version);
     const waitPopupReady = async (session) => {
       for (let i = 0; i < 80; i++) {

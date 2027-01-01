@@ -6,13 +6,14 @@
    with the date, and to keep these notices intact. */
 // Runs the REAL yt-adblock.js in a mocked browser context and asserts the
 // prune logic removes ad fields while preserving playback data.
+const { layoutPath } = require('./lib/layout.js');
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const zlib = require("zlib");
 const auth = require("./lib/wo-auth.js");
 
-const src = fs.readFileSync(path.join(__dirname, "..", "yt-adblock.js"), "utf8");
+const src = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), "yt-adblock.js"), "utf8");
 
 let pass = 0, fail = 0;
 function ok(name, cond) {
@@ -1321,7 +1322,7 @@ async function main() {
 
   console.log("26) the worker registers the pause only where YouTube is off, paused or allowed:");
   {
-    const worker = fs.readFileSync(path.join(__dirname, "..", "background.js"), "utf8");
+    const worker = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), "background.js"), "utf8");
     const grab = (name) => {
       const at = worker.search(new RegExp("(?:async )?function " + name + "\\("));
       return worker.slice(at, worker.indexOf("\n}\n", at) + 3);
@@ -1335,8 +1336,8 @@ async function main() {
       updateContentScripts: async ([d]) => { calls.push("update"); registry.set(d.id, { ...d, matches: [...d.matches].reverse() }); },
       unregisterContentScripts: async ({ ids }) => { calls.push("unregister"); ids.forEach((id) => { if (!registry.delete(id)) throw new Error("missing " + id); }); },
     };
-    const domains = fs.readFileSync(path.join(__dirname, "..", "domain-utils.js"), "utf8");
-    const psl = fs.readFileSync(path.join(__dirname, "..", "psl-private.js"), "utf8");
+    const domains = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), "domain-utils.js"), "utf8");
+    const psl = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), "psl-private.js"), "utf8");
     const box = { chrome: { scripting }, console: { warn: (...args) => calls.push("warn " + args[1]) }, URL };
     box.self = box; box.globalThis = box;
     vm.createContext(box);
@@ -1375,12 +1376,12 @@ async function main() {
     await box.api.reconcileYouTubePauseInjection({});
     ok("switching back on removes it", registry.size === 0 && same(calls, ["register", "update", "unregister"]));
     ok("every pause address is one the engine runs on", (() => {
-      const entry = require("../manifest.json").content_scripts.find((c) => (c.js || []).includes("yt-adblock.js"));
+      const entry = require("../extension/manifest.json").content_scripts.find((c) => (c.js || []).includes("yt-adblock.js"));
       return entry && same([...entry.matches].sort(), all) && entry.run_at === "document_start" && entry.world === "MAIN";
     })());
     ok("the pause script only sets its own slot", (() => {
       const box2 = { window: {} };
-      vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "yt-adblock-pause.js"), "utf8"), box2);
+      vm.runInNewContext(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), "yt-adblock-pause.js"), "utf8"), box2);
       return same(box2.window, { __wardenOneYouTubePause: 1 });
     })());
   }

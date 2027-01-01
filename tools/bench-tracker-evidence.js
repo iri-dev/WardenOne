@@ -33,7 +33,7 @@ async function evaluate(background, cases) {
 }
 async function main(baseline, out) {
   if (!baseline || !out) throw new Error('Use <baseline background.js> <output.json>');
-  const bytes = fs.readFileSync(corpusPath), corpus = JSON.parse(bytes), current = path.join(__dirname, '../background.js');
+  const bytes = fs.readFileSync(corpusPath), corpus = JSON.parse(bytes), current = require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'background.js');
   const report = { createdAt: new Date().toISOString(), corpusSha256: hash(bytes), baselineSha256: hash(fs.readFileSync(baseline)),
     candidateSha256: hash(fs.readFileSync(current)), toolSha256: hash(fs.readFileSync(__filename)),
     node: process.version, cpu: os.cpus()[0].model, scope: corpus.purpose, results: [] };

@@ -8,7 +8,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const source = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 const slice = (from, to) => {
   const start = source.indexOf(from), end = source.indexOf(to, start);
   assert(start > 0 && end > start, 'missing ' + from);

@@ -19,7 +19,7 @@ const assert = require('assert');
  * reaches for anything else it should not see still fails. */
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
-const MIN = fs.readFileSync('content.min.js', 'utf8');
+const MIN = fs.readFileSync('extension/content.min.js', 'utf8');
 const START = MIN.indexOf('const TRACKING_PARAMS=');
 const END = MIN.indexOf(',REAL=', START);
 if (START < 0 || END < START) {

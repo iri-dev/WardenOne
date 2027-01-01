@@ -7,8 +7,8 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const popup = fs.readFileSync(path.join(root, 'popup.js'), 'utf8');
-const html = fs.readFileSync(path.join(root, 'popup.html'), 'utf8');
+const popup = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'popup.js'), 'utf8');
+const html = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'popup.html'), 'utf8');
 const start = popup.indexOf('let arrangeDrag = null;');
 const end = popup.indexOf('\n(function initPopupSectionOrder()', start);
 assert(start >= 0 && end > start, 'arrange drag wiring is available');

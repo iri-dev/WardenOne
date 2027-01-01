@@ -11,8 +11,8 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const background = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
-const inventory = JSON.parse(fs.readFileSync(path.join(root, 'docs/source-inventory.json'), 'utf8'));
+const background = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'background.js'), 'utf8');
+const inventory = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'docs/source-inventory.json'), 'utf8'));
 const from = background.indexOf('function parseListPublisherDate');
 const to = background.indexOf('function listSourcePublications', from);
 if (from < 0 || to <= from) throw new Error('Publisher date parser not found in background.js');

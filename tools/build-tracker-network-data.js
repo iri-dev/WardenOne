@@ -1,5 +1,6 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -8,9 +9,9 @@ const { helpers } = require('./build-cname-data.js');
 const ROOT = path.resolve(__dirname, '..');
 function build() {
   const { WOCname, siteIdentity } = helpers();
-  const cname = JSON.parse(fs.readFileSync(path.join(ROOT, 'cname-trackers.json')));
+  const cname = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'cname-trackers.json')));
   const mapping = WOCname.validateData(cname);
-  const trackers = fs.readFileSync(path.join(ROOT, 'rules/rules-trackers.json'));
+  const trackers = fs.readFileSync(layoutPath(ROOT, 'rules/rules-trackers.json'));
   const trackerRules = JSON.parse(trackers).filter(rule => rule.action?.type === 'block' && rule.condition?.requestDomains).map(rule => {
     if (Object.keys(rule.condition).some(key => !['requestDomains', 'resourceTypes', 'initiatorDomains'].includes(key))) throw new Error('Tracker observation condition needs review');
     const hosts = rule.condition.requestDomains.map(host => WOCname.normalizeHost(host));
@@ -20,7 +21,7 @@ function build() {
   });
   const trackerHosts = [...new Set(trackerRules.flatMap(rule => rule.hosts))].sort();
   if (trackerHosts.some(host => !host) || trackerHosts.length > 1000) throw new Error('Invalid tracker observation scope');
-  const background = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const background = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   const literal = background.match(/const FINGERPRINT_LIBRARY_DOMAIN_FILTERS = (\[[\s\S]*?\]);/);
   if (!literal) throw new Error('Missing fingerprint library inventory');
   const fingerprintHosts = [...vm.runInNewContext(literal[1])].map(host => WOCname.normalizeHost(host)).sort();
@@ -36,7 +37,7 @@ function main(mode) {
     + '   CNAME data: Copyright 2021 Adguard Software Ltd, MIT; see licenses/AdGuard-CNAME-MIT.txt.\n'
     + '   Tracker data attribution: CREDITS.md and THIRD_PARTY_NOTICES.html. */\n'
     + "'use strict';\nconst WO_TRACKER_NETWORK_DATA = Object.freeze(" + JSON.stringify(build()) + ');\n';
-  const target = path.join(ROOT, 'tracker-network-data.js');
+  const target = layoutPath(ROOT, 'tracker-network-data.js');
   if (mode === '--build') fs.writeFileSync(target, output);
   else if (fs.readFileSync(target, 'utf8') !== output) throw new Error('Tracker network scope differs from its reviewed inputs');
   console.log('[ok] tracker network observation scope matches local curated inputs');

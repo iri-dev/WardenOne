@@ -14,7 +14,7 @@ const { run } = require('./test-xss-behavior-guard.js');
 const bench = require('./bench-xss-sinks.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const SRC = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 let passed = 0;
 const failures = [];

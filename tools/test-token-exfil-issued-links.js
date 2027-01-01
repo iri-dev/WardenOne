@@ -13,7 +13,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const SRC = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {
@@ -306,7 +306,7 @@ const sources = 'https://player.stream.example/stream/getSources?id=31629';
   check('and remembers what it sent, for the echo rule', /this\.__wo_body=body,!this\.__wo_dest/.test(SRC));
   check('the URL counts unless it was handed out', /url&&urlHasToken\(dropBound\(String\(url\),host\)\)&&!linkWasIssued\(url\)/.test(SRC));
   check('the looser media-path rule is gone', SRC.indexOf('MEDIA_LOAD_PATH') < 0 && SRC.indexOf('isMediaLoad') < 0);
-  const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+  const MIN = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'content.min.js'), 'utf8');
   check('and the built engine carries it', MIN.indexOf('linkWasIssued=') >= 0 && MIN.indexOf('MEDIA_LOAD_PATH') < 0);
   check('the body is scanned through the S3 upload rule', /stringHasToken\(dropBound\(dataToString\(s3UploadScanData\(data,url\)\),host\)\)/.test(SRC)
     && MIN.indexOf('stringHasToken(dropBound(dataToString(s3UploadScanData(data,url)),host))') >= 0);

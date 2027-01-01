@@ -815,7 +815,7 @@ class Viewer {
 }
 
 Viewer.runtime = (() => {
-  const source = fs.readFileSync(path.join(__dirname, '..', '..', 'twitch-adblock.js'), 'utf8');
+  const source = fs.readFileSync(require('./layout.js').layoutPath(path.resolve(__dirname, '..', '..'), 'twitch-adblock.js'), 'utf8');
   const from = source.indexOf('  function twitchWorkerRuntime(');
   const to = source.indexOf('\n  }\n', from);
   if (from < 0 || to < 0) throw new Error('twitchWorkerRuntime not found');

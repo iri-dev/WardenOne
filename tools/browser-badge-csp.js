@@ -29,7 +29,7 @@ async function run() {
     response.setHeader('Cache-Control', 'no-store');
     if (request.url === '/media.mp4') {
       response.setHeader('Content-Type', 'video/mp4');
-      response.end(fs.readFileSync(path.join(root, 'spotify-silent-1s.mp4')));
+      response.end(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'spotify-silent-1s.mp4')));
     } else if (request.url === '/fixture.js') {
       response.setHeader('Content-Type', 'text/javascript');
       response.end('window.fixtureViolations=[];document.addEventListener("securitypolicyviolation",e=>'
@@ -57,7 +57,7 @@ async function run() {
         '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding']);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const extension = await profile.extensionReady(cdp, port, require('../manifest.json').version);
+    const extension = await profile.extensionReady(cdp, port, require('../extension/manifest.json').version);
     await profile.closeExtensionTabs(cdp, port, extension.id);
     const evaluate = async (session, expression) => {
       const result = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, session);

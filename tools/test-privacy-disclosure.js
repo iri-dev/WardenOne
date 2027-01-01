@@ -9,11 +9,12 @@
    not a destination and fail when no longer used. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const POLICY = fs.readFileSync(path.join(ROOT, 'PRIVACY.md'), 'utf8');
+const POLICY = fs.readFileSync(layoutPath(ROOT, 'PRIVACY.md'), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {
@@ -25,7 +26,7 @@ function check(name, condition, extra) {
 /* Every script that actually ships from the repository root. src/ and tools/ are
    export-ignored, and content.min.js is generated from src/content.js, so the built copy is
    the one read here. */
-const SHIPPED = fs.readdirSync(ROOT).filter((f) => /\.js$/.test(f));
+const SHIPPED = fs.readdirSync(require('./lib/layout.js').extensionRoot(ROOT)).filter((f) => /\.js$/.test(f));
 
 const {NOT_A_DESTINATION,runtimeHosts}=require('./lib/outbound-hosts.js');
 const discovered = runtimeHosts(ROOT).hosts;
@@ -68,9 +69,9 @@ check('the policy says it checks the SITE, not the user account',
    could reach it, while the policy described it in detail -- a documented feature
    that did not exist. So the pairing runs both ways: the policy has to describe
    it, and the interface has to actually offer it. */
-const bg = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const popupHtml = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const popupJs = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const bg = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const popupHtml = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const popupJs = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
 
 check('the policy describes the password check', /pwnedpasswords\.com/.test(policy));
 check('the policy says what actually leaves the device',
@@ -102,7 +103,7 @@ check('OpenPhish is identified as the keyless exception',
 /* 1. Filter feeds. "for example EasyList, AdGuard..." named four of eight and let the rest
       through unnamed. The inventory is GENERATED from the list constants, so pinning the
       policy to it means adding a feed forces the disclosure to move with it. */
-const INVENTORY = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'source-inventory.json'), 'utf8'));
+const INVENTORY = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'docs', 'source-inventory.json'), 'utf8'));
 const feedHosts = [...new Set(INVENTORY.sources
   .map((s) => { try { return new URL(s.url).host.toLowerCase(); } catch (_) { return null; } })
   .filter(Boolean))].sort();
@@ -122,7 +123,7 @@ check('the policy no longer names only a sample of the list hosts',
 /* 2. The network filtering self-test. It fetches from two adult sites and a malware test
       host, on a click, and the policy said nothing at all -- the single worst omission in
       PRIV-07, because it is the one that can put an entry in someone else's log. */
-const NETWORK_JS = fs.readFileSync(path.join(ROOT, 'network.js'), 'utf8');
+const NETWORK_JS = fs.readFileSync(layoutPath(ROOT, 'network.js'), 'utf8');
 const probeHosts = [...new Set([...NETWORK_JS.matchAll(/['"]https:\/\/([a-z0-9.-]+)\/[^'"]*['"]/g)]
   .map((m) => m[1].toLowerCase()))].sort();
 check('the self-test probe list was read from network.js', probeHosts.length >= 5,
@@ -141,13 +142,13 @@ check('the policy names the Web Store lookup', named('chromewebstore.google.com'
 
 /* 4. Twitch. Two features post to Twitch's GraphQL API, and the ad blocker forwards the
       page's own Authorization header -- which the README flatly denied happened. */
-const usesGql = SHIPPED.some((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').includes('https://gql.twitch.tv/gql'));
+const usesGql = SHIPPED.some((f) => fs.readFileSync(layoutPath(ROOT, f), 'utf8').includes('https://gql.twitch.tv/gql'));
 check('the Twitch GraphQL endpoint is still reached', usesGql,
   'if it is gone, the disclosure below should go with it');
 check('the policy names the Twitch endpoint', named('gql.twitch.tv'));
 check('the policy says the Twitch request carries the page\'s own Authorization header',
   /authorization/.test(policy) && /never stored or sent anywhere else/.test(policy));
-const README = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8').toLowerCase();
+const README = fs.readFileSync(layoutPath(ROOT, 'README.md'), 'utf8').toLowerCase();
 check('the README no longer claims no token is ever transmitted',
   !/login tokens and passwords are never stored or transmitted/.test(README),
   'the Twitch ad blocker transmits one, back to the site it came from');
@@ -157,8 +158,8 @@ check('the README admits the self-test is an exception to "only what you asked"'
 
 /* 5. Enabled reputation providers. Navigation and downloads trigger different lookups.
       The policy must state when each sends an address and which parts leave the device. */
-const BG_REP = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const DOWNLOAD_REP = fs.readFileSync(path.join(ROOT, 'background-downloads.js'), 'utf8');
+const BG_REP = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const DOWNLOAD_REP = fs.readFileSync(layoutPath(ROOT, 'background-downloads.js'), 'utf8');
 check('a page navigation still drives a reputation lookup on its own',
   /urlReputationLookupUrl\(url, Object\.assign\(\{ context: 'page' \}/.test(BG_REP),
   'if lookups became click-only, this section can be softened -- but only then');
@@ -201,7 +202,7 @@ check('the short version does not present reputation lookups as key-gated only',
       then stopped the learner keeping names at all -- and nobody saw these checks go red,
       because the gate never ran this file (see check-maintainability.js). The contract is now
       the reverse: the store holds a count, and the policy says it is a count. */
-const BGJS = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BGJS = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 const learnerShape = (BGJS.match(/function trackerStoreShape\(raw\) \{[\s\S]*?\n\}\n/) || [''])[0];
 check('the tracker learner stores a count of sites, not their names',
   /\n\s*sites: siteCount,\n/.test(learnerShape) && !/Object\.keys\(rawSites\)\.slice\(0, 80\)/.test(BGJS),
@@ -220,7 +221,7 @@ check('the short version accounts for the button-pressed checks',
    reader actually stops at did not. Scoped to the summary, because the detail passing is how it
    was missed. */
 const shortVersion = policy.slice(policy.indexOf('## the short version'), policy.indexOf('\n---', policy.indexOf('## the short version')));
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
 const releaseCheckLive = /versionhistory\.googleapis\.com|edgeupdates\.microsoft\.com|versions\.brave\.com/.test(POPUP_JS);
 check('the popup still checks browser releases, so the summary entry below still applies', releaseCheckLive);
 check('the short version names the automatic browser-release check',
@@ -242,7 +243,7 @@ check('and does not suggest it can be switched off', /it has no off switch/.test
    popup, restart, open it again, and that is two requests in minutes. The wording follows the
    storage area the code actually uses. */
 const guardianSessionCache = /chrome\.storage\.session\.get\(key\)/.test(POPUP_JS) && /updateGuardian:/.test(POPUP_JS);
-const PERMS_FILE = fs.readFileSync(path.join(ROOT, 'permissions.html'), 'utf8');
+const PERMS_FILE = fs.readFileSync(layoutPath(ROOT, 'permissions.html'), 'utf8');
 check('the release check still caches in session storage, so the wording below still applies', guardianSessionCache,
   'if the cache moves to storage.local, a hard six-hour limit becomes true and the policy may say so');
 check('the summary does not promise a six-hour limit that a restart breaks',
@@ -253,7 +254,7 @@ check('and neither does the Permissions page',
 /* 7b. The website said "the few checks that contact an outside service are opt-in". The release
        check is automatic, as are the list downloads, so that sentence was false. */
 /*     The website is built from site/src/pages, and its privacy page carries the ledger. */
-const SITE_PAGE_DIR = path.join(ROOT, 'site', 'src', 'pages');
+const SITE_PAGE_DIR = layoutPath(ROOT, 'site', 'src', 'pages');
 const SITE_HTML = fs.readdirSync(SITE_PAGE_DIR).filter((f) => f.endsWith('.html'))
   .map((f) => fs.readFileSync(path.join(SITE_PAGE_DIR, f), 'utf8')).join('\n');
 const SITE_PRIVACY = fs.readFileSync(path.join(SITE_PAGE_DIR, 'privacy.html'), 'utf8');
@@ -269,7 +270,7 @@ check('and names the automatic browser-release check beside the opt-in lookups',
 
 /* 8. Require the Permissions page to disclose every discovered provider, feed and probe host, and distinguish automatic
    traffic from opt-in checks. */
-const PERMS_HTML = fs.readFileSync(path.join(ROOT, 'permissions.html'), 'utf8');
+const PERMS_HTML = fs.readFileSync(layoutPath(ROOT, 'permissions.html'), 'utf8');
 const servicesAt = PERMS_HTML.indexOf('id="services"');
 const servicesSection = servicesAt >= 0 ? PERMS_HTML.slice(servicesAt, PERMS_HTML.indexOf('</section>', servicesAt)) : '';
 check('the Permissions page still has its "What can leave your browser" section',
@@ -319,14 +320,14 @@ check('and the page lists it with the automatic traffic, by the name the popup u
       the page the store listing points at). The release zip carried SUPPORT.md the same way
       until .gitattributes excluded it. Relative links are checked against what is actually
       staged; everything else has to be an absolute URL. */
-const PAGES_YML = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'pages.yml'), 'utf8');
+const PAGES_YML = fs.readFileSync(layoutPath(ROOT, '.github', 'workflows', 'pages.yml'), 'utf8');
 const staged = new Set([...PAGES_YML.matchAll(/^\s*cp\s+(\S+)\s+_pages\/(\S*)\s*$/gm)]
   .map((m) => (m[2] && !m[2].endsWith('/') ? m[2] : m[2] + path.posix.basename(m[1]))));
 const stagedDocs = [...staged].filter((f) => /\.md$/.test(f)).sort();
 check('the Pages workflow was read and publishes the policy', stagedDocs.includes('PRIVACY.md'),
   'staged: ' + [...staged].join(', '));
 for (const doc of stagedDocs) {
-  const text = fs.readFileSync(path.join(ROOT, doc), 'utf8');
+  const text = fs.readFileSync(layoutPath(ROOT, doc), 'utf8');
   const dead = [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1])
     .filter((t) => !/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(t))
     .filter((t) => !staged.has(t.split('#')[0]));

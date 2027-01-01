@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, file), 'utf8');
 const DOMAIN = read('domain-utils.js');
 const ctx = vm.createContext({ URL });
 vm.runInContext(DOMAIN + '\nthis.api={registrableDomain,sameSiteDomain,hostMatchesSite,wardenOneIcannSuffix};', ctx);
@@ -92,7 +92,7 @@ console.log('ICANN boundaries passed: reported suffixes, consumers and ' + check
 /* The list reader asks this for every entry, so the quick lookup must agree with the plain algorithm everywhere. */
 {
   const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
-  const read = (name) => fs.readFileSync(path.resolve(__dirname, '..', name), 'utf8');
+  const read = (name) => fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), name), 'utf8');
   const box = vm.createContext({ URL });
   vm.runInContext(read('domain-utils.js') + '\n' + read('psl-private.js') + '\nthis.api = { wardenOnePslSuffix, wardenOneIsPublicSuffix, wardenOnePslIndex };', box);
   const { api } = box, index = api.wardenOnePslIndex(true);

@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('content-deferred.min.js', 'utf8');
+const source = fs.readFileSync('extension/content-deferred.min.js', 'utf8');
 function toastRuntime() {
   let now = 1000000;
   const timers = [], rendered = [];
@@ -55,8 +55,8 @@ async function main() {
   canceled.flush();
   assert.equal(canceled.rendered.length, 1, 'navigation cancels a queued notice from the previous page');
 
-  const worker = fs.readFileSync('background.js', 'utf8');
-  const link = fs.readFileSync('background-link-check.js', 'utf8');
+  const worker = fs.readFileSync('extension/background.js', 'utf8');
+  const link = fs.readFileSync('extension/background-link-check.js', 'utf8');
   const lift = (text, signature) => { const start = text.indexOf(signature); return text.slice(start, text.indexOf('\n}\n', start) + 3); };
   let answerReputation, answerAge;
   const progress = [], deadlines = [];

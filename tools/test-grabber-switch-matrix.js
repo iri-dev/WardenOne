@@ -3,14 +3,15 @@
    Official source: https://github.com/iri-dev/WardenOne */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const bg = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
-const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+const bg = fs.readFileSync(layoutPath(root, 'background.js'), 'utf8');
+const manifest = JSON.parse(fs.readFileSync(layoutPath(root, 'manifest.json'), 'utf8'));
 const reconcileStart = bg.indexOf('function refreshExtensionState(');
 const stateKeyStart = bg.indexOf('const stateKey = [', reconcileStart);
 const stateKeyEnd = bg.indexOf("].join('|')", stateKeyStart);
@@ -21,7 +22,7 @@ for (const key of ['blockGrabberResources', 'warnGrabberDomains', 'blockMalwareS
 }
 const packs = Object.fromEntries(manifest.declarative_net_request.rule_resources
   .filter((entry) => ['grabbers', 'grabber_navigation', 'grabber_malware_navigation', 'grabber_compat'].includes(entry.id))
-  .map((entry) => [entry.id, JSON.parse(fs.readFileSync(path.join(root, entry.path), 'utf8'))]));
+  .map((entry) => [entry.id, JSON.parse(fs.readFileSync(layoutPath(root, entry.path), 'utf8'))]));
 
 function lift(name) {
   const start = bg.search(new RegExp('^(?:async )?function ' + name + '\\(', 'm'));
@@ -68,7 +69,7 @@ async function check(master, resources, warnings, malware) {
     },
   } };
   const context = { chrome, console, Map, Set, Date, Number, Object, Array, String, Promise,
-    fetch: async () => ({ ok: true, json: async () => require('../filter-source-rulesets.json') }),
+    fetch: async () => ({ ok: true, json: async () => require('../extension/filter-source-rulesets.json') }),
     ADSHIELD_STATIC_RULESET_ID: 'adshield_easylist', SPOTIFY_MEDIA_RULESET_ID: 'spotify_media',
     TRACKERS_STATIC_RULESET_ID: 'trackers', EASYPRIVACY_STATIC_RULESET_ID: 'easyprivacy', EASYPRIVACY_GENERAL_STATIC_RULESET_ID: 'easyprivacy_general', CNAME_STATIC_RULESET_ID: 'cname_trackers',
     UBO_FILTERS_STATIC_RULESET_ID: 'ubo_filters', PRIVACY_FILTERS_STATIC_RULESET_ID: 'privacy_filters',

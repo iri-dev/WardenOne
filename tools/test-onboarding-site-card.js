@@ -1,15 +1,16 @@
 /* Onboarding and the popup must use the same saved site-card layout. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const onboarding = fs.readFileSync(path.join(root, 'onboarding.js'), 'utf8');
-const html = fs.readFileSync(path.join(root, 'onboarding.html'), 'utf8');
-const popup = fs.readFileSync(path.join(root, 'popup.js'), 'utf8');
+const onboarding = fs.readFileSync(layoutPath(root, 'onboarding.js'), 'utf8');
+const html = fs.readFileSync(layoutPath(root, 'onboarding.html'), 'utf8');
+const popup = fs.readFileSync(layoutPath(root, 'popup.js'), 'utf8');
 const onboardingKey = /const SITE_CARD_LAYOUT_KEY = '([^']+)'/.exec(onboarding)?.[1];
 const popupKey = /const SITE_CARD_LAYOUT_KEY = '([^']+)'/.exec(popup)?.[1];
 assert.equal(onboardingKey, popupKey, 'onboarding and popup share the layout preference');

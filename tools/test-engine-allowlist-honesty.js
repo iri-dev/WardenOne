@@ -8,16 +8,17 @@
    Run: node tools/test-engine-allowlist-honesty.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MIN = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const MIN = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
+const UTILS = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -136,10 +137,10 @@ check('disposal clears the ready and installed markers',
    shop.example.com too. Everything else went through hostMatchesAllowlist, where the entry has to
    be the page host or one of its parents. One helper, one meaning. */
 {
-  const workerFiles = fs.readdirSync(ROOT).filter((f) => /^background.*\.js$/.test(f));
+  const workerFiles = fs.readdirSync(require('./lib/layout.js').extensionRoot(ROOT)).filter((f) => /^background.*\.js$/.test(f));
   const offenders = [];
   for (const f of workerFiles) {
-    const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const text = fs.readFileSync(layoutPath(ROOT, f), 'utf8');
     text.split('\n').forEach((line, i) => {
       if (/allow(list)?\w*\.some\(\s*\(?\w+\)?\s*=>\s*(registrableDomainBg|siteIdentityBg)\(/.test(line)) offenders.push(f + ':' + (i + 1));
     });
@@ -151,7 +152,7 @@ check('disposal clears the ready and installed markers',
       && /if \(host && hostMatchesAllowlist\(host, activeAllowlist\(cfg\)\)\) \{/.test(BG)
       && /leave = hostMatchesAllowlist\(host, allow\);/.test(BG));
 
-  const DOMAIN_UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
+  const DOMAIN_UTILS = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
   const lift = (name) => {
     const at = BG.indexOf('\nfunction ' + name + '(');
     return BG.slice(at + 1, BG.indexOf('\n}\n', at) + 3);

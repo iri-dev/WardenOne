@@ -14,8 +14,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const js = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const html = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'popup.html'), 'utf8');
+const js = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'popup.js'), 'utf8');
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 

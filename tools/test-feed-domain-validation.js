@@ -3,7 +3,7 @@
 const assert = require('assert/strict');
 const fs = require('fs'), vm = require('vm');
 const { loadNetworkParser } = require('./bench-filter-parsing.js');
-const source = fs.readFileSync('background.js', 'utf8');
+const source = fs.readFileSync('extension/background.js', 'utf8');
 const parser = loadNetworkParser(source);
 const parse = text => Array.from(parser.parseList(text));
 const maxHost = ['a'.repeat(63), 'b'.repeat(63), 'c'.repeat(63), 'd'.repeat(61)].join('.');
@@ -72,7 +72,7 @@ async function run() {
   let urlParses = 0;
   class CountingURL extends URL { constructor(value) { super(value); urlParses++; } }
   const context = vm.createContext({ URL: CountingURL, isUnsafeFeedBlockTarget: () => false, isFeedFalsePositiveDomain: () => false });
-  vm.runInContext(fs.readFileSync('idn-utils.js', 'utf8') + '\n' + source.slice(from, to + 3), context);
+  vm.runInContext(fs.readFileSync('extension/idn-utils.js', 'utf8') + '\n' + source.slice(from, to + 3), context);
   const ascii = Array.from({ length: 10000 }, (_, i) => 'host-' + i + '.feed-fixture.net');
   assert.equal(context.parseList(ascii.join('\n')).length, ascii.length);
   assert.equal(urlParses, 0, 'large ordinary ASCII feeds must not construct a URL for every host');

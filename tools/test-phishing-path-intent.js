@@ -6,6 +6,7 @@
    with the date, and to keep these notices intact. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -13,9 +14,9 @@ const vm = require('vm');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const STARTUP = fs.readFileSync(path.join(ROOT, 'background-startup.js'), 'utf8');
-const IDN = fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const STARTUP = fs.readFileSync(layoutPath(ROOT, 'background-startup.js'), 'utf8');
+const IDN = fs.readFileSync(layoutPath(ROOT, 'idn-utils.js'), 'utf8');
 const PATHS = ['/login', '/verify', '/account', '/oauth'];
 
 function regDomainBg(host) {

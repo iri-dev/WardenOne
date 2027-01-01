@@ -14,7 +14,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const WORKERS = ['background.js', 'background-downloads.js', 'background-memory.js', 'background-extension-watch.js', 'background-extension-reputation.js', 'background-startup.js'];
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -28,7 +28,7 @@ function check(name, cond, detail) {
   const mixed = [];
   let blocks = 0;
   for (const f of WORKERS) {
-    const lines = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n');
+    const lines = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, f), 'utf8').split('\n');
     for (let i = 0; i < lines.length; i++) {
       if (!/^try \{\s*$/.test(lines[i])) continue;
       let j = i + 1;

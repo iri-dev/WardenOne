@@ -8,7 +8,7 @@ const { stagedZip } = require('./check-package-archive.js');
 const { zipFiles } = require('./build-store-candidate.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BUDGET = path.join(ROOT, 'docs', 'perf', 'static-budget.json');
+const BUDGET = require('./lib/layout.js').layoutPath(ROOT, 'docs', 'perf', 'static-budget.json');
 
 function git(args) {
   const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -48,9 +48,9 @@ function collect() {
   const tree = indexTree(ROOT);
   const zip = stagedZip();
   const files = zipFiles(zip);
-  const manifest = JSON.parse(git(['show', ':manifest.json']));
+  const manifest = JSON.parse(git(['show', ':extension/manifest.json']));
   const metrics = summarizeMetrics(zip.length, files, manifest, (name) => {
-    const rules = JSON.parse(git(['show', ':' + name]));
+    const rules = JSON.parse(git(['show', ':extension/' + name]));
     if (!Array.isArray(rules)) throw new Error(name + ' is not a rule array');
     return rules.length;
   });

@@ -29,7 +29,7 @@ async function run() {
         '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding']);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl);
     await cdp.connect();
-    const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version;
+    const version = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'manifest.json'), 'utf8')).version;
     const extension = await profile.extensionReady(cdp, port, version);
     await profile.closeExtensionTabs?.(cdp, port, extension.id);
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dir });

@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const assert = require('assert/strict');
-const source = fs.readFileSync(process.env.WARDENONE_FP_SOURCE || path.join(__dirname, '../src/content.js'), 'utf8');
+const source = fs.readFileSync(process.env.WARDENONE_FP_SOURCE || require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'src/content.js'), 'utf8');
 const from = source.indexOf('function __woFingerprintNoise('), end = source.indexOf('/* FINGERPRINT-NOISE-END */', from);
 assert(from >= 0 && end > from);
 const world = vm.createContext({ console });

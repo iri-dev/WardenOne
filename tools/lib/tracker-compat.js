@@ -8,7 +8,7 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
 
 function shippedTrackerCompat() {
-  const source = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const source = fs.readFileSync(require('./layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
   const take = (pattern, name) => {
     const match = source.match(pattern);
     if (!match) throw new Error('Missing ' + name + ' in background.js');
@@ -29,7 +29,7 @@ function shippedTrackerCompat() {
     'this.api = { isProtectedTrackerDomain, isMediaCompatDomain, login: LOGIN_COMPAT_NEVER_BLOCK_DOMAINS, media: [...MEDIA_COMPAT_DOMAINS] };',
   ].join('\n');
   const context = vm.createContext({ URL, console });
-  for (const file of ['domain-utils.js', 'psl-private.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context);
+  for (const file of ['domain-utils.js', 'psl-private.js']) vm.runInContext(fs.readFileSync(require('./layout.js').layoutPath(ROOT, file), 'utf8'), context);
   vm.runInContext(script, context);
   return context.api;
 }

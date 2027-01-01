@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const vodr = require(path.join('..', 'twitch-vod-rewind.js'));
+const vodr = require(path.join('..', 'extension', 'twitch-vod-rewind.js'));
 
 let passed = 0;
 const failures = [];
@@ -104,7 +104,7 @@ function deferred() {
 }
 
 function runtimeHarness(initialPath) {
-  var source = fs.readFileSync(path.join(__dirname, '..', 'twitch-vod-rewind.js'), 'utf8');
+  var source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'twitch-vod-rewind.js'), 'utf8');
   var now = 1000;
   var intervalCallback = null;
   var nextTimer = 1;

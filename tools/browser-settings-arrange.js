@@ -34,7 +34,7 @@ async function run() {
       const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('No answer in 30s: ' + label)), 30000); });
       return Promise.race([cdp.send(method, params, sessionId), late]).finally(() => clearTimeout(timer));
     };
-    const version = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).version;
+    const version = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'manifest.json'), 'utf8')).version;
     const extension = await profile.extensionReady(cdp, port, version);
     await profile.closeExtensionTabs?.(cdp, port, extension.id);
     async function open(file) {
@@ -239,7 +239,7 @@ async function run() {
       await value(settings, `document.querySelector('[data-site-source=paused][data-site-id="${host}"][data-site-action=remove]').click()`);
       await until(settings, `localRead('wardenone_config').then(s => !(s.wardenone_config.allowlist || []).includes(${JSON.stringify(host)}))`, 'valid tenant removal');
     }
-    const pauseBase = Number(fs.readFileSync(path.join(root, 'background.js'), 'utf8').match(/const ALLOWLIST_RULE_BASE = (\d+);/)[1]);
+    const pauseBase = Number(fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'background.js'), 'utf8').match(/const ALLOWLIST_RULE_BASE = (\d+);/)[1]);
     const beforeLegacy = await value(settings, `(async () => {
       const stored = await localRead('wardenone_config');
       await localWrite({wardenone_config: {...stored.wardenone_config, allowlist: ['co.uk', 'github.io', 'example.com'], allowlistUntil: {'com.au': Date.now() + 60000}}});

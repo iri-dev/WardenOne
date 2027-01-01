@@ -4,6 +4,7 @@
    Upstream filter-list attribution: CREDITS.md */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -12,9 +13,9 @@ const { installSessionIo } = require('./lib/dynamic-rule-io.js');
 process.exitCode = 1;
 
 const root = path.resolve(__dirname, '..');
-const bg = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
-const popup = fs.readFileSync(path.join(root, 'popup.js'), 'utf8');
-const html = fs.readFileSync(path.join(root, 'popup.html'), 'utf8');
+const bg = fs.readFileSync(layoutPath(root, 'background.js'), 'utf8');
+const popup = fs.readFileSync(layoutPath(root, 'popup.js'), 'utf8');
+const html = fs.readFileSync(layoutPath(root, 'popup.html'), 'utf8');
 const start = bg.indexOf('function privacyStoreTimestamp(');
 const end = bg.indexOf('\nchrome.runtime.onMessage.addListener(', start);
 assert(start >= 0 && end > start, 'privacy erase functions exist');
@@ -76,8 +77,8 @@ function harness(initialLocal, initialSession, options = {}) {
   vm.createContext(sandbox);
   require('./lib/history-store-harness.js').install(sandbox);
   installSessionIo(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(root, 'domain-utils.js'), 'utf8') + '\n'
-    + fs.readFileSync(path.join(root, 'psl-private.js'), 'utf8'), sandbox);
+  vm.runInContext(fs.readFileSync(layoutPath(root, 'domain-utils.js'), 'utf8') + '\n'
+    + fs.readFileSync(layoutPath(root, 'psl-private.js'), 'utf8'), sandbox);
   /* The reset clears and rewrites the config under the config lock (config-lock.js). */
   vm.runInContext(require('./config-write-harness.js').WORKER_WRITE_WITH_MOCK_READ + '\n'
     + 'const DEFAULT_CONFIG = { enabled: true, downloadSafeBrowsingKey: "", siteOverrides: {}, allowlist: [] };'
@@ -112,11 +113,11 @@ function harness(initialLocal, initialSession, options = {}) {
     const policy = policies.find((entry) => entry.keys.includes(key));
     assert.strictEqual(policy.maxAgeDays, null, key + ' has no global maximum age');
   }
-  const runtime = fs.readdirSync(root).filter((name) => name.endsWith('.js')
+  const runtime = fs.readdirSync(require('./lib/layout.js').extensionRoot(root)).filter((name) => name.endsWith('.js')
     && name !== 'content.min.js' && name !== 'fingerprint-realm.js');
   const named = new Set();
   for (const name of runtime) {
-    const source = fs.readFileSync(path.join(root, name), 'utf8');
+    const source = fs.readFileSync(layoutPath(root, name), 'utf8');
     for (const match of source.matchAll(/\b(?:__)?wardenone_[a-z0-9_]+\b/g)) named.add(match[0]);
   }
   assert.deepStrictEqual([...named].filter((key) => !registered.includes(key)).sort(), [],
@@ -283,7 +284,7 @@ function harness(initialLocal, initialSession, options = {}) {
      hand-maintained list and accidentally leaves one feature's records behind. */
   const ownedKeys = new Set();
   for (const name of runtime) {
-    const source = fs.readFileSync(path.join(root, name), 'utf8');
+    const source = fs.readFileSync(layoutPath(root, name), 'utf8');
     for (const match of source.matchAll(/\bwardenone_[a-z0-9_]+\b/g)) ownedKeys.add(match[0]);
   }
   assert(ownedKeys.size >= 40, 'the all-store sentinel census unexpectedly shrank');

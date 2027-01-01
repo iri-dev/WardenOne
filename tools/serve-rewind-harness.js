@@ -16,7 +16,7 @@ const contentTypes = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascr
 http.createServer((request, response) => {
   let pathname = '/';
   try { pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname); } catch (_) {}
-  const file = path.resolve(root, '.' + pathname);
+  const file = require('./lib/layout.js').layoutPath(root, '.' + pathname);
   if (!file.startsWith(root + path.sep)) {
     response.writeHead(403).end('Forbidden');
     return;

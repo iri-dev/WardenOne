@@ -8,16 +8,17 @@
    Run: node tools/test-privacy-test.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const PAGE_JS = fs.readFileSync(path.join(ROOT, 'privacy-test.js'), 'utf8');
-const PAGE_HTML = fs.readFileSync(path.join(ROOT, 'privacy-test.html'), 'utf8');
-const PROBE = fs.readFileSync(path.join(ROOT, 'privacy-probe.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const PAGE_JS = fs.readFileSync(layoutPath(ROOT, 'privacy-test.js'), 'utf8');
+const PAGE_HTML = fs.readFileSync(layoutPath(ROOT, 'privacy-test.html'), 'utf8');
+const PROBE = fs.readFileSync(layoutPath(ROOT, 'privacy-probe.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
 
 let failed = 0;
 function check(what, ok, why) {
@@ -174,7 +175,7 @@ for (const blockWebRTCLeak of [false, true]) {
   const worker = { activeAllowlist: (cfg) => cfg.allowlist || [],
     hostMatchesAllowlist: (host, list) => list.some((site) => worker.hostMatchesSite(host, site)) };
   vm.createContext(worker);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8')
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8')
     + BG.slice(start, end) + '\nglobalThis.settingsFor = privacyTestSettings;', worker);
   const base = { enabled: true, blockWebRTCLeak: true, blockSuspiciousWebRTC: true, allowlist: [] };
   for (const key of ['enabled', 'blockWebRTCLeak', 'blockSuspiciousWebRTC']) {

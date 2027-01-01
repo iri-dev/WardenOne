@@ -24,7 +24,7 @@ function checksumLine(record) {
   return record.zipSha256 + '  ' + record.zipName + '\n';
 }
 
-function checkStoreRelease(outDir = path.join(ROOT, '.store-candidates')) {
+function checkStoreRelease(outDir = require('./lib/layout.js').layoutPath(ROOT, '.store-candidates')) {
   requireCleanStatus(run('git', ['status', '--porcelain=v1', '--untracked-files=all'], { stdio: 'pipe' }));
   run(process.execPath, ['tools/check-maintainability.js']);
   run(process.execPath, ['tools/check-store-rights.js']);

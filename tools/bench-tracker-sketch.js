@@ -5,7 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 const { performance } = require('perf_hooks');
-const sketch = require('../tracker-learner-utils.js');
+const sketch = require('../extension/tracker-learner-utils.js');
 const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 function corpus() {
   return Array.from({ length: 10000 }, (_, i) => [
@@ -57,7 +57,7 @@ function main(baseline, out) {
   if (typeof legacy.add(0, salts[0], triples[0][0]) !== 'number') throw new Error('Expected the pre-migration numeric sketch');
   const report = { createdAt: new Date().toISOString(), workload: 'three unique sites, repeated membership checks; ordinary and structured hostnames',
     corpusSha256: hash(JSON.stringify(triples)), salts, baselineSha256: hash(source), toolSha256: hash(fs.readFileSync(__filename)),
-    implementationSha256: hash(fs.readFileSync(path.join(__dirname, '../tracker-learner-utils.js'))),
+    implementationSha256: hash(fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'tracker-learner-utils.js'))),
     node: process.version, cpu: os.cpus()[0].model, platform: os.platform() + ' ' + os.release(), realm: 'same Node realm for both algorithms', runs: [] };
   const attacks = salts.map(salt => ({ salt, triples: collisions(legacy, salt) }));
   report.adversarial = { assumption: 'profile key known; not claimed accessible to a website', corpusSha256: hash(JSON.stringify(attacks)), results: [] };

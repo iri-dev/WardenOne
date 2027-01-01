@@ -9,6 +9,7 @@
 // Drive the real message listeners: source-only checks missed a double charge
 // that halved the effective rg-block rate limit.
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -52,7 +53,7 @@ function loadBackground(options = {}) {
     runtime: {
       id: 'ratelimittestid',
       getURL: (p) => 'chrome-extension://ratelimittestid/' + String(p || '').replace(/^\/+/, ''),
-      getManifest: () => JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')),
+      getManifest: () => JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8')),
       lastError: undefined,
       onMessage: ev(), onInstalled: ev(), onStartup: ev(), onSuspend: ev(),
       sendMessage: (m, cb) => { if (cb) setImmediate(() => cb(undefined)); },
@@ -131,12 +132,12 @@ function loadBackground(options = {}) {
     location: { href: 'chrome-extension://ratelimittestid/background.js', origin: 'chrome-extension://ratelimittestid' },
     fetch: async () => { throw new Error('network disabled in this test'); },
     importScripts(...files) {
-      for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+      for (const f of files) vm.runInContext(fs.readFileSync(layoutPath(ROOT, f), 'utf8'), ctx, { filename: f });
     },
   };
   const ctx = vm.createContext(sandbox);
   vm.runInContext('globalThis.self = globalThis;', ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8'), ctx, { filename: 'background.js' });
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8'), ctx, { filename: 'background.js' });
   return { chrome, badge, ctx };
 }
 
@@ -157,7 +158,7 @@ check('background registers its message listeners', listeners.length >= 2, liste
 
 // Read the declared ceiling out of the source: the test asserts the code honors its
 // own table, not a number copied into this file that could drift from it.
-const bg = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const bg = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 const tableBlock = bg.slice(bg.indexOf('const TAB_CONTEXT_RATE_LIMITS = {'), bg.indexOf('\n};', bg.indexOf('const TAB_CONTEXT_RATE_LIMITS = {')));
 function declaredMax(kind) {
   const m = new RegExp("'" + kind + "':\\s*\\{\\s*max:\\s*(\\d+)").exec(tableBlock);

@@ -11,6 +11,7 @@
  */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -19,8 +20,8 @@ const woAuth = require('./lib/wo-auth');
  * AbortController to release their listeners on teardown, which a bare vm context does not have. */
 const { installPlatformGlobals } = require('./lib/engine-ambient.js');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'anti-redirect.js'), 'utf8');
-const DOMAIN_UTILS = fs.readFileSync(path.join(__dirname, '..', 'domain-utils.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'anti-redirect.js'), 'utf8');
+const DOMAIN_UTILS = fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'domain-utils.js'), 'utf8');
 
 const PREDS = {
   'a[href],area[href]': (el) => (el.tagName === 'A' || el.tagName === 'AREA') && (el.attrs.href != null || el.href),
@@ -2210,7 +2211,7 @@ const auctionUrl = (host, fields, payload) => 'https://' + host + '/odtafx?'
 {
   /* Kept identical to the worker's copy: one rule, applied before the tab exists and after. */
   const page = /\n  function popupAuctionPayload\(rawTarget\) \{[\s\S]*?\n  \}\n/.exec(SRC)[0];
-  const worker = /\nfunction popupAuctionPayload\(rawUrl\) \{[\s\S]*?\n\}\n/.exec(fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8'))[0];
+  const worker = /\nfunction popupAuctionPayload\(rawUrl\) \{[\s\S]*?\n\}\n/.exec(fs.readFileSync(layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8'))[0];
   const login = (u) => /accounts\.example-idp\.com/.test(String(u));
   const pageFn = vm.runInNewContext(page + ';popupAuctionPayload', { URL, location: { href: 'https://pawchive.pw/' }, federationUrlShape: login });
   const workerFn = vm.runInNewContext(worker + ';popupAuctionPayload', { URL, isLoginCompatibilityUrl: login });

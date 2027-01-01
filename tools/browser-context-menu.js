@@ -10,7 +10,7 @@ const { cleanupProfile } = require('./lib/browser-profile-cleanup.js');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function run() {
   const root = path.resolve(__dirname, '..');
-  const evidence = path.join(root, '.private-review', 'context-menu');
+  const evidence = require('./lib/layout.js').layoutPath(root, '.private-review', 'context-menu');
   fs.mkdirSync(evidence, { recursive: true });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wo-context-menu-'));
   const port = await profile.freePort();
@@ -33,7 +33,7 @@ async function run() {
       ['--host-resolver-rules=MAP ' + host + ' 127.0.0.1', '--unsafely-treat-insecure-origin-as-secure=' + url,
         ...(process.argv.includes('--interactive') ? ['--window-position=80,80'] : [])]);
     cdp = new profile.Cdp(browser.webSocketDebuggerUrl); await cdp.connect();
-    const extension = await profile.extensionReady(cdp, port, require('../manifest.json').version);
+    const extension = await profile.extensionReady(cdp, port, require('../extension/manifest.json').version);
     const worker = extension.attachedSession;
     const evaluate = async (session, expression) => {
       const result = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, session);

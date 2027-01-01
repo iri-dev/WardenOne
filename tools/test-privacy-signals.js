@@ -1,7 +1,7 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert/strict');
-const root = path.resolve(__dirname, '..'), helper = fs.readFileSync(path.join(root, 'privacy-signals.js'), 'utf8');
+const root = path.resolve(__dirname, '..'), helper = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'privacy-signals.js'), 'utf8');
 function realm(native = {}) {
   function Navigator() {}
   for (const [key, value] of Object.entries(native)) Object.defineProperty(Navigator.prototype, key, { get: () => value, configurable: true });
@@ -23,7 +23,7 @@ function realm(native = {}) {
   r.control.set(true); Object.defineProperty(r.navigator, 'globalPrivacyControl', { value: false, configurable: true });
   r.control.set(false); assert.equal(r.navigator.globalPrivacyControl, false, 'a later page-owned descriptor is preserved');
 }
-const bg = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
+const bg = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'background.js'), 'utf8');
 const a = bg.indexOf('function privacySignalExclusions('), b = bg.indexOf('let __locationPrivacyHeaderRuleEnabled', a);
 assert(a >= 0 && b > a);
 const writes = [], scripts = [], executions = [];

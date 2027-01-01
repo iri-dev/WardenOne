@@ -9,7 +9,7 @@ const path = require('path');
    carries on afterwards. Reading them out of background.js keeps it doing that when a limit moves,
    instead of quietly testing a limit that is no longer there. */
 function limits() {
-  const background = fs.readFileSync(path.resolve(__dirname, '..', '..', 'background.js'), 'utf8');
+  const background = fs.readFileSync(require('./layout.js').layoutPath(path.resolve(__dirname, '..', '..'), 'background.js'), 'utf8');
   const read = (pattern, label) => {
     const found = Number((background.match(pattern) || [])[1]);
     if (!Number.isFinite(found) || found <= 0) throw new Error('cannot read ' + label + ' from background.js');

@@ -15,7 +15,7 @@ async function diagnostic(seed,seeds,fixture,out){const dir=fs.mkdtempSync(path.
     if(seed.product==='wardenone')for(const name of ['article','churn','frames30']){
       const page=await tab(cdp);for(const session of[page.session,ext.attachedSession]){await cdp.send('Profiler.enable',{},session);await cdp.send('Profiler.setSamplingInterval',{interval:1000},session);await cdp.send('Profiler.start',{},session);}
       await cdp.send('Page.navigate',{url:fixture.origin+'/'+name},page.session);await until(()=>evaluate(cdp,page.session,'window.__done===true'),'profile '+name,90000);await sleep(1000);
-      for(const[k,session]of[['page',page.session],['worker',ext.attachedSession]]){const p=(await cdp.send('Profiler.stop',{},session)).profile,file=path.join(out,seed.id+'-'+name+'-'+k+'.cpuprofile');fs.writeFileSync(file,JSON.stringify(p));row.profiles.push({name,realm:k,file,sha256:sha256(fs.readFileSync(file)),...costs(p)});}
+      for(const[k,session]of[['page',page.session],['worker',ext.attachedSession]]){const p=(await cdp.send('Profiler.stop',{},session)).profile,file=path.join(out,seed.id+'-'+name+'-'+k+'.cpuprofile');fs.writeFileSync(file,JSON.stringify(p));row.profiles.push({name,realm:k,file,sha256:sha256(fs.readFileSync(require('./lib/layout.js').fromHere(file))),...costs(p)});}
       await cdp.send('Target.closeTarget',{targetId:page.targetId});
     }
     const control=await tab(cdp),versions=new Map();

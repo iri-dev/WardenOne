@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('assert/strict');
 const { create } = require('./lib/tracker-learner-harness.js');
-const utils = require('../tracker-learner-utils.js');
+const utils = require('../extension/tracker-learner-utils.js');
 const ID = 'AHWqTUk3Jx9pQmZ0rT5vLs8nYw2bC4';
 const SITES = ['one.example', 'two.example', 'three.example'];
 function rig(extra = {}) {

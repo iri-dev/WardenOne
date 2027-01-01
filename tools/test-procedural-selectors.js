@@ -17,7 +17,7 @@ const { h, makeDocument } = require('./lib/mini-dom.js');
 const ROOT = path.resolve(__dirname, '..');
 /* The newline-free runtime is what the browser loads, and the gate already proves it equals
    src/content.js byte for byte. Slicing it avoids the generated line breaks inside regexes. */
-const RUNTIME = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const RUNTIME = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'content.min.js'), 'utf8');
 
 let failed = 0;
 function check(what, ok, why) {

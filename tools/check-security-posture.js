@@ -10,8 +10,8 @@ const path = require('path');
 // WARDENONE_POSTURE_ROOT points the check at another tree; tools/test-security-scan-coverage.js
 // uses it to prove each way a script can ship is scanned.
 const root = path.resolve(process.env.WARDENONE_POSTURE_ROOT || path.join(__dirname, '..'));
-const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
-const exists = (name) => fs.existsSync(path.join(root, name));
+const read = (name) => fs.readFileSync(require('./lib/layout.js').layoutPath(root, name), 'utf8');
+const exists = (name) => fs.existsSync(require('./lib/layout.js').layoutPath(root, name));
 
 let failed = 0;
 let warned = 0;

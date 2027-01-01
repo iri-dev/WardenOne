@@ -8,13 +8,14 @@
    Run: node tools/test-permission-justification.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const PERMS_HTML = fs.readFileSync(path.join(ROOT, 'permissions.html'), 'utf8');
-const REFERENCE = fs.readFileSync(path.join(ROOT, 'docs', 'permissions.md'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
+const PERMS_HTML = fs.readFileSync(layoutPath(ROOT, 'permissions.html'), 'utf8');
+const REFERENCE = fs.readFileSync(layoutPath(ROOT, 'docs', 'permissions.md'), 'utf8');
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -25,9 +26,9 @@ function check(label, condition, extra) {
 
 /* Every root script that actually ships. src/ and tools/ are export-ignored, and
    content.min.js is generated from src/content.js, so reading both would double-count. */
-const shipped = fs.readdirSync(ROOT)
+const shipped = fs.readdirSync(require('./lib/layout.js').extensionRoot(ROOT))
   .filter((f) => /\.js$/.test(f))
-  .map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  .map((f) => fs.readFileSync(layoutPath(ROOT, f), 'utf8'));
 
 /* Comments are stripped before anything is matched. background-memory.js explains that
    "nothing below calls chrome.tabGroups." -- and the period ending that sentence made

@@ -12,8 +12,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const OUT = path.join(ROOT, 'psl-private.js');
-const DOMAIN = path.join(ROOT, 'domain-utils.js');
+const OUT = require('./lib/layout.js').layoutPath(ROOT, 'psl-private.js');
+const DOMAIN = require('./lib/layout.js').layoutPath(ROOT, 'domain-utils.js');
 const SOURCE_URL = 'https://publicsuffix.org/list/public_suffix_list.dat';
 const BEGIN = '// ===BEGIN PRIVATE DOMAINS===';
 const END = '// ===END PRIVATE DOMAINS===';

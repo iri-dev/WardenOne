@@ -8,7 +8,7 @@ const { helpers } = require('./build-cname-data.js');
 const resourceTypes = require('./lib/resource-types.js');
 const { WOCname } = helpers();
 const referenceRoot = process.argv[2] || '.';
-const source = fs.readFileSync(path.join(referenceRoot, 'background.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(referenceRoot, 'background.js'), 'utf8');
 const mapping = WOCname.validateEntries([
   ['a.shop.example.org', 'collector.etracker.com'],
   ['inside.doubleclick.net', 'collector.etracker.com'],
@@ -157,7 +157,7 @@ async function main() {
   assert.deepEqual(plain(owned()), installed, 'batch rejection preserves installed tracker-cookie rules');
   await context.apply(false, cfg);
   assert.equal(owned().length, 0, 'rejected batch does not certify the policy or suppress a retry');
-  const metadata = vm.runInNewContext(fs.readFileSync(path.join(referenceRoot, 'settings-data.js'), 'utf8') + '\nSETTINGS_DATA');
+  const metadata = vm.runInNewContext(fs.readFileSync(require('./lib/layout.js').layoutPath(referenceRoot, 'settings-data.js'), 'utf8') + '\nSETTINGS_DATA');
   assert.equal(metadata.defaults.blockThirdPartyCookies, true);
   assert.equal(metadata.popupDefaults.blockThirdPartyCookies, true);
   assert(metadata.siteOverrideScope.coordinated.includes('blockThirdPartyCookies'));

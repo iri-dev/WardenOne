@@ -7,7 +7,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => fs.readFileSync(require('./layout.js').layoutPath(ROOT, file), 'utf8');
 
 /* The balanced bracket, string or regex starting at `at`, skipping strings, comments and regex literals inside. */
 function balanced(src, at) {

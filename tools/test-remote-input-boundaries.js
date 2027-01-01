@@ -5,7 +5,7 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const { loadNetworkParser } = require('./bench-filter-parsing.js');
 const { loadBackground } = require('./test-message-rate-limits.js');
-const source = fs.readFileSync('background.js', 'utf8');
+const source = fs.readFileSync('extension/background.js', 'utf8');
 async function run() {
   const parser = loadNetworkParser(source);
   const deep = '{"domains":["first.example"],"tail":' + '['.repeat(20000) + '"last.example"' + ']'.repeat(20000) + '}';

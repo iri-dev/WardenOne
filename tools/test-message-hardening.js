@@ -11,8 +11,8 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const source = fs.readFileSync('background.js', 'utf8');
-const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+const source = fs.readFileSync('extension/background.js', 'utf8');
+const manifest = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
 
 let failed = 0;
 function check(name, ok, extra) {
@@ -35,7 +35,7 @@ const context = {
   },
 };
 vm.createContext(context);
-vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('extension/domain-utils.js', 'utf8'), context);
 
 const from = source.indexOf('function messageSenderIsExtensionPage(sender)');
 const to = source.indexOf('// Always-catch wrapper for promise-returning message handlers');
@@ -68,7 +68,7 @@ const kinds = [...new Set([...source.matchAll(/msg\.kind === '([a-z0-9-]+)'/g)].
  * engine watchdog and navigation relay both spent a release in that exact state --
  * emitted by bridge.js, handled by background.js, and rejected between the two.
  * Derive the literal bridge sends so another message cannot fall into that gap. */
-const bridgeSource = fs.readFileSync('bridge.js', 'utf8');
+const bridgeSource = fs.readFileSync('extension/bridge.js', 'utf8');
 const bridgeKinds = [...new Set(
   [...bridgeSource.matchAll(/chrome\.runtime\.sendMessage\(\s*\{\s*kind:\s*'([a-z0-9-]+)'/g)]
     .map((m) => m[1]),

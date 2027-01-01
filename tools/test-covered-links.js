@@ -8,8 +8,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const GUARD = fs.readFileSync(path.join(ROOT, 'anti-redirect.js'), 'utf8');
+const BRIDGE = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'bridge.js'), 'utf8');
+const GUARD = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
 function grab(source, name) {
   const start = source.indexOf('  function ' + name + '(');
   assert(start > 0, name + ' is still there');

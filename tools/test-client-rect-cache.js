@@ -1,7 +1,7 @@
 /* WardenOne — Copyright (C) 2026 iri; GPL-3.0-or-later. See LICENSE. */
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');
-const source=fs.readFileSync(path.join(__dirname,'../content.min.js'),'utf8');
+const source=fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'content.min.js'),'utf8');
 const at=source.indexOf('const rectSeed='),from=source.lastIndexOf('try{',at),to=source.indexOf('try{const patchSvgText=',at);
 assert(at>0&&from>=0&&to>from);
 const world=vm.createContext({console});

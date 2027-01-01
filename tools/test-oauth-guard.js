@@ -17,8 +17,8 @@ const vm = require('vm');
  * AbortController to release their listeners on teardown, which a bare vm context does not have. */
 const { installPlatformGlobals } = require('./lib/engine-ambient.js');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'oauth-guard.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+const SRC = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'oauth-guard.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'manifest.json'), 'utf8'));
 
 function element(text) {
   return {

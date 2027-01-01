@@ -10,6 +10,7 @@
    Lift the runtime parser from background.js to avoid a second syntax implementation.
    Run: node tools/build-cosmetics.js [--check] */
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -17,9 +18,9 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 
 const ROOT = path.resolve(__dirname, '..');
-const OUT = path.join(ROOT, 'cosmetic-rules.json');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const SNAPSHOT = path.join(ROOT, 'docs', 'filter-source-snapshot.json.gz');
+const OUT = layoutPath(ROOT, 'cosmetic-rules.json');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const SNAPSHOT = layoutPath(ROOT, 'docs', 'filter-source-snapshot.json.gz');
 
 function cosmeticSource(text) {
   /* Network records do not generate the packaged command rules. Keep original
@@ -216,7 +217,7 @@ async function build() {
   const feeds = snapshot ? snapshot.sources.map((source) => source.url) : ADSHIELD_COSMETIC_LISTS;
   console.log('  parser lifted from background.js; ' + ADSHIELD_COSMETIC_LISTS.length + ' feeds');
 
-  const CACHE = path.join(ROOT, ".publish", "feed-cache");
+  const CACHE = layoutPath(ROOT, ".publish", "feed-cache");
   fs.mkdirSync(CACHE, { recursive: true });
   const fresh = process.argv.includes("--refresh");
 

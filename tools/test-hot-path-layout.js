@@ -8,13 +8,14 @@
    Run: node tools/test-hot-path-layout.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const source = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 function slice(from, to, what) {
   const a = source.indexOf(from);
@@ -31,7 +32,7 @@ const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\
 
 /* The parentheses make V8 compile the engine's start function with the file. Bare, it was parsed twice,
    the second time just before CNN first painted: about 9 ms (traced 2026-12-11). */
-assert(fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8').includes('const __woStartRuntime=(()=>{'),
+assert(fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8').includes('const __woStartRuntime=(()=>{'),
   'the shipped engine start function must stay in parentheses');
 
 /* ---- the click path -------------------------------------------------------- */
@@ -63,7 +64,7 @@ assert(filterAt < coveredAt,
    frame it moves -- so a drag became a continuous full-document scan. One scan calls
    isVisible on up to 500 candidates, and isVisible used to compute style before
    testing the rect. */
-const consent = fs.readFileSync(path.join(ROOT, 'consent-reject.js'), 'utf8');
+const consent = fs.readFileSync(layoutPath(ROOT, 'consent-reject.js'), 'utf8');
 const isVisibleAt = consent.indexOf('function isVisible(el)');
 assert(isVisibleAt > 0, 'isVisible is where the slice expects it');
 const isVisible = code(consent.slice(isVisibleAt, consent.indexOf('function collectRoots', isVisibleAt)));
@@ -715,7 +716,7 @@ assert(!/querySelectorAll|woObserve|\.autoplay=|\.muted=|\.removeAttribute\(/.te
     'the frame helper must capture requestAnimationFrame before page scripts can replace it');
   const badgeFollowUps = (source.match(/setTimeout\(\(\)=>__woOnFrame\(recheckBadge\),/g) || []).length;
   assert.strictEqual(badgeFollowUps, 3, 'the badge follow-up hit tests must wait for a frame');
-  const shield = fs.readFileSync(path.join(ROOT, 'anti-adblock-shield.js'), 'utf8');
+  const shield = fs.readFileSync(layoutPath(ROOT, 'anti-adblock-shield.js'), 'utf8');
   assert(/later\(\(\) => onFrame\(scan\), delay \|\| 150\)/.test(shield), 'the anti adblock hit tests must wait for a frame');
   assert(/document\.hidden && typeof requestAnimationFrame === 'function'\) \{ requestAnimationFrame\(fn\); return; \}/.test(shield)
     && /\n    fn\(\);\n  \};/.test(shield), 'the anti adblock frame helper must run at once on a hidden page');

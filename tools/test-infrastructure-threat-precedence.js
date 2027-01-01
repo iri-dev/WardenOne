@@ -8,7 +8,7 @@ const vm = require('vm');
 const { installSessionIo } = require('./lib/dynamic-rule-io.js');
 const resourceTypes = require('./lib/resource-types.js');
 process.exitCode = 1;
-const background = fs.readFileSync('background.js', 'utf8');
+const background = fs.readFileSync('extension/background.js', 'utf8');
 const clone = value => JSON.parse(JSON.stringify(value));
 function between(start, end) {
   const from = background.indexOf(start), to = background.indexOf(end, from);
@@ -50,7 +50,7 @@ async function run() {
   };
   vm.createContext(box);
   installSessionIo(box);
-  vm.runInContext(fs.readFileSync('domain-utils.js', 'utf8') + '\n' + fs.readFileSync('psl-private.js', 'utf8')
+  vm.runInContext(fs.readFileSync('extension/domain-utils.js', 'utf8') + '\n' + fs.readFileSync('extension/psl-private.js', 'utf8')
     + '\n' + ['LOGIN_COMPAT_NEVER_BLOCK_DOMAINS', 'LOGIN_COMPAT_FILTERS', 'LOGIN_COMPAT_RULE_BASE',
       'NEVER_BLOCK_ALLOW_RULE_BASE', 'NEVER_BLOCK_ALLOW_MAX'].map(constant).join('\n')
     + '\n' + between('const MEDIA_COMPAT_DOMAINS', '// Compatibility safeguards')
@@ -117,7 +117,7 @@ async function run() {
     && !('urlFilter' in botCheck[0].condition), 'the News UK bot check host is allowed only on News UK sites');
   const facebook = state.session.find(rule => (rule.condition.requestDomains || []).includes('facebook.com'));
   assert(facebook && facebook.condition.urlFilter === '/dialog/oauth' && !facebook.condition.initiatorDomains, 'the Facebook OAuth allowance keeps its path');
-  const staticRules = JSON.parse(fs.readFileSync('rules/rules-grabber-compat.json', 'utf8')).filter(rule => rule.id >= 164 && rule.id <= 167);
+  const staticRules = JSON.parse(fs.readFileSync('extension/rules/rules-grabber-compat.json', 'utf8')).filter(rule => rule.id >= 164 && rule.id <= 167);
   assert.equal(staticRules.length, 4);
   for (const allowance of state.rules.concat(state.session, staticRules)) {
     assert(api.domain('raw.githubusercontent.com', 100000, 'security').priority > allowance.priority);

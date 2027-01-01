@@ -14,9 +14,9 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (name) => fs.readFileSync(path.join(ROOT, name), 'utf8');
+const read = (name) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, name), 'utf8');
 const DOMAIN = read('domain-utils.js');
-const PSL = fs.existsSync(path.join(ROOT, 'psl-private.js')) ? read('psl-private.js') : '';
+const PSL = fs.existsSync(require('./lib/layout.js').layoutPath(ROOT, 'psl-private.js')) ? read('psl-private.js') : '';
 const BG = read('background.js');
 const GUARD = read('anti-redirect.js');
 const BRIDGE = read('bridge.js');
@@ -57,7 +57,7 @@ function section(name, fn) {
     if (result && typeof result.then === 'function') pending.push(result.catch((e) => { check(name, false, 'could not run: ' + (e && e.message || e)); }));
   } catch (e) { check(name, false, 'could not run: ' + (e && e.message || e)); }
 }
-const BASE = { URL, Set, Map, Object, String, Array, Number, RegExp, Date, Math, JSON, Boolean, Error, Promise, console, WOEyeShieldProfiles: require('../eyeshield-profiles.js') };
+const BASE = { URL, Set, Map, Object, String, Array, Number, RegExp, Date, Math, JSON, Boolean, Error, Promise, console, WOEyeShieldProfiles: require('../extension/eyeshield-profiles.js') };
 
 const VICTIM = 'victim.webflow.io';
 const ATTACKER = 'attacker.webflow.io';

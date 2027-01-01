@@ -33,7 +33,7 @@ function reputationWarning(sandbox) {
 }
 
 async function main() {
-  const activitySource = fs.readFileSync('history.js', 'utf8');
+  const activitySource = fs.readFileSync('extension/history.js', 'utf8');
   const activity = vm.createContext({});
   vm.runInContext(activitySource.slice(activitySource.indexOf('function iconCategory('), activitySource.indexOf('function makeIconSvg('))
     + activitySource.slice(activitySource.indexOf('function detailText('), activitySource.indexOf('function externalReputationText(')), activity);

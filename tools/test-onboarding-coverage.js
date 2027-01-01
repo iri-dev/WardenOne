@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const root = path.resolve(__dirname, '..');
-const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+const read = (name) => fs.readFileSync(require('./lib/layout.js').layoutPath(root, name), 'utf8');
 const script = read('onboarding.js');
 const html = read('onboarding.html');
 const settings = read('settings.js');
@@ -39,7 +39,7 @@ for (const item of items) {
     assert(label, item.id + ' link has a readable name');
     const url = new URL(href, 'https://extension.invalid/');
     assert.equal(url.origin, 'https://extension.invalid', 'guide destinations stay inside the extension');
-    assert(fs.existsSync(path.join(root, url.pathname.slice(1))), 'guide destination exists: ' + href);
+    assert(fs.existsSync(require('./lib/layout.js').layoutPath(root, url.pathname.slice(1))), 'guide destination exists: ' + href);
     if (url.pathname === '/settings.html') {
       const params = new URLSearchParams(url.hash.slice(1));
       const page = params.get('page');

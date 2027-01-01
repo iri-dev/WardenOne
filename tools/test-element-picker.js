@@ -8,21 +8,22 @@
    Run: node tools/test-element-picker.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const PICKER = fs.readFileSync(path.join(ROOT, 'element-picker.js'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const MANAGER_JS = fs.readFileSync(path.join(ROOT, 'hidden-elements.js'), 'utf8');
-const MANAGER_HTML = fs.readFileSync(path.join(ROOT, 'hidden-elements.html'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const PICKER = fs.readFileSync(layoutPath(ROOT, 'element-picker.js'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const MANAGER_JS = fs.readFileSync(layoutPath(ROOT, 'hidden-elements.js'), 'utf8');
+const MANAGER_HTML = fs.readFileSync(layoutPath(ROOT, 'hidden-elements.html'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 
 let pass = 0;
 const failures = [];
@@ -653,8 +654,8 @@ const looksGenerated = loadLooksGenerated();
 
 /* ---- reset all ----------------------------------------------------------- */
 (function resetAll() {
-  const MANAGER_HTML = fs.readFileSync(path.join(ROOT, 'hidden-elements.html'), 'utf8');
-  const MANAGER_JS = fs.readFileSync(path.join(ROOT, 'hidden-elements.js'), 'utf8');
+  const MANAGER_HTML = fs.readFileSync(layoutPath(ROOT, 'hidden-elements.html'), 'utf8');
+  const MANAGER_JS = fs.readFileSync(layoutPath(ROOT, 'hidden-elements.js'), 'utf8');
   check('the manager offers a reset', /id="zap-reset"/.test(MANAGER_HTML));
   /* Irreversible, so it takes two presses rather than one. */
   check('reset asks before it does it',
@@ -702,7 +703,7 @@ const looksGenerated = loadLooksGenerated();
    * stylesheet, and the attribute outlived the rule. Clearing the mark on
    * refresh makes undo take effect in place, so nothing has to reload. */
   {
-    const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+    const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
     check('the refresh drops the mark from anything no longer covered',
       /\[data-wardenone-zapped="true"\]/.test(BRIDGE)
         && /if \(!stillHidden\) node\.removeAttribute\('data-wardenone-zapped'\);/.test(BRIDGE));

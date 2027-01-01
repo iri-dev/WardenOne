@@ -12,7 +12,7 @@ const path = require('path');
 const https = require('https');
 const crypto = require('crypto');
 
-const DEST = path.join(__dirname, '..', 'spotify-silent-1s.mp4');
+const DEST = require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'spotify-silent-1s.mp4');
 const URL = 'https://raw.githubusercontent.com/gorhill/uBlock/master/src/web_accessible_resources/noop-1s.mp4';
 const SHA256 = 'a27edba0e34b2648a90a800ae94fdef3e39016d1b9bd6e54a31ede1f1cddfed0';
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');

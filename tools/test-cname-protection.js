@@ -6,7 +6,7 @@ const vm = require('vm');
 const { helpers, build, readSnapshot, sha256 } = require('./build-cname-data.js');
 const { WOCname } = helpers();
 function shippedFunction(file, name) {
-  const source = fs.readFileSync(file, 'utf8');
+  const source = fs.readFileSync(require('./lib/layout.js').fromHere(file), 'utf8');
   const start = source.indexOf('function ' + name + '(');
   assert(start >= 0, name);
   const end = source.indexOf('\n}', start);
@@ -15,12 +15,12 @@ function shippedFunction(file, name) {
 }
 
 async function explicitChoiceTests() {
-  const metadata = vm.runInNewContext(fs.readFileSync('settings-data.js', 'utf8') + '\nSETTINGS_DATA');
+  const metadata = vm.runInNewContext(fs.readFileSync('extension/settings-data.js', 'utf8') + '\nSETTINGS_DATA');
   assert.equal(metadata.defaults.blockCnameTrackers, true);
   assert.equal(metadata.popupDefaults.blockCnameTrackers, true);
   assert(!('blockCnameTrackers' in metadata.recommended) && !('blockCnameTrackers' in metadata.maxAdds));
   assert(metadata.shieldKeys.includes('blockCnameTrackers') && metadata.siteOverrideScope.network.includes('blockCnameTrackers'));
-  const popup = fs.readFileSync('popup.js', 'utf8');
+  const popup = fs.readFileSync('extension/popup.js', 'utf8');
   const manual = popup.match(/const MANUAL_ONLY_TOGGLES = new Set\(\[[^\]]*\]\);/)[0];
   for (const initial of [false, true]) {
     const inputs = [{ key: 'blockCnameTrackers', checked: initial }, { key: 'blockFirstPartyTrackers', checked: false }];
@@ -96,8 +96,8 @@ const extra = { path: 'data/trackers/zz-new-provider.json', text: '{}' };
 assert.throws(() => build({ ...source, files: source.files.concat({ ...extra, sha256: sha256(extra.text) }) }), /Unreviewed CNAME provider: zz-new-provider/);
 
 async function policyTests() {
-  const data = JSON.parse(fs.readFileSync('cname-trackers.json'));
-  const catalogText = fs.readFileSync('rules/rules-cname.json', 'utf8');
+  const data = JSON.parse(fs.readFileSync('extension/cname-trackers.json'));
+  const catalogText = fs.readFileSync('extension/rules/rules-cname.json', 'utf8');
   let installed = [], writes = 0, fetches = [], fail = false, unavailable = false, invalid = false, session = {};
   const context = vm.createContext({ console: { warn() {} }, WOCname, CNAME_RULE_BASE: 730000, CNAME_RULES_BUDGET: 300,
     activeAllowlist: cfg => cfg.allowlist || [], normalizeAllowlistHost: WOCname.normalizeHost,
@@ -113,7 +113,7 @@ async function policyTests() {
     getDynamicRulesInBand: async () => installed, dnrBandUnchanged: (a, b) => JSON.stringify(a) === JSON.stringify(b),
     writeDynamicRules: async change => { writes++; if (fail) throw new Error('native write rejected'); installed = change.addRules; },
   });
-  vm.runInContext(fs.readFileSync('background-cname.js', 'utf8') + '\nthis.api={apply:applyCnameRules,resolve:resolveKnownAlias,load:loadKnownAliases};', context);
+  vm.runInContext(fs.readFileSync('extension/background-cname.js', 'utf8') + '\nthis.api={apply:applyCnameRules,resolve:resolveKnownAlias,load:loadKnownAliases};', context);
   const same = (actual, expected, message) => assert.equal(JSON.stringify(actual), JSON.stringify(expected), message);
   const except = site => ({ siteOverrides: { [site]: { blockCnameTrackers: false } } });
   installed = JSON.parse(JSON.stringify(rules));

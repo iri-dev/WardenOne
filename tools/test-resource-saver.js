@@ -12,7 +12,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const read = (file) => fs.readFileSync(require('./lib/layout.js').layoutPath(root, file), 'utf8');
 const source = read('resource-saver.js');
 const manifest = JSON.parse(read('manifest.json'));
 const entry = manifest.content_scripts.find((script) => (script.js || []).includes('resource-saver.js'));

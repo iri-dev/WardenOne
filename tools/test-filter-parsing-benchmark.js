@@ -11,7 +11,7 @@ const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { makeParser, sourceSnapshot } = require('./build-cosmetics.js');
 const bench = require('./bench-filter-parsing.js');
-const background = fs.readFileSync(path.resolve(__dirname, '../background.js'), 'utf8');
+const background = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'background.js'), 'utf8');
 const parse = makeParser(background).parseCosmeticFilters;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const hash = (value) => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -77,7 +77,7 @@ try {
 const corpus = bench.loadCorpus(null);
 const chunks = corpus.sources.map((source) => source.text);
 const parsed = parse(chunks);
-const packaged = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../cosmetic-rules.json'), 'utf8'));
+const packaged = JSON.parse(fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'cosmetic-rules.json'), 'utf8'));
 assert.strictEqual(hash(parsed.scriptlets), hash(packaged.scriptlets), 'scriptlet source provenance changed');
 assert.strictEqual(hash(parsed.procedural), hash(packaged.procedural), 'procedural source provenance changed');
 assert.strictEqual(hash(parsed), hash(parse(chunks.join('\n'))), 'recorded source chunks changed parser decisions');

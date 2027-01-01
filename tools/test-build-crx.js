@@ -3,6 +3,7 @@
 
 /* The phone CRX: verified payload, stable extension ID, and the signing key confined to one workflow step. */
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -74,10 +75,10 @@ try {
   throwsWith(() => tool.verify(otherCrx, { publicKey: Buffer.from(identity.publicKey, 'base64') }), /different key/, 'but not as WardenOne');
 
   /* 4. The key stays out of the repository and out of error messages. */
-  throwsWith(() => tool.keygen(path.join(ROOT, 'tools', 'keys'), { identityPath: path.join(tmp, 'x.json') }), /inside the repository/, 'no private key is written inside the repository');
+  throwsWith(() => tool.keygen(layoutPath(ROOT, 'tools', 'keys'), { identityPath: path.join(tmp, 'x.json') }), /inside the repository/, 'no private key is written inside the repository');
   throwsWith(() => tool.keygen(undefined, { identityPath: path.join(tmp, 'x.json') }), /--out/, 'keygen needs a folder');
   throwsWith(() => tool.keygen(path.join(tmp, 'again'), { identityPath }), /already exists/, 'a pinned identity is never replaced by a new key');
-  throwsWith(() => tool.packFile(zipPath, outA, { keyFile: path.join(ROOT, 'tools', 'wardenone-crx.key'), identityPath }), /inside the repository/, 'a key stored in the repository is refused');
+  throwsWith(() => tool.packFile(zipPath, outA, { keyFile: layoutPath(ROOT, 'tools', 'wardenone-crx.key'), identityPath }), /inside the repository/, 'a key stored in the repository is refused');
   throwsWith(() => tool.packFile(zipPath, outA, { env: {}, identityPath }), new RegExp(tool.KEY_ENV), 'packing without a key says which secret is missing');
   throwsWith(() => tool.packFile(zipPath, outA, { keyFile: other.privatePath, identityPath }), /does not match/, 'a key that does not match the pinned identity is refused');
   throwsWith(() => tool.packFile(zipPath, outA, { keyFile: made.privatePath, identityPath: path.join(tmp, 'none.json') }), /run keygen first/, 'nothing is packed before an identity is pinned');
@@ -91,9 +92,9 @@ try {
   /* 5. The repository: the pinned identity is consistent, and the README offers a CRX only once one can be built. */
   const pinned = tool.readIdentity();
   if (pinned) ok(/^[a-p]{32}$/.test(pinned.extensionId), 'tools/crx-identity.json pins a well formed extension ID');
-  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const readme = fs.readFileSync(layoutPath(ROOT, 'README.md'), 'utf8');
   ok(!/WardenOne-phone\.crx\b/.test(readme) || !!pinned, 'the README links the CRX only after tools/crx-identity.json is committed');
-  const background = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const background = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   const original = readZip(edge.archive);
   original.set('background.js', Buffer.from(background));
   const releaseZip = writeZip(original);
@@ -118,7 +119,7 @@ try {
   ok(tracked.length > 100 && !tracked.some((f) => /\.(pem|key|crx)$/i.test(f)), 'no key file or built CRX is tracked');
 
   /* 6. The workflow builds, attests, uploads and checks the CRX, and only one step ever sees the key. */
-  const workflowDir = path.join(ROOT, '.github', 'workflows');
+  const workflowDir = layoutPath(ROOT, '.github', 'workflows');
   const workflows = fs.readdirSync(workflowDir).map((f) => fs.readFileSync(path.join(workflowDir, f), 'utf8')).join('\n');
   const gate = fs.readFileSync(path.join(workflowDir, 'gate.yml'), 'utf8');
   const rolling = gate.split(/\n  rolling-build:\n/)[1] || '';

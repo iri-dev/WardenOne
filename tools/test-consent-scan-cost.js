@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'consent-reject.js'), 'utf8');
+const source = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'consent-reject.js'), 'utf8');
 const between = (from, to) => {
   const a = source.indexOf(from), b = source.indexOf(to, a + from.length);
   assert(a > 0 && b > a, 'missing ' + from);

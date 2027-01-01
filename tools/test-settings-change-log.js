@@ -21,7 +21,7 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const background = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
+const background = fs.readFileSync(require('./lib/layout.js').layoutPath(root, 'background.js'), 'utf8');
 
 function between(src, start, end) {
   const a = src.indexOf(start);

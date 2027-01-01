@@ -9,12 +9,13 @@
 // Reserve capacity inside Chrome's guaranteed allocation rather than depending
 // on the shared pool. Duplicate rule IDs can invalidate an entire ruleset.
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const MANIFEST = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
 
 // Chrome's guaranteed budget for enabled static rulesets. More may be available
 // from a global pool shared with every other installed extension, but that is not
@@ -25,7 +26,7 @@ const MAX_ENABLED_RULESETS = 50;
 const MAX_RULESETS = 100;
 
 function rulesetPath(entry) {
-  return path.join(ROOT, String(entry.path || '').replace(/^\/+/, ''));
+  return layoutPath(ROOT, String(entry.path || '').replace(/^\/+/, ''));
 }
 
 function assertStaticHeadroom(resources, ruleCount) {
@@ -53,11 +54,11 @@ function run() {
 
   for (const entry of resources) {
     const file = rulesetPath(entry);
-    assert(fs.existsSync(file), 'ruleset file missing: ' + entry.path);
+    assert(fs.existsSync(require('./lib/layout.js').fromHere(file)), 'ruleset file missing: ' + entry.path);
 
     let rules;
     try {
-      rules = JSON.parse(fs.readFileSync(file, 'utf8'));
+      rules = JSON.parse(fs.readFileSync(require('./lib/layout.js').fromHere(file), 'utf8'));
     } catch (e) {
       assert.fail('ruleset ' + entry.id + ' is not valid JSON: ' + e.message);
     }
@@ -101,7 +102,7 @@ function run() {
     { enabled: true, count: 28900 }, { enabled: false, count: 101 },
   ], (entry) => entry.count), /spare; require at least/, 'disabled packs must reserve capacity');
 
-  const budget = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/perf/static-budget.json'), 'utf8'));
+  const budget = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'docs/perf/static-budget.json'), 'utf8'));
   assert.equal(budget.maximum.staticDnrRules, GUARANTEED_STATIC_RULES - MIN_STATIC_RULE_HEADROOM,
     'the staged package budget must retain the same static-rule reserve');
   console.log('[ok] DNR static rule budget retains spare capacity');
@@ -149,7 +150,7 @@ function assertQuotas(bg, verbose = false) {
 }
 
 function runDynamic() {
-  const bg = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const bg = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   /* The packed feed band is billed at its real size now, so the two constants describing it
      must agree: LIST_DOMAIN_RULES_MAX caps how many rules the band builds, LIST_RULES_BUDGET
      is what the dynamic-quota sum charges for it. A literal that drifted would hand the option
@@ -273,7 +274,7 @@ function runDynamic() {
 // replacing each other. Nothing asserted the gaps, so the arithmetic was only ever correct by
 // inspection.
 function runBands() {
-  const bg = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+  const bg = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
   const num = (name) => numberConstant(bg, name);
 
   // [base constant, cap constant, label]

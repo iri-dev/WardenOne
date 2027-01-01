@@ -4,7 +4,7 @@
 const assert = require('assert/strict');
 const fs = require('fs');
 const vm = require('vm');
-const { migrateStoredConfig } = require('../upgrade-config.js');
+const { migrateStoredConfig } = require('../extension/upgrade-config.js');
 
 const defaults = { phishTankKey: '', blockGeolocation: true };
 const legacy = {
@@ -35,7 +35,7 @@ for (const initial of [true, false, undefined]) {
   assert.equal(cfg.forcedDownloadProtection, true, 'a later explicit opt-in survives startup');
 }
 
-const source = fs.readFileSync('background.js', 'utf8');
+const source = fs.readFileSync('extension/background.js', 'utf8');
 assert.match(source, /importScripts\('upgrade-config\.js'\)/);
 assert.match(source, /CORE_FILES\.push\([^;]*'upgrade-config\.js'/);
 assert(require('./package-allowlist.json').includes('upgrade-config.js'));

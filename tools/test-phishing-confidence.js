@@ -8,6 +8,7 @@
    Run: node tools/test-phishing-confidence.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -15,12 +16,12 @@ const vm = require('vm');
 const { domainToASCII } = require('url');
 
 const ROOT = path.resolve(__dirname, '..');
-const domainScript = new vm.Script(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'));
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const idnScript = new vm.Script(fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8'));
+const domainScript = new vm.Script(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'));
+const SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const idnScript = new vm.Script(fs.readFileSync(layoutPath(ROOT, 'idn-utils.js'), 'utf8'));
 const lines = SRC.split('\n');
 
 let pass = 0;

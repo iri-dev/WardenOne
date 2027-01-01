@@ -8,14 +8,15 @@
    Run: node tools/test-feature-page-warnings.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTENT = fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
+const CONTENT = fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
+const SOURCE = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
 
 function slice(from, to) {
   const start = CONTENT.indexOf(from);
@@ -38,7 +39,7 @@ const WARN_REGISTRY_SOURCE = SOURCE.slice(WARN_START, WARN_END + 5);
 /* ---- the features page, from the data the site is generated from ---------------------------- */
 const settingsSandbox = {};
 vm.createContext(settingsSandbox);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'settings-data.js'), 'utf8') + ';this.__data=SETTINGS_DATA;', settingsSandbox);
+vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'settings-data.js'), 'utf8') + ';this.__data=SETTINGS_DATA;', settingsSandbox);
 const DATA = settingsSandbox.__data;
 const SECTIONS = DATA.sections.concat((DATA.carried || []).map((c) => ({ title: (c.rows[0] && c.rows[0].section) || '', rows: c.rows })));
 const entry = (row) => [row.name, 'Default: ' + (DATA.defaults[row.key] === false ? 'off' : 'on'), '', row.desc, ''].join(NL);
@@ -251,7 +252,7 @@ check('the features page is not a fake update, even with its Download button', (
 });
 
 check('this suite is wired into the gate', () => {
-  const gate = fs.readFileSync(path.join(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
+  const gate = fs.readFileSync(layoutPath(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
   assert(/checkCommand\([^)]*'tools\/test-feature-page-warnings\.js'/.test(gate), 'tools/check-maintainability.js does not run it');
 });
 

@@ -2,16 +2,17 @@
    Licensed under the GNU General Public License v3 or later. See LICENSE. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'site-dashboard-shared.js'), 'utf8');
-const popup = fs.readFileSync(path.join(root, 'popup.html'), 'utf8');
-const settings = fs.readFileSync(path.join(root, 'settings.html'), 'utf8');
-const settingsJs = fs.readFileSync(path.join(root, 'settings.js'), 'utf8');
+const source = fs.readFileSync(layoutPath(root, 'site-dashboard-shared.js'), 'utf8');
+const popup = fs.readFileSync(layoutPath(root, 'popup.html'), 'utf8');
+const settings = fs.readFileSync(layoutPath(root, 'settings.html'), 'utf8');
+const settingsJs = fs.readFileSync(layoutPath(root, 'settings.js'), 'utf8');
 const context = vm.createContext({});
 vm.runInContext(source, context);
 
@@ -49,7 +50,7 @@ assert(settingsJs.includes('wardenSiteDashSummarize(report)'), 'Settings uses th
 assert(settingsJs.includes('WardenOne actions on this page'), 'Settings labels the combined total honestly');
 assert(!settingsJs.includes('Network blocks on this tab'), 'Settings no longer labels page actions as network-only');
 
-const background = fs.readFileSync(path.join(root, 'background.js'), 'utf8').replace(/\r\n/g, '\n');
+const background = fs.readFileSync(layoutPath(root, 'background.js'), 'utf8').replace(/\r\n/g, '\n');
 function lift(start, end) {
   const from = background.indexOf(start);
   const to = background.indexOf(end, from);
@@ -68,7 +69,7 @@ function lift(start, end) {
   assert.equal(background.split('SITE_DASH_SOURCE_CATEGORY[').length, 3, 'the live count and the saved tally are the only two readers');
   assert(!background.includes('SITE_DASH_SOURCE_CATEGORY[logRuleSource'), 'neither count skips the list kind');
 
-  const popupJs = fs.readFileSync(path.join(root, 'popup.js'), 'utf8').replace(/\r\n/g, '\n');
+  const popupJs = fs.readFileSync(layoutPath(root, 'popup.js'), 'utf8').replace(/\r\n/g, '\n');
   const from = popupJs.indexOf('function renderSiteDashRecent'), to = popupJs.indexOf('\nfunction renderSiteDashChecks', from);
   const el = (cls, text) => ({ cls, text: text || '', kids: [], classes: {}, appendChild(k) { this.kids.push(k); }, classList: { toggle(name, on) { box.classes[name] = on; } } });
   let box = null;
@@ -166,7 +167,7 @@ function lift(start, end) {
   assert.equal(shown.cats.ads, 3, 'removed YouTube ads reach the popup and Settings');
   assert.equal(shown.total, 5);
   assert.deepEqual(JSON.parse(JSON.stringify(answer.protection)), { state: 'active', reason: '', blockedByYou: false });
-  const popupJs = fs.readFileSync(path.join(root, 'popup.js'), 'utf8');
+  const popupJs = fs.readFileSync(layoutPath(root, 'popup.js'), 'utf8');
   assert(/page: res\.protection \|\| null/.test(popupJs), 'the popup reads the running state from its own field');
 
   console.log('[ok] shared Site Dashboard counts include network and page actions');

@@ -4,6 +4,7 @@
 /* Owner signatures for release ZIPs: keys stay outside the repository, a ZIP is signed only after its published
    checksum matches, tampering and wrong keys fail, and no workflow ever sees the private key. */
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -19,7 +20,7 @@ const throwsWith = (fn, re, msg) => { let e = null; try { fn(); } catch (err) { 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wo-release-sign-'));
 try {
   /* 1. Keys are made outside the repository only. */
-  throwsWith(() => tool.keygen(path.join(ROOT, 'docs', 'keys')), /inside the repository/, 'no private key inside the repository');
+  throwsWith(() => tool.keygen(layoutPath(ROOT, 'docs', 'keys')), /inside the repository/, 'no private key inside the repository');
   throwsWith(() => tool.keygen(), /--out/, 'keygen needs a folder');
   const made = tool.keygen(path.join(tmp, 'keys'));
   ok(fs.existsSync(made.privatePath) && /BEGIN PUBLIC KEY/.test(made.publicPem), 'a key pair is written');
@@ -44,7 +45,7 @@ try {
     throwsWith(() => tool.verify(zip, sig, pub), /does not match/, 'a malformed signature fails');
     throwsWith(() => tool.verify(zip, undefined), /no published release key/, 'without a published key nothing is claimed');
   }
-  throwsWith(() => tool.sign(zip, path.join(ROOT, 'docs', 'x.key')), /inside the repository/, 'a key stored in the repository is refused');
+  throwsWith(() => tool.sign(zip, layoutPath(ROOT, 'docs', 'x.key')), /inside the repository/, 'a key stored in the repository is refused');
   throwsWith(() => tool.sign(zip), /--key/, 'signing needs a key file');
   fs.writeFileSync(path.join(tmp, 'not-a-key'), 'hello');
   throwsWith(() => tool.sign(zip, path.join(tmp, 'not-a-key')), /could not read/, 'a file that is not a key is refused');
@@ -86,10 +87,10 @@ try {
   }
 
   /* 4. No workflow holds a signing key. */
-  const workflows = fs.readdirSync(path.join(ROOT, '.github', 'workflows')).map((f) => fs.readFileSync(path.join(ROOT, '.github', 'workflows', f), 'utf8')).join('\n');
+  const workflows = fs.readdirSync(layoutPath(ROOT, '.github', 'workflows')).map((f) => fs.readFileSync(layoutPath(ROOT, '.github', 'workflows', f), 'utf8')).join('\n');
   ok(!/RELEASE_KEY|release-signing\.js sign/.test(workflows), 'CI never signs, so a takeover of the GitHub account cannot reach the key');
   /* Releases are not signed yet, so the README must not offer a signature to check. */
-  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const readme = fs.readFileSync(layoutPath(ROOT, 'README.md'), 'utf8');
   ok(!/WardenOne-latest\.zip\.sig\b/.test(readme), 'the README promises no signature while releases are unsigned');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

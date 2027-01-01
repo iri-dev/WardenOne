@@ -16,8 +16,8 @@ const vm = require('vm');
 const { compileCosmeticsWithSources, makeParser, sourceSnapshot } = require('./build-cosmetics.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const RULES = path.join(ROOT, 'cosmetic-rules.json');
+const BG = fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, 'background.js'), 'utf8');
+const RULES = require('./lib/layout.js').layoutPath(ROOT, 'cosmetic-rules.json');
 
 let failures = 0;
 function check(name, cond, detail) {

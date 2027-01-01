@@ -8,6 +8,7 @@
    Run: node tools/test-context-checks.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -15,8 +16,8 @@ const dynamicRuleIo = require('./lib/dynamic-rule-io.js');
 const webcrypto = require('crypto').webcrypto;
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const BRIDGE = fs.readFileSync(path.join(ROOT, 'bridge.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const BRIDGE = fs.readFileSync(layoutPath(ROOT, 'bridge.js'), 'utf8');
 const NL = String.fromCharCode(10);
 
 let pass = 0;
@@ -88,7 +89,7 @@ check('no entry is scoped to a single context any more',
    a link rather than doing nothing at all. */
 check('the link check falls back to the page when there is no link',
   /runWardenLinkCheck\(info, tab\)/.test(BG)
-    && /info\?\.linkUrl \|\| info\?\.frameUrl \|\| info\?\.pageUrl \|\| tab\?\.url/.test(fs.readFileSync(path.join(ROOT, 'background-link-check.js'), 'utf8')));
+    && /info\?\.linkUrl \|\| info\?\.frameUrl \|\| info\?\.pageUrl \|\| tab\?\.url/.test(fs.readFileSync(layoutPath(ROOT, 'background-link-check.js'), 'utf8')));
 check('each entry is wired to a handler',
   /WO_MENU_LINK\)/.test(BG) && /runWardenLinkCheck\(info, tab\)/.test(BG)
     && /runWardenManualCheck\(info\.selectionText/.test(BG)
@@ -98,7 +99,7 @@ check('requested results render independently of the page engine',
   /func: renderWardenManualNotice/.test(BG)
     && /host\.attachShadow\(\{ mode: 'closed' \}\)/.test(BG));
 check('the toast type exists in the engine, or showToast drops it',
-  /detected_manual_check:\{/.test(fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8')));
+  /detected_manual_check:\{/.test(fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8')));
 check('the tray is kept only as the fallback',
   /catch \(_\) \{ \/\* fall through to the tray \*\/ \}/.test(BG)
     && /return showWardenSystemNotification\(/.test(BG));
@@ -411,7 +412,7 @@ function runtime() {
   const notices = [];
   const session = {};
   const tabs = new Map();
-  const linkSource = fs.readFileSync(path.join(ROOT, 'background-link-check.js'), 'utf8');
+  const linkSource = fs.readFileSync(layoutPath(ROOT, 'background-link-check.js'), 'utf8');
   const region = linkSource.slice(linkSource.indexOf('function manualLinkWithin('), linkSource.indexOf('function manualLinkSummary('))
     + kindSrc
     /* "async function", not "function" -- slicing from the shorter string starts
@@ -748,7 +749,7 @@ function runtime() {
      * Set literal says youtube.com is fine, which is how this was nearly
      * dismissed as a false alarm. */
     {
-      const DU = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
+      const DU = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
       const dsb = { console, String, Object, Set, RegExp, Array, Number, Boolean, JSON, Math, URL };
       vm.createContext(dsb);
       vm.runInContext(DU, dsb, { filename: 'domain-utils.js' });

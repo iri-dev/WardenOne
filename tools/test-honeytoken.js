@@ -17,7 +17,7 @@ const path = require('path');
 const vm = require('vm');
 const { installEngineAmbient } = require('./lib/engine-ambient.js');
 
-const MIN = fs.readFileSync(path.join(__dirname, '..', 'content.min.js'), 'utf8');
+const MIN = fs.readFileSync(require('./lib/layout.js').layoutPath(path.resolve(__dirname, '..'), 'content.min.js'), 'utf8');
 const START = MIN.indexOf('if(WO.honeytokenMode&&WO_TOP)try{');
 const END = MIN.indexOf('if(WO.scamLockGuard&&WO_TOP)try{', START);
 if (START < 0 || END <= START) {

@@ -4,14 +4,15 @@
    Upstream filter-list attribution: CREDITS.md */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const rules = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules-spotify-media.json'), 'utf8'));
-const bg = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const manifest = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'manifest.json'), 'utf8'));
+const rules = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'rules/rules-spotify-media.json'), 'utf8'));
+const bg = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 const asset = 'spotify-silent-1s.mp4';
 const expected = [
   [3, '||scdn.co/mp3-ad/'], [6, '||amillionads.com^'],
@@ -50,14 +51,14 @@ assert.deepStrictEqual(Object.keys(mediaAllow.condition).sort(), ['initiatorDoma
   'the media allow is scoped by initiator and type only, never by host');
 assert.strictEqual(mediaAllow.priority, 1050);
 assert(mediaAllow.priority > 1000 && mediaAllow.priority < 1100 && mediaAllow.priority < 2000);
-const easyprivacy = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules-easyprivacy.json'), 'utf8'));
+const easyprivacy = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'rules/rules-easyprivacy.json'), 'utf8'));
 const prefixBlock = easyprivacy.find((rule) => rule.action.type === 'block' &&
   (rule.condition.requestDomains || []).includes('chtbl.com'));
 assert.deepStrictEqual(prefixBlock?.condition.resourceTypes, ['script', 'xmlhttprequest'],
   'the EasyPrivacy rule for the podcast prefix must preserve its script and XHR scope');
 assert(prefixBlock.priority < mediaAllow.priority);
 for (const file of ['rules/rules-trackers.json', 'rules/rules-easyprivacy.json', 'rules/rules-adshield.json']) {
-  const pack = JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+  const pack = JSON.parse(fs.readFileSync(layoutPath(ROOT, file), 'utf8'));
   for (const rule of pack) {
     if (rule.action.type !== 'block') continue;
     const types = rule.condition.resourceTypes;
@@ -111,7 +112,7 @@ for (const url of [
 ]) assert.strictEqual(outcome(url), 'redirect', url + ' must reach the silent clip');
 assert.strictEqual(outcome('https://audio-fa.scdn.co/mp3-ad/creative.mp3', 'example.com'), 'none');
 assert.strictEqual(outcome('https://audio-fa.scdn.co/mp3-ad/creative.mp3', 'open.spotify.com', 'xmlhttprequest'), 'none');
-assert(fs.statSync(path.join(ROOT, asset)).size > 1000);
+assert(fs.statSync(layoutPath(ROOT, asset)).size > 1000);
 assert(bg.includes("const SPOTIFY_MEDIA_RULESET_ID = 'spotify_media';"));
 assert(bg.includes('(adshieldOn ? enableRulesetIds : disableRulesetIds).push(SPOTIFY_MEDIA_RULESET_ID);'));
 console.log('  ok  Spotify media redirects are scoped, packaged and AdShield-controlled');

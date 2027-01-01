@@ -12,7 +12,7 @@ const fs = require('fs');
 const vm = require('vm');
 
 const SRC = fs.readFileSync('src/content.js', 'utf8');
-const MIN = fs.readFileSync('content.min.js', 'utf8');
+const MIN = fs.readFileSync('extension/content.min.js', 'utf8');
 let failed = 0;
 
 function check(what, ok, why) {

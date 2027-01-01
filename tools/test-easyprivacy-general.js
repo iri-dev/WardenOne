@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = file => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, file), 'utf8');
 const builder = require('./build-easyprivacy-general-dnr.js');
 const RULES = JSON.parse(read('rules/rules-easyprivacy-general.json'));
 let failed = 0, passed = 0;

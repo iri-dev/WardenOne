@@ -6,14 +6,15 @@
    with the date, and to keep these notices intact. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const root = path.resolve(__dirname, '..');
-const popup = fs.readFileSync(path.join(root, 'popup.js'), 'utf8');
-const background = fs.readFileSync(path.join(root, 'background.js'), 'utf8');
-const html = fs.readFileSync(path.join(root, 'popup.html'), 'utf8');
-const privacy = fs.readFileSync(path.join(root, 'PRIVACY.md'), 'utf8');
+const popup = fs.readFileSync(layoutPath(root, 'popup.js'), 'utf8');
+const background = fs.readFileSync(layoutPath(root, 'background.js'), 'utf8');
+const html = fs.readFileSync(layoutPath(root, 'popup.html'), 'utf8');
+const privacy = fs.readFileSync(layoutPath(root, 'PRIVACY.md'), 'utf8');
 let failures = 0;
 let passed = 0;
 function check(label, ok) {

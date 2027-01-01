@@ -1,17 +1,18 @@
 /* WardenOne — Copyright (C) 2026 iri
    Licensed under the GNU General Public License v3 or later. See LICENSE. */
 'use strict';
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const root = path.resolve(__dirname, '..');
-const output = path.join(root, 'tools/contracts/message-boundaries.json');
+const output = layoutPath(root, 'tools/contracts/message-boundaries.json');
 const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 function generate() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
-  const scripts = [...fs.readdirSync(root).filter(f => f.endsWith('.js')),
-    ...fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.js')).map(f => 'src/' + f)].sort();
-  const sources = new Map(scripts.map(file => [file, fs.readFileSync(path.join(root, file), 'utf8')]));
+  const manifest = JSON.parse(fs.readFileSync(layoutPath(root, 'manifest.json'), 'utf8'));
+  const scripts = [...fs.readdirSync(require('./lib/layout.js').extensionRoot(root)).filter(f => f.endsWith('.js')),
+    ...fs.readdirSync(layoutPath(root, 'src')).filter(f => f.endsWith('.js')).map(f => 'src/' + f)].sort();
+  const sources = new Map(scripts.map(file => [file, fs.readFileSync(layoutPath(root, file), 'utf8')]));
   const worker = sources.get('background.js');
   const allowedSource = worker.slice(worker.indexOf('const TAB_CONTEXT_ALLOWED_MESSAGES'), worker.indexOf('const TAB_CONTEXT_RATE_LIMITS'));
   const allowed = new Set([...allowedSource.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]));
@@ -95,7 +96,7 @@ if (require.main === module) {
   const inventory = generate();
   const data = JSON.stringify(contract(inventory), null, 2) + '\n';
   if (process.argv.includes('--report')) {
-    const directory = path.join(root, '.private-review/reports');
+    const directory = layoutPath(root, '.private-review/reports');
     fs.mkdirSync(directory, { recursive: true });
     fs.writeFileSync(path.join(directory, 'message-boundaries.json'), JSON.stringify(inventory, null, 2) + '\n');
   }

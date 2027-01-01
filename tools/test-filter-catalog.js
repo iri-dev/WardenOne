@@ -10,15 +10,16 @@
    Run: node tools/test-filter-catalog.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, 'filter-list-catalog.json'), 'utf8'));
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const SETTINGS = fs.readFileSync(path.join(ROOT, 'settings.js'), 'utf8');
-const PRIVACY = fs.readFileSync(path.join(ROOT, 'PRIVACY.md'), 'utf8');
-const ALLOWLIST = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'package-allowlist.json'), 'utf8')));
+const CATALOG = JSON.parse(fs.readFileSync(layoutPath(ROOT, 'filter-list-catalog.json'), 'utf8'));
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const SETTINGS = fs.readFileSync(layoutPath(ROOT, 'settings.js'), 'utf8');
+const PRIVACY = fs.readFileSync(layoutPath(ROOT, 'PRIVACY.md'), 'utf8');
+const ALLOWLIST = new Set(JSON.parse(fs.readFileSync(layoutPath(ROOT, 'tools', 'package-allowlist.json'), 'utf8')));
 
 let failed = 0;
 function check(what, ok, why) {

@@ -8,16 +8,17 @@
    Run: node tools/test-location-site-exceptions.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG_PATH = process.env.WARDENONE_BACKGROUND ? path.resolve(process.env.WARDENONE_BACKGROUND) : path.join(ROOT, 'background.js');
+const BG_PATH = process.env.WARDENONE_BACKGROUND ? path.resolve(process.env.WARDENONE_BACKGROUND) : layoutPath(ROOT, 'background.js');
 const BG = fs.readFileSync(BG_PATH, 'utf8');
-const DOMAIN_UTILS = fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const GATE = fs.readFileSync(path.join(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
+const DOMAIN_UTILS = fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const GATE = fs.readFileSync(layoutPath(ROOT, 'tools', 'check-maintainability.js'), 'utf8');
 
 let pass = 0;
 const failures = [];
@@ -113,7 +114,7 @@ function rig(options) {
     + '\nglobalThis.api = { apply: applyGlobalLocationBlock, exempt: (typeof locationExemptHosts === "function" ? locationExemptHosts : function () { return []; }),'
     + ' patterns: (typeof locationPatternsFor === "function" ? locationPatternsFor : null), schedule: (typeof scheduleSitePauseExpiry === "function" ? scheduleSitePauseExpiry : null),'
     + ' wake: () => { __globalLocationBlockEnabled = null; __locationExemptKey = null; } };';
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'site-recovery.js'), 'utf8') + '\n' + src, sandbox, { filename: 'location-lift.js' });
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'site-recovery.js'), 'utf8') + '\n' + src, sandbox, { filename: 'location-lift.js' });
   sandbox.localRemove = async (key) => { delete state.local[key]; state.removed.push(key); };
   return { api: sandbox.api, state, store, effective: store.effective,
     /* The worker is torn down: memory forgets, storage and Chrome's rules remain. */

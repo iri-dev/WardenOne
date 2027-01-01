@@ -14,7 +14,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = (f) => fs.readFileSync(require('./lib/layout.js').layoutPath(ROOT, f), 'utf8');
 const MIN = read('content.min.js');
 /* The manifest loads these into the same MAIN world ahead of the engine. */
 const PRELOAD = ['engine-compat.js', 'domain-utils.js'].map((f) => [f, read(f)]);

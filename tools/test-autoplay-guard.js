@@ -249,7 +249,7 @@ async function run(source) {
 
 (async () => {
   for (const file of sources) {
-    await run(fs.readFileSync(path.join(root, file), 'utf8'));
+    await run(fs.readFileSync(require('./lib/layout.js').layoutPath(root, file), 'utf8'));
     console.log('ok - autoplay guard: ' + file);
   }
   console.log('autoplay guard tests passed (' + checks + ')');

@@ -12,10 +12,10 @@ const fs = require('fs');
 const vm = require('vm');
 
 const SRC = fs.readFileSync('src/content.js', 'utf8');
-const MIN = fs.readFileSync('content.min.js', 'utf8');
-const POPUP = fs.readFileSync('popup.js', 'utf8');
-const CONSENT = fs.readFileSync('consent-reject.js', 'utf8');
-const MANIFEST = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+const MIN = fs.readFileSync('extension/content.min.js', 'utf8');
+const POPUP = fs.readFileSync('extension/popup.js', 'utf8');
+const CONSENT = fs.readFileSync('extension/consent-reject.js', 'utf8');
+const MANIFEST = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
 let failed = 0;
 let checks = 0;
 
@@ -92,7 +92,7 @@ const partlyList = (/const SITE_DASH_EDU_PARTLY = new Set\(\[([^\]]*)\]\)/.exec(
 const partly = Array.from(partlyList.matchAll(/'([A-Za-z]+)'/g)).map((m) => m[1]);
 check('the popup names what is only partly paused', partly.length > 0);
 check('what the popup calls partly paused is on the list', partly.every((k) => PAUSED.includes(k)));
-check('and is partly run elsewhere, which is why', partly.every((k) => fs.readFileSync('anti-redirect.js', 'utf8').includes(k)));
+check('and is partly run elsewhere, which is why', partly.every((k) => fs.readFileSync('extension/anti-redirect.js', 'utf8').includes(k)));
 const popupHost = /function siteDashIsEducation\(host\) \{\s*return (\/[^\n]+\/i)\.test/.exec(POPUP);
 check('the popup recognizes university sites with the engine\'s own test', !!popupHost && popupHost[1] === HOST.toString(),
   popupHost ? popupHost[1] + ' vs ' + HOST : 'not found');

@@ -15,8 +15,8 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const GUARD = fs.readFileSync(process.env.WARDENONE_ANTI_REDIRECT || path.join(ROOT, 'anti-redirect.js'), 'utf8');
-const BRIDGE = fs.readFileSync(process.env.WARDENONE_BRIDGE || path.join(ROOT, 'bridge.js'), 'utf8');
+const GUARD = fs.readFileSync(process.env.WARDENONE_ANTI_REDIRECT || require('./lib/layout.js').layoutPath(ROOT, 'anti-redirect.js'), 'utf8');
+const BRIDGE = fs.readFileSync(process.env.WARDENONE_BRIDGE || require('./lib/layout.js').layoutPath(ROOT, 'bridge.js'), 'utf8');
 
 let pass = 0;
 const failures = [];

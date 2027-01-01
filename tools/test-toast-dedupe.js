@@ -8,12 +8,13 @@
    redirect blocks may recur after 30 seconds. */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'src', 'content.js'), 'utf8');
-const MIN = fs.readFileSync(path.join(ROOT, 'content-deferred.min.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'content.min.js'), 'utf8');
+const SRC = fs.readFileSync(layoutPath(ROOT, 'src', 'content.js'), 'utf8');
+const MIN = fs.readFileSync(layoutPath(ROOT, 'content-deferred.min.js'), 'utf8') + '\n' + fs.readFileSync(layoutPath(ROOT, 'content.min.js'), 'utf8');
 
 let failed = 0;
 function check(name, condition, extra) {
@@ -477,7 +478,7 @@ function modelMs(pace, w) {
 // Check the optional local toast harness’s embedded runtime against the build.
 // It is gitignored and absent in CI, so report a skip rather than imply it was verified.
 {
-  const harnessPath = path.join(ROOT, 'tools', 'toast-harness.html');
+  const harnessPath = layoutPath(ROOT, 'tools', 'toast-harness.html');
   const harness = fs.existsSync(harnessPath) ? fs.readFileSync(harnessPath, 'utf8') : '';
   if (!harness) {
     console.log('  --    - toast harness not in this checkout (gitignored); skipping its checks');

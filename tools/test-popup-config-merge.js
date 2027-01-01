@@ -15,13 +15,14 @@
 // These tests drive the real popup.js functions against a fake chrome.storage so the
 // merge behavior is asserted, not just the presence of a read-modify-write.
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
 
 // popup.js is a top-level script that wires itself to the DOM on load. We only want
 // its config-merge core, so lift the functions under test plus the two declarations
@@ -128,8 +129,8 @@ function makeHarness(storedConfig) {
     $: () => null,
   };
   const ctx = vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8') + '\n'
-    + fs.readFileSync(path.join(ROOT, 'psl-private.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8') + '\n'
+    + fs.readFileSync(layoutPath(ROOT, 'psl-private.js'), 'utf8'), ctx);
   /* A synchronous stand-in for withConfigLock (config-lock.js): this suite runs storage callbacks
      by hand, and what it tests is the merge. It counts every take and release, so a save that
      keeps the lock shows up below. The real lock, across pages and the worker, is exercised in

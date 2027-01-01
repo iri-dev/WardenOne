@@ -37,11 +37,11 @@ check('a test that finishes still passes: exit ' + finished.status + ' ' + finis
 const failing = runScript("profile.mustFinish(async () => { throw new Error('boom'); }, 'fixture').catch(() => { process.exitCode = 1; });");
 check('a test that fails keeps its own failure and no extra message', failing.status === 1 && !/stopped before it finished/.test(failing.stderr));
 
-const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'gate.yml'), 'utf8');
+const workflow = fs.readFileSync(require('./lib/layout.js').layoutPath(root, '.github', 'workflows', 'gate.yml'), 'utf8');
 const browserTests = Array.from(new Set(Array.from(workflow.matchAll(/node (tools\/browser-[\w-]+\.js)/g), (m) => m[1])));
 check('the workflow still runs browser tests: ' + browserTests.length, browserTests.length >= 8);
 for (const file of browserTests) {
-  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  const source = fs.readFileSync(require('./lib/layout.js').layoutPath(root, file), 'utf8');
   check(file + ' runs through mustFinish', /\bmustFinish\(run, '[\w-]+'\)/.test(source) && !/^run\(\)\.catch\(/m.test(source));
 }
 

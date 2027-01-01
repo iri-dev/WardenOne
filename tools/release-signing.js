@@ -18,7 +18,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const PUBLIC_KEY_PATH = path.join(ROOT, 'docs', 'release-signing-key.pem');
+const PUBLIC_KEY_PATH = require('./lib/layout.js').layoutPath(ROOT, 'docs', 'release-signing-key.pem');
 const REPO = 'iri-dev/WardenOne';
 const ASSET = 'WardenOne-latest.zip';
 
@@ -68,7 +68,7 @@ function loadPrivateKey(keyFile, publicKeyPath) {
 
 function sign(file, keyFile, publicKeyPath) {
   const key = loadPrivateKey(keyFile, publicKeyPath);
-  const signature = crypto.sign(null, fs.readFileSync(file), key).toString('base64');
+  const signature = crypto.sign(null, fs.readFileSync(require('./lib/layout.js').fromHere(file)), key).toString('base64');
   fs.writeFileSync(file + '.sig', signature + '\n');
   return file + '.sig';
 }
@@ -79,7 +79,7 @@ function verify(file, sigFile, keyFile) {
   const sigPath = sigFile || file + '.sig';
   if (!fs.existsSync(sigPath)) fail('no signature file at ' + sigPath);
   const signature = Buffer.from(fs.readFileSync(sigPath, 'utf8').trim(), 'base64');
-  if (signature.length !== 64 || !crypto.verify(null, fs.readFileSync(file), ed25519Public(fs.readFileSync(keyPath, 'utf8')), signature)) {
+  if (signature.length !== 64 || !crypto.verify(null, fs.readFileSync(require('./lib/layout.js').fromHere(file)), ed25519Public(fs.readFileSync(keyPath, 'utf8')), signature)) {
     fail('the signature does not match ' + path.basename(file));
   }
   return true;

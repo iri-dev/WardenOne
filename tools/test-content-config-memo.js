@@ -8,13 +8,14 @@
    Run: node tools/test-content-config-memo.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 const REQUESTERS = ['bridge.js', 'consent-reject.js', 'consent-wall.js', 'eyeshield.js', 'mail-shield.js', 'oauth-guard.js', 'search-junk.js', 'twitch-rewind.js', 'twitch-vod-rewind.js'];
 
 let pass = 0;
@@ -115,7 +116,7 @@ function realm(local) {
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const sandbox = {
     console, Promise, Object, Array, String, Number, Boolean, Set, Map, JSON, Math, RegExp, Error, URL, Date, Symbol,
-    WOEyeShieldProfiles: require('../eyeshield-profiles.js'),
+    WOEyeShieldProfiles: require('../extension/eyeshield-profiles.js'),
     chrome: {
       runtime: { lastError: null, getURL: (p) => 'chrome-extension://wo/' + p },
       storage: { local: {
@@ -140,8 +141,8 @@ function realm(local) {
     INCOGNITO_CONTEXT: false,
   };
   const ctx = vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8') + '\n'
-    + fs.readFileSync(path.join(ROOT, 'psl-private.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8') + '\n'
+    + fs.readFileSync(layoutPath(ROOT, 'psl-private.js'), 'utf8'), ctx);
   vm.runInContext(LIFTED + '\nthis.api = { buildContentConfigSnapshot, invalidateContentConfigMemo, contentConfigNeeds, sharedContentConfigSnapshot };', ctx, { filename: 'content-config.js' });
   const snapshotReads = () => state.reads.filter((k) => k.indexOf('wardenone_config') >= 0 && k.indexOf('wardenone_learned') >= 0).length;
   const request = (frameHost, need) => sandbox.api.buildContentConfigSnapshot(frameHost, sandbox.api.contentConfigNeeds(need));
@@ -300,7 +301,7 @@ const bytes = (v) => Buffer.byteLength(JSON.stringify(v));
   check('the handler passes what the caller asked for and the top site', /await buildContentConfigSnapshot\(frameHost, contentConfigNeeds\(msg\.need\), topHost\)/.test(BG));
   check('frame cookie authority is resolved from the browser sender', /snapshot\.overrides\.frameCookieIsolation = await frameCookieIsolationFor\(sender, snapshot\.overrides\)/.test(BG));
   for (const file of REQUESTERS) {
-    const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const src = fs.readFileSync(layoutPath(ROOT, file), 'utf8');
     const asks = src.match(/kind: 'content-config-get'[^}]*\}/g) || [];
     /* Since MV3-04 the isolated scripts ask through one helper that forwards `need` to the
        bridge (or, without a bridge, to the worker); the list is then named at every call site. */
@@ -312,7 +313,7 @@ const bytes = (v) => Buffer.byteLength(JSON.stringify(v));
     check(file + ' says what it needs', named, asks.join(' | ').slice(0, 160));
   }
   {
-    const mail = fs.readFileSync(path.join(ROOT, 'mail-shield.js'), 'utf8');
+    const mail = fs.readFileSync(layoutPath(ROOT, 'mail-shield.js'), 'utf8');
     check('mail-shield reads the field the worker actually sends', /const cfg = \(res && res\.overrides\) \|\| \{\};/.test(mail) && !/res\.config\b/.test(mail));
   }
 

@@ -112,7 +112,7 @@ async function run() {
         item.name + ': only the exact current site can be cleared');
     }
   }
-  const offscreen = fs.readFileSync('offscreen.js', 'utf8');
+  const offscreen = fs.readFileSync('extension/offscreen.js', 'utf8');
   let soundListener;
   const sounds = [];
   const box = { chrome: { runtime: { id: h.chrome.runtime.id, getURL: p => h.chrome.runtime.getURL(p), onMessage: { addListener(fn) { soundListener = fn; } } } },

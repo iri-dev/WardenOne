@@ -8,13 +8,14 @@
    Run: node tools/test-settings-roundtrip.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const POPUP = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+const POPUP = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
 
 let failures = 0;
 function check(label, condition, extra) {
@@ -43,9 +44,9 @@ function grabFn(src, name) {
 /* the popup's tables and the two functions, as shipped */
 const TABLES = between(POPUP, 'const DEFAULTS = {', '\nconst SITE_OVERRIDE_SCOPE = {', 'the popup tables');
 const SECRET = between(POPUP, 'const SECRET_FIELD_RE', '\n', 'the secret pattern');
-const ctx = { URL, Object, Array, Number, String, JSON, RegExp, WOEyeShieldProfiles: require('../eyeshield-profiles.js') };
+const ctx = { URL, Object, Array, Number, String, JSON, RegExp, WOEyeShieldProfiles: require('../extension/eyeshield-profiles.js') };
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils.js'), 'utf8'), ctx);
 vm.runInContext(TABLES + '\n' + SECRET + '\n' + grabFn(POPUP, 'sanitizeSiteOverrides') + '\n' + grabFn(POPUP, 'exportableSettings') + '\n'
   + grabFn(POPUP, 'sanitizeImportedSettings') + '\nglobalThis.api = { DEFAULTS, IMPORT_SCHEMA, IMPORT_ONLY_DEFAULTS, exportableSettings, sanitizeImportedSettings, sanitizeSiteOverrides };', ctx);
 const api = ctx.api;

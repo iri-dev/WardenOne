@@ -11,12 +11,12 @@
 const fs = require('fs');
 const vm = require('vm');
 
-const BG = fs.readFileSync('background.js', 'utf8');
-const HTML_RAW = fs.readFileSync('firewall.html', 'utf8');
+const BG = fs.readFileSync('extension/background.js', 'utf8');
+const HTML_RAW = fs.readFileSync('extension/firewall.html', 'utf8');
 const HTML = HTML_RAW.replace(/\s+/g, ' ');
-const JS = fs.readFileSync('firewall.js', 'utf8');
-const POPUP = fs.readFileSync('popup.html', 'utf8');
-const POPUP_JS = fs.readFileSync('popup.js', 'utf8');
+const JS = fs.readFileSync('extension/firewall.js', 'utf8');
+const POPUP = fs.readFileSync('extension/popup.html', 'utf8');
+const POPUP_JS = fs.readFileSync('extension/popup.js', 'utf8');
 let failed = 0;
 
 function check(what, ok, why) {
@@ -311,7 +311,7 @@ check('added rows appear in the matrix', /...MANUAL/.test(JS));
 check('it lives behind the advanced dropdown',
   POPUP.indexOf('id="open-firewall"') > POPUP.indexOf('id="my-filters-drop"'));
 check('the page declares its theme scope', /data-wardenone-page="firewall"/.test(HTML_RAW));
-const shell = fs.readFileSync('guide-shell.css', 'utf8');
+const shell = fs.readFileSync('extension/guide-shell.css', 'utf8');
 for (const suffix of ['*', 'body']) {
   check('the shell gives it the ' + (suffix === '*' ? 'border-box' : 'body') + ' reset',
     shell.includes(':root[data-wardenone-page="firewall"] ' + suffix));

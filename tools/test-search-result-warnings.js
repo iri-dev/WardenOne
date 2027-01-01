@@ -8,6 +8,7 @@
    Run: node tools/test-search-result-warnings.js */
 'use strict';
 
+const { layoutPath } = require('./lib/layout.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -15,12 +16,12 @@ const vm = require('vm');
 const { h, makeDocument } = require('./lib/mini-dom');
 
 const ROOT = path.resolve(__dirname, '..');
-const BG = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
-const STARTUP = fs.readFileSync(path.join(ROOT, 'background-startup.js'), 'utf8');
-const IDN = fs.readFileSync(path.join(ROOT, 'idn-utils.js'), 'utf8');
-const SCRIPT = fs.readFileSync(path.join(ROOT, 'search-junk.js'), 'utf8');
-const POPUP_HTML = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
-const POPUP_JS = fs.readFileSync(path.join(ROOT, 'popup.js'), 'utf8');
+const BG = fs.readFileSync(layoutPath(ROOT, 'background.js'), 'utf8');
+const STARTUP = fs.readFileSync(layoutPath(ROOT, 'background-startup.js'), 'utf8');
+const IDN = fs.readFileSync(layoutPath(ROOT, 'idn-utils.js'), 'utf8');
+const SCRIPT = fs.readFileSync(layoutPath(ROOT, 'search-junk.js'), 'utf8');
+const POPUP_HTML = fs.readFileSync(layoutPath(ROOT, 'popup.html'), 'utf8');
+const POPUP_JS = fs.readFileSync(layoutPath(ROOT, 'popup.js'), 'utf8');
 
 let failed = 0;
 let realLoggers = null;
@@ -150,7 +151,7 @@ check('every exit from the scorer is either null or a warning',
   const senders = ['search-junk.js', 'consent-reject.js', 'consent-wall.js', 'mail-shield.js'];
   for (const file of senders) {
     let source = '';
-    try { source = fs.readFileSync(path.join(ROOT, file), 'utf8'); } catch (_) { continue; }
+    try { source = fs.readFileSync(layoutPath(ROOT, file), 'utf8'); } catch (_) { continue; }
     /* Only top-level message kinds: a `kind` inside a detail payload is not one, so the
        match is anchored to a sendMessage call rather than to the word anywhere. */
     const sent = [...source.matchAll(/sendMessage\(\s*\{\s*kind:\s*'([a-z0-9-]+)'/g)].map((m) => m[1]);
@@ -218,7 +219,7 @@ check('the pressure trim cuts the count with the array',
   };
   vm.createContext(sandbox);
   vm.runInContext(BG.slice(from, to) + ';globalThis.__load = packagedGrabberDomainsFrom;', sandbox, { filename: 'background.js:packaged-grabbers' });
-  const real = sandbox.__load(JSON.parse(fs.readFileSync(path.join(ROOT, 'rules/rules.json'), 'utf8')));
+  const real = sandbox.__load(JSON.parse(fs.readFileSync(layoutPath(ROOT, 'rules/rules.json'), 'utf8')));
   realLoggers = real;
   check('the real ruleset yields the loggers', real.has('grabify.link') && real.has('grabify.org') && real.size >= 100, real.size);
   for (const never of ['google.com', 'googleapis.com', 'accounts.google.com', 'login.microsoftonline.com', 'appleid.apple.com']) {
@@ -411,7 +412,7 @@ function runPage(url, bodyChildren, options) {
   sandbox.window = sandbox; sandbox.top = sandbox; sandbox.self = sandbox;
   if (!o.warnOff) sandbox.WO_SEARCH_LOGGERS = o.loggers || ['grabify.link', 'iplogger.example'];
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'domain-utils-isolated.js'), 'utf8'), sandbox);
+  vm.runInContext(fs.readFileSync(layoutPath(ROOT, 'domain-utils-isolated.js'), 'utf8'), sandbox);
   vm.runInContext(SCRIPT, sandbox, { filename: 'search-junk.js' });
   const flush = (n) => { for (let i = 0; i < (n || 20) && timers.length; i++) { const t = timers.shift(); t.fn(); } };
   if (o.autoFlush !== false) flush();
@@ -630,12 +631,12 @@ check('the worker leaves no copy of the list in storage either', !/wardenone_pac
 {
   /* The shipped file is the worker's own reading of the ruleset, and the generator says so. */
   const gen = require('./build-search-loggers');
-  const shipped = fs.readFileSync(path.join(ROOT, 'search-loggers.js'), 'utf8');
+  const shipped = fs.readFileSync(layoutPath(ROOT, 'search-loggers.js'), 'utf8');
   const listed = (() => { const s = { }; vm.createContext(s); vm.runInContext(shipped + ';globalThis.__l = WO_SEARCH_LOGGERS;', s); return s.__l; })();
   check('search-loggers.js is what the generator makes of rules/rules.json', shipped === gen.currentText(), 'run node tools/build-search-loggers.js');
   check('and it lists what the worker reads out of the same file', Array.isArray(listed) && listed.join(',') === Array.from(realLoggers).sort().join(','), listed.length + ' vs ' + realLoggers.size);
   check('it is a plain list and nothing else', /^var WO_SEARCH_LOGGERS = \[\n(  '[a-z0-9.-]+',\n)+\];\n$/.test(shipped.slice(shipped.indexOf('var WO_SEARCH_LOGGERS'))));
-  check('the gate keeps it current', /build-search-loggers\.js', '--check'/.test(fs.readFileSync(path.join(ROOT, 'tools', 'check-maintainability.js'), 'utf8')));
+  check('the gate keeps it current', /build-search-loggers\.js', '--check'/.test(fs.readFileSync(layoutPath(ROOT, 'tools', 'check-maintainability.js'), 'utf8')));
 }
 check('the two labels are one string',
   (SCRIPT.match(/var LOGGER_LABEL = '([^']+)'/) || [])[1] === (BG.match(/label: '(IP logger[^']+)'/) || [])[1]
